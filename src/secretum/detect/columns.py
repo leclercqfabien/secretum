@@ -6,9 +6,11 @@ In a CSV file, an Excel sheet or a Word table, the text of the first row is the
 column header of the cells below it. Two kinds of columns are recognised in v1.0:
 
 - initials: a header that contains "initiales" or "initials" (FR-69);
-- person names: a header that is exactly a surname or first-name label, such as
-  ``NOM``, ``Prénom``, ``Nom de naissance``, ``Last name`` (FR-71). A header that
-  only contains such a word (``Nom du centre``) is not a name column.
+- person names: a header made only of name words (nom, prénom, name, surname…),
+  their qualifiers (de naissance, d'usage, last, first, du patient, investigator…)
+  and connectors (et, and, of), such as ``NOM``, ``Nom et prénom``, ``NOM_PRENOM``,
+  ``Patient name`` (FR-71). Any other word makes it something else: ``Nom du
+  centre``, ``Site name``, ``Nom de l'étude`` are not name columns.
 """
 
 import re
@@ -17,10 +19,21 @@ import unicodedata
 __all__ = ["is_initials_header", "is_name_header"]
 
 _INITIALS = re.compile(r"(?<![a-z])(?:initiales|initials)(?![a-z])", re.IGNORECASE)
-_NAME = re.compile(
-    r"(?:nom|prenom|nom de famille|nom de naissance|nom d'usage|nom de jeune fille"
-    r"|nom marital|name|surname|last name|first name|given name|family name|forename)s?",
+# A name header is made only of name words and connectors, with at least one name
+# word: "NOM", "Prénom", "Nom et prénom", "NOM_PRENOM", "Nom du patient",
+# "Patient name", "Investigator name". Any other word ("Nom du centre", "Site
+# name", "Nom de l'étude") makes it something else.
+_NAME_WORDS = frozenset(
+    "nom noms prenom prenoms name names surname surnames forename forenames"
+    " lastname firstname givenname familyname".split()
 )
+_QUALIFIERS = frozenset(
+    "last first given family naissance usage jeune fille marital maritale complet complete"
+    " full patient patiente participant participante sujet subject investigateur"
+    " investigatrice investigator medecin doctor".split()
+)
+_CONNECTORS = frozenset("de du des d et and of the la le l s".split())
+_SPLIT = re.compile(r"[\s'/&,+\-()]+")
 
 
 def _fold(text: str) -> str:
@@ -37,4 +50,9 @@ def is_initials_header(header: str | None) -> bool:
 
 def is_name_header(header: str | None) -> bool:
     """A column of person names, surnames or first names (FR-71)."""
-    return header is not None and _NAME.fullmatch(_fold(header)) is not None
+    if header is None:
+        return False
+    words = [w for w in _SPLIT.split(_fold(header)) if w]
+    if not any(w in _NAME_WORDS for w in words):
+        return False
+    return all(w in _NAME_WORDS or w in _QUALIFIERS or w in _CONNECTORS for w in words)

@@ -17,7 +17,7 @@ from pathlib import PurePath
 from secretum.detect.columns import is_initials_header, is_name_header
 from secretum.detect.matching import Detection, apply_allowlist
 from secretum.detect.patterns import CLINICAL_ACRONYMS, detect_initials_cell, detect_name_cell
-from secretum.detect.pipeline import DetectionResult, Detector, resolve_overlaps
+from secretum.detect.pipeline import DetectionResult, Detector, resolve_overlaps, yields_to_term
 from secretum.io.csvfile import CsvTable, parse_csv
 from secretum.io.docx import WordPackage
 from secretum.io.ooxml import Unit
@@ -87,9 +87,9 @@ def _detections(unit: TextUnit, cache: _Cache) -> tuple[Detection, ...]:
     if not unit.text.strip():
         return ()
     detections = cache.detect(unit.text).detections
+    found: list[Detection] = []
     initials_column = is_initials_header(unit.column) and not is_initials_header(unit.text)
     if initials_column or unit.beside_participant:
-        # The allowlist applies to these detections too (FR-05): NA, ND, NR...
         found = detect_initials_cell(unit.text)
         if not initials_column:  # beside a participant number only: skip acronyms
             found = [
@@ -98,11 +98,18 @@ def _detections(unit: TextUnit, cache: _Cache) -> tuple[Detection, ...]:
                 if unit.text[d.start : d.end].replace(".", "").replace("-", "")
                 not in CLINICAL_ACRONYMS
             ]
-        extra = apply_allowlist(unit.text, found, cache.detector.allowlist).kept
-        if extra:
-            detections, _ = resolve_overlaps([*detections, *extra], unit.text)
-    elif is_name_header(unit.column):
-        detections, _ = resolve_overlaps([*detections, *detect_name_cell(unit.text)], unit.text)
+    elif is_name_header(unit.column) and not is_name_header(unit.text):  # not a label
+        found = detect_name_cell(unit.text)
+    if not found:
+        return detections
+    # Column detections follow the same rules as the others: the allowlist applies
+    # (FR-05), and a denylist term with only courtesy titles around it keeps its
+    # denylist code (FR-70).
+    found = list(apply_allowlist(unit.text, found, cache.detector.allowlist).kept)
+    terms = [d for d in detections if d.from_denylist]
+    found = [d for d in found if not yields_to_term(unit.text, d.start, d.end, terms)]
+    if found:
+        detections, _ = resolve_overlaps([*detections, *found], unit.text)
     return detections
 
 
