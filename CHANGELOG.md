@@ -29,6 +29,10 @@ Only a version with a signed tag and an approved validation summary report is a 
 - Continuous integration: `runner.py` joins the modules held at 100 % branch coverage; error paths of the run steps tested; an outputs path that is not a folder is reported as not writable (SR-11, VMP 7.2).
 - Version control: this changelog, a single version number set in `pyproject.toml` and checked by `tests/unit/test_version.py`, release rules (change-control.md, sections 5 and 6).
 
+### Fixed
+
+- Allowlist: a name found by Presidio that overlaps an allowlisted term is cut, so that the allowlisted term stays in clear text and the rest of the name is still replaced (FR-05, anomaly #20).
+
 ## [0.0.1] - 2026-12-16
 
 ### Added

@@ -28,6 +28,9 @@ __all__ = [
 DENYLIST_METHOD = "denylist"
 ADDED_METHOD = "review:added"
 """Method of a term added in the review file (FR-40)."""
+ALLOWLIST_CUT = "allowlist-cut"
+"""Suffix of the method of a named-entity span cut by the allowlist (FR-05)."""
+_WORD = re.compile(r"[^\W\d_]{2,}")
 
 
 @dataclass(frozen=True)
@@ -100,14 +103,47 @@ class AllowlistResult:
     """Denylist detections inside an allowlisted span: kept, and reported (FR-05)."""
 
 
+def _allowlist_cut(
+    text: str, detection: Detection, allowed: Sequence[tuple[int, int]]
+) -> list[Detection]:
+    """Parts of a named-entity *detection* outside the allowlisted spans (FR-05).
+
+    Each part is trimmed to letters and digits, and kept only if it still holds a
+    word of at least two letters (decision of 16/12/2026, anomaly #20).
+    """
+    pieces = [(detection.start, detection.end)]
+    for a_start, a_end in allowed:
+        cut: list[tuple[int, int]] = []
+        for start, end in pieces:
+            if start < a_end and a_start < end:
+                cut += [(start, min(end, a_start)), (max(start, a_end), end)]
+            else:
+                cut.append((start, end))
+        pieces = [(start, end) for start, end in cut if start < end]
+    parts: list[Detection] = []
+    for start, end in pieces:
+        while start < end and not text[start].isalnum():
+            start += 1
+        while end > start and not text[end - 1].isalnum():
+            end -= 1
+        if _WORD.search(text, start, end):
+            method = f"{detection.method}:{ALLOWLIST_CUT}"
+            parts.append(Detection(start, end, detection.category, method))
+    return parts
+
+
 def apply_allowlist(
     text: str, detections: Sequence[Detection], allowlist: Allowlist
 ) -> AllowlistResult:
     """Apply the allowlist after detection (FR-05).
 
     A detection by a pattern or by Presidio that lies inside an occurrence of an
-    allowlisted term is excluded. A denylist detection is always kept; if it lies
-    inside an allowlisted term, it is also reported as a conflict.
+    allowlisted term is excluded. A Presidio detection that overlaps an
+    allowlisted term without lying inside it is cut: the allowlisted part stays in
+    clear text, and each remaining part that still holds a word of two letters or
+    more is kept (decision of 16/12/2026). A pattern detection that only overlaps
+    is kept whole. A denylist detection is always kept; if it lies inside an
+    allowlisted term, it is also reported as a conflict.
     """
     matcher = TermMatcher((term, 0) for term in allowlist.terms)
     allowed = [(start, end) for start, end, _ in matcher.find(normalise(text))]
@@ -115,15 +151,22 @@ def apply_allowlist(
     def inside(detection: Detection) -> bool:
         return any(start <= detection.start and detection.end <= end for start, end in allowed)
 
+    def overlapping(detection: Detection) -> list[tuple[int, int]]:
+        return [(s, e) for s, e in allowed if s < detection.end and detection.start < e]
+
     kept: list[Detection] = []
     excluded: list[Detection] = []
     conflicts: list[Detection] = []
     for detection in detections:
-        if not inside(detection):
+        if detection.from_denylist:
             kept.append(detection)
-        elif detection.from_denylist:
-            kept.append(detection)
-            conflicts.append(detection)
-        else:
+            if inside(detection):
+                conflicts.append(detection)
+        elif inside(detection):
             excluded.append(detection)
+        elif detection.method.startswith("presidio:") and (spans := overlapping(detection)):
+            excluded.append(detection)
+            kept.extend(_allowlist_cut(text, detection, spans))
+        else:
+            kept.append(detection)
     return AllowlistResult(tuple(kept), tuple(excluded), tuple(conflicts))
