@@ -17,7 +17,14 @@ dependencies = [
 secretum = "secretum.cli:entry"
 
 [dependency-groups]
-dev = ["pytest", "ruff", "mypy"]
+dev = [
+    "pytest",
+    "ruff",
+    "mypy",
+    "hypothesis",
+    "mutmut",
+    "pytest-cov",
+]
 
 [build-system]
 requires = ["hatchling"]
@@ -49,3 +56,17 @@ markers = ["req(id): links a test to a requirement in docs/validation/SRS.md"]
 
 [tool.uv.sources]
 fr-core-news-md = { url = "https://github.com/explosion/spacy-models/releases/download/fr_core_news_md-3.8.0/fr_core_news_md-3.8.0-py3-none-any.whl" }
+
+[tool.mutmut]
+# Mutation testing of the high-priority modules (VMP section 7.2, risk assessment section 4).
+# Run with `uv run mutmut run`, then `uv run mutmut results`. Not run in CI: results go
+# into the test report of each release. netguard.py is left out: mutmut's trampoline
+# cannot run inside the audit hook that it would mutate; it is covered at 100 % of
+# branches by direct tests of the hook instead.
+source_paths = [
+    "src/secretum/detect/",
+    "src/secretum/replace/",
+    "src/secretum/restore.py",
+]
+also_copy = ["src/", "docs/", "tests/", "README.md"]
+pytest_add_cli_args = ["-q", "-p", "no:cacheprovider"]
