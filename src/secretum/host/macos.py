@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: EUPL-1.2
 # Copyright (c) Fabien Leclercq
-"""macOS checks: FileVault (SR-02) and iCloud Drive (SR-03)."""
+"""macOS checks: FileVault (SR-02), iCloud Drive (SR-03) and authentication (SR-06)."""
 
 import subprocess
 from collections.abc import Callable, Sequence
@@ -77,6 +77,11 @@ class MacOSHost:
             if (cloud_docs / name).exists():
                 folders.append(self._home / name)
         return folders
+
+    def authenticate_user(self, reason: str) -> bool:
+        from secretum.host.localauth import authenticate_device_owner
+
+        return authenticate_device_owner(reason)
 
     def is_cloud_synchronised(self, path: Path) -> bool:
         resolved = path.resolve(strict=False)

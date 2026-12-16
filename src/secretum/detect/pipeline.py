@@ -14,12 +14,19 @@
 """
 
 import re
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from dataclasses import dataclass
 from typing import Protocol
 
 from secretum.detect.lists import Allowlist, Denylist
-from secretum.detect.matching import Detection, apply_allowlist, detect_denylist
+from secretum.detect.matching import (
+    ADDED_METHOD,
+    Detection,
+    TermMatcher,
+    apply_allowlist,
+    detect_denylist,
+)
+from secretum.detect.normalise import normalise, normalise_term
 from secretum.detect.patterns import detect_patterns, detect_possible_rpps, participant_regex
 
 __all__ = [
@@ -179,13 +186,44 @@ class Detector:
         *,
         participant_pattern: str | None = None,
         ner: NerBackend | None = None,
+        rejected: Collection[tuple[str, str]] = (),
+        added: Sequence[tuple[str, str]] = (),
     ) -> None:
+        """*rejected* and *added* come from the review file (FR-40).
+
+        *rejected* holds (category, normalised value) pairs that are never replaced;
+        *added* holds (term, category) pairs to replace like denylist terms, with
+        codes numbered in the run.
+        """
         self.denylist = denylist
         self.allowlist = allowlist
         self.participant: re.Pattern[str] | None = (
             participant_regex(participant_pattern) if participant_pattern else None
         )
         self.ner = ner
+        self.rejected = frozenset(rejected)
+        self.added = tuple(added)
+        self._added = TermMatcher((term, index) for index, (term, _) in enumerate(self.added))
+
+    def reviewed(self, text: str, detections: Sequence[Detection]) -> list[Detection]:
+        """*detections* without those of values rejected in the review file (FR-40).
+
+        A denylist match is never rejected (the review file refuses it).
+        """
+        if not self.rejected:
+            return list(detections)
+        return [
+            d
+            for d in detections
+            if d.from_denylist
+            or (d.category, normalise_term(text[d.start : d.end])) not in self.rejected
+        ]
+
+    def _detect_added(self, text: str) -> list[Detection]:
+        return [
+            Detection(start, end, self.added[key][1], ADDED_METHOD)
+            for start, end, key in self._added.find(normalise(text))
+        ]
 
     @property
     def participant_pattern_defined(self) -> bool:
@@ -197,8 +235,10 @@ class Detector:
         found += detect_patterns(text, self.participant)
         if self.ner is not None:
             found += self.ner.detect(text)
-        allowed = apply_allowlist(text, found, self.allowlist)
-        candidates, aside = yield_to_denylist(text, allowed.kept)
+        allowed = apply_allowlist(text, self.reviewed(text, found), self.allowlist)
+        # Terms added in the review file are replaced like denylist terms: the
+        # allowlist does not apply to them (FR-05, FR-40).
+        candidates, aside = yield_to_denylist(text, [*allowed.kept, *self._detect_added(text)])
         kept, overlapped = resolve_overlaps(candidates, text)
         signals = tuple(
             d

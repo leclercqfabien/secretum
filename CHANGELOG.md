@@ -23,6 +23,7 @@ Only a version with a signed tag and an approved validation summary report is a 
 - SRS 0.6: the independent denylist search of the check shares no code with detection (FR-41 b, Q11).
 - Review file `review.xlsx`: layout, strict reading of decisions and added terms, written only in the run folder (FR-40, SR-05).
 - Check: a courtesy title alone just before a code ("Pr {INVESTIGATOR_03}") no longer fails the check (FR-41).
+- Two-step `neutralise` with the review file, human-only gate (interactive terminal, typed run ID, Touch ID or session password), check override with a recorded justification, exit status 7 (FR-40, FR-41, FR-46 to FR-48, SR-06, SR-07).
 - Version control: this changelog, a single version number set in `pyproject.toml` and checked by `tests/unit/test_version.py`, release rules (change-control.md, sections 5 and 6).
 
 ## [0.0.1] - 2026-12-16

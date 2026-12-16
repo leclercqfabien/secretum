@@ -113,6 +113,7 @@ def _detections(unit: TextUnit, cache: _Cache) -> tuple[Detection, ...]:
     # (FR-05), and a denylist term with only courtesy titles around it keeps its
     # denylist code (FR-70).
     found = list(apply_allowlist(unit.text, found, cache.detector.allowlist).kept)
+    found = cache.detector.reviewed(unit.text, found)  # rejected in the review file (FR-40)
     terms = [d for d in detections if d.from_denylist]
     found = [d for d in found if not yields_to_term(unit.text, d.start, d.end, terms)]
     if found:
@@ -197,7 +198,9 @@ def neutralise_name(name: str, detector: Detector, book: CodeBook) -> str:
     for detection in detections:
         pieces.append(stem[position : detection.start])
         view = dotted if detection in from_dotted else spaced
-        pieces.append(book.code_for(view[detection.start : detection.end], detection.category))
+        code = book.code_for(view[detection.start : detection.end], detection.category)
+        book.note(view, detection.start, detection.end, detection.category, detection.method, code)
+        pieces.append(code)
         position = detection.end
     pieces.append(stem[position:])
     return "".join(pieces) + path.suffix

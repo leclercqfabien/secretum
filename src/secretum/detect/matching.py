@@ -17,6 +17,7 @@ from secretum.detect.lists import Allowlist, Denylist, DenylistEntry
 from secretum.detect.normalise import NormalisedText, normalise, normalise_term
 
 __all__ = [
+    "ADDED_METHOD",
     "AllowlistResult",
     "Detection",
     "TermMatcher",
@@ -25,6 +26,8 @@ __all__ = [
 ]
 
 DENYLIST_METHOD = "denylist"
+ADDED_METHOD = "review:added"
+"""Method of a term added in the review file (FR-40)."""
 
 
 @dataclass(frozen=True)

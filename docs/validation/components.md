@@ -15,6 +15,7 @@ List of the components of Secretum, with their version and licence (TR-05, CLAUD
 | lxml | 6.2.1 | BSD-3-Clause (bundles libxml2 and libxslt, MIT) | XML parsing and writing of Word parts (FR-50 to FR-52), with entity resolution, DTD loading and network access disabled |
 | openpyxl | 3.1.5 | MIT | Writing and reading the review file `review.xlsx` (FR-40); parses through defusedxml |
 | defusedxml | 0.7.1 | PSF-2.0 | Protection of openpyxl's XML parsing against entity expansion and external entities |
+| pyobjc-framework-LocalAuthentication | 13.1 | MIT | macOS only: Touch ID or session password for human-only operations (SR-06), through the LocalAuthentication framework; brings pyobjc-core, pyobjc-framework-Cocoa and pyobjc-framework-Security 13.1 (MIT) |
 | tldextract | 5.4.0 | BSD-3-Clause | Required by Presidio's e-mail recogniser. Secretum uses the public suffix list bundled in the package and disables its download (SR-08) |
 
 No component under AGPL. The light mode installs neither PyTorch, nor eds-pseudo, nor any Hugging Face component (FR-04).
@@ -56,6 +57,10 @@ Direct and indirect, as installed from `uv.lock` on 16 December 2026:
 | preshed | 3.0.13 | MIT |
 | presidio_analyzer | 2.2.366 | MIT |
 | pydantic | 2.14.4 | MIT |
+| pyobjc-core | 13.1 | MIT |
+| pyobjc-framework-Cocoa | 13.1 | MIT |
+| pyobjc-framework-LocalAuthentication | 13.1 | MIT |
+| pyobjc-framework-Security | 13.1 | MIT |
 | pydantic_core | 2.50.5 | MIT |
 | PyYAML | 6.0.5 | MIT |
 | regex | 2026.12.10 | Apache-2.0 AND CNRI-Python |

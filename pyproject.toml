@@ -14,6 +14,7 @@ dependencies = [
     "lxml>=6.2.1",
     "openpyxl>=3.1.5",
     "presidio-analyzer==2.2.366",
+    "pyobjc-framework-localauthentication==13.1 ; sys_platform == 'darwin'",
     "spacy==3.8.21",
 ]
 
@@ -74,6 +75,7 @@ allow-direct-references = true
 # The modules of risk-assessment.md section 4.1 that exist on this branch; add a module
 # here when it is written (auth.py, runner.py).
 source_paths = [
+    "src/secretum/auth.py",
     "src/secretum/check/",
     "src/secretum/config.py",
     "src/secretum/detect/",
@@ -87,6 +89,7 @@ source_paths = [
     "src/secretum/restore.py",
     "src/secretum/review.py",
     "src/secretum/runlog.py",
+    "src/secretum/runner.py",
     "src/secretum/runs.py",
 ]
 # Root files read by tests (components, versions, model hash) are copied too.

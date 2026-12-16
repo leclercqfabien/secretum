@@ -2,7 +2,7 @@
 
 Before replacement, Secretum lists what it proposes to replace in a review file, `runs/<run ID>/review.xlsx` in the study folder of the data root. You open it in Numbers or Excel, write your decisions, save it, then apply them with `secretum neutralise --run <run ID>`, a human-only operation confirmed by Touch ID or your session password (SR-06, SR-07).
 
-> In this build, the review file module is in place, but `neutralise --study` still replaces every detection at once. The two-step flow (create the review file, then apply it) arrives with Touch ID in batch 2, task 3.
+> `secretum neutralise --study STUDY FILE` creates the run and this file, and replaces nothing. A rejected value stays in clear text in the exported file and does not fail the check; an added term is replaced wherever it appears, and searched for by the check like a denylist term. Accepted values keep the code shown in the file; added terms get the next free numbers of their category. See [command line](command-line.md).
 
 ## Review sheet
 
@@ -41,4 +41,4 @@ The message names the sheet and row, never a value of the file.
 
 ## Confidentiality
 
-The review file holds original values. It is created only in the run folder, with mode 0600, never in the outputs folder (SR-05), and it is deleted with the run's mapping table by `secretum purge` (FR-24). Values are written as text, unchanged: a value that starts with `=`, `+`, `-` or `@` never becomes a formula, and can be copied as it is. The outputs folder is recognised by its identity, not its name, so a run folder placed inside it is refused too. An error message gives the real row number in the spreadsheet, never a value.
+The review file holds original values. It is created only in the run folder, with mode 0600, never in the outputs folder (SR-05), and it is deleted with the run's mapping table by `secretum purge` (FR-24). Values are written as text, unchanged: a value that starts with `=`, `+`, `-` or `@` never becomes a formula, and can be copied as it is. The outputs folder is recognised by its identity, not its name, so a run folder placed inside it is refused too. An error message gives the real row number in the spreadsheet, never a value. Until the export, the run folder also holds a copy of the source (`source/`), deleted after the export, and `state.json`, which records where the run stands and the hash of the checked file, without any value.

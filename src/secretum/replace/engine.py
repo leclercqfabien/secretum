@@ -74,6 +74,7 @@ def plan_replacements(
         if detection.code is not None and code != detection.code:
             # A denylist detection always gets its denylist code (FR-17).
             raise ValueError("denylist detection does not match the code book")
+        book.note(text, detection.start, detection.end, detection.category, detection.method, code)
         replacements.append(Replacement(detection.start, detection.end, code))
         position = detection.end
     return replacements

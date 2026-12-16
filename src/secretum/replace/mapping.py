@@ -25,6 +25,7 @@ from pathlib import Path
 from secretum.codes import CATEGORIES, TWO_DIGIT_CATEGORIES, code_category, is_valid_code
 from secretum.detect.lists import Denylist
 from secretum.detect.normalise import LINE_BREAKS, REMOVED, normalise_term
+from secretum.review import Occurrence
 from secretum.storage import atomic_write_bytes
 
 __all__ = [
@@ -75,7 +76,11 @@ class MappingTable:
 class CodeBook:
     """Codes of one run."""
 
-    def __init__(self, denylist: Denylist) -> None:
+    def __init__(self, denylist: Denylist, *, record: bool = False) -> None:
+        """With *record*, every replacement is kept in :attr:`occurrences`, for the
+        review file (FR-40)."""
+        self.occurrences: list[Occurrence] = []
+        self._record = record
         self._by_value: dict[str, str] = {}
         self._canonical: dict[str, str] = {}
         self._category_of: dict[str, str] = {}
@@ -106,6 +111,29 @@ class CodeBook:
             # first spelling met in the run, without line breaks or invisible marks.
             self._mapping[code] = self._canonical.get(code, clean_value(value))
         return code
+
+    def note(self, text: str, start: int, end: int, category: str, method: str, code: str) -> None:
+        """Record that ``text[start:end]`` becomes *code* (only with ``record``)."""
+        if self._record:
+            self.occurrences.append(Occurrence(text, start, end, category, method, code))
+
+    def seed(self, value: str, category: str, code: str) -> None:
+        """Give *value* the *code* proposed in the review file, before any other.
+
+        Values accepted in the review keep the code the user saw (FR-40); numbers
+        of rejected values are not given again.
+        """
+        if category not in CATEGORIES or code_category(code) != category:
+            raise ValueError("code of another category")
+        self._by_value.setdefault(normalise_term(value), code)
+        self._category_of.setdefault(code, category)
+        self.reserve(code)
+
+    def reserve(self, code: str) -> None:
+        """Never give the number of *code* to another value of its category."""
+        category = code_category(code)
+        if category is not None and category in self._next:
+            self._next[category] = max(self._next[category], _number(code) + 1)
 
     def table(self, run_id: str, study: str) -> MappingTable:
         """The mapping table of the codes used so far."""
