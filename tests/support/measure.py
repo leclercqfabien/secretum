@@ -22,8 +22,11 @@ Groups follow the acceptance criteria of the SRS (section 8) and ``VMP.md``:
 - ``denylist``: every entity whose method is ``denylist``; criterion 100 %;
 - ``identifiers``: known-format identifiers (participant number, e-mail, telephone,
   NIR, other identifiers, postcode, initials); criterion 100 %;
-- ``names-dates``: names, dates, places and addresses in free text; criterion
-  at least 90 % in v1.0.
+- ``names-dates``: names, dates, places and addresses in free text (documents);
+  criterion at least 90 % in v1.0;
+- ``names-dates-listings``: the same values in structured listings (CSV cells),
+  measured for information until the per-column rules of v1.1 (decision of
+  16 December 2026, DEV-2026-001).
 
 Run ``uv run python -m tests.support.measure`` to print the Markdown report.
 All values are fictitious (STUDY-99).
@@ -79,10 +82,17 @@ def count(value: str, texts: Iterable[str]) -> int:
     return sum(len(pattern.findall(fold(text))) for text in texts)
 
 
-def group_of(category: str, method: str) -> str:
+LISTING_SUFFIXES = frozenset({".csv"})
+
+
+def group_of(category: str, method: str, file: str = "") -> str:
     if method == "denylist":
         return "denylist"
-    return "identifiers" if category in IDENTIFIER_CATEGORIES else "names-dates"
+    if category in IDENTIFIER_CATEGORIES:
+        return "identifiers"
+    if Path(file).suffix.lower() in LISTING_SUFFIXES:
+        return "names-dates-listings"
+    return "names-dates"
 
 
 def study_lists() -> tuple[Denylist, Allowlist]:
@@ -191,8 +201,8 @@ def measure_file(
     for (value, category, method), occurrences in sorted(expected.items()):
         left = min(count(value, texts), occurrences)
         for tally in (
-            into.groups.setdefault(group_of(category, method), Tally()),
-            into.categories.setdefault((group_of(category, method), category), Tally()),
+            into.groups.setdefault(group_of(category, method, truth.file), Tally()),
+            into.categories.setdefault((group_of(category, method, truth.file), category), Tally()),
             file_tally,
         ):
             tally.expected += occurrences
@@ -246,6 +256,12 @@ def render(m: Measurement, versions: dict[str, str]) -> str:
         lines.append(
             f"| {group} | {t.expected} | {t.found} | {t.missed} | {_percent(t)} "
             f"| {100 * CRITERIA[group]:.0f} % | {verdict} |"
+        )
+    listings = m.groups.get("names-dates-listings")
+    if listings is not None:
+        lines.append(
+            f"| names-dates-listings | {listings.expected} | {listings.found} "
+            f"| {listings.missed} | {_percent(listings)} | for information | n/a |"
         )
     lines += ["", "### Per category", "", "| Group | Category | Expected | Missed | Rate |"]
     lines.append("| --- | --- | --- | --- | --- |")

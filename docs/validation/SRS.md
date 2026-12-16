@@ -288,7 +288,7 @@ HTTP API on `127.0.0.1:11434`. Used only by `propose`.
 ## 7. Verification
 
 - Each v1.0 requirement shall be verified by the method given in its table, through the test protocols of `docs/validation/test-protocols/`.
-- The acceptance criteria are set in `VMP.md`. As decided on 16 December 2026, they are: 100 % for denylist terms, known-format identifiers, exact restore and the alert on deliberately altered codes; for names and dates in free text, before human review, at least 90 % in v1.0 and at least 95 % in v1.1; after human review, 100 %. These thresholds are confirmed or adjusted after the first measurement in batch 1, before approval of the VMP.
+- The acceptance criteria are set in `VMP.md`. As decided on 16 December 2026, they are: 100 % for denylist terms, known-format identifiers, exact restore and the alert on deliberately altered codes; for names and dates in free text, before human review, at least 90 % in v1.0 and at least 95 % in v1.1; after human review, 100 %. These thresholds are confirmed or adjusted after the first measurement in batch 1, before approval of the VMP. "Free text" means documents (Word, Excel, text, Markdown); names and dates in structured listings (CSV cells) are measured separately, for information, until the per-column rules of v1.1 (decision of 16 December 2026 after the first measurement, DEV-2026-001).
 - A test shall never be relaxed to pass. A deviation shall be recorded in `docs/validation/deviations/`.
 
 ## 8. Decisions on the open questions (16 December 2026)
@@ -397,3 +397,4 @@ Unnumbered forms (`{SPONSOR}`) are allowed only in a denylist, when the study ha
 | 0.4 | 16 December 2026 | SR-14 added: optional encryption of mapping tables as a later, unplanned feature |
 | 0.5 | 16 December 2026 | FR-67 to FR-70 added after the STUDY-99 test set: participant numbers, SIREN/SIRET/IBAN/RPPS, initials, overlapping detections; INITIALS category |
 | 0.5.1 | 16 December 2026 | Appendix B: `run-numbers/` and `run.json` added (editorial, no requirement changed) |
+| 0.5.2 | 16 December 2026 | Section 7: the free-text criterion applies to documents; CSV listings measured for information until v1.1 (DEV-2026-001) |

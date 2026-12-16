@@ -26,7 +26,8 @@ def test_matching_rules() -> None:
     assert count("Petit", ["petit déjeuner", "Pr Petit", "Petitjean"]) == 2
     assert group_of("SITE", "denylist") == "denylist"
     assert group_of("PATIENT", "detection") == "identifiers"
-    assert group_of("PERSON", "detection") == "names-dates"
+    assert group_of("PERSON", "detection", "a.docx") == "names-dates"
+    assert group_of("PERSON", "detection", "listing.csv") == "names-dates-listings"
 
 
 @pytest.mark.req("TR-11")
@@ -45,10 +46,6 @@ def test_known_format_identifiers_all_replaced(measurement: Measurement) -> None
 
 
 @pytest.mark.req("TR-11")
-@pytest.mark.xfail(
-    strict=True,
-    reason="DEV-2026-001: names in capitals in CSV listings are missed (86.7 % < 90 %)",
-)
 def test_names_and_dates_reach_the_v10_threshold(measurement: Measurement) -> None:
     assert measurement.passed("names-dates"), f"criterion {CRITERIA['names-dates']:.0%}"
 
