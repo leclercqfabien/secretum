@@ -4,13 +4,16 @@
 
 import hashlib
 import json
+import os
+import pwd
 from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
 
 from secretum.check import CheckResult, Finding
-from secretum.exitcodes import ExitStatus
+from secretum.environment import EnvironmentRefused
+from secretum.exitcodes import DESCRIPTIONS, ExitStatus
 from secretum.report import ReviewCounts, RunReport, component_versions, render_run_report
 from secretum.runlog import LOG_NAME, append_entry, read_entries
 from tests.integration.test_neutralise_command import home, run, run_folder  # noqa: F401
@@ -64,11 +67,13 @@ def test_report_of_a_failed_check_names_no_value() -> None:
             replacements={},
             review=ReviewCounts(accepted=0),
             check=check,
-            exported=False,
+            export_allowed=False,
             created=datetime(2027, 1, 12, tzinfo=UTC),
         )
     )
-    assert "Check: FAILED" in report and "Exported to the outputs folder: no" in report
+    assert (
+        "Check: FAILED" in report and "Export to the outputs folder: blocked by the check" in report
+    )
     assert "SPONSOR in word/document.xml" in report
     assert "| spaCy model | not used |" in report
     assert report.count("None.") == 2
@@ -120,5 +125,57 @@ def test_a_log_that_cannot_be_written_fails_the_command(
     monkeypatch.setattr(cli, "append_entry", broken)
     source = home / "IA/Confidentiel/ae-narrative.txt"
     status, summary, _ = run(["check", "--study", "STUDY-99", str(source)], home)
-    assert status == ExitStatus.INTERNAL_ERROR
+    assert status == ExitStatus.FINDINGS  # the real status is kept
     assert "log cannot be written" in str(summary["message"])
+    source_ok = home / "IA/Confidentiel/ae-narrative.txt"
+    status, summary, _ = run(["neutralise", "--study", "STUDY-99", str(source_ok)], home)
+    assert status == ExitStatus.INTERNAL_ERROR
+    assert "the work was done but the log cannot be written" in str(summary["message"])
+
+
+@pytest.mark.req("FR-43")
+@pytest.mark.req("SR-02")
+def test_log_permissions_are_enforced(tmp_path: Path) -> None:
+    logs = tmp_path / "logs"
+    logs.mkdir(mode=0o700)
+    (logs / LOG_NAME).write_text("", encoding="utf-8")
+    (logs / LOG_NAME).chmod(0o644)
+    append_entry(logs, "check", "ok", "success")
+    assert (logs / LOG_NAME).stat().st_mode & 0o777 == 0o600
+
+
+@pytest.mark.req("FR-43")
+@pytest.mark.req("SR-02")
+def test_a_log_that_is_a_link_is_refused(tmp_path: Path) -> None:
+    logs = tmp_path / "logs"
+    logs.mkdir(mode=0o700)
+    elsewhere = tmp_path / "elsewhere.log"
+    elsewhere.write_text("", encoding="utf-8")
+    (logs / LOG_NAME).symlink_to(elsewhere)
+    with pytest.raises(EnvironmentRefused):
+        append_entry(logs, "check", "ok", "success")
+    assert elsewhere.read_text(encoding="utf-8") == ""
+
+
+@pytest.mark.req("FR-43")
+def test_log_user_comes_from_the_system(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("USER", "someone-else")
+    monkeypatch.setenv("LOGNAME", "someone-else")
+    entry = append_entry(tmp_path / "logs", "check", "ok", "success")
+    assert entry.user == pwd.getpwuid(os.getuid()).pw_name
+
+
+@pytest.mark.req("FR-43")
+@pytest.mark.req("SR-04")
+def test_refusals_are_logged_with_fixed_messages(home: Path) -> None:  # noqa: F811
+    sources = home / "IA/Confidentiel"
+    pdf = sources / "Velmorance Pharma notes.pdf"
+    pdf.write_bytes(b"%PDF-1.7")
+    run(["neutralise", "--study", "STUDY-99", str(pdf)], home)
+    run(["neutralise", "--study", "STUDY-99", str(sources / "absent.txt")], home)
+    run(["purge", "--run", "2027-01-12_R0001"], home)
+    entries = read_entries(home / "IA/Secretum/logs")
+    assert [e.result for e in entries] == ["refused", "refused", "not_implemented"]
+    assert {e.message for e in entries} <= set(DESCRIPTIONS.values())
+    text = (home / "IA/Secretum/logs" / LOG_NAME).read_text(encoding="utf-8")
+    assert "Velmorance" not in text and ".pdf" not in text and "STUDY-99" not in text

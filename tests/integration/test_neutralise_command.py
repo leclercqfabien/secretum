@@ -95,7 +95,10 @@ def test_failed_check_blocks_the_export(home: Path, monkeypatch: pytest.MonkeyPa
     assert "nothing was exported" in str(summary["message"])
     assert outputs(home) == []
     names = [p.name for p in run_folder(home).iterdir()]
-    assert any(n.endswith(".txt") and n != "report.md" for n in names)
+    assert any(n.endswith(".txt") for n in names)
+    assert "report.md" in names
+    report = (run_folder(home) / "report.md").read_text(encoding="utf-8")
+    assert "Check: FAILED" in report and "blocked by the check" in report
 
 
 @pytest.mark.req("SR-11")

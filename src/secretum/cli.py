@@ -364,23 +364,37 @@ def main(
     if netguard.violation_count() > violations_before:
         # A component may have caught the error: the attempt still fails the command.
         result = CommandResult(ExitStatus.NETWORK_BLOCKED, str(netguard.NetworkBlockedError()))
-    if prepared and result.status is not ExitStatus.NOT_IMPLEMENTED:
+    if prepared:  # refusals before the data root is checked cannot be logged there
         result = _log(prepared[0], args.command, result)
     _emit(result, args.command, args.json, out, err)
     return int(result.status)
 
 
 def _log(layout: DataRootLayout, command: str, result: CommandResult) -> CommandResult:
-    """Record the operation in the log (FR-43); a log that cannot be written fails it."""
+    """Record the operation in the log (FR-43); a log that cannot be written fails it.
+
+    The log holds the fixed description of the exit status, never the command's
+    message, which may name a kind of content found in a file (SR-04). If the log
+    cannot be written, a failed command keeps its status; a command that succeeded
+    ends with status 6, and the message says that its work was done.
+    """
     try:
         append_entry(
-            layout.logs, command, result.status.name.lower(), result.message, result.run_id
+            layout.logs,
+            command,
+            result.status.name.lower(),
+            DESCRIPTIONS[result.status],
+            result.run_id,
         )
     except (OSError, EnvironmentRefused):
+        if result.status is ExitStatus.OK:
+            return CommandResult(
+                ExitStatus.INTERNAL_ERROR,
+                f"{result.message}; the work was done but the log cannot be written",
+                result.run_id,
+            )
         return CommandResult(
-            ExitStatus.INTERNAL_ERROR,
-            f"{result.message}; the log cannot be written",
-            result.run_id,
+            result.status, f"{result.message}; the log cannot be written", result.run_id
         )
     return result
 

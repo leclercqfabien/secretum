@@ -58,7 +58,7 @@ class RunReport:
     replacements: Mapping[tuple[str, str], int]
     review: ReviewCounts
     check: CheckResult
-    exported: bool
+    export_allowed: bool
     override: str | None = None
     created: datetime = field(default_factory=lambda: datetime.now(UTC))
 
@@ -74,7 +74,8 @@ def render_run_report(report: RunReport) -> str:
         f"- Source file SHA-256: `{report.source_sha256}`",
         f"- Mapping table SHA-256: `{report.mapping_sha256}`",
         f"- Check: {'passed' if report.check.passed else 'FAILED'}",
-        f"- Exported to the outputs folder: {'yes' if report.exported else 'no'}",
+        "- Export to the outputs folder: "
+        + ("allowed by the check" if report.export_allowed else "blocked by the check"),
         f"- Override: {report.override or 'none'}",
         "",
         "## Versions",

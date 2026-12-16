@@ -78,12 +78,18 @@ def _write_new(path: Path, data: bytes) -> None:
 
 def _export(data: bytes, outputs: Path, name: str) -> None:
     """Write *name* in the outputs folder, all or nothing; never replace a file."""
-    outputs.mkdir(parents=True, exist_ok=True)
     try:
+        outputs.mkdir(parents=True, exist_ok=True)
         write_new_bytes(outputs, name, data)
     except FileExistsError:
         raise EnvironmentRefused(
-            "a file of the same name already exists in the outputs folder"
+            "a file of the same name already exists in the outputs folder; nothing was"
+            " exported, the transformed file and the report stay in the run folder"
+        ) from None
+    except OSError:
+        raise EnvironmentRefused(
+            "the outputs folder cannot be written; nothing was exported, the transformed"
+            " file and the report stay in the run folder"
         ) from None
 
 
@@ -130,21 +136,24 @@ def neutralise_path(
 
     # The run ID added to the name is not data: the name is checked without it.
     result = check_file(neutralised.data, name, file_format, lists.denylist, detector)
-    if result.passed:
-        _export(neutralised.data, config.outputs, out_name)
-        transformed.unlink()
+    # The report is written before the export (FR-42): a run never leaves a file in
+    # the outputs folder without its report. It records the check's decision; if
+    # the export then fails, the transformed file stays in the run folder.
     report = RunReport(
         run_id=run_id,
         source_sha256=source_sha256,
         mapping_sha256=mapping_sha256,
-        versions=component_versions(getattr(ner, "model_version", None) or None),
+        versions=component_versions(None if ner is None else ner.model_version or "unknown"),
         list_versions=lists.versions,
         replacements=neutralised.counts,
         review=ReviewCounts(accepted=sum(neutralised.counts.values())),
         check=result,
-        exported=result.passed,
+        export_allowed=result.passed,
     )
     _write_new(run_dir / REPORT, render_run_report(report).encode("utf-8"))
+    if result.passed:
+        _export(neutralised.data, config.outputs, out_name)
+        transformed.unlink()
     return RunOutcome(run_id, result, exported=result.passed)
 
 
