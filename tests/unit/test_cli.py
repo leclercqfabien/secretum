@@ -118,11 +118,11 @@ def test_no_command_is_a_usage_error(tmp_path: Path) -> None:
     assert status == ExitStatus.USAGE
 
 
-NOT_YET = ["propose", "restore"]
+NOT_YET = ["propose"]
 
 
 @pytest.mark.req("FR-48")
-@pytest.mark.parametrize("command", ["neutralise", "check"])
+@pytest.mark.parametrize("command", ["neutralise", "check", "restore"])
 def test_missing_study_or_file_is_a_usage_error(command: str, tmp_path: Path) -> None:
     status, out, _ = run([command, "--json"], tmp_path)
     assert status == ExitStatus.USAGE
@@ -220,7 +220,7 @@ def test_command_refused_when_data_root_is_synchronised(tmp_path: Path) -> None:
 @pytest.mark.req("TR-08")
 def test_command_creates_the_default_data_root(tmp_path: Path) -> None:
     status, _, _ = run(["restore", "x.docx"], tmp_path)
-    assert status == ExitStatus.NOT_IMPLEMENTED
+    assert status == ExitStatus.USAGE  # no --run
     for folder in ("IA/Secretum", "IA/Secretum/common", "IA/Secretum/logs"):
         assert (tmp_path / folder).is_dir()
     assert (tmp_path / "IA/Secretum").stat().st_mode & 0o777 == 0o700
