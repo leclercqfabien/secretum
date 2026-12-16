@@ -3,7 +3,7 @@
 | Item | Value |
 | --- | --- |
 | Document | `docs/validation/risk-assessment.md` |
-| Version | 0.4, draft for review |
+| Version | 0.5, draft for review |
 | Date | 16 December 2026 |
 | Author | Fabien Leclercq, with Claude (AI development tool) |
 | Status | Not approved. To be approved together with the VMP |
@@ -60,7 +60,7 @@ The priority sets the depth of verification (VMP section 3.1). The requirements 
 | R-34 | Real study data is committed to the repository | Confidential data published | H | L | 2 | M | Medium | TR-06; `CLAUDE.md` rule 1; check before publication |
 | R-35 | A component with an incompatible licence or a known vulnerability is added | Licence breach or security weakness | M | M | 2 | M | Medium | TR-05, SR-09, `components.md`; automated audit in CI |
 | R-36 | The released package differs from the validated source | Unvalidated code in use | H | L | 2 | M | Medium | Signed tags, package SHA-256, release procedure (`change-control.md`) |
-| R-37 | Code specific to macOS is not tested where it runs | Security checks fail on the real workstation | H | M | 1 | M | High | TR-01, TR-04; macOS job in CI; IQ and OQ on the reference workstation |
+| R-37 | Code specific to macOS is not tested where it runs | Security checks fail on the real workstation | H | M | 1 | M | High | TR-01, TR-04; macOS CI job run on demand on the release commit (`change-control.md`, section 6, step 3) and on release tags; IQ and OQ on the reference workstation |
 
 ## 4. Summary
 
@@ -116,3 +116,4 @@ This assessment is reviewed when the SRS changes, after any deviation that revea
 | 0.2 | 16 December 2026 | External review (Gemini) of PR #6: FR-62 added to R-01, FR-67 study configuration to R-02, FR-24 and SR-10 to R-14, FR-54 to R-21 and R-22; `runs.py`, `config.py` (study configuration) and `check/` in section 4.1 |
 | 0.3 | 16 December 2026 | Section 4.1: `runner.py` (R-01, R-02, R-22) added, from batch 1 (`neutralise.py` was added with task 6) |
 | 0.4 | 16 December 2026 | External review (Gemini) of PR #23: the two `runner.py` rows of section 4.1 merged into one (R-01, R-02, R-03, R-08, R-14, R-22); R-12: FR-46 (justification typed at the terminal, kept in the run folder); R-14: override justification added |
+| 0.5 | 16 December 2026 | R-37: the macOS CI job runs on demand on the release commit and on release tags, no longer on every push to `main` (DEV-2026-004) |

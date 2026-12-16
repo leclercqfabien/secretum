@@ -10,7 +10,8 @@
 # - macos: the same tests on macOS, where FileVault, folder permissions and user
 #   presence run for real (TR-01, risk R-37). No macOS runner has picked up the
 #   job on main so far (DEV-2026-004), so it runs on release tags and on demand
-#   (workflow_dispatch) only. A release tag cannot pass without it.
+#   (workflow_dispatch) only. Release step 3 (change-control.md, section 6) asks
+#   for a green on-demand run on the release commit, before the tag is created.
 name: CI
 
 on:

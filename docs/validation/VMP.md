@@ -107,7 +107,7 @@ Only the fictitious STUDY-99 test set is used in the repository (TR-06, TR-10). 
 | User requirements | Requirements specification v0.4 (French), outside the repository | Draft |
 | Software requirements specification | `SRS.md` | Draft v0.6.5 |
 | Validation master plan | `VMP.md` (this document) | Draft v0.5 |
-| Risk assessment | `risk-assessment.md` | Draft v0.3 |
+| Risk assessment | `risk-assessment.md` | Draft v0.5 |
 | Traceability matrix | `traceability.csv`, checked by `tests/unit/test_traceability.py` | In use |
 | Component list | `components.md` | In use |
 | Change control and release procedure | `change-control.md` | Draft v0.4 |
@@ -169,7 +169,7 @@ The 90 % threshold for v1.0 was confirmed by Fabien Leclercq on 16 December 2026
 
 | Criterion | Threshold |
 | --- | --- |
-| Automated tests | All pass, on Python 3.12 and 3.13, on Linux and on macOS |
+| Automated tests | All pass, on Python 3.12 and 3.13, on Linux (CI, every pull request and every push to `main`) and on macOS (CI job run on demand on the release commit, `change-control.md` section 6, step 3; and OQ on the reference workstation) |
 | Static checks | `ruff check`, `ruff format --check` and `mypy --strict` pass |
 | Branch coverage, whole package | ≥ 90 % |
 | Branch coverage, high-priority modules (`risk-assessment.md`, section 4.1) | 100 %, or each uncovered branch justified in the test report |
@@ -229,4 +229,4 @@ Summarised here; detailed in `change-control.md`.
 | 0.2 | 16 December 2026 | Section 7.1: free-text threshold confirmed after the first measurement, scope limited to documents; structured listings measured separately |
 | 0.3 | 16 December 2026 | External review (Gemini): section 5 versions corrected; section 6.2, control 5, and section 7.2 accept an archived external review as the independent review |
 | 0.4 | 16 December 2026 | Section 7.1 aligned with SRS 0.5.4 section 7: the 90 % threshold also applies to structured listings, reported separately (DEV-2026-001 closed by correction, FR-71) |
-| 0.5 | 16 December 2026 | Sections 6.3 and 9.2: the human review record is the merge commit message (DEV-2026-003); section 5 statuses brought up to date |
+| 0.5 | 16 December 2026 | Sections 6.3 and 9.2: the human review record is the merge commit message (DEV-2026-003); section 5 statuses brought up to date; section 7: where the macOS test run comes from (DEV-2026-004) |
