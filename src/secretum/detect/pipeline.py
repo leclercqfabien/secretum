@@ -1,0 +1,201 @@
+# SPDX-License-Identifier: EUPL-1.2
+# Copyright (c) Fabien Leclercq
+"""Detection pipeline (FR-04, FR-05, FR-07, FR-08, FR-70).
+
+1. Denylist (FR-03), regular expressions (FR-01, FR-02, FR-67 to FR-69) and named
+   entity recognition (FR-01) run on the same text.
+2. The allowlist excludes pattern and NER detections inside allowlisted terms;
+   denylist detections are kept and conflicts reported (FR-05).
+3. Overlaps are resolved (FR-70): an NER span that adds only a courtesy title
+   (Dr, Pr, M., Mme…) to a denylist term gives way to the denylist detection, so
+   that the term keeps its denylist code; otherwise the longest span wins; at
+   equal length, the denylist wins; then the earliest start, then the method
+   name, so that the result is the same at every execution (FR-08).
+"""
+
+import re
+from collections.abc import Sequence
+from dataclasses import dataclass
+from typing import Protocol
+
+from secretum.detect.lists import Allowlist, Denylist
+from secretum.detect.matching import Detection, apply_allowlist, detect_denylist
+from secretum.detect.patterns import detect_patterns, detect_possible_rpps, participant_regex
+
+__all__ = [
+    "DetectionResult",
+    "Detector",
+    "NerBackend",
+    "only_titles",
+    "resolve_overlaps",
+    "yield_to_denylist",
+    "yields_to_term",
+]
+
+
+class NerBackend(Protocol):
+    """Named entity recognition (Presidio in v1.0).
+
+    *model_version* names the model in use, for the run report (FR-42); empty
+    when it is not known.
+    """
+
+    model_version: str
+
+    def detect(self, text: str) -> list[Detection]: ...
+
+
+@dataclass(frozen=True)
+class DetectionResult:
+    """Detections to replace, and what was set aside, for the review file and report."""
+
+    detections: tuple[Detection, ...]
+    excluded_by_allowlist: tuple[Detection, ...]
+    allowlist_conflicts: tuple[Detection, ...]
+    overlapped: tuple[Detection, ...]
+    signals: tuple[Detection, ...] = ()
+    """Values to check by hand, never replaced (possible RPPS numbers, FR-68)."""
+    yielded: tuple[Detection, ...] = ()
+    """NER spans set aside because they only add a courtesy title to a denylist term."""
+
+
+_TITLES = re.compile(
+    r"\s*(?:(?:dr|pr|prof|docteur|professeur|m|mme|mlle|mr|mrs|ms|monsieur|madame"
+    r"|mademoiselle)\b\.?\s*(?:(?:le|la)\b\s*)?)*",
+    re.IGNORECASE,
+)
+
+
+def only_titles(text: str) -> bool:
+    """True if *text* is only courtesy titles (each a whole word) and spaces."""
+    return _TITLES.fullmatch(text) is not None
+
+
+def yields_to_term(text: str, start: int, end: int, terms: Sequence[Detection]) -> bool:
+    """True if ``text[start:end]`` is a denylist term with courtesy titles before it
+    and nothing after it but spaces (FR-70): the denylist code is then used."""
+    return any(
+        t.start >= start
+        and t.end <= end
+        and only_titles(text[start : t.start])
+        and not text[t.end : end].strip()
+        for t in terms
+    )
+
+
+def yield_to_denylist(
+    text: str, detections: Sequence[Detection]
+) -> tuple[list[Detection], list[Detection]]:
+    """Set aside NER spans that add only a courtesy title around a denylist term (FR-70).
+
+    Returns (kept, set aside).
+    """
+    terms = [d for d in detections if d.from_denylist]
+    kept: list[Detection] = []
+    aside: list[Detection] = []
+    for detection in detections:
+        if not detection.from_denylist and detection.method.startswith("presidio:"):
+            if yields_to_term(text, detection.start, detection.end, terms):
+                aside.append(detection)
+                continue
+        kept.append(detection)
+    return kept, aside
+
+
+def _priority(detection: Detection) -> tuple[int, int, int, str]:
+    return (
+        -(detection.end - detection.start),
+        0 if detection.from_denylist else 1,
+        detection.start,
+        detection.method,
+    )
+
+
+def _remainders(detection: Detection, kept: Sequence[Detection], text: str) -> list[Detection]:
+    """Parts of *detection* that no kept span covers, trimmed; each needs a letter or digit."""
+    pieces = [(detection.start, detection.end)]
+    for k in kept:
+        cut: list[tuple[int, int]] = []
+        for start, end in pieces:
+            if start < k.end and k.start < end:
+                cut += [(start, min(end, k.start)), (max(start, k.end), end)]
+            else:
+                cut.append((start, end))
+        pieces = [(start, end) for start, end in cut if start < end]
+    found: list[Detection] = []
+    for start, end in pieces:
+        while start < end and not text[start].isalnum():
+            start += 1
+        while end > start and not text[end - 1].isalnum():
+            end -= 1
+        if start < end:
+            method = f"{detection.method}:remainder"
+            found.append(Detection(start, end, detection.category, method))
+    return found
+
+
+def resolve_overlaps(
+    detections: Sequence[Detection], text: str | None = None
+) -> tuple[tuple[Detection, ...], tuple[Detection, ...]]:
+    """Keep non-overlapping detections by FR-70 priority; return (kept, dropped).
+
+    With *text*, the part of a partly overlapped detection that no kept span covers
+    is kept as a detection of its own (method ``…:remainder``).
+    """
+    kept: list[Detection] = []
+    dropped: list[Detection] = []
+    for detection in sorted(set(detections), key=_priority):
+        if any(detection.start < k.end and k.start < detection.end for k in kept):
+            dropped.append(detection)
+        else:
+            kept.append(detection)
+    # A partly overlapped detection is not lost: the part that no kept span covers
+    # is replaced on its own, so no fragment of it stays in clear text.
+    if text is not None:
+        for detection in sorted(dropped, key=_priority):
+            kept.extend(_remainders(detection, kept, text))
+    return (
+        tuple(sorted(kept, key=lambda d: (d.start, d.end))),
+        tuple(sorted(dropped, key=lambda d: (d.start, d.end, d.method))),
+    )
+
+
+class Detector:
+    """Everything needed to detect values in the texts of one run."""
+
+    def __init__(
+        self,
+        denylist: Denylist,
+        allowlist: Allowlist,
+        *,
+        participant_pattern: str | None = None,
+        ner: NerBackend | None = None,
+    ) -> None:
+        self.denylist = denylist
+        self.allowlist = allowlist
+        self.participant: re.Pattern[str] | None = (
+            participant_regex(participant_pattern) if participant_pattern else None
+        )
+        self.ner = ner
+
+    @property
+    def participant_pattern_defined(self) -> bool:
+        """False when the study defines no participant pattern (reported, FR-67)."""
+        return self.participant is not None
+
+    def detect(self, text: str) -> DetectionResult:
+        found = detect_denylist(text, self.denylist)
+        found += detect_patterns(text, self.participant)
+        if self.ner is not None:
+            found += self.ner.detect(text)
+        allowed = apply_allowlist(text, found, self.allowlist)
+        candidates, aside = yield_to_denylist(text, allowed.kept)
+        kept, overlapped = resolve_overlaps(candidates, text)
+        signals = tuple(
+            d
+            for d in detect_possible_rpps(text)
+            if not any(d.start < k.end and k.start < d.end for k in kept)
+        )
+        return DetectionResult(
+            kept, allowed.excluded, allowed.conflicts, overlapped, signals, tuple(aside)
+        )

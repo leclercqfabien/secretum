@@ -4,11 +4,79 @@ List of the components of Secretum, with their version and licence (TR-05, CLAUD
 
 ## Run time
 
-Secretum v0.0.1 uses only the Python standard library at run time.
+### Direct components
 
 | Component | Version | Licence | Use |
 | --- | --- | --- | --- |
 | Python | 3.12 or later | PSF-2.0 | Interpreter |
+| presidio-analyzer | 2.2.366 | MIT | Named entity recognition framework (FR-01, FR-04) |
+| spaCy | 3.8.21 | MIT | Natural language processing |
+| fr_core_news_md | 3.8.0 | LGPL-LR | French spaCy model, used unmodified; installed once from the explosion/spacy-models release, pinned with its hash in `uv.lock` (SR-08 (b), SR-09) |
+| lxml | 6.2.1 | BSD-3-Clause (bundles libxml2 and libxslt, MIT) | XML parsing and writing of Word parts (FR-50 to FR-52), with entity resolution, DTD loading and network access disabled |
+| tldextract | 5.4.0 | BSD-3-Clause | Required by Presidio's e-mail recogniser. Secretum uses the public suffix list bundled in the package and disables its download (SR-08) |
+
+No component under AGPL. The light mode installs neither PyTorch, nor eds-pseudo, nor any Hugging Face component (FR-04).
+
+### All run-time packages
+
+Direct and indirect, as installed from `uv.lock` on 16 December 2026:
+
+| Component | Version | Licence |
+| --- | --- | --- |
+| annotated-doc | 0.0.7 | MIT |
+| annotated-types | 0.8.0 | MIT |
+| anyio | 4.16.0 | MIT |
+| blis | 1.3.4 | BSD |
+| catalogue | 2.0.10 | MIT |
+| certifi | 2026.11.20 | MPL-2.0 |
+| charset-normalizer | 3.5.3 | MIT |
+| click | 8.5.1 | BSD-3-Clause |
+| cloudpathlib | 0.26.0 | MIT |
+| confection | 1.3.4 | MIT |
+| cymem | 2.0.16 | MIT |
+| filelock | 4.6.1 | MIT |
+| fr_core_news_md | 3.8.0 | LGPL-LR |
+| h11 | 0.16.0 | MIT |
+| httpcore2 | 2.18.1 | BSD-3-Clause |
+| httpx2 | 2.18.1 | BSD-3-Clause |
+| idna | 3.22 | BSD-3-Clause |
+| Jinja2 | 3.1.6 | BSD |
+| lxml | 6.2.1 | BSD-3-Clause |
+| markdown-it-py | 4.3.0 | MIT |
+| MarkupSafe | 3.0.4 | BSD-3-Clause |
+| mdurl | 0.1.2 | MIT |
+| murmurhash | 1.0.16 | MIT |
+| numpy | 2.4.6 | BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0 |
+| phonenumbers | 9.0.45 | Apache-2.0 |
+| preshed | 3.0.13 | MIT |
+| presidio_analyzer | 2.2.366 | MIT |
+| pydantic | 2.14.4 | MIT |
+| pydantic_core | 2.50.5 | MIT |
+| PyYAML | 6.0.5 | MIT |
+| regex | 2026.12.10 | Apache-2.0 AND CNRI-Python |
+| requests | 2.34.2 | Apache-2.0 |
+| requests-file | 3.0.1 | Apache-2.0 |
+| rich | 15.0.0 | MIT |
+| setuptools | 84.2.1 | MIT |
+| shellingham | 1.5.4 | ISC |
+| smart_open | 10.0.5 | MIT |
+| spacy | 3.8.21 | MIT |
+| spacy-legacy | 3.0.12 | MIT |
+| spacy-loggers | 1.0.5 | MIT |
+| srsly | 2.5.6 | MIT |
+| thinc | 10.0.0 | MIT |
+| tldextract | 5.4.0 | BSD-3-Clause |
+| tqdm | 4.70.2 | MPL-2.0 AND MIT |
+| truststore | 0.10.5 | MIT |
+| typer | 0.29.3 | MIT |
+| typing-inspection | 0.4.5 | MIT |
+| typing_extensions | 4.16.0 | PSF-2.0 |
+| urllib3 | 2.8.1 | MIT |
+| wasabi | 1.1.3 | MIT |
+| weasel | 1.1.0 | MIT |
+| wrapt | 2.5.2 | BSD-2-Clause |
+
+*Copyleft licences in this list: LGPL-LR (spaCy model, linguistic resources, used unmodified) and MPL-2.0 (certifi, tqdm; file-level copyleft). Both are compatible with publication under EUPL-1.2: its appendix of compatible licences names the LGPL (v. 2.1 and v. 3) and the Mozilla Public Licence (v. 2); in any case both components are used unmodified, as separate libraries.*
 
 ## Development and validation only
 
@@ -19,21 +87,34 @@ These components are not distributed with Secretum and are not loaded at run tim
 | pytest | 9.2.0 | MIT | Test runner |
 | ruff | 0.17.7 | MIT | Linter and formatter |
 | mypy | 2.4.1 | MIT | Static type checker (`--strict`) |
+| lxml-stubs | 0.5.1 | Apache-2.0 | Type annotations of lxml for mypy |
 | hatchling | build only | MIT | Build back end |
 | uv | 0.11 or later | MIT or Apache-2.0 | Environment and lock file |
+| hypothesis | 6.177.0 | MPL-2.0 | Property-based tests (VMP section 6.2) |
+| mutmut | 3.10.0 | BSD-3-Clause | Mutation testing of the high-priority modules (VMP section 7.2) |
+| pytest-cov | 7.1.0 | MIT | Branch coverage measurement (VMP section 7.2) |
 
 Indirect development dependencies, pinned in `uv.lock`:
 
 | Component | Version | Licence | Required by |
 | --- | --- | --- | --- |
 | ast_serialize | 0.13.1 | MIT | mypy |
+| coverage | 7.18.0 | Apache-2.0 | pytest-cov, mutmut |
 | iniconfig | 2.3.1 | MIT | pytest |
+| libcst | 1.9.0 | MIT (some files PSF-2.0) | mutmut |
 | librt | 0.17.0 | MIT | mypy |
+| linkify-it-py | 2.2.1 | MIT | textual |
+| mdit-py-plugins | 0.7.0 | MIT | textual |
 | mypy_extensions | 1.2.0 | MIT | mypy |
 | packaging | 26.4 | Apache-2.0 OR BSD-2-Clause | pytest |
 | pathspec | 1.1.1 | MPL-2.0 | mypy |
+| platformdirs | 4.15.1 | MIT | textual |
 | pluggy | 1.7.0 | MIT | pytest |
 | Pygments | 2.21.0 | BSD-2-Clause | pytest |
+| pyyaml-ft | 8.0.0 | MIT | libcst |
+| setproctitle | 1.3.8 | BSD-3-Clause | mutmut |
+| sortedcontainers | 2.4.0 | Apache-2.0 | hypothesis |
+| textual | 8.2.8 | MIT | mutmut |
 | typing_extensions | 4.16.0 | PSF-2.0 | mypy |
 
-*MPL-2.0 (pathspec) is a file-level copyleft licence, compatible with EUPL-1.2; pathspec is used by mypy during development only and is not distributed with Secretum.*
+*MPL-2.0 (pathspec, hypothesis) is a file-level copyleft licence, compatible with EUPL-1.2; these packages are used during development only and are not distributed with Secretum.*

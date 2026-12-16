@@ -1,0 +1,59 @@
+# SPDX-License-Identifier: EUPL-1.2
+# Copyright (c) Fabien Leclercq
+"""Table columns whose header says what every cell holds (FR-69, FR-71).
+
+In a CSV file, an Excel sheet or a Word table, the text of the first row is the
+column header of the cells below it. Two kinds of columns are recognised in v1.0:
+
+- initials: a header that contains "initiales" or "initials" (FR-69);
+- person names: a header made only of name words (nom, prénom, name, surname…),
+  their qualifiers (de naissance, d'usage, last, first, du patient, investigator…)
+  and connectors (et, and, of), such as ``NOM``, ``Nom et prénom``, ``NOM_PRENOM``,
+  ``Patient name`` (FR-71). Any other word makes it something else: ``Nom du
+  centre``, ``Site name``, ``Nom de l'étude`` are not name columns.
+"""
+
+import re
+import unicodedata
+
+__all__ = ["is_initials_header", "is_name_header"]
+
+_INITIALS = re.compile(r"(?<![a-z])(?:initiales|initials)(?![a-z])", re.IGNORECASE)
+# A name header is made only of name words and connectors, with at least one name
+# word: "NOM", "Prénom", "Nom et prénom", "NOM_PRENOM", "Nom du patient",
+# "Patient name", "Investigator name". Any other word ("Nom du centre", "Site
+# name", "Nom de l'étude") makes it something else.
+_NAME_WORDS = frozenset(
+    "nom noms prenom prenoms name names surname surnames forename forenames"
+    " lastname firstname givenname familyname".split()
+)
+_QUALIFIERS = frozenset(
+    "last first given family naissance usage jeune fille marital maritale complet complete"
+    " full patient patiente participant participante sujet subject investigateur"
+    " investigatrice investigator medecin doctor principal principale co epouse epoux"
+    " usuel usuelle".split()
+)
+_CONNECTORS = frozenset("de du des d et and of the la le l s".split())
+_SPLIT = re.compile(r"[\s'/&,+\-()]+")
+
+
+def _fold(text: str) -> str:
+    decomposed = unicodedata.normalize("NFKD", text.replace("’", "'"))
+    plain = "".join(c for c in decomposed if not unicodedata.combining(c)).casefold()
+    plain = re.sub(r"[_\s]+", " ", plain)
+    return plain.strip(" :.*")
+
+
+def is_initials_header(header: str | None) -> bool:
+    """A column of participant initials (FR-69)."""
+    return header is not None and _INITIALS.search(header) is not None
+
+
+def is_name_header(header: str | None) -> bool:
+    """A column of person names, surnames or first names (FR-71)."""
+    if header is None:
+        return False
+    words = [w for w in _SPLIT.split(_fold(header)) if w]
+    if not any(w in _NAME_WORDS for w in words):
+        return False
+    return all(w in _NAME_WORDS or w in _QUALIFIERS or w in _CONNECTORS for w in words)

@@ -110,8 +110,19 @@ def test_no_command_is_a_usage_error(tmp_path: Path) -> None:
     assert status == ExitStatus.USAGE
 
 
+NOT_YET = ["propose", "restore", "purge"]
+
+
 @pytest.mark.req("FR-48")
-@pytest.mark.parametrize("command", COMMANDS)
+@pytest.mark.parametrize("command", ["neutralise", "check"])
+def test_missing_study_or_file_is_a_usage_error(command: str, tmp_path: Path) -> None:
+    status, out, _ = run([command, "--json"], tmp_path)
+    assert status == ExitStatus.USAGE
+    assert json.loads(out)["status"] == "usage"
+
+
+@pytest.mark.req("FR-48")
+@pytest.mark.parametrize("command", NOT_YET)
 def test_json_summary(command: str, tmp_path: Path) -> None:
     status, out, _ = run([command, "--json"], tmp_path)
     assert status == ExitStatus.NOT_IMPLEMENTED
@@ -151,7 +162,7 @@ def test_messages_never_echo_arguments(argv: list[str], encrypted: bool, tmp_pat
 def test_unexpected_error_is_reported_without_its_text(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    def explode(_args: argparse.Namespace) -> cli.CommandResult:
+    def explode(_args: argparse.Namespace, _context: cli.Context) -> cli.CommandResult:
         raise ValueError("Velmorance Pharma")
 
     monkeypatch.setitem(cli.HANDLERS, "check", explode)
@@ -169,7 +180,7 @@ def test_swallowed_network_attempt_still_fails_the_command(
 ) -> None:
     import socket
 
-    def sneaky(_args: argparse.Namespace) -> cli.CommandResult:
+    def sneaky(_args: argparse.Namespace, _context: cli.Context) -> cli.CommandResult:
         try:
             socket.getaddrinfo("publicsuffix.org", 443)
         except OSError:
@@ -200,7 +211,7 @@ def test_command_refused_when_data_root_is_synchronised(tmp_path: Path) -> None:
 
 @pytest.mark.req("TR-08")
 def test_command_creates_the_default_data_root(tmp_path: Path) -> None:
-    status, _, _ = run(["check", "x.docx"], tmp_path)
+    status, _, _ = run(["restore", "x.docx"], tmp_path)
     assert status == ExitStatus.NOT_IMPLEMENTED
     for folder in ("IA/Secretum", "IA/Secretum/common", "IA/Secretum/logs"):
         assert (tmp_path / folder).is_dir()

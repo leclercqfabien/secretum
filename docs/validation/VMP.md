@@ -3,7 +3,7 @@
 | Item | Value |
 | --- | --- |
 | Document | `docs/validation/VMP.md` |
-| Version | 0.3, draft for review |
+| Version | 0.4, draft for review |
 | Date | 16 December 2026 |
 | Author | Fabien Leclercq, with Claude (AI development tool, section 6) |
 | Status | Not approved. To be approved together with the SRS |
@@ -105,7 +105,7 @@ Only the fictitious STUDY-99 test set is used in the repository (TR-06, TR-10). 
 | Deliverable | File | Status on 16/12/2026 |
 | --- | --- | --- |
 | User requirements | Requirements specification v0.4 (French), outside the repository | Draft |
-| Software requirements specification | `SRS.md` | Draft v0.5 |
+| Software requirements specification | `SRS.md` | Draft v0.5.5 |
 | Validation master plan | `VMP.md` (this document) | Draft v0.3 |
 | Risk assessment | `risk-assessment.md` | Draft v0.2 |
 | Traceability matrix | `traceability.csv`, checked by `tests/unit/test_traceability.py` | In use |
@@ -157,11 +157,11 @@ One person holds the roles of owner, reviewer and approver. Controls 4 to 8 comp
 | Alert on deliberately altered codes | 100 % |
 | Names and dates in free text of documents (Word, Excel, text, Markdown), before human review | ≥ 90 % in v1.0, ≥ 95 % in v1.1 |
 | Names and dates in free text of documents, after human review | 100 % |
-| Names and dates in cells of structured listings (CSV), before human review | Measured and reported for information until the per-column rules of v1.1 (FR-56) |
+| Names and dates in cells of structured listings (CSV), before human review, reported separately from documents | ≥ 90 % in v1.0, ≥ 95 % in v1.1 |
 | Original values in logs, reports, messages, temporary files | None |
 | Outbound network connection at run time, other than SR-08 exceptions | None |
 
-The 90 % threshold for v1.0 was confirmed by Fabien Leclercq on 16 December 2026, after the first measurement on STUDY-99 (`test-reports/2026-12-16_study99-detection.md`; deviation DEV-2026-001, closed). It applies to the free text of documents; names and dates in cells of structured listings, which carry no context, are measured separately until the per-column rules of v1.1. The 95 % threshold for v1.1 is confirmed or adjusted after the first v1.1 measurement.
+The 90 % threshold for v1.0 was confirmed by Fabien Leclercq on 16 December 2026, after the first measurement on STUDY-99 (`test-reports/2026-12-16_study99-detection.md`; deviation DEV-2026-001, closed). Names and dates in cells of structured listings, which carry no context, are reported separately from those in documents, and the same threshold applies to both: Fabien Leclercq chose to correct the detection rather than narrow the criterion (name columns, SRS FR-71; replay `test-reports/2026-12-16_study99-detection-replay.md`). The 95 % threshold for v1.1 is confirmed or adjusted after the first v1.1 measurement.
 
 ### 7.2 Engineering criteria
 
@@ -228,3 +228,4 @@ Summarised here; detailed in `change-control.md`.
 | 0.1 | 16 December 2026 | First draft |
 | 0.2 | 16 December 2026 | Section 7.1: free-text threshold confirmed after the first measurement, scope limited to documents; structured listings measured separately |
 | 0.3 | 16 December 2026 | External review (Gemini): section 5 versions corrected; section 6.2, control 5, and section 7.2 accept an archived external review as the independent review |
+| 0.4 | 16 December 2026 | Section 7.1 aligned with SRS 0.5.4 section 7: the 90 % threshold also applies to structured listings, reported separately (DEV-2026-001 closed by correction, FR-71) |

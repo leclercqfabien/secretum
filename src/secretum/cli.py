@@ -16,15 +16,26 @@ import os
 import sys
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
+from datetime import date
 from pathlib import Path
 from typing import NoReturn, TextIO
 
 from secretum import __version__, netguard
-from secretum.config import ConfigError, load_config
+from secretum.check import CheckResult, render_check
+from secretum.config import Config, ConfigError, DataRootLayout, load_config
+from secretum.detect.lists import ListError
+from secretum.detect.pipeline import NerBackend
 from secretum.environment import EnvironmentRefused, prepare
 from secretum.exitcodes import DESCRIPTIONS, ExitStatus, help_table
 from secretum.host import Host, current_host
+from secretum.io.csvfile import CsvError
+from secretum.io.formats import UnsupportedFile
+from secretum.io.ooxml import UnsupportedContent
+from secretum.io.textfile import EncodingError
 from secretum.notice import notice_text, select_language
+from secretum.replace.engine import SourceHasCodes
+from secretum.runlog import append_entry
+from secretum.runner import check_path, neutralise_path
 
 __all__ = ["CommandResult", "build_parser", "entry", "main"]
 
@@ -35,6 +46,7 @@ class CommandResult:
 
     status: ExitStatus
     message: str
+    run_id: str | None = None
 
 
 class _Parser(argparse.ArgumentParser):
@@ -180,10 +192,75 @@ def build_parser() -> _Parser:
     return parser
 
 
-Handler = Callable[[argparse.Namespace], CommandResult]
+@dataclass(frozen=True)
+class Context:
+    """What a command handler needs besides its arguments."""
+
+    config: Config
+    layout: DataRootLayout
+    ner: Callable[[], NerBackend | None]
+    today: date
+    out: TextIO
 
 
-def _not_implemented(_args: argparse.Namespace) -> CommandResult:
+Handler = Callable[[argparse.Namespace, Context], CommandResult]
+
+
+def _presidio() -> NerBackend | None:
+    from secretum.detect.presidio import PresidioNer
+
+    return PresidioNer()
+
+
+def _check_summary(check: CheckResult) -> str:
+    detections = len(check.detections)
+    hits = len(check.denylist_hits)
+    return f"{hits} denylist finding(s), {detections} detection finding(s)"
+
+
+def _neutralise(args: argparse.Namespace, context: Context) -> CommandResult:
+    if args.run is not None:
+        return _not_implemented(args, context)
+    if args.study is None or args.file is None:
+        return CommandResult(ExitStatus.USAGE, "neutralise needs --study and a FILE")
+    outcome = neutralise_path(
+        Path(args.file),
+        args.study,
+        context.config,
+        context.layout,
+        ner=context.ner(),
+        today=context.today,
+    )
+    if not args.json:
+        context.out.write(render_check(outcome.check) + "\n")
+    if outcome.exported:
+        return CommandResult(
+            ExitStatus.OK,
+            f"run {outcome.run_id}: check passed; file exported to the outputs folder",
+            outcome.run_id,
+        )
+    return CommandResult(
+        ExitStatus.FINDINGS,
+        f"run {outcome.run_id}: check failed ({_check_summary(outcome.check)}); "
+        "nothing was exported, the file stays in the run folder",
+        outcome.run_id,
+    )
+
+
+def _check(args: argparse.Namespace, context: Context) -> CommandResult:
+    if args.run is not None or args.override is not None:
+        return _not_implemented(args, context)
+    if args.study is None or args.file is None:
+        return CommandResult(ExitStatus.USAGE, "check needs --study and a FILE")
+    outcome = check_path(Path(args.file), args.study, context.layout, ner=context.ner())
+    if not args.json:
+        context.out.write(render_check(outcome.check) + "\n")
+    if outcome.check.passed:
+        return CommandResult(ExitStatus.OK, "check passed")
+    return CommandResult(ExitStatus.FINDINGS, f"check failed ({_check_summary(outcome.check)})")
+
+
+def _not_implemented(_args: argparse.Namespace, _context: Context) -> CommandResult:
     return CommandResult(
         ExitStatus.NOT_IMPLEMENTED, "this command is not available in this build of Secretum"
     )
@@ -191,19 +268,26 @@ def _not_implemented(_args: argparse.Namespace) -> CommandResult:
 
 HANDLERS: dict[str, Handler] = {
     "propose": _not_implemented,
-    "neutralise": _not_implemented,
-    "check": _not_implemented,
+    "neutralise": _neutralise,
+    "check": _check,
     "restore": _not_implemented,
     "purge": _not_implemented,
 }
 
 
 def _run(
-    args: argparse.Namespace, environ: Mapping[str, str], home: Path, host: Host | None
+    args: argparse.Namespace,
+    environ: Mapping[str, str],
+    home: Path,
+    host: Host | None,
+    out: TextIO,
+    prepared: list[DataRootLayout],
 ) -> CommandResult:
     config = load_config(environ, home)
-    prepare(config, host if host is not None else current_host(home))
-    return HANDLERS[args.command](args)
+    layout = prepare(config, host if host is not None else current_host(home))
+    prepared.append(layout)
+    context = Context(config, layout, _presidio, date.today(), out)
+    return HANDLERS[args.command](args, context)
 
 
 def _emit(result: CommandResult, command: str, as_json: bool, out: TextIO, err: TextIO) -> None:
@@ -254,10 +338,20 @@ def main(
         return int(ExitStatus.USAGE)
 
     violations_before = netguard.violation_count()
+    prepared: list[DataRootLayout] = []
     try:
-        result = _run(args, environ, home, host)
-    except (ConfigError, EnvironmentRefused) as refusal:
-        result = CommandResult(ExitStatus.REFUSED, str(refusal))
+        result = _run(args, environ, home, host, out, prepared)
+    except (
+        ConfigError,
+        EnvironmentRefused,
+        ListError,
+        UnsupportedFile,
+        UnsupportedContent,
+        SourceHasCodes,
+        CsvError,
+        EncodingError,
+    ) as refusal:  # their messages quote no value
+        result = CommandResult(ExitStatus.REFUSED, str(refusal) + "; nothing was exported")
     except netguard.NetworkBlockedError as blocked:
         result = CommandResult(ExitStatus.NETWORK_BLOCKED, str(blocked))
     except KeyboardInterrupt:
@@ -270,8 +364,39 @@ def main(
     if netguard.violation_count() > violations_before:
         # A component may have caught the error: the attempt still fails the command.
         result = CommandResult(ExitStatus.NETWORK_BLOCKED, str(netguard.NetworkBlockedError()))
+    if prepared:  # refusals before the data root is checked cannot be logged there
+        result = _log(prepared[0], args.command, result)
     _emit(result, args.command, args.json, out, err)
     return int(result.status)
+
+
+def _log(layout: DataRootLayout, command: str, result: CommandResult) -> CommandResult:
+    """Record the operation in the log (FR-43); a log that cannot be written fails it.
+
+    The log holds the fixed description of the exit status, never the command's
+    message, which may name a kind of content found in a file (SR-04). If the log
+    cannot be written, a failed command keeps its status; a command that succeeded
+    ends with status 6, and the message says that its work was done.
+    """
+    try:
+        append_entry(
+            layout.logs,
+            command,
+            result.status.name.lower(),
+            DESCRIPTIONS[result.status],
+            result.run_id,
+        )
+    except (OSError, EnvironmentRefused):
+        if result.status is ExitStatus.OK:
+            return CommandResult(
+                ExitStatus.INTERNAL_ERROR,
+                f"{result.message}; the work was done but the log cannot be written",
+                result.run_id,
+            )
+        return CommandResult(
+            result.status, f"{result.message}; the log cannot be written", result.run_id
+        )
+    return result
 
 
 def entry() -> None:
