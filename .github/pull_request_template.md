@@ -23,6 +23,7 @@
 - [ ] No test, assertion or threshold relaxed; no test deleted without a reason given here
 - [ ] No original value in code, tests, messages, logs or snapshots; STUDY-99 data only
 - [ ] New dependency listed in `components.md` with version and licence (or none)
+- [ ] Line added under "Unreleased" in `CHANGELOG.md` (not needed only for an editorial change outside the validation package, change-control.md section 2)
 - [ ] Ground truth (`tests/fixtures/study99/expected/`) unchanged, or its review is requested
 - [ ] `tests/acceptance/` unchanged by the session that wrote the implementation
 - [ ] Lint, format, `mypy --strict` and the full test suite pass

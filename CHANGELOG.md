@@ -1,0 +1,30 @@
+# Changelog
+
+All notable changes to Secretum are listed here, newest first. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow semantic versioning as described in `docs/validation/change-control.md`, section 5.
+
+Each pull request that changes behaviour, a component or the validation package adds a line under **Unreleased**, with the requirements it covers. At a release, the lines under Unreleased move to a new section for the version, dated (ISO 8601), and an empty Unreleased heading stays at the top.
+
+Only a version with a signed tag and an approved validation summary report is a validated version.
+
+## [Unreleased]
+
+### Added
+
+- Foundation: `secretum` command line, notice of use (FR-63), run-time network block (SR-08), FileVault and folder checks (SR-02, SR-03), configuration (TR-08), continuous integration (TR-07).
+- Denylists and allowlists: format, validation, tolerant matching, versions and history (FR-03, FR-05, FR-06, FR-10, FR-11, FR-16, FR-17).
+- Validation package: SRS, traceability matrix, component list, Validation Master Plan, risk assessment (high-priority modules include `runner.py`), change control and release procedure, templates for deviations, test protocols, test reports and reviews.
+- Codes, mapping tables and runs: code syntax and allocation, run IDs and folders, transformed file names, refusal of sources that hold code-like strings (FR-20 to FR-22, FR-25, FR-49, FR-62, SR-01).
+- Restore: codes back to their values, report of unknown, altered and missing codes, restored file outside the outputs folder (FR-23, FR-26, FR-27, SR-13).
+- Detection, offline: denylist, patterns, Presidio with the French spaCy model, structured identifiers, initials and name columns, overlapping detections (FR-01 to FR-04, FR-07, FR-08, FR-67 to FR-71).
+- Formats: text, Markdown, CSV, Word and Excel, read and written with their layout (FR-50 to FR-55, FR-61).
+- Independent check, `neutralise` and `check` commands, run report and log (FR-41 to FR-43, FR-45, FR-47).
+- Test set: a second fictitious study (OSA protocol, `tests/fixtures/study99/osa/`) with its ground truth and detection report.
+- Review file `review.xlsx`: layout, strict reading of decisions and added terms, written only in the run folder (FR-40, SR-05).
+- Two-step `neutralise` with the review file, human-only gate (interactive terminal, typed run ID, Touch ID or session password), check override with a recorded justification, exit status 7 (FR-40, FR-41, FR-46 to FR-48, SR-06, SR-07).
+- Version control: this changelog, a single version number set in `pyproject.toml` and checked by `tests/unit/test_version.py`, release rules (change-control.md, sections 5 and 6).
+
+## [0.0.1] - 2026-12-16
+
+### Added
+
+- Initial repository: licence (EUPL-1.2), README, project layout, draft SRS and the fictitious STUDY-99 test set. Not released.
