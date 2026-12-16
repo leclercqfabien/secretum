@@ -39,6 +39,7 @@ When two detections overlap, the longest wins; at equal length, the denylist win
 ## Known limitations
 
 - Presidio misses some names (names in capitals, first names alone) and finds some false names (medical eponyms, acronyms). The allowlist and the human review (batch 2) correct them.
+- A courtesy title before an investigator's full name ("Dr Sofiane Belkadi") can make Presidio's span longer than the denylist term: the name is replaced, but by a `{PERSON_…}` code instead of the investigator's code (deviation DEV-2026-002). Adding the titled form as a variant on the denylist line avoids it.
 - A year alone ("en 2027") and ages are not detected in v1.0 (ages: FR-09, v1.1).
 - A 9-digit number with a valid Luhn key is reported as a SIREN number even when it is something else: Secretum prefers to replace too much.
 

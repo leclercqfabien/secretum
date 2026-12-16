@@ -10,6 +10,7 @@ back with the format readers and compared with the ground truth:
   per (file, value), missed = min(occurrences left in the output, occurrences
   expected), so a value repeated elsewhere never counts as more than expected;
 - a **must-keep** occurrence is **lost** when it is no longer in the output;
+- a denylist entity whose expected code is not in the output is listed (FR-17);
 - a detection is a **false alarm** when its text overlaps no value of the ground
   truth (any release) and no denylist form.
 
@@ -156,6 +157,7 @@ class Measurement:
     misses: list[tuple[str, str, str, int, int]] = field(default_factory=list)
     must_keep: Tally = field(default_factory=Tally)
     lost: list[tuple[str, str, int]] = field(default_factory=list)
+    absent_codes: list[tuple[str, str, str]] = field(default_factory=list)
     false_alarms: Counter[tuple[str, str, str, str]] = field(default_factory=Counter)
     seconds: float = 0.0
 
@@ -197,6 +199,10 @@ def measure_file(
             tally.missed += left
         if left:
             into.misses.append((truth.file, category, value, left, occurrences))
+    for entity in truth.entities_for("v1.0"):
+        code = entity.expected_code
+        if code and not count(code, texts):
+            into.absent_codes.append((truth.file, entity.value, code))
     for keep in truth.must_keep:
         kept = min(count(keep.value, texts), keep.occurrences)
         into.must_keep.expected += keep.occurrences
@@ -263,6 +269,17 @@ def render(m: Measurement, versions: dict[str, str]) -> str:
     if m.lost:
         lines += ["| File | Value | Lost |", "| --- | --- | --- |"]
         lines += [f"| {name} | {value} | {n} |" for name, value, n in m.lost]
+        lines.append("")
+    lines += [
+        "### Denylist codes",
+        "",
+        "Denylist entities whose expected code (FR-17) is absent from the output: "
+        f"{len(m.absent_codes)}.",
+        "",
+    ]
+    if m.absent_codes:
+        lines += ["| File | Value | Expected code |", "| --- | --- | --- |"]
+        lines += [f"| {name} | {value} | `{code}` |" for name, value, code in m.absent_codes]
         lines.append("")
     total = sum(m.false_alarms.values())
     lines += [

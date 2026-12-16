@@ -30,6 +30,7 @@ The whole text is processed. The encoding and the line endings (Windows CRLF or 
 **Special cases.**
 
 - A comment's initials are replaced by the same code as its author when the author is replaced.
+- In a table, the text of the first row is taken as the column header of the cells below it: initials are detected in a column headed "Initiales" or "Initials" (FR-69).
 - The thumbnail picture of the first page that some files carry (`docProps/thumbnail`) is removed, because it may show the original text. Word does not need it.
 - Pictures are kept as they are: text inside a picture (a scanned signature, a screenshot) is not read in v1.0. Check pictures before sending.
 

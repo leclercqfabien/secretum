@@ -406,3 +406,22 @@ def test_unsupported_elements_stop_the_run(element: str) -> None:
 @pytest.mark.req("FR-61")
 def test_word_files_are_available() -> None:
     assert identify(SOURCE / TRAPS) is FileFormat.DOCX
+
+
+MONITORING = "VLM-2817-202_monitoring-visit-report_site03.docx"
+
+
+@pytest.mark.req("FR-69")
+def test_initials_in_a_word_table_column_headed_initiales() -> None:
+    detector = Detector(DENYLIST, ALLOWLIST, participant_pattern="202-NN-NNN")
+    result = neutralise_docx((SOURCE / MONITORING).read_bytes(), detector, CodeBook(DENYLIST))
+    units = WordPackage(result.data).units()
+    texts = [normalise(unit.text).text for unit in units]
+    initials = [e for e in load_all()[MONITORING].entities if e.category == "INITIALS"]
+    assert initials
+    for entity in initials:
+        value = normalise(entity.value).text
+        assert not any(text == value for text in texts)
+    headed = [unit for unit in WordPackage((SOURCE / MONITORING).read_bytes()).units()]
+    assert {unit.column for unit in headed} >= {"Initiales", "N° participant"}
+    assert sum("{INITIALS_" in unit.text for unit in units) == len(initials)
