@@ -108,8 +108,15 @@ def _read_source(source: Path, config: Config) -> bytes:
 
 def _export(data: bytes, outputs: Path, name: str) -> None:
     """Write *name* in the outputs folder, all or nothing; never replace a file."""
+    unwritable = EnvironmentRefused(
+        "the outputs folder cannot be written; nothing was exported, the transformed"
+        " file and the report stay in the run folder"
+    )
     try:
         outputs.mkdir(parents=True, exist_ok=True)
+    except OSError:  # FileExistsError here: the outputs path is not a folder
+        raise unwritable from None
+    try:
         write_new_bytes(outputs, name, data)
     except FileExistsError:
         raise EnvironmentRefused(
@@ -117,10 +124,7 @@ def _export(data: bytes, outputs: Path, name: str) -> None:
             " exported, the transformed file and the report stay in the run folder"
         ) from None
     except OSError:
-        raise EnvironmentRefused(
-            "the outputs folder cannot be written; nothing was exported, the transformed"
-            " file and the report stay in the run folder"
-        ) from None
+        raise unwritable from None
 
 
 def _detector(
