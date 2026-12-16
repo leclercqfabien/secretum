@@ -350,6 +350,9 @@ Unnumbered forms (`{SPONSOR}`) are allowed only in a denylist, when the study ha
     denylist.txt
     allowlist.txt
     history/
+  run-numbers/
+    R0001              reservation of a run number for the whole data root,
+                       never deleted, so a number is never given twice (FR-22)
   STUDY-99/
     denylist.txt
     allowlist.txt
@@ -357,6 +360,8 @@ Unnumbered forms (`{SPONSOR}`) are allowed only in a denylist, when the study ha
     history/
     runs/
       2027-01-12_R0001/
+        run.json           run ID, study, SHA-256 of the source and of the mapping
+                           table, list versions; no original value (SR-01)
         mapping.json       code -> original value, not encrypted (SR-01)
         date-keys.json     per-participant date shift (v1.1)
         report.md          no original value (FR-42)
@@ -391,3 +396,4 @@ Unnumbered forms (`{SPONSOR}`) are allowed only in a denylist, when the study ha
 | 0.3 | 16 December 2026 | Q1 to Q10 decided (section 8); review application becomes human-only (FR-40, SR-06, SR-07, section 6.1) |
 | 0.4 | 16 December 2026 | SR-14 added: optional encryption of mapping tables as a later, unplanned feature |
 | 0.5 | 16 December 2026 | FR-67 to FR-70 added after the STUDY-99 test set: participant numbers, SIREN/SIRET/IBAN/RPPS, initials, overlapping detections; INITIALS category |
+| 0.5.1 | 16 December 2026 | Appendix B: `run-numbers/` and `run.json` added (editorial, no requirement changed) |
