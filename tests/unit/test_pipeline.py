@@ -6,6 +6,7 @@ import pytest
 
 from secretum.detect.lists import combine, parse_allowlist, parse_denylist
 from secretum.detect.matching import Detection
+from secretum.detect.patterns import luhn_is_valid
 from secretum.detect.pipeline import Detector, resolve_overlaps
 from secretum.replace.engine import replace_text
 from secretum.replace.mapping import CodeBook
@@ -105,3 +106,35 @@ def test_same_input_same_result() -> None:
     first = detector.detect(text)
     for _ in range(3):
         assert Detector(DENYLIST, ALLOWLIST, participant_pattern="202-NN-NNN").detect(text) == first
+
+
+@pytest.mark.req("FR-70")
+def test_partial_overlap_leaves_no_fragment() -> None:
+    text = "3 place Saint Pierre Centre hospitalier Val-Fleuri"
+    a = Detection(0, len("3 place Saint Pierre Centre"), "ADDRESS", "pattern:address")
+    b = Detection(len("3 place Saint Pierre "), len(text), "SITE", "denylist", "{SITE_03}")
+    kept, dropped = resolve_overlaps([a, b], text)
+    assert [(text[d.start : d.end], d.category) for d in kept] == [
+        ("3 place Saint Pierre", "ADDRESS"),
+        ("Centre hospitalier Val-Fleuri", "SITE"),
+    ]
+    assert kept[0].method == "pattern:address:remainder"
+    assert dropped == (a,)
+
+
+@pytest.mark.req("FR-70")
+def test_contained_detection_leaves_no_remainder() -> None:
+    text = "e.strasser@velmorance.example"
+    a = Detection(0, len(text), "EMAIL", "pattern:email")
+    b = Detection(11, 21, "SPONSOR", "denylist", "{SPONSOR}")
+    kept, _ = resolve_overlaps([a, b], text)
+    assert kept == (a,)
+
+
+@pytest.mark.req("FR-68")
+def test_possible_rpps_is_a_signal() -> None:
+    key = next(str(k) for k in range(10) if luhn_is_valid(f"1000345678{k}"))
+    text = f"praticien 1000345678{key}"
+    result = Detector(DENYLIST, ALLOWLIST).detect(text)
+    assert result.detections == ()
+    assert [d.method for d in result.signals] == ["pattern:rpps-possible"]

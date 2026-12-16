@@ -18,7 +18,7 @@ from secretum.detect.matching import Detection, detect_denylist
 from secretum.detect.normalise import normalise, normalise_term
 from secretum.replace.codes import is_valid_code
 from secretum.replace.engine import replace_text
-from secretum.replace.mapping import CodeBook
+from secretum.replace.mapping import CodeBook, clean_value
 from secretum.restore import restore_text
 
 EMPTY = Denylist(entries=())
@@ -44,14 +44,15 @@ def text_and_detections(draw: st.DrawFn) -> tuple[str, list[Detection]]:
 
 
 def _first_spellings(text: str, detections: list[Detection]) -> str:
-    """The source text in which each value is written as the first time it was met."""
+    """The source text in which each value is written as the mapping table stores it:
+    the first spelling met, cleaned by :func:`clean_value` (FR-23)."""
     first: dict[str, str] = {}
     pieces = []
     position = 0
     for detection in detections:
         value = text[detection.start : detection.end]
         pieces.append(text[position : detection.start])
-        pieces.append(first.setdefault(normalise_term(value), value))
+        pieces.append(first.setdefault(normalise_term(value), clean_value(value)))
         position = detection.end
     pieces.append(text[position:])
     return "".join(pieces)

@@ -18,7 +18,7 @@ from typing import Protocol
 
 from secretum.detect.lists import Allowlist, Denylist
 from secretum.detect.matching import Detection, apply_allowlist, detect_denylist
-from secretum.detect.patterns import detect_patterns, participant_regex
+from secretum.detect.patterns import detect_patterns, detect_possible_rpps, participant_regex
 
 __all__ = ["DetectionResult", "Detector", "NerBackend", "resolve_overlaps"]
 
@@ -37,6 +37,8 @@ class DetectionResult:
     excluded_by_allowlist: tuple[Detection, ...]
     allowlist_conflicts: tuple[Detection, ...]
     overlapped: tuple[Detection, ...]
+    signals: tuple[Detection, ...] = ()
+    """Values to check by hand, never replaced (possible RPPS numbers, FR-68)."""
 
 
 def _priority(detection: Detection) -> tuple[int, int, int, str]:
@@ -48,10 +50,37 @@ def _priority(detection: Detection) -> tuple[int, int, int, str]:
     )
 
 
+def _remainders(detection: Detection, kept: Sequence[Detection], text: str) -> list[Detection]:
+    """Parts of *detection* that no kept span covers, trimmed; each needs a letter or digit."""
+    pieces = [(detection.start, detection.end)]
+    for k in kept:
+        cut: list[tuple[int, int]] = []
+        for start, end in pieces:
+            if start < k.end and k.start < end:
+                cut += [(start, min(end, k.start)), (max(start, k.end), end)]
+            else:
+                cut.append((start, end))
+        pieces = [(start, end) for start, end in cut if start < end]
+    found: list[Detection] = []
+    for start, end in pieces:
+        while start < end and not text[start].isalnum():
+            start += 1
+        while end > start and not text[end - 1].isalnum():
+            end -= 1
+        if start < end:
+            method = f"{detection.method}:remainder"
+            found.append(Detection(start, end, detection.category, method))
+    return found
+
+
 def resolve_overlaps(
-    detections: Sequence[Detection],
+    detections: Sequence[Detection], text: str | None = None
 ) -> tuple[tuple[Detection, ...], tuple[Detection, ...]]:
-    """Keep non-overlapping detections by FR-70 priority; return (kept, dropped)."""
+    """Keep non-overlapping detections by FR-70 priority; return (kept, dropped).
+
+    With *text*, the part of a partly overlapped detection that no kept span covers
+    is kept as a detection of its own (method ``…:remainder``).
+    """
     kept: list[Detection] = []
     dropped: list[Detection] = []
     for detection in sorted(set(detections), key=_priority):
@@ -59,6 +88,11 @@ def resolve_overlaps(
             dropped.append(detection)
         else:
             kept.append(detection)
+    # A partly overlapped detection is not lost: the part that no kept span covers
+    # is replaced on its own, so no fragment of it stays in clear text.
+    if text is not None:
+        for detection in sorted(dropped, key=_priority):
+            kept.extend(_remainders(detection, kept, text))
     return (
         tuple(sorted(kept, key=lambda d: (d.start, d.end))),
         tuple(sorted(dropped, key=lambda d: (d.start, d.end, d.method))),
@@ -94,5 +128,10 @@ class Detector:
         if self.ner is not None:
             found += self.ner.detect(text)
         allowed = apply_allowlist(text, found, self.allowlist)
-        kept, overlapped = resolve_overlaps(allowed.kept)
-        return DetectionResult(kept, allowed.excluded, allowed.conflicts, overlapped)
+        kept, overlapped = resolve_overlaps(allowed.kept, text)
+        signals = tuple(
+            d
+            for d in detect_possible_rpps(text)
+            if not any(d.start < k.end and k.start < d.end for k in kept)
+        )
+        return DetectionResult(kept, allowed.excluded, allowed.conflicts, overlapped, signals)

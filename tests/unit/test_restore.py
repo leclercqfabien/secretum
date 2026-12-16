@@ -8,10 +8,13 @@ from pathlib import Path
 
 import pytest
 
+import secretum.storage
+from secretum.io.textfile import EncodingError
 from secretum.restore import (
     Anomaly,
     UnsupportedFormat,
     codes_in,
+    restore_csv,
     restore_report,
     restore_text,
     restore_text_file,
@@ -55,6 +58,9 @@ def test_study99_anomalies() -> None:
         ("{ÉTUDE_0001}", "altered", "{STUDY_0001}"),
         ("{PERSON_0001}", "unknown", None),
         ("{SITE_9}", "unknown", "{SITE_09}"),
+        ("{SITE_01", "altered", "{SITE_01}"),
+        ("SITE_09}", "unknown", "{SITE_09}"),
+        ("{SITE_09", "unknown", "{SITE_09}"),
     ],
 )
 def test_altered_and_unknown_codes_are_reported_and_kept(
@@ -131,8 +137,163 @@ def test_restore_never_writes_to_the_outputs_folder(tmp_path: Path) -> None:
 
 
 @pytest.mark.req("FR-26")
-def test_formats_not_yet_supported(tmp_path: Path) -> None:
-    returned = tmp_path / "returned.docx"
+@pytest.mark.parametrize("suffix", [".docx", ".xlsx", ".pdf", ".TXT.zip"])
+def test_formats_not_yet_supported(tmp_path: Path, suffix: str) -> None:
+    returned = tmp_path / f"returned{suffix}"
     returned.write_bytes(b"PK")
     with pytest.raises(UnsupportedFormat):
-        restore_text_file(returned, tmp_path / "out.docx", MAPPING, set(), tmp_path / "o")
+        restore_text_file(returned, tmp_path / f"out{suffix}", MAPPING, set(), tmp_path / "o")
+    assert not (tmp_path / f"out{suffix}").exists()
+
+
+@pytest.mark.req("FR-26")
+def test_encoding_and_line_endings_are_kept(tmp_path: Path) -> None:
+    returned = tmp_path / "returned.txt"
+    returned.write_bytes(b"\xef\xbb\xbf{SITE_01}\r\nline\nend\r")
+    destination = tmp_path / "restored" / "out.txt"
+    restore_text_file(returned, destination, MAPPING, set(), tmp_path / "Sorties-IA")
+    assert destination.read_bytes() == (
+        b"\xef\xbb\xbf" + b"Clinique des Tilleuls" + b"\r\nline\nend\r"
+    )
+
+
+@pytest.mark.req("FR-26")
+def test_windows_1252_is_kept(tmp_path: Path) -> None:
+    returned = tmp_path / "returned.txt"
+    returned.write_bytes("{SITE_01} \u00e9t\u00e9\r\n".encode("cp1252"))
+    destination = tmp_path / "restored" / "out.txt"
+    restore_text_file(returned, destination, MAPPING, set(), tmp_path / "Sorties-IA")
+    assert destination.read_bytes() == "Clinique des Tilleuls \u00e9t\u00e9\r\n".encode("cp1252")
+
+
+POLISH_SITE = {"{SITE_01}": "Centre \u0141\u00f3d\u017a"}
+
+
+@pytest.mark.req("FR-26")
+def test_value_outside_the_encoding_is_refused(tmp_path: Path) -> None:
+    returned = tmp_path / "returned.txt"
+    returned.write_bytes("{SITE_01} \u00e9t\u00e9".encode("cp1252"))
+    destination = tmp_path / "restored" / "out.txt"
+    with pytest.raises(EncodingError):
+        restore_text_file(returned, destination, POLISH_SITE, set(), tmp_path / "o")
+    assert not destination.parent.exists()
+
+
+@pytest.mark.req("FR-26")
+def test_missing_folders_are_private(tmp_path: Path) -> None:
+    returned = tmp_path / "returned.txt"
+    returned.write_text("{SITE_01}", encoding="utf-8")
+    destination = tmp_path / "Confidentiel" / "restored" / "out.txt"
+    restore_text_file(returned, destination, MAPPING, set(), tmp_path / "Sorties-IA")
+    for folder in (destination.parent, destination.parent.parent):
+        assert folder.stat().st_mode & 0o777 == 0o700
+
+
+@pytest.mark.req("FR-26")
+def test_a_failed_write_leaves_no_file(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    returned = tmp_path / "returned.txt"
+    returned.write_text("{SITE_01}", encoding="utf-8")
+    destination = tmp_path / "restored" / "out.txt"
+
+    def broken_link(*args: object, **kwargs: object) -> None:
+        raise OSError("disk full")
+
+    monkeypatch.setattr(secretum.storage.os, "link", broken_link)
+    with pytest.raises(OSError, match="disk full"):
+        restore_text_file(returned, destination, MAPPING, set(), tmp_path / "Sorties-IA")
+    assert list(destination.parent.iterdir()) == []
+
+
+@pytest.mark.req("SR-13")
+def test_outputs_folder_is_recognised_by_identity(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A spelling the path comparison misses (case, normalisation, firmlink) is caught."""
+    returned = tmp_path / "returned.txt"
+    returned.write_text("{SITE_01}", encoding="utf-8")
+    outputs = tmp_path / "Sorties-IA"
+    (outputs / "sub").mkdir(parents=True)
+    alias = tmp_path / "alias"
+    alias.symlink_to(outputs)
+    monkeypatch.setattr(Path, "resolve", lambda self, strict=False: self)
+    with pytest.raises(ValueError, match="SR-13"):
+        restore_text_file(returned, alias / "sub" / "out.txt", MAPPING, set(), outputs)
+    assert list((outputs / "sub").iterdir()) == []
+
+
+@pytest.mark.req("SR-13")
+def test_no_folder_is_created_in_the_outputs_folder(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    returned = tmp_path / "returned.txt"
+    returned.write_text("{SITE_01}", encoding="utf-8")
+    outputs = tmp_path / "Sorties-IA"
+    outputs.mkdir()
+    alias = tmp_path / "alias"
+    alias.symlink_to(outputs)
+    monkeypatch.setattr(Path, "resolve", lambda self, strict=False: self)
+    with pytest.raises(ValueError, match="SR-13"):
+        restore_text_file(returned, alias / "new" / "out.txt", MAPPING, set(), outputs)
+    assert list(outputs.iterdir()) == []
+
+
+@pytest.mark.req("FR-27")
+def test_report_without_codes_or_anomalies() -> None:
+    report = restore_report(restore_text("plain text", MAPPING, set()), "2027-01-12_R0001")
+    assert "None." in report and "No anomalies found." in report
+    assert "| --- |" not in report
+
+
+@pytest.mark.req("SR-13")
+@pytest.mark.req("FR-26")
+def test_portable_fallback_outside_posix(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from secretum import storage
+
+    monkeypatch.setattr(storage, "_POSIX", False)
+    returned = tmp_path / "returned.txt"
+    returned.write_text("{SITE_01}\r\n", encoding="utf-8")
+    outputs = tmp_path / "Sorties-IA"
+    (outputs / "sub").mkdir(parents=True)
+    destination = tmp_path / "restored" / "out.txt"
+    restore_text_file(returned, destination, MAPPING, set(), outputs)
+    assert destination.read_bytes() == b"Clinique des Tilleuls\r\n"
+    with pytest.raises(FileExistsError):
+        restore_text_file(returned, destination, MAPPING, set(), outputs)
+    assert sorted(p.name for p in destination.parent.iterdir()) == ["out.txt"]
+    alias = tmp_path / "alias"
+    alias.symlink_to(outputs)
+    with pytest.raises(ValueError, match="SR-13"):
+        restore_text_file(returned, alias / "sub" / "out.txt", MAPPING, set(), outputs)
+    assert list((outputs / "sub").iterdir()) == []
+
+
+@pytest.mark.req("FR-26")
+def test_csv_is_restored_field_by_field(tmp_path: Path) -> None:
+    mapping = {"{SITE_01}": "Clinique des Tilleuls", "{SPONSOR}": "Velmorance; Pharma"}
+    returned = tmp_path / "listing.csv"
+    returned.write_bytes(b'Site;"Note"\r\n{SITE_01};"vu par {SPONSOR}"\r\n{SPONSOR};x\r\n')
+    destination = tmp_path / "restored" / "listing.csv"
+    result = restore_text_file(
+        returned, destination, mapping, {"{SITE_01}", "{SPONSOR}", "{SITE_02}"}, tmp_path / "o"
+    )
+    assert destination.read_bytes() == (
+        b'Site;"Note"\r\nClinique des Tilleuls;"vu par Velmorance; Pharma"\r\n'
+        b'"Velmorance; Pharma";x\r\n'
+    )
+    assert result.restored == {"{SITE_01}": 1, "{SPONSOR}": 2}
+    assert [(a.kind, a.code) for a in result.anomalies] == [("missing", "{SITE_02}")]
+
+
+@pytest.mark.req("FR-26")
+def test_unreadable_returned_csv_is_refused(tmp_path: Path) -> None:
+    returned = tmp_path / "listing.csv"
+    returned.write_bytes(b'a,b\n"{SITE_01},c\n')
+    with pytest.raises(UnsupportedFormat, match="CSV"):
+        restore_text_file(returned, tmp_path / "out.csv", MAPPING, set(), tmp_path / "o")
+    assert not (tmp_path / "out.csv").exists()
+
+
+@pytest.mark.req("FR-26")
+def test_restore_csv_reports_altered_codes() -> None:
+    result = restore_csv("a,b\n{SITE_1},{SITE_01}\n", MAPPING, {"{SITE_01}"})
+    assert [(a.kind, a.likely_code) for a in result.anomalies] == [("altered", "{SITE_01}")]

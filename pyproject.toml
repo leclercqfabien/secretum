@@ -8,7 +8,8 @@ license-files = ["LICENSE"]
 authors = [{ name = "Fabien Leclercq" }]
 requires-python = ">=3.12"
 dependencies = [
-    "fr-core-news-md",
+    # Direct reference with its hash: never resolved from a package index (SR-09).
+    "fr-core-news-md @ https://github.com/explosion/spacy-models/releases/download/fr_core_news_md-3.8.0/fr_core_news_md-3.8.0-py3-none-any.whl#sha256=8a70d090a54ef77525c3ffa6a6195b9d365f2cf369ae1cd84ede93f3d709079e",
     "presidio-analyzer==2.2.366",
     "spacy==3.8.21",
 ]
@@ -54,8 +55,9 @@ files = ["src"]
 testpaths = ["tests"]
 markers = ["req(id): links a test to a requirement in docs/validation/SRS.md"]
 
-[tool.uv.sources]
-fr-core-news-md = { url = "https://github.com/explosion/spacy-models/releases/download/fr_core_news_md-3.8.0/fr_core_news_md-3.8.0-py3-none-any.whl" }
+[tool.hatch.metadata]
+# The spaCy model is a direct reference with its hash (SR-09).
+allow-direct-references = true
 
 [tool.mutmut]
 # Mutation testing of the high-priority modules (VMP section 7.2, risk assessment section 4).
