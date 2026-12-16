@@ -109,6 +109,11 @@ def _package(members: dict[str, str | bytes]) -> bytes:
             '<Relationship Target="mailto:x@velmorance-pharma.example"/>',
         ),
         ("word/media/image1.png", b"\x89PNG....Velmorance Pharma...."),
+        (
+            "word/_rels/document.xml.rels",
+            '<Relationship Target="file:///H%C3%B4pital%20Saint-Aur%C3%A8le/a.docx"/>',
+        ),
+        ("customXml/item1.xml", "<x>Velmorance%20Pharma</x>"),
     ],
 )
 def test_denylist_search_covers_raw_parts(name: str, content: str | bytes) -> None:
@@ -210,3 +215,9 @@ def test_hidden_features_follow_values_and_prefixes() -> None:
     assert not patterns["hidden text"].search(b'<w:vanish w:val="false"/>')
     assert patterns["hidden text"].search(b"<w:vanish/>")
     assert patterns["hidden sheets"].search(b'<x:sheet name="a" state="hidden"/>')
+    # Attribute values in single quotes, as some tools write them.
+    assert patterns["hidden sheets"].search(b"<sheet name='a' state='veryHidden'/>")
+    assert patterns["hidden rows"].search(b"<row r='2' hidden='1'>")
+    assert patterns["hidden columns"].search(b"<col min='1' hidden='true'/>")
+    assert not patterns["hidden text"].search(b"<w:vanish w:val='off'/>")
+    assert not patterns["hidden rows"].search(b"<row r='2' hidden=\"1'>")
