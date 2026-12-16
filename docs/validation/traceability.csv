@@ -18,8 +18,8 @@ FR-16,v1.0,New,T,tests/unit/test_lists.py::test_invalid_utf8_is_refused;tests/un
 FR-17,v1.0,§11 of source,T,tests/unit/test_codes.py::test_denylist_values_keep_their_list_code;tests/unit/test_matching.py::test_codes_are_set_by_the_denylist_in_every_document;tests/unit/test_matching.py::test_codes_do_not_depend_on_order_of_appearance,automated tests written
 FR-20,v1.0,EF-20,T,tests/unit/test_codes.py::test_denylist_values_keep_their_list_code;tests/unit/test_codes.py::test_overlapping_detections_are_refused;tests/unit/test_codes.py::test_replace_text;tests/unit/test_codes.py::test_replace_text_with_denylist_detections;tests/unit/test_codes.py::test_same_value_same_code_and_distinct_values_distinct_codes,automated tests written
 FR-21,v1.0,EF-21,"T, A",tests/unit/test_codes.py::test_code_space_exhausted;tests/unit/test_codes.py::test_code_syntax_agrees_with_the_independent_oracle;tests/unit/test_codes.py::test_v11_categories_are_not_codes_in_v10,automated tests written (partial)
-FR-22,v1.0,EF-22,T,tests/unit/test_codes.py::test_mapping_table_round_trip;tests/unit/test_codes.py::test_output_name_carries_the_run_id;tests/unit/test_codes.py::test_run_ids_and_folders;tests/unit/test_codes.py::test_run_info_holds_hashes_and_no_value,automated tests written (partial)
-FR-23,v1.0,EF-23,T,,not tested
+FR-22,v1.0,EF-22,T,tests/unit/test_codes.py::test_mapping_table_round_trip;tests/unit/test_codes.py::test_output_name_carries_the_run_id;tests/unit/test_codes.py::test_run_ids_and_folders;tests/unit/test_codes.py::test_run_info_holds_hashes_and_no_value;tests/unit/test_codes.py::test_run_numbers_are_reserved_once_for_the_data_root,automated tests written (partial)
+FR-23,v1.0,EF-23,T,tests/unit/test_codes.py::test_stored_value_is_a_clean_spelling,not tested
 FR-24,v1.0,EF-24,T,,not tested
 FR-25,v1.0,New,T,tests/unit/test_codes.py::test_source_with_code_like_strings;tests/unit/test_codes.py::test_study99_sources_hold_no_code_like_string,automated tests written
 FR-26,v1.0,New,T,,not tested
