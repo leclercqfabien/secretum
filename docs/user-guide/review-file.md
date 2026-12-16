@@ -33,9 +33,9 @@ Secretum reads the file strictly. The run stops, and nothing is replaced or expo
 
 - the file cannot be read (damaged, saved in another format);
 - the Review sheet or its columns were renamed, or the Add sheet's columns were changed;
-- a row was deleted, duplicated or added, or its ID, category or code was changed;
+- a row was deleted, duplicated or added, or its ID, category, methods, code, value or number of occurrences was changed (only the Decision column is yours to fill);
 - a decision is not `accept`, `reject` or empty, or a denylist match is rejected;
-- an added term is empty, too long or holds a code character, or its category is unknown.
+- an added term is empty, too long or holds a code character, its category is unknown, or it was already added on another row (whatever its case or category).
 
 The message names the sheet and row, never a value of the file.
 

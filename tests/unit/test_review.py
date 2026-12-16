@@ -122,6 +122,9 @@ def test_denylist_match_cannot_be_rejected(run_dir: Path) -> None:
     [
         {"decision": "peut-être"},
         {"code": "{PATIENT_0002}"},
+        {"methods": "denylist"},
+        {"value": "202-03-002"},
+        {"occurrences": 7},
         {"delete": True},
         {"duplicate": True},
     ],
@@ -135,6 +138,12 @@ def test_invalid_review_file_stops_the_run(run_dir: Path, change: dict[str, obje
         sheet["H3"] = change["decision"]
     if "code" in change:
         sheet["D3"] = change["code"]
+    if "methods" in change:
+        sheet["C3"] = change["methods"]
+    if "value" in change:
+        sheet["E3"] = change["value"]
+    if "occurrences" in change:
+        sheet["F3"] = change["occurrences"]
     if "delete" in change:
         sheet.delete_rows(3)
     if "duplicate" in change:
@@ -164,6 +173,16 @@ def test_invalid_additions_stop_the_run(run_dir: Path, term: str, category: str)
     path = write_review(run_dir, items, outputs=OUTPUTS)
     _decide(path, {}, ((term, category),))
     with pytest.raises(ReviewError, match="Add sheet"):
+        read_review(path, items)
+
+
+@pytest.mark.req("FR-40")
+@pytest.mark.parametrize("second", [("lyon", "SITE"), ("LYON ", "LOCATION")])
+def test_a_term_added_twice_stops_the_run(run_dir: Path, second: tuple[str, str]) -> None:
+    items = review_items(OCCURRENCES)
+    path = write_review(run_dir, items, outputs=OUTPUTS)
+    _decide(path, {}, (("Lyon", "LOCATION"), second))
+    with pytest.raises(ReviewError, match="row 3 of the Add sheet: the term is already added"):
         read_review(path, items)
 
 

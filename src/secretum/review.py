@@ -25,6 +25,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from secretum.codes import CATEGORIES
+from secretum.detect.normalise import normalise_term
 from secretum.storage import InsideForbiddenFolder, write_new_bytes
 
 if TYPE_CHECKING:
@@ -260,7 +261,14 @@ def _rejected(rows: list[Row], items: Sequence[ReviewItem]) -> frozenset[str]:
         if item is None or cells[0] in seen:
             raise ReviewError(f"row {number} of the Review sheet is not a row of this run")
         seen.add(cells[0])
-        if cells[1] != item.category or cells[3] != item.code:
+        expected = (
+            item.category,
+            ", ".join(item.methods),
+            item.code,
+            item.value.strip(),
+            str(item.occurrences),
+        )
+        if (cells[1], cells[2], cells[3], cells[4], cells[5]) != expected:
             raise ReviewError(f"row {number} of the Review sheet was changed")
         decision = cells[7].casefold()
         if item.locked:
@@ -282,6 +290,7 @@ def _additions(rows: list[Row]) -> tuple[Addition, ...]:
     if rows[0][1][: len(ADD_HEADERS)] != ADD_HEADERS:
         raise ReviewError("the columns of the Add sheet were changed")
     found: list[Addition] = []
+    seen: set[str] = set()
     for number, row in rows[1:]:
         term, category = (*row, "", "")[:2]
         category = category.upper()
@@ -293,5 +302,9 @@ def _additions(rows: list[Row]) -> tuple[Addition, ...]:
             raise ReviewError(f"row {number} of the Add sheet: unknown category")
         if any(char in term for char in "{}\n\r\t"):
             raise ReviewError(f"row {number} of the Add sheet: the term holds a code character")
+        key = normalise_term(term)
+        if key in seen:
+            raise ReviewError(f"row {number} of the Add sheet: the term is already added")
+        seen.add(key)
         found.append(Addition(term, category))
     return tuple(found)
