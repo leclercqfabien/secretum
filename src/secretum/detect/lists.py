@@ -14,8 +14,8 @@ import hashlib
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 
+from secretum.codes import CATEGORIES, code_category, is_valid_code
 from secretum.detect.normalise import normalise_term
-from secretum.replace.codes import CATEGORIES, code_category, is_valid_code
 
 __all__ = [
     "Allowlist",

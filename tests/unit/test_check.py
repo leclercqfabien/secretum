@@ -1,0 +1,167 @@
+# SPDX-License-Identifier: EUPL-1.2
+# Copyright (c) Fabien Leclercq
+"""Independent check (FR-41, FR-45)."""
+
+import ast
+import io
+import zipfile
+from pathlib import Path
+
+import pytest
+
+from secretum import check as check_module
+from secretum.check import check_file, fold, render_check
+from secretum.detect.lists import combine, parse_allowlist, parse_denylist
+from secretum.detect.pipeline import Detector
+from secretum.io.formats import FileFormat, identify
+from secretum.neutralise import (
+    neutralise_csv,
+    neutralise_docx,
+    neutralise_name,
+    neutralise_text,
+    neutralise_xlsx,
+)
+from secretum.replace.mapping import CodeBook
+from tests.support.study99 import FIXTURE_ROOT
+
+SOURCE = FIXTURE_ROOT / "source"
+LISTS = FIXTURE_ROOT / "lists"
+DENYLIST, ALLOWLIST, _ = combine(
+    [parse_denylist((LISTS / "denylist.txt").read_bytes(), "STUDY-99/denylist.txt")],
+    [parse_allowlist((LISTS / "allowlist.txt").read_bytes(), "STUDY-99/allowlist.txt")],
+)
+FILES = sorted(p.name for p in SOURCE.iterdir() if p.is_file())
+NEUTRALISE = {
+    FileFormat.TEXT: neutralise_text,
+    FileFormat.MARKDOWN: neutralise_text,
+    FileFormat.CSV: neutralise_csv,
+    FileFormat.DOCX: neutralise_docx,
+    FileFormat.XLSX: neutralise_xlsx,
+}
+
+
+def detector() -> Detector:
+    return Detector(DENYLIST, ALLOWLIST, participant_pattern="202-NN-NNN")
+
+
+def check_bytes(data: bytes, name: str, file_format: FileFormat) -> check_module.CheckResult:
+    return check_file(data, name, file_format, DENYLIST, detector())
+
+
+@pytest.mark.req("FR-41")
+@pytest.mark.req("FR-45")
+@pytest.mark.parametrize("file", FILES)
+def test_sources_fail_and_neutralised_files_pass(file: str) -> None:
+    path = SOURCE / file
+    file_format = identify(path)
+    source = check_bytes(path.read_bytes(), file, file_format)
+    assert not source.passed and source.denylist_hits
+    book = CodeBook(DENYLIST)
+    out = NEUTRALISE[file_format](path.read_bytes(), detector(), book)
+    result = check_bytes(out.data, neutralise_name(file, detector(), book), file_format)
+    assert result.passed, render_check(result)
+    assert result.residual_codes > 0
+
+
+@pytest.mark.req("FR-41")
+@pytest.mark.parametrize(
+    "text",
+    [
+        "VELMORANCE PHARMA",
+        "Velmorance Pharma",
+        "Velmo­rance Pharma",
+        "tirvo-\nplatide",
+        "l’étude PERSEE",
+        "tirvo​platide",
+    ],
+)
+def test_denylist_search_folds_spellings(text: str) -> None:
+    result = check_bytes(text.encode(), "note.txt", FileFormat.TEXT)
+    assert result.denylist_hits
+
+
+@pytest.mark.req("FR-41")
+def test_denylist_search_respects_word_boundaries() -> None:
+    assert check_bytes(b"un fond blanc, un petit nombre", "n.txt", FileFormat.TEXT).passed
+
+
+def _package(members: dict[str, str | bytes]) -> bytes:
+    output = io.BytesIO()
+    with zipfile.ZipFile(output, "w") as archive:
+        for name, data in members.items():
+            archive.writestr(name, data)
+    return output.getvalue()
+
+
+@pytest.mark.req("FR-41")
+@pytest.mark.parametrize(
+    ("name", "content"),
+    [
+        (
+            "word/document.xml",
+            "<w:p><w:r><w:t>Vel</w:t></w:r><w:r><w:t>morance Pharma</w:t></w:r></w:p>",
+        ),
+        ("word/document.xml", '<wp:docPr descr="Logo Velmorance Pharma"/>'),
+        ("word/document.xml", "<w:t>H&#244;pital Saint-Aur&#232;le</w:t>"),
+        ("customXml/item1.xml", "<x>PERSÉE</x>"),
+        (
+            "word/_rels/document.xml.rels",
+            '<Relationship Target="mailto:x@velmorance-pharma.example"/>',
+        ),
+        ("word/media/image1.png", b"\x89PNG....Velmorance Pharma...."),
+    ],
+)
+def test_denylist_search_covers_raw_parts(name: str, content: str | bytes) -> None:
+    data = _package({"[Content_Types].xml": "<Types/>", name: content})
+    strings = list(check_module._strings(data, FileFormat.DOCX))
+    hits = check_module._denylist_hits(strings, "file.docx", DENYLIST)
+    assert hits and hits[0].where == name
+    assert "Velmorance" not in render_check(check_module.CheckResult(tuple(hits), (), 0, {}))
+
+
+@pytest.mark.req("FR-41")
+def test_denylist_search_covers_the_file_name() -> None:
+    result = check_bytes(b"rien", "VLM-2817-202_notes.txt", FileFormat.TEXT)
+    assert {f.where for f in result.denylist_hits} == {"file name"}
+
+
+@pytest.mark.req("FR-45")
+def test_features_are_reported() -> None:
+    data = (SOURCE / "site-list.xlsx").read_bytes()
+    features = check_bytes(data, "x.xlsx", FileFormat.XLSX).features
+    assert features["hidden sheets"] == 1 and features["hidden columns"] == 1
+    assert features["comments"] == 2 and features["author property"] == 1
+    traps = check_bytes(
+        (SOURCE / "word-fragmentation-traps.docx").read_bytes(), "t.docx", FileFormat.DOCX
+    )
+    assert traps.features["tracked changes"] == 3 and traps.features["company property"] == 1
+
+
+@pytest.mark.req("FR-45")
+def test_detections_fail_the_check_and_codes_are_ignored() -> None:
+    result = check_bytes(b"Ecrire a dpo@exemple.fr le 12/03/2026.", "n.txt", FileFormat.TEXT)
+    assert {f.category for f in result.detections} == {"EMAIL", "DATE"}
+    assert check_bytes(b"Ecrire a {EMAIL_0001} le {DATE_0001}.", "n.txt", FileFormat.TEXT).passed
+
+
+@pytest.mark.req("FR-41")
+def test_check_is_written_independently_of_replacement_and_matching() -> None:
+    tree = ast.parse(Path(check_module.__file__).read_text())
+    imported = {
+        node.module for node in ast.walk(tree) if isinstance(node, ast.ImportFrom) and node.module
+    } | {
+        alias.name
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Import)
+        for alias in node.names
+    }
+    forbidden = ("secretum.replace", "secretum.detect.matching", "secretum.detect.normalise")
+    assert not any(module.startswith(forbidden) for module in imported)
+    assert fold("Hôpital  SAINT‑Aurèle") == "hopital saint-aurele"
+
+
+@pytest.mark.req("FR-54")
+def test_csv_unquoted_field_with_another_delimiter_is_replaced() -> None:
+    data = b"site,note\n01,Velmorance Pharma; suivi\n"
+    out = neutralise_csv(data, detector(), CodeBook(DENYLIST))
+    assert out.data == b"site,note\n01,{SPONSOR}; suivi\n"

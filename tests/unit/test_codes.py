@@ -9,11 +9,11 @@ from pathlib import Path
 
 import pytest
 
+from secretum.codes import code_category, is_valid_code
 from secretum.config import DataRootLayout
 from secretum.detect.lists import combine, parse_denylist
 from secretum.detect.matching import Detection, detect_denylist
 from secretum.environment import ensure_private_dir
-from secretum.replace.codes import code_category, is_valid_code
 from secretum.replace.engine import CODE_LIKE, contains_code_like, replace_text
 from secretum.replace.mapping import (
     CodeBook,

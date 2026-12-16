@@ -25,7 +25,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Literal
 
-from secretum.replace.codes import CATEGORIES, TWO_DIGIT_CATEGORIES, code_category
+from secretum.codes import CATEGORIES, TWO_DIGIT_CATEGORIES, code_category
 
 __all__ = [
     "Anomaly",

@@ -37,7 +37,8 @@ class CsvField:
         """Raw text of this field holding *value*, quoted like the original."""
         if self.quoted:
             return '"' + value.replace('"', '""') + '"'
-        if any(c in value for c in '"\r\n,;\t'):
+        # Only characters that the original unquoted value did not hold can break the row.
+        if any(c in value and c not in self.value for c in '"\r\n,;\t'):
             raise CsvError("a replacement would change the structure of the file")
         return value
 

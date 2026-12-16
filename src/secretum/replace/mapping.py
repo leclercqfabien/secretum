@@ -24,9 +24,9 @@ import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 
+from secretum.codes import CATEGORIES, TWO_DIGIT_CATEGORIES, is_valid_code
 from secretum.detect.lists import Denylist
 from secretum.detect.normalise import normalise_term
-from secretum.replace.codes import CATEGORIES, TWO_DIGIT_CATEGORIES, is_valid_code
 
 __all__ = [
     "MAPPING_FORMAT",
