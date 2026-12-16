@@ -3,7 +3,7 @@
 | Item | Value |
 | --- | --- |
 | Document | `docs/validation/risk-assessment.md` |
-| Version | 0.3, draft for review |
+| Version | 0.4, draft for review |
 | Date | 16 December 2026 |
 | Author | Fabien Leclercq, with Claude (AI development tool) |
 | Status | Not approved. To be approved together with the VMP |
@@ -36,9 +36,9 @@ The priority sets the depth of verification (VMP section 3.1). The requirements 
 | R-09 | Restore puts a wrong value into a code (wrong mapping, code collision, code-like string already in the source) | Wrong site, investigator or participant identifier in a trial document | H | M | 1 | L | High | FR-20, FR-21, FR-23, FR-25, FR-27, FR-49 |
 | R-10 | A code altered or dropped by the external model is silently ignored at restore | Information missing or wrong in the restored document | M | H | 1 | M | High | FR-23, FR-27 (alert on altered or missing codes) |
 | R-11 | Restore uses a mapping table that was altered or belongs to another run | Wrong values in the restored document | H | L | 2 | M | Medium | SR-01 (SHA-256 verified), FR-22 |
-| R-12 | An original value is written to a log, report, message, exception, temporary file or test snapshot | Confidential data outside the data root | H | M | 1 | L | High | SR-04, SR-05, FR-42, FR-43, FR-48 |
+| R-12 | An original value is written to a log, report, message, exception, temporary file or test snapshot | Confidential data outside the data root | H | M | 1 | L | High | SR-04, SR-05, FR-42, FR-43, FR-48; override justification typed at the terminal and kept in the run folder only, never on the command line or in the report and the log (FR-46) |
 | R-13 | A network connection is opened at run time (component download, telemetry, update) | Data sent outside without the user's knowledge | H | M | 1 | L | High | SR-08 (run-time block), SR-09; demonstration with the network monitored |
-| R-14 | A mapping table, list or review file is read by an unauthorised person or process | Confidential data disclosed | H | L | 2 | L | High | SR-01, SR-02 (FileVault, mode 0700), SR-03, SR-05; purge FR-24, SR-10 (a failed purge leaves the run's files in place and is reported). *Residual risk accepted: no encryption by Secretum (decision of 16 December 2026, Q6); an agent running in the user's session can read the tables.* |
+| R-14 | A mapping table, list, review file or override justification is read by an unauthorised person or process | Confidential data disclosed | H | L | 2 | L | High | SR-01, SR-02 (FileVault, mode 0700), SR-03, SR-05; purge FR-24, SR-10 (a failed purge leaves the run's files in place and is reported). *Residual risk accepted: no encryption by Secretum (decision of 16 December 2026, Q6); an agent running in the user's session can read the tables.* |
 | R-15 | A restored file is written to the outputs folder | Original values sent outside with the next export | H | L | 2 | M | Medium | SR-13, FR-26 |
 | R-16 | An allowlist entry hides a true identifier | Personal or confidential data left in the file | H | L | 2 | M | Medium | FR-05, FR-16 (denylist wins, warning) |
 | R-17 | A list is changed without trace, or a term is added without human validation | Detection changes silently; a model decides | M | M | 2 | L | High | FR-11, FR-13, FR-16, SR-07 |
@@ -84,12 +84,11 @@ This table is the only list of high-priority modules. The VMP (sections 3.1 and 
 | `restore.py` | R-09, R-10 | Written |
 | `check/` (`__init__.py`, `denylist.py`) | R-01 to R-06 | Written |
 | `runs.py` (run folders, output file names) | R-01 (FR-62), R-12, R-14 (mode 0700) | Batch 1 |
-| `runner.py` (run, check, export to the outputs folder only after a passed check) | R-01, R-02, R-22 | Batch 1 |
+| `runner.py` (two-step run, check, export to the outputs folder only after a passed check or an override, purge; FR-24, FR-40, FR-46, FR-47) | R-01, R-02, R-03, R-08, R-14, R-22 | Written |
 | `config.py`: study configuration (`load_study_config`, participant pattern) | R-02 (FR-67) | Batch 1 |
 | `auth.py`, `host/localauth.py`, and the human-only gate of `cli.py` | R-08 | Written (batch 2, task 3) |
 | `runlog.py`, `report.py` | R-12 | Written |
 | `review.py` (review file, FR-40, SR-05) | R-03, R-14, R-23 | Written |
-| `runner.py` (two-step run, export only after a passed check or an override, FR-40, FR-46, FR-47) | R-03, R-08, R-14 | Written (batch 2, task 3) |
 | `liststore.py` | R-17 | Written |
 | `environment.py`, `host/` | R-14, R-37 | Written |
 
@@ -116,3 +115,4 @@ This assessment is reviewed when the SRS changes, after any deviation that revea
 | 0.1 | 16 December 2026 | First draft |
 | 0.2 | 16 December 2026 | External review (Gemini) of PR #6: FR-62 added to R-01, FR-67 study configuration to R-02, FR-24 and SR-10 to R-14, FR-54 to R-21 and R-22; `runs.py`, `config.py` (study configuration) and `check/` in section 4.1 |
 | 0.3 | 16 December 2026 | Section 4.1: `runner.py` (R-01, R-02, R-22) added, from batch 1 (`neutralise.py` was added with task 6) |
+| 0.4 | 16 December 2026 | External review (Gemini) of PR #23: the two `runner.py` rows of section 4.1 merged into one (R-01, R-02, R-03, R-08, R-14, R-22); R-12: FR-46 (justification typed at the terminal, kept in the run folder); R-14: override justification added |
