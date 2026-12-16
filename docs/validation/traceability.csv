@@ -19,11 +19,11 @@ FR-17,v1.0,§11 of source,T,tests/unit/test_codes.py::test_denylist_values_keep_
 FR-20,v1.0,EF-20,T,tests/unit/test_codes.py::test_denylist_values_keep_their_list_code;tests/unit/test_codes.py::test_overlapping_detections_are_refused;tests/unit/test_codes.py::test_replace_text;tests/unit/test_codes.py::test_replace_text_with_denylist_detections;tests/unit/test_codes.py::test_same_value_same_code_and_distinct_values_distinct_codes,automated tests written
 FR-21,v1.0,EF-21,"T, A",tests/unit/test_codes.py::test_code_space_exhausted;tests/unit/test_codes.py::test_code_syntax_agrees_with_the_independent_oracle;tests/unit/test_codes.py::test_v11_categories_are_not_codes_in_v10,automated tests written (partial)
 FR-22,v1.0,EF-22,T,tests/unit/test_codes.py::test_mapping_table_round_trip;tests/unit/test_codes.py::test_output_name_carries_the_run_id;tests/unit/test_codes.py::test_run_ids_and_folders;tests/unit/test_codes.py::test_run_info_holds_hashes_and_no_value,automated tests written (partial)
-FR-23,v1.0,EF-23,T,,not tested
+FR-23,v1.0,EF-23,T,tests/unit/test_restore.py::test_altered_and_unknown_codes_are_reported_and_kept;tests/unit/test_restore.py::test_missing_codes;tests/unit/test_restore.py::test_ordinary_text_is_not_an_anomaly;tests/unit/test_restore.py::test_study99_anomalies;tests/unit/test_restore.py::test_study99_restored_text,automated tests written
 FR-24,v1.0,EF-24,T,,not tested
 FR-25,v1.0,New,T,tests/unit/test_codes.py::test_source_with_code_like_strings;tests/unit/test_codes.py::test_study99_sources_hold_no_code_like_string,automated tests written
-FR-26,v1.0,New,T,,not tested
-FR-27,v1.0,New,T,,not tested
+FR-26,v1.0,New,T,tests/unit/test_restore.py::test_formats_not_yet_supported;tests/unit/test_restore.py::test_restore_never_writes_to_the_outputs_folder;tests/unit/test_restore.py::test_restore_text_file_to_the_sources_folder,automated tests written (partial)
+FR-27,v1.0,New,T,tests/unit/test_restore.py::test_report_holds_codes_and_counts_only,automated tests written
 FR-30,v1.1,EF-30,T,,not tested
 FR-31,v1.1,EF-31,T,,not tested
 FR-32,v1.1,EF-32,T,,not tested
@@ -82,7 +82,7 @@ SR-09,v1.0,ES-05,"I, T",,not tested
 SR-10,v1.0,EF-24,"T, I",,not tested
 SR-11,v1.0,CLAUDE.md,T,tests/unit/test_cli.py::test_unexpected_error_is_reported_without_its_text,automated tests written (partial)
 SR-12,v1.0,EF-12,T,,not tested
-SR-13,v1.0,ES-02,T,,not tested
+SR-13,v1.0,ES-02,T,tests/unit/test_restore.py::test_restore_never_writes_to_the_outputs_folder,automated tests written (partial)
 SR-14,"Later, not planned",Former ES-01,T,,not tested
 FR-67,v1.0,Test set STUDY-99,T,,not tested
 FR-68,v1.0,Test set STUDY-99,T,,not tested
