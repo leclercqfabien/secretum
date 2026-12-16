@@ -94,10 +94,18 @@ def test_variant_with_another_code_is_refused() -> None:
 
 
 @pytest.mark.req("FR-16")
-def test_same_code_for_several_lines_of_one_category_is_accepted() -> None:
+def test_one_code_on_several_lines_is_refused() -> None:
+    # Decision of 16/12/2026: a code names one value; variants go on the same line.
     data = b"Acme ; SPONSOR ; {SPONSOR}\nAcme Holding ; SPONSOR ; {SPONSOR}\n"
-    combined, _, _ = combine([parse_denylist(data, "d")], [])
-    assert len(combined.entries) == 2
+    with pytest.raises(ListError, match=r"code already used on another line \(d, line 1\)"):
+        combine([parse_denylist(data, "d")], [])
+    common = parse_denylist(b"Acme ; SPONSOR ; {SPONSOR}\n", "common/denylist.txt")
+    study = parse_denylist(b"Acme Holding ; SPONSOR ; {SPONSOR}\n", "S/denylist.txt")
+    with pytest.raises(ListError, match=r"common/denylist\.txt, line 1"):
+        combine([common, study], [])
+    variants = b"Acme ; SPONSOR ; {SPONSOR} ; Acme Holding\n"
+    combined, _, _ = combine([parse_denylist(variants, "d")], [])
+    assert len(combined.entries) == 1
 
 
 @pytest.mark.req("FR-16")
@@ -115,3 +123,15 @@ def test_term_in_both_lists_is_a_warning() -> None:
 def test_allowlist_line_holds_the_term_only() -> None:
     with pytest.raises(ListError, match="term only"):
         parse_allowlist(b"NYHA ; TERM ; {TERM_0001}\n", "a")
+
+
+@pytest.mark.req("FR-16")
+def test_one_line_in_both_denylists_is_refused_with_a_clear_message() -> None:
+    common = parse_denylist(b"Acme ; SPONSOR ; {SPONSOR}\n", "common/denylist.txt")
+    study = parse_denylist(b"ACME ; SPONSOR ; {SPONSOR}\n", "S/denylist.txt")
+    with pytest.raises(ListError) as error:
+        combine([common, study], [])
+    message = str(error.value)
+    assert "in the common and the study denylists" in message
+    assert "keep the line in one of them only" in message
+    assert "Acme" not in message and "ACME" not in message
