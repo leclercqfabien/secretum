@@ -60,6 +60,7 @@ class RunReport:
     check: CheckResult
     export_allowed: bool
     override: str | None = None
+    participant_pattern_defined: bool = True
     created: datetime = field(default_factory=lambda: datetime.now(UTC))
 
 
@@ -77,6 +78,12 @@ def render_run_report(report: RunReport) -> str:
         "- Export to the outputs folder: "
         + ("allowed by the check" if report.export_allowed else "blocked by the check"),
         f"- Override: {report.override or 'none'}",
+        "- Participant number pattern: "
+        + (
+            "defined"
+            if report.participant_pattern_defined
+            else "NOT DEFINED: participant numbers were not detected (FR-67)"
+        ),
         "",
         "## Versions",
         "",

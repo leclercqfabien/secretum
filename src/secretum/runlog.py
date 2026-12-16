@@ -10,9 +10,9 @@ A log that is a link, not a regular file or not owned by the user is refused;
 a log with broader permissions is set back to 0600.
 """
 
+import getpass
 import json
 import os
-import pwd
 import stat
 from dataclasses import asdict, dataclass
 from datetime import UTC, datetime
@@ -36,12 +36,25 @@ class LogEntry:
     message: str
 
 
+# POSIX-only calls are looked up at run time, so that the module still imports on
+# other systems (TR-04); macOS and Linux always have them.
+_NOFOLLOW: int = getattr(os, "O_NOFOLLOW", 0)
+
+
 def _user() -> str:
     """The account that runs Secretum, from the system, not from USER or LOGNAME."""
+    getuid = getattr(os, "getuid", None)
+    if getuid is None:  # not POSIX: the system's own account name
+        try:
+            return getpass.getuser()
+        except (KeyError, OSError):
+            return "unknown"
     try:
-        return pwd.getpwuid(os.getuid()).pw_name
-    except (KeyError, OSError):
-        return f"uid {os.getuid()}"
+        import pwd
+
+        return pwd.getpwuid(getuid()).pw_name
+    except (ImportError, KeyError, OSError):
+        return f"uid {getuid()}"
 
 
 def append_entry(
@@ -66,15 +79,18 @@ def append_entry(
     created = not path.exists()
     line = json.dumps(asdict(entry), ensure_ascii=False, sort_keys=True) + "\n"
     try:
-        fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_APPEND | os.O_NOFOLLOW, 0o600)
+        fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_APPEND | _NOFOLLOW, 0o600)
     except OSError:
         raise EnvironmentRefused("the log cannot be opened (a link or not writable)") from None
     try:
         info = os.fstat(fd)
-        if not stat.S_ISREG(info.st_mode) or info.st_uid != os.getuid():
+        getuid = getattr(os, "getuid", None)
+        owned = getuid is None or info.st_uid == getuid()
+        if not stat.S_ISREG(info.st_mode) or not owned:
             raise EnvironmentRefused("the log is not a regular file owned by the user")
-        if stat.S_IMODE(info.st_mode) != 0o600:
-            os.fchmod(fd, 0o600)
+        fchmod = getattr(os, "fchmod", None)
+        if fchmod is not None and stat.S_IMODE(info.st_mode) != 0o600:
+            fchmod(fd, 0o600)
     except BaseException:
         os.close(fd)
         raise
@@ -92,8 +108,12 @@ def read_entries(logs: Path) -> list[LogEntry]:
     path = logs / LOG_NAME
     if not path.exists():
         return []
-    return [
-        LogEntry(**json.loads(line))
-        for line in path.read_text(encoding="utf-8").splitlines()
-        if line.strip()
-    ]
+    try:
+        return [
+            LogEntry(**json.loads(line))
+            for line in path.read_text(encoding="utf-8").splitlines()
+            if line.strip()
+        ]
+    except (OSError, UnicodeDecodeError, ValueError, TypeError):
+        # The message quotes nothing from the file (SR-04).
+        raise EnvironmentRefused("the log file cannot be read or is malformed") from None

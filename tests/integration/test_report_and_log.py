@@ -179,3 +179,44 @@ def test_refusals_are_logged_with_fixed_messages(home: Path) -> None:  # noqa: F
     assert {e.message for e in entries} <= set(DESCRIPTIONS.values())
     text = (home / "IA/Secretum/logs" / LOG_NAME).read_text(encoding="utf-8")
     assert "Velmorance" not in text and ".pdf" not in text and "STUDY-99" not in text
+
+
+@pytest.mark.req("FR-43")
+@pytest.mark.req("SR-04")
+def test_a_malformed_log_is_refused_without_quoting_it(tmp_path: Path) -> None:
+    logs = tmp_path / "logs"
+    logs.mkdir()
+    (logs / LOG_NAME).write_text('{"user": "Velmorance"\n', encoding="utf-8")
+    with pytest.raises(EnvironmentRefused) as error:
+        read_entries(logs)
+    assert "Velmorance" not in str(error.value)
+
+
+@pytest.mark.req("FR-67")
+@pytest.mark.req("FR-42")
+def test_report_says_when_the_participant_pattern_is_missing() -> None:
+    def render(defined: bool) -> str:
+        return render_run_report(
+            RunReport(
+                run_id="2027-01-12_R0001",
+                source_sha256="a" * 64,
+                mapping_sha256="b" * 64,
+                versions=component_versions(None),
+                list_versions={},
+                replacements={},
+                review=ReviewCounts(accepted=0),
+                check=CheckResult((), (), 0, {}),
+                export_allowed=True,
+                participant_pattern_defined=defined,
+            )
+        )
+
+    assert "Participant number pattern: defined" in render(True)
+    assert "NOT DEFINED" in render(False)
+
+
+@pytest.mark.req("FR-42")
+def test_model_version_is_known_before_any_text() -> None:
+    from secretum.detect.presidio import PresidioNer
+
+    assert PresidioNer().model_version.startswith("fr_core_news_md-")

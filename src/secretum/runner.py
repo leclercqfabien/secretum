@@ -149,6 +149,7 @@ def neutralise_path(
         review=ReviewCounts(accepted=sum(neutralised.counts.values())),
         check=result,
         export_allowed=result.passed,
+        participant_pattern_defined=neutralised.participant_pattern_defined,
     )
     _write_new(run_dir / REPORT, render_run_report(report).encode("utf-8"))
     if result.passed:
