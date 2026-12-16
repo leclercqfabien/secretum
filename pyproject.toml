@@ -18,7 +18,14 @@ dependencies = [
 secretum = "secretum.cli:entry"
 
 [dependency-groups]
-dev = ["pytest", "ruff", "mypy"]
+dev = [
+    "pytest",
+    "ruff",
+    "mypy",
+    "hypothesis",
+    "mutmut",
+    "pytest-cov",
+]
 
 [build-system]
 requires = ["hatchling"]
@@ -48,7 +55,37 @@ files = ["src"]
 testpaths = ["tests"]
 markers = ["req(id): links a test to a requirement in docs/validation/SRS.md"]
 
-
 [tool.hatch.metadata]
 # The spaCy model is a direct reference with its hash (SR-09).
 allow-direct-references = true
+
+[tool.mutmut]
+# Mutation testing of the high-priority modules (VMP section 7.2, risk assessment section 4).
+# Run with `uv run mutmut run`, then `uv run mutmut results`. Not run in CI: results go
+# into the test report of each release. netguard.py is left out: mutmut's trampoline
+# cannot run inside the audit hook that it would mutate; it is covered at 100 % of
+# branches by direct tests of the hook instead.
+# The modules of risk-assessment.md section 4.1 that exist on this branch; add a module
+# here when it is written (check/, auth.py, runlog.py, report.py, runner.py).
+source_paths = [
+    "src/secretum/config.py",
+    "src/secretum/detect/",
+    "src/secretum/environment.py",
+    "src/secretum/host/",
+    "src/secretum/io/",
+    "src/secretum/liststore.py",
+    "src/secretum/neutralise.py",
+    "src/secretum/replace/",
+    "src/secretum/restore.py",
+    "src/secretum/runs.py",
+]
+# Root files read by tests (components, versions, model hash) are copied too.
+also_copy = [
+    "src/",
+    "docs/",
+    "tests/",
+    "README.md",
+    "pyproject.toml",
+    "uv.lock",
+]
+pytest_add_cli_args = ["-q", "-p", "no:cacheprovider"]
