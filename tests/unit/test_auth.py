@@ -7,7 +7,7 @@ import sys
 
 import pytest
 
-from secretum.auth import HumanConfirmationRefused, confirm_human
+from secretum.auth import HumanConfirmationRefused, ask_human, confirm_human
 from secretum.host import UnsupportedHost
 from secretum.host.localauth import authenticate_device_owner
 from tests.unit.test_cli import FakeHost
@@ -53,3 +53,24 @@ def test_systems_without_local_authentication_refuse() -> None:
     assert UnsupportedHost().authenticate_user("x") is False
     if sys.platform != "darwin":  # the framework is absent: fail safe
         assert authenticate_device_owner("x", timeout=0.1) is False
+
+
+class _ClosedTerminal(Terminal):
+    def readline(self, size: int | None = -1) -> str:  # type: ignore[override]
+        raise OSError("terminal closed")
+
+
+@pytest.mark.req("SR-07")
+@pytest.mark.req("FR-48")
+def test_an_answer_that_cannot_be_read_is_not_a_confirmation() -> None:
+    with pytest.raises(HumanConfirmationRefused, match="could not be read"):
+        ask_human("override", "Justification: ", stdin=_ClosedTerminal(), prompt=io.StringIO())
+
+
+@pytest.mark.req("SR-07")
+def test_a_question_needs_a_terminal() -> None:
+    with pytest.raises(HumanConfirmationRefused, match="interactive terminal"):
+        ask_human("override", "Justification: ", stdin=io.StringIO("x\n"), prompt=io.StringIO())
+    prompt = io.StringIO()
+    assert ask_human("override", "Q: ", stdin=Terminal("typed\r\n"), prompt=prompt) == "typed"
+    assert prompt.getvalue() == "Q: "

@@ -372,7 +372,16 @@ def _override(args: argparse.Namespace, context: Context) -> CommandResult:
 def _purge(args: argparse.Namespace, context: Context) -> CommandResult:
     if args.run is None:
         return CommandResult(ExitStatus.USAGE, "purge needs --run")
-    context.confirm("purge (delete the mapping table, date keys and review file)", args.run)
+    context.confirm(
+        "purge the run",
+        args.run,
+        [
+            "- Deleted from the run folder: the mapping table, the date keys, the review file,"
+            " the override justification, the copy of the source and any transformed file.",
+            "- Kept: run.json, report.md and state.json. The run can no longer be restored,"
+            " reviewed or overridden.",
+        ],
+    )
     deleted = purge_run(args.run, context.layout)
     return CommandResult(
         ExitStatus.OK,
