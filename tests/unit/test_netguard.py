@@ -185,3 +185,81 @@ def test_installed_command_blocks_and_cannot_be_disarmed() -> None:
         [sys.executable, "-c", script], capture_output=True, text=True, timeout=60, check=True
     )
     assert completed.stdout.strip() == "blocked 1"
+
+
+class _FakeSocket:
+    """Stands for a socket object as the audit hook receives it."""
+
+    def __init__(self, family: int) -> None:
+        self.family = family
+
+
+_INET = _FakeSocket(socket.AF_INET)
+
+
+@pytest.mark.req("SR-08")
+@pytest.mark.parametrize(
+    ("event", "args"),
+    [
+        ("socket.connect", (_INET, REMOTE_V4)),
+        ("socket.connect", (_INET, "not-a-tuple")),
+        ("socket.connect", (_INET, ())),
+        ("socket.sendto", (_INET, REMOTE_V4)),
+        ("socket.sendmsg", (_INET, REMOTE_V4)),
+        ("socket.bind", (_INET, ("0.0.0.0", 0))),  # noqa: S104
+        ("socket.getaddrinfo", ("example.org", 443, 0, 0, 0)),
+        ("socket.gethostbyname", ("example.org",)),
+        ("socket.gethostbyaddr", ("192.0.2.10",)),
+        ("socket.getnameinfo", (REMOTE_V4, 0)),
+        ("socket.getnameinfo", ("not-a-tuple", 0)),
+    ],
+)
+def test_hook_blocks_each_remote_operation(event: str, args: tuple[object, ...]) -> None:
+    before = netguard.violation_count()
+    with pytest.raises(NetworkBlockedError):
+        netguard._hook(event, args)
+    assert netguard.violation_count() == before + 1
+
+
+@pytest.mark.req("SR-08")
+@pytest.mark.parametrize(
+    ("event", "args"),
+    [
+        ("socket.connect", (_INET, ("127.0.0.1", 11434))),
+        ("socket.sendto", (_INET, ("::1", 53))),
+        ("socket.sendmsg", (_INET, None)),
+        ("socket.sendmsg", (_INET, ("127.0.0.1", 9))),
+        ("socket.bind", (_INET, ("127.0.0.1", 0))),
+        ("socket.getaddrinfo", (None, 443, 0, 0, 0)),
+        ("socket.getaddrinfo", ("localhost", 443, 0, 0, 0)),
+        ("socket.gethostbyname", ("localhost",)),
+        ("socket.gethostbyaddr", ("127.0.0.1",)),
+        ("socket.getnameinfo", (("127.0.0.1", 11434), 0)),
+        ("socket.__new__", (None, socket.AF_INET, socket.SOCK_STREAM, 0)),
+        ("open", ("/tmp/x", "r", 0)),
+    ],
+)
+def test_hook_allows_loopback_and_other_events(event: str, args: tuple[object, ...]) -> None:
+    before = netguard.violation_count()
+    netguard._hook(event, args)
+    assert netguard.violation_count() == before
+
+
+@pytest.mark.req("SR-08")
+@pytest.mark.skipif(not hasattr(socket, "AF_UNIX"), reason="no Unix sockets")
+def test_hook_allows_unix_socket_addresses() -> None:
+    netguard._hook("socket.connect", (_FakeSocket(socket.AF_UNIX), "/tmp/ollama.sock"))
+
+
+@pytest.mark.req("SR-08")
+def test_non_ascii_bytes_host_is_not_loopback() -> None:
+    assert is_loopback_host("127.0.0.1é".encode()) is False
+
+
+@pytest.mark.req("SR-08")
+def test_install_is_idempotent_and_keeps_proxies_off(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("HTTPS_PROXY", "http://127.0.0.1:8080")
+    netguard.install()
+    assert netguard.installed()
+    assert "HTTPS_PROXY" not in os.environ
+    assert os.environ["no_proxy"] == "*"
