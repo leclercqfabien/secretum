@@ -3,7 +3,7 @@
 | Item | Value |
 | --- | --- |
 | Document | `docs/validation/change-control.md` |
-| Version | 0.3, draft for review |
+| Version | 0.4, draft for review |
 | Date | 16 December 2026 |
 | Status | Not approved. Part of the validation package (VMP section 9) |
 
@@ -28,17 +28,19 @@ The author proposes the class in the pull request. The human reviewer confirms i
 3. Continuous integration shall pass before review.
 4. **Independent review.** A reviewer without the author's context reviews the pull request: either a separate session (for example with the `code-review` command) that posts its findings as a comment, or an external reviewer (another model, such as Gemini, or a person) whose review the system owner passes on; the author then archives it as a comment titled `External review (<reviewer>)`. The author answers each finding: fixed, or why not.
 5. **Human review.** Fabien Leclercq reviews the diff, not only the description, with the checklist. Priority goes to: high-priority modules (risk assessment section 4), test changes (a weakened or deleted assertion), the ground truth, `CLAUDE.md`, the CI workflow and dependencies.
-6. **Human review record.** The reviewer writes a pull request comment in this form:
+6. **Human review record.** The record is the message of the merge commit, which the reviewer writes in the GitHub merge dialog ("Create a merge commit"). It is dated, attributed to the reviewer's account and kept in the git history of `main`. It takes this form:
 
    ```
-   Human review: <approved | changes requested>
-   Reviewed: <files or parts reviewed>
+   Human review: approved
    Change class: <major | minor | editorial>
+   Reviewed: <what was actually read, for example: complete diff + Gemini diff audit>
    Remarks: <none, or remarks>
    ```
 
-   The AI development tool never writes a comment that starts with `Human review:`.
-7. **Merge.** Only Fabien Leclercq merges, after a human review record that says "approved" and a passing CI. Stacked pull requests are merged in order.
+   A pull request that is not approved is not merged: the reviewer then writes a pull request comment that starts with `Human review: changes requested` (or `rejected`) and gives the reasons.
+
+   The author prepares a draft of this message at the end of the pull request description (section "Merge commit message"), with the change class it proposes and what the reviewer may have read (the independent review, with its link). The draft leaves the decision open (`<approved | changes requested>`). Each time the author has worked in the findings of a review (independent or external, such as Gemini), it updates this draft (the commits and reviews it covers) and gives it to the system owner, ready to copy. The reviewer chooses the decision, confirms or corrects the class and the rest, and pastes the result into the merge dialog. The record exists only once the reviewer has written the decision. The AI development tool never writes the decision, never writes a comment that starts with `Human review:` and never merges.
+7. **Merge.** Only Fabien Leclercq merges, after a passing CI, with a merge commit whose message is the human review record that says "approved". Squash and rebase merges are not used, because they would not keep the record as a merge commit; they should also be turned off in the repository settings (General, Pull Requests), which only the system owner can do. Stacked pull requests are merged in order.
 
 ## 4. Anomalies and deviations
 
@@ -63,7 +65,7 @@ The signed tag is created by Fabien Leclercq with his own key; the AI developmen
 
 1. Freeze: no other change is merged on the release branch.
 2. Update `CHANGELOG.md` (move the "Unreleased" lines to a dated section for the version, keep an empty "Unreleased" heading), update the version in `pyproject.toml`, and run `uv sync` so that the installed package metadata, which `secretum.__version__` reads, carries the new version (`tests/unit/test_version.py` checks both).
-3. Run the full automated suite on Linux and macOS, and the test set replay; store the dated report in `test-reports/`.
+3. Run the full automated suite on Linux and macOS, and the test set replay; store the dated report in `test-reports/`. The macOS run is the `macos` job of the CI workflow, started on demand (`workflow_dispatch`) on the release commit; it shall pass, and the report gives its run number. A CI run triggered by the tag (step 8) comes after the tag and does not replace it.
 4. Execute IQ and OQ on the reference workstation (major and minor releases).
 5. Build the package (`uv build`) and record the SHA-256 of each file in the test report.
 6. Write the validation summary report `test-reports/VSR-<version>.md`: results against VMP section 7, deviations, conclusion.
@@ -87,3 +89,4 @@ The signed tag is created by Fabien Leclercq with his own key; the AI developmen
 | 0.1 | 16 December 2026 | First draft |
 | 0.2 | 16 December 2026 | Section 3, step 4: an archived external review is accepted as the independent review |
 | 0.3 | 16 December 2026 | Sections 5 and 6: changelog, one version number in `pyproject.toml`, release tags by the system owner only |
+| 0.4 | 16 December 2026 | Section 3, steps 6 and 7: the human review record is the merge commit message, drafted by the author with the decision left open (DEV-2026-003); section 6, step 3: the macOS run is an on-demand CI run on the release commit (DEV-2026-004); section 3, step 6: the author updates the draft after each review and hands it to the system owner, ready to copy |
