@@ -22,8 +22,8 @@ FR-22,v1.0,EF-22,T,tests/unit/test_codes.py::test_malformed_run_info_is_refused;
 FR-23,v1.0,EF-23,T,tests/unit/test_codes.py::test_stored_value_is_a_clean_spelling;tests/unit/test_codes.py::test_stored_value_keeps_the_normalised_key;tests/unit/test_restore.py::test_altered_and_unknown_codes_are_reported_and_kept;tests/unit/test_restore.py::test_missing_codes;tests/unit/test_restore.py::test_ordinary_text_is_not_an_anomaly;tests/unit/test_restore.py::test_study99_anomalies;tests/unit/test_restore.py::test_study99_restored_text,automated tests written
 FR-24,v1.0,EF-24,T,,not tested
 FR-25,v1.0,New,T,tests/unit/test_codes.py::test_source_with_code_like_strings;tests/unit/test_codes.py::test_study99_sources_hold_no_code_like_string,automated tests written
-FR-26,v1.0,New,T,tests/unit/test_restore.py::test_a_failed_write_leaves_no_file;tests/unit/test_restore.py::test_encoding_and_line_endings_are_kept;tests/unit/test_restore.py::test_formats_not_yet_supported;tests/unit/test_restore.py::test_missing_folders_are_private;tests/unit/test_restore.py::test_restore_never_writes_to_the_outputs_folder;tests/unit/test_restore.py::test_restore_text_file_to_the_sources_folder;tests/unit/test_restore.py::test_text_that_is_not_utf8_is_refused,automated tests written (partial)
-FR-27,v1.0,New,T,tests/unit/test_restore.py::test_report_holds_codes_and_counts_only,automated tests written
+FR-26,v1.0,New,T,tests/unit/test_restore.py::test_a_failed_write_leaves_no_file;tests/unit/test_restore.py::test_encoding_and_line_endings_are_kept;tests/unit/test_restore.py::test_formats_not_yet_supported;tests/unit/test_restore.py::test_missing_folders_are_private;tests/unit/test_restore.py::test_portable_fallback_outside_posix;tests/unit/test_restore.py::test_restore_never_writes_to_the_outputs_folder;tests/unit/test_restore.py::test_restore_text_file_to_the_sources_folder;tests/unit/test_restore.py::test_text_that_is_not_utf8_is_refused,automated tests written (partial)
+FR-27,v1.0,New,T,tests/unit/test_restore.py::test_report_holds_codes_and_counts_only;tests/unit/test_restore.py::test_report_without_codes_or_anomalies,automated tests written
 FR-30,v1.1,EF-30,T,,not tested
 FR-31,v1.1,EF-31,T,,not tested
 FR-32,v1.1,EF-32,T,,not tested
@@ -82,7 +82,7 @@ SR-09,v1.0,ES-05,"I, T",,not tested
 SR-10,v1.0,EF-24,"T, I",,not tested
 SR-11,v1.0,CLAUDE.md,T,tests/unit/test_cli.py::test_unexpected_error_is_reported_without_its_text,automated tests written (partial)
 SR-12,v1.0,EF-12,T,,not tested
-SR-13,v1.0,ES-02,T,tests/unit/test_restore.py::test_outputs_folder_is_recognised_by_identity;tests/unit/test_restore.py::test_restore_never_writes_to_the_outputs_folder,automated tests written (partial)
+SR-13,v1.0,ES-02,T,tests/unit/test_restore.py::test_no_folder_is_created_in_the_outputs_folder;tests/unit/test_restore.py::test_outputs_folder_is_recognised_by_identity;tests/unit/test_restore.py::test_portable_fallback_outside_posix;tests/unit/test_restore.py::test_restore_never_writes_to_the_outputs_folder,automated tests written (partial)
 SR-14,"Later, not planned",Former ES-01,T,,not tested
 FR-67,v1.0,Test set STUDY-99,T,tests/unit/test_patterns.py::test_invalid_participant_pattern;tests/unit/test_patterns.py::test_participant_numbers;tests/unit/test_pipeline.py::test_participant_pattern_is_reported_when_missing,automated tests written
 FR-68,v1.0,Test set STUDY-99,T,tests/unit/test_patterns.py::test_identifiers_with_keys;tests/unit/test_patterns.py::test_identifiers_with_wrong_keys;tests/unit/test_patterns.py::test_key_algorithms,automated tests written

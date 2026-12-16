@@ -18,10 +18,10 @@ Correct altered codes by hand in the restored file, using the report.
 
 ## Restore report (FR-27)
 
-The report gives the run ID, the number of codes restored per category and the list of anomalies. It names codes only, never an original value.
+The report gives the run ID, the number of codes restored per category and the list of anomalies. It names codes only, never an original value. An empty section says so ("None.", "No anomalies found.").
 
 ## Formats and destination (FR-26, SR-13)
 
-In this build, text and Markdown files (`.txt`, `.md`) in UTF-8 can be restored; the byte order mark, if any, and every line ending are kept exactly as they were. A returned file in another encoding is refused and nothing is written. Word and Excel files will follow with their readers. The restored file is written to the `restored/` sub-folder of the sources folder, named `<returned name>.restored-<run ID>.<ext>`, with mode 0600; any folder Secretum creates for it has mode 0700. It is never written to the outputs folder: the folder is recognised by its identity on disk, not only by its name, so another spelling of the same folder or a link to it is refused too. The file is written whole or not at all, and an existing restored file is never overwritten.
+In this build, text and Markdown files (`.txt`, `.md`) in UTF-8 can be restored; the byte order mark, if any, and every line ending are kept exactly as they were. A returned file in another encoding is refused and nothing is written. Word and Excel files will follow with their readers. The restored file is written to the `restored/` sub-folder of the sources folder, named `<returned name>.restored-<run ID>.<ext>`, with mode 0600; any folder Secretum creates for it has mode 0700. It is never written to the outputs folder: the folder is recognised by its identity on disk, not only by its name, so another spelling of the same folder or a link to it is refused too, before any folder is created. The file is written whole or not at all, and an existing restored file is never overwritten.
 
 Before restoring, Secretum checks that the mapping table has not changed since the run (SR-01).

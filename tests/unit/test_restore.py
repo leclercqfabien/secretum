@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-import secretum.restore
+import secretum.storage
 from secretum.restore import (
     Anomaly,
     UnsupportedEncoding,
@@ -57,6 +57,7 @@ def test_study99_anomalies() -> None:
         ("{ÉTUDE_0001}", "altered", "{STUDY_0001}"),
         ("{PERSON_0001}", "unknown", None),
         ("{SITE_9}", "unknown", "{SITE_09}"),
+        ("{SITE_01", "altered", "{SITE_01}"),
         ("SITE_09}", "unknown", "{SITE_09}"),
         ("{SITE_09", "unknown", "{SITE_09}"),
     ],
@@ -135,11 +136,13 @@ def test_restore_never_writes_to_the_outputs_folder(tmp_path: Path) -> None:
 
 
 @pytest.mark.req("FR-26")
-def test_formats_not_yet_supported(tmp_path: Path) -> None:
-    returned = tmp_path / "returned.docx"
+@pytest.mark.parametrize("suffix", [".docx", ".xlsx", ".pdf", ".csv", ".TXT.zip"])
+def test_formats_not_yet_supported(tmp_path: Path, suffix: str) -> None:
+    returned = tmp_path / f"returned{suffix}"
     returned.write_bytes(b"PK")
     with pytest.raises(UnsupportedFormat):
-        restore_text_file(returned, tmp_path / "out.docx", MAPPING, set(), tmp_path / "o")
+        restore_text_file(returned, tmp_path / f"out{suffix}", MAPPING, set(), tmp_path / "o")
+    assert not (tmp_path / f"out{suffix}").exists()
 
 
 @pytest.mark.req("FR-26")
@@ -182,7 +185,7 @@ def test_a_failed_write_leaves_no_file(tmp_path: Path, monkeypatch: pytest.Monke
     def broken_link(*args: object, **kwargs: object) -> None:
         raise OSError("disk full")
 
-    monkeypatch.setattr(secretum.restore.os, "link", broken_link)
+    monkeypatch.setattr(secretum.storage.os, "link", broken_link)
     with pytest.raises(OSError, match="disk full"):
         restore_text_file(returned, destination, MAPPING, set(), tmp_path / "Sorties-IA")
     assert list(destination.parent.iterdir()) == []
@@ -200,6 +203,52 @@ def test_outputs_folder_is_recognised_by_identity(
     alias = tmp_path / "alias"
     alias.symlink_to(outputs)
     monkeypatch.setattr(Path, "resolve", lambda self, strict=False: self)
+    with pytest.raises(ValueError, match="SR-13"):
+        restore_text_file(returned, alias / "sub" / "out.txt", MAPPING, set(), outputs)
+    assert list((outputs / "sub").iterdir()) == []
+
+
+@pytest.mark.req("SR-13")
+def test_no_folder_is_created_in_the_outputs_folder(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    returned = tmp_path / "returned.txt"
+    returned.write_text("{SITE_01}", encoding="utf-8")
+    outputs = tmp_path / "Sorties-IA"
+    outputs.mkdir()
+    alias = tmp_path / "alias"
+    alias.symlink_to(outputs)
+    monkeypatch.setattr(Path, "resolve", lambda self, strict=False: self)
+    with pytest.raises(ValueError, match="SR-13"):
+        restore_text_file(returned, alias / "new" / "out.txt", MAPPING, set(), outputs)
+    assert list(outputs.iterdir()) == []
+
+
+@pytest.mark.req("FR-27")
+def test_report_without_codes_or_anomalies() -> None:
+    report = restore_report(restore_text("plain text", MAPPING, set()), "2027-01-12_R0001")
+    assert "None." in report and "No anomalies found." in report
+    assert "| --- |" not in report
+
+
+@pytest.mark.req("SR-13")
+@pytest.mark.req("FR-26")
+def test_portable_fallback_outside_posix(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from secretum import storage
+
+    monkeypatch.setattr(storage, "_POSIX", False)
+    returned = tmp_path / "returned.txt"
+    returned.write_text("{SITE_01}\r\n", encoding="utf-8")
+    outputs = tmp_path / "Sorties-IA"
+    (outputs / "sub").mkdir(parents=True)
+    destination = tmp_path / "restored" / "out.txt"
+    restore_text_file(returned, destination, MAPPING, set(), outputs)
+    assert destination.read_bytes() == b"Clinique des Tilleuls\r\n"
+    with pytest.raises(FileExistsError):
+        restore_text_file(returned, destination, MAPPING, set(), outputs)
+    assert sorted(p.name for p in destination.parent.iterdir()) == ["out.txt"]
+    alias = tmp_path / "alias"
+    alias.symlink_to(outputs)
     with pytest.raises(ValueError, match="SR-13"):
         restore_text_file(returned, alias / "sub" / "out.txt", MAPPING, set(), outputs)
     assert list((outputs / "sub").iterdir()) == []
