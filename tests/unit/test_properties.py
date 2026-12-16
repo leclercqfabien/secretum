@@ -13,10 +13,10 @@ import pytest
 from hypothesis import example, given
 from hypothesis import strategies as st
 
+from secretum.codes import is_valid_code
 from secretum.detect.lists import Denylist, parse_denylist
 from secretum.detect.matching import Detection, detect_denylist
 from secretum.detect.normalise import normalise, normalise_term
-from secretum.replace.codes import is_valid_code
 from secretum.replace.engine import replace_text
 from secretum.replace.mapping import CodeBook, clean_value
 from secretum.restore import restore_text
