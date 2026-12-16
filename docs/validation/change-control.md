@@ -89,4 +89,4 @@ The signed tag is created by Fabien Leclercq with his own key; the AI developmen
 | 0.1 | 16 December 2026 | First draft |
 | 0.2 | 16 December 2026 | Section 3, step 4: an archived external review is accepted as the independent review |
 | 0.3 | 16 December 2026 | Sections 5 and 6: changelog, one version number in `pyproject.toml`, release tags by the system owner only |
-| 0.4 | 16 December 2026 | Section 3, steps 6 and 7: the human review record is the merge commit message, drafted by the author with the decision left open (DEV-2026-003); section 6, step 3: the macOS run is an on-demand CI run on the release commit (DEV-2026-004) |
+| 0.4 | 16 December 2026 | Section 3, steps 6 and 7: the human review record is the merge commit message, drafted by the author with the decision left open (DEV-2026-003); section 6, step 3: the macOS run is an on-demand CI run on the release commit (DEV-2026-004); section 3, step 6: the author updates the draft after each review and hands it to the system owner, ready to copy |

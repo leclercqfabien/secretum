@@ -43,7 +43,7 @@ Every occurrence of a denylist term receives the code set in the denylist, in ev
 
 ## Allowlist (FR-05)
 
-The allowlist is applied after detection. A value found by a pattern or by name recognition inside an allowlisted term (for example `Babinski` in `signe de Babinski`) is not replaced. A denylist term is always replaced, even inside an allowlisted term; the conflict is reported.
+The allowlist is applied after detection. A value found by a pattern or by name recognition inside an allowlisted term (for example `Babinski` in `signe de Babinski`) is not replaced. If name recognition finds a longer name that overlaps an allowlisted term (for example `Pichot P` with `Pichot` allowlisted, or `Beck Morel` with `échelle de Beck` allowlisted), the allowlisted part stays and the rest is replaced only if it still holds a word of two letters or more: `Morel` is replaced, the initial `P` is not. A value found by a pattern (telephone number, identifier) that overlaps an allowlisted term is replaced whole. A denylist term is always replaced, even inside an allowlisted term; the conflict is reported.
 
 ## Validation (FR-16)
 
