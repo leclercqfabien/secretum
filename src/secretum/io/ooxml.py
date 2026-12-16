@@ -12,8 +12,9 @@ its replacements back in place. Messages never quote a value of the document.
 
 import io
 import posixpath
+import re
 import zipfile
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass, field
 
 from lxml import etree
@@ -25,6 +26,7 @@ __all__ = [
     "MAX_MEMBERS",
     "MAX_UNCOMPRESSED",
     "PR",
+    "STRICT",
     "VT",
     "Package",
     "Part",
@@ -33,6 +35,7 @@ __all__ = [
     "Unit",
     "UnsupportedContent",
     "attribute_unit",
+    "path_view",
     "property_units",
     "relationship_units",
     "remove_keeping_tail",
@@ -51,6 +54,15 @@ DCTERMS = "http://purl.org/dc/terms/"
 EP = "http://schemas.openxmlformats.org/officeDocument/2006/extended-properties"
 VT = "http://schemas.openxmlformats.org/officeDocument/2006/docPropsVTypes"
 XML = "http://www.w3.org/XML/1998/namespace"
+
+STRICT = "http://purl.oclc.org/ooxml/"
+"""Namespaces and relationship types of Strict Open XML start with this; refused."""
+_REL_TYPES = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/"
+_PROPERTY_RELATIONSHIPS = {
+    "http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties": "core",
+    _REL_TYPES + "extended-properties": "app",
+    _REL_TYPES + "custom-properties": "custom",
+}
 
 MAX_MEMBERS = 10_000
 MAX_UNCOMPRESSED = 512 * 1024 * 1024
@@ -134,9 +146,7 @@ class Part:
         try:
             self.tree = etree.parse(io.BytesIO(data), _parser())
         except etree.XMLSyntaxError:
-            raise UnsupportedContent(
-                f"a part of the {kind} file is not well-formed XML ({posixpath.dirname(name)})"
-            ) from None
+            raise UnsupportedContent(f"a part of the {kind} file is not well-formed XML") from None
         doctype: str = getattr(self.tree.docinfo, "doctype", "")
         if doctype:
             raise UnsupportedContent(f"a part of the {kind} file declares a document type")
@@ -184,6 +194,8 @@ class Package:
         self.parts: dict[str, Part] = {}
         self.removed: set[str] = set()
         self.content_types = self._read_content_types()
+        self._refuse_strict()
+        self.properties = self._property_parts()
 
     def part(self, name: str) -> Part:
         part = self.parts.get(name)
@@ -213,6 +225,42 @@ class Package:
     def relationship_parts(self) -> list[str]:
         return [name for name in self.data if name.endswith(".rels")]
 
+    def relationships(self) -> Iterator[tuple[str, etree._Element, str]]:
+        """(relationships part, relationship, resolved target) of internal targets."""
+        for rels in self.relationship_parts():
+            source_folder = posixpath.dirname(posixpath.dirname(rels))
+            for relationship in self.part(rels).root.iter(f"{{{PR}}}Relationship"):
+                if relationship.get("TargetMode") == "External":
+                    continue
+                target = relationship.get("Target", "")
+                if target.startswith("/"):
+                    resolved = target.lstrip("/")
+                else:
+                    resolved = posixpath.normpath(posixpath.join(source_folder, target))
+                yield rels, relationship, resolved
+
+    def _refuse_strict(self) -> None:
+        for rels in self.relationship_parts():
+            for relationship in self.part(rels).root.iter(f"{{{PR}}}Relationship"):
+                if relationship.get("Type", "").startswith(STRICT):
+                    raise UnsupportedContent(self.strict_message())
+
+    def strict_message(self) -> str:
+        return (
+            f"the {self.kind} file is saved as Strict Open XML, which Secretum cannot "
+            f"process; save it again as an ordinary {self.kind} file and run again"
+        )
+
+    def _property_parts(self) -> dict[str, str]:
+        """Property parts found through the package relationships, and the usual names."""
+        found = {"docProps/core.xml": "core", "docProps/app.xml": "app"}
+        found["docProps/custom.xml"] = "custom"
+        for rels, relationship, target in self.relationships():
+            kind = _PROPERTY_RELATIONSHIPS.get(relationship.get("Type", ""))
+            if kind is not None and rels == "_rels/.rels":
+                found[target] = kind
+        return {name: kind for name, kind in found.items() if name in self.data}
+
     def refusal(self, what: str, where: str) -> str:
         return (
             f"the {self.kind} file contains {what} ({where}), which Secretum cannot process; "
@@ -235,17 +283,16 @@ class Package:
                     )
             what_by_type = content_types.get(content_type)
             if what_by_type is not None or name.lower().endswith("vbaproject.bin"):
-                where = posixpath.dirname(name) or "package"
+                # The location is never a path from the archive: it may hold text.
                 raise UnsupportedContent(
-                    f"{self.refusal(what_by_type or 'macros', where)} ({reference})"
+                    f"{self.refusal(what_by_type or 'macros', 'package')} ({reference})"
                 )
         for rels in self.relationship_parts():
             for relationship in self.part(rels).root.iter(f"{{{PR}}}Relationship"):
                 kind_name = relationship.get("Type", "").rsplit("/", 1)[-1]
                 refused = relationships.get(kind_name)
                 if refused is not None:
-                    source = posixpath.dirname(posixpath.dirname(rels)) or "package"
-                    raise UnsupportedContent(f"{self.refusal(refused, source)} ({reference})")
+                    raise UnsupportedContent(f"{self.refusal(refused, 'package')} ({reference})")
 
     def drop_thumbnail(self) -> None:
         """The thumbnail is a picture of the first page: it is removed, not kept."""
@@ -264,7 +311,7 @@ class Package:
         """Units of the parts that Word and Excel share, or None for another part."""
         if name.endswith(".rels"):
             return relationship_units(self.part(name))
-        if name.startswith("docProps/") and name.endswith(".xml"):
+        if name in self.properties:
             return property_units(self.part(name))
         if name.startswith("customXml/item") and name.endswith(".xml") and "Props" not in name:
             units: list[Unit] = []
@@ -403,7 +450,8 @@ def relationship_units(part: Part) -> list[Unit]:
     units: list[Unit] = []
     for relationship in part.root.iter(f"{{{PR}}}Relationship"):
         if relationship.get("TargetMode") == "External":
-            units += attribute_unit(part, "hyperlink-target", relationship, "Target")
+            found = attribute_unit(part, "hyperlink-target", relationship, "Target")
+            units += [path_view(unit) for unit in found]
     return units
 
 
@@ -420,11 +468,87 @@ def property_units(part: Part) -> list[Unit]:
     elif namespace == EP:
         for element in root:
             if isinstance(element.tag, str) and etree.QName(element).localname in _APP_TEXT:
-                units += text_unit(part, "properties", element)
+                found = text_unit(part, "properties", element)
+                path_like = etree.QName(element).localname in ("HyperlinkBase", "Template")
+                units += [path_view(unit) for unit in found] if path_like else found
         for titles in root.iter(f"{{{EP}}}TitlesOfParts"):
             for element in titles.iter(*_VT_STRINGS):
                 units += text_unit(part, "properties", element)
+        for links in root.iter(f"{{{EP}}}HLinks"):  # copies of the hyperlink targets
+            for element in links.iter(*_VT_STRINGS):
+                units += [path_view(unit) for unit in text_unit(part, "properties", element)]
     else:
         for element in root.iter(*_VT_STRINGS):
             units += text_unit(part, "properties", element)
     return units
+
+
+# ---------------------------------------------------------------- path-like text
+
+_PERCENT = re.compile(r"(?:%[0-9A-Fa-f]{2})+")
+_EMAIL_LIKE = re.compile(r"[\w.+-]*@[\w.-]+")
+
+
+def _underscores_as_spaces(text: str) -> str:
+    """Underscores read as spaces, except inside e-mail addresses (same length)."""
+    kept = [(m.start(), m.end()) for m in _EMAIL_LIKE.finditer(text)]
+    chars = list(text)
+    for index, char in enumerate(chars):
+        if char == "_" and not any(start <= index < end for start, end in kept):
+            chars[index] = " "
+    return "".join(chars)
+
+
+def _percent_decoded(raw: str) -> tuple[str, list[int]] | None:
+    """*raw* with %XX sequences decoded as UTF-8, and the raw start of each character.
+
+    The list has one more entry, ``len(raw)``. None when nothing is encoded or the
+    bytes are not UTF-8 (the text is then used as it is).
+    """
+    pieces: list[str] = []
+    starts: list[int] = []
+    position = 0
+    for match in _PERCENT.finditer(raw):
+        for offset in range(position, match.start()):
+            pieces.append(raw[offset])
+            starts.append(offset)
+        try:
+            decoded = bytes.fromhex(match.group(0).replace("%", "")).decode("utf-8")
+        except UnicodeDecodeError:
+            return None
+        offset = match.start()
+        for char in decoded:
+            pieces.append(char)
+            starts.append(offset)
+            offset += 3 * len(char.encode("utf-8"))
+        position = match.end()
+    if position == 0:
+        return None
+    for offset in range(position, len(raw)):
+        pieces.append(raw[offset])
+        starts.append(offset)
+    starts.append(len(raw))
+    return "".join(pieces), starts
+
+
+def path_view(unit: Unit) -> Unit:
+    """A unit of path-like text (link targets, field codes, template and image names).
+
+    Detection sees the text percent-decoded (``%20`` read as a space, ``%C3%A9``
+    as ``é``) and with underscores read as spaces, as for file names (FR-62),
+    except inside e-mail addresses; replacements are mapped back onto the stored
+    text.
+    """
+    decoded = _percent_decoded(unit.text)
+    if decoded is None:
+        spaced = _underscores_as_spaces(unit.text)  # same length: positions stay valid
+        if spaced == unit.text:
+            return unit
+        return Unit(unit.part, spaced, unit.apply, unit.column)
+    text, starts = decoded
+    apply_raw = unit.apply
+
+    def apply(spans: Sequence[Span]) -> None:
+        apply_raw([(starts[start], starts[end], code) for start, end, code in spans])
+
+    return Unit(unit.part, _underscores_as_spaces(text), apply, unit.column)
