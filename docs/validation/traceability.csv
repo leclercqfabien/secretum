@@ -1,21 +1,21 @@
 requirement_id,release,source,verification_method,test_ids,status
 FR-01,v1.0 (a); v1.1 (b),EF-01,T,,not tested
 FR-02,v1.0,EF-02,T,,not tested
-FR-03,v1.0,EF-03,T,,not tested
+FR-03,v1.0,EF-03,T,tests/unit/test_matching.py::test_every_denylist_occurrence_in_study99_text,automated tests written (partial)
 FR-04,v1.0,EF-04,"T, I",,not tested
-FR-05,v1.0,EF-05,T,,not tested
-FR-06,v1.0,EF-06,T,,not tested
+FR-05,v1.0,EF-05,T,tests/unit/test_lists.py::test_term_in_both_lists_is_a_warning;tests/unit/test_matching.py::test_allowlist_excludes_pattern_and_presidio_detections;tests/unit/test_matching.py::test_denylist_detection_is_kept_inside_an_allowlisted_term,automated tests written
+FR-06,v1.0,EF-06,T,tests/unit/test_matching.py::test_every_denylist_occurrence_in_study99_text;tests/unit/test_matching.py::test_longest_form_wins;tests/unit/test_matching.py::test_positions_map_back_to_the_original;tests/unit/test_matching.py::test_tolerant_matching;tests/unit/test_matching.py::test_typographic_apostrophe;tests/unit/test_matching.py::test_word_boundaries,automated tests written
 FR-07,v1.0,EF-40,T,,not tested
 FR-08,v1.0,"§2, replayability",T,,not tested
 FR-09,v1.1,EF-02,T,,not tested
-FR-10,v1.0,EF-10,T,,not tested
-FR-11,v1.0,EF-11,T,,not tested
+FR-10,v1.0,EF-10,T,tests/unit/test_lists.py::test_allowlist_line_holds_the_term_only;tests/unit/test_lists.py::test_format_details;tests/unit/test_lists.py::test_study99_lists_are_valid;tests/unit/test_liststore.py::test_load_records_every_list_version;tests/unit/test_liststore.py::test_study_denylist_is_required,automated tests written
+FR-11,v1.0,EF-11,T,tests/unit/test_liststore.py::test_hand_edit_is_recorded_with_previous_version;tests/unit/test_liststore.py::test_history_folder_open_to_others_is_refused;tests/unit/test_liststore.py::test_load_records_every_list_version;tests/unit/test_liststore.py::test_reloading_the_same_version_adds_nothing;tests/unit/test_liststore.py::test_save_list_keeps_the_previous_version,automated tests written
 FR-12,v1.0,EF-12,T,,not tested
 FR-13,v1.0,EF-13,T,,not tested
 FR-14,v1.2,EF-14,T,,not tested
 FR-15,v1.0,EF-15,I,,not tested
-FR-16,v1.0,New,T,,not tested
-FR-17,v1.0,§11 of source,T,,not tested
+FR-16,v1.0,New,T,tests/unit/test_lists.py::test_invalid_utf8_is_refused;tests/unit/test_lists.py::test_one_term_with_two_codes_is_refused;tests/unit/test_lists.py::test_same_code_for_several_lines_of_one_category_is_accepted;tests/unit/test_lists.py::test_syntax_errors_refuse_the_list;tests/unit/test_lists.py::test_term_in_both_lists_is_a_warning;tests/unit/test_lists.py::test_variant_with_another_code_is_refused;tests/unit/test_liststore.py::test_conflict_between_common_and_study_lists;tests/unit/test_liststore.py::test_invalid_list_stops_loading;tests/unit/test_liststore.py::test_save_list_refuses_an_invalid_list,automated tests written
+FR-17,v1.0,§11 of source,T,tests/unit/test_matching.py::test_codes_are_set_by_the_denylist_in_every_document;tests/unit/test_matching.py::test_codes_do_not_depend_on_order_of_appearance,automated tests written
 FR-20,v1.0,EF-20,T,,not tested
 FR-21,v1.0,EF-21,"T, A",,not tested
 FR-22,v1.0,EF-22,T,,not tested

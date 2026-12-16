@@ -21,5 +21,6 @@ Secretum shows this notice at every launch, on the standard error, in French whe
 | Installation | `scripts/install.sh`, without administrator rights (TR-02) | To be written |
 | Finder Quick Action | Right click on a file in the Finder | To be written |
 | Use by an agent | AnythingLLM agent skills | To be written |
-| List management | Denylist and allowlist procedure | To be written |
+| [Denylists and allowlists](lists.md) | Format, matching, validation, versions and history | Available |
+| List review procedure | Reviewing the study denylist when a source document changes (FR-15) | To be written |
 | Known limitations | What Secretum does not detect or guarantee | To be written |
