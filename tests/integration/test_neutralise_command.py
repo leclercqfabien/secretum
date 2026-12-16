@@ -1,0 +1,118 @@
+# SPDX-License-Identifier: EUPL-1.2
+# Copyright (c) Fabien Leclercq
+"""The neutralise and check commands end to end (FR-41, FR-45, FR-47, SR-11)."""
+
+import io
+import json
+import shutil
+from pathlib import Path
+
+import pytest
+
+from secretum import cli, runner
+from secretum.check import CheckResult, Finding
+from secretum.cli import main
+from secretum.exitcodes import ExitStatus
+from tests.support.study99 import FIXTURE_ROOT
+from tests.unit.test_cli import FakeHost
+
+SOURCE = FIXTURE_ROOT / "source"
+LISTS = FIXTURE_ROOT / "lists"
+
+
+@pytest.fixture
+def home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """A data root with the STUDY-99 lists, and NER switched off for speed."""
+    study = tmp_path / "IA/Secretum/STUDY-99"
+    study.mkdir(parents=True)
+    for folder in (tmp_path / "IA/Secretum", study):
+        folder.chmod(0o700)
+    for name in ("denylist.txt", "allowlist.txt"):
+        shutil.copy(LISTS / name, study / name)
+    (study / "study.toml").write_text('participant_pattern = "202-NN-NNN"\n')
+    sources = tmp_path / "IA/Confidentiel"
+    sources.mkdir(parents=True)
+    for name in ("ae-narrative.txt", "site-list.xlsx", "word-fragmentation-traps.docx"):
+        shutil.copy(SOURCE / name, sources / name)
+    monkeypatch.setattr(cli, "_presidio", lambda: None)
+    return tmp_path
+
+
+def run(argv: list[str], home: Path) -> tuple[int, dict[str, object], str]:
+    out, err = io.StringIO(), io.StringIO()
+    status = main(
+        [*argv, "--json"],
+        environ={"LANG": "en_GB.UTF-8"},
+        home=home,
+        host=FakeHost(),
+        stdout=out,
+        stderr=err,
+    )
+    return status, json.loads(out.getvalue()), err.getvalue()
+
+
+def outputs(home: Path) -> list[Path]:
+    folder = home / "IA/Sorties-IA"
+    return sorted(folder.iterdir()) if folder.exists() else []
+
+
+def run_folder(home: Path) -> Path:
+    (folder,) = (home / "IA/Secretum/STUDY-99/runs").iterdir()
+    return folder
+
+
+@pytest.mark.req("FR-47")
+@pytest.mark.req("FR-41")
+@pytest.mark.parametrize(
+    "name", ["ae-narrative.txt", "site-list.xlsx", "word-fragmentation-traps.docx"]
+)
+def test_neutralise_checks_then_exports(name: str, home: Path) -> None:
+    source = home / "IA/Confidentiel" / name
+    status, summary, err = run(["neutralise", "--study", "STUDY-99", str(source)], home)
+    assert status == ExitStatus.OK, err
+    (exported,) = outputs(home)
+    folder = run_folder(home)
+    assert exported.name.endswith(f".{folder.name}{Path(name).suffix}")
+    assert exported.stat().st_mode & 0o777 == 0o600
+    # FR-47: the transformed file is no longer in the run folder after the export.
+    assert sorted(p.name for p in folder.iterdir()) == ["check.txt", "mapping.json", "run.json"]
+    assert "Velmorance" not in str(summary) + err
+    # U4 on the exported file passes; on the source it fails.
+    assert run(["check", "--study", "STUDY-99", str(exported)], home)[0] == ExitStatus.OK
+    status, summary, _ = run(["check", "--study", "STUDY-99", str(source)], home)
+    assert status == ExitStatus.FINDINGS and summary["status"] == "findings"
+
+
+@pytest.mark.req("FR-47")
+@pytest.mark.req("SR-11")
+def test_failed_check_blocks_the_export(home: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    failing = CheckResult((Finding("denylist", "SPONSOR", "text", "denylist"),), (), 0, {})
+    monkeypatch.setattr(runner, "check_file", lambda *args, **kwargs: failing)
+    status, summary, _ = run(
+        ["neutralise", "--study", "STUDY-99", str(home / "IA/Confidentiel/ae-narrative.txt")], home
+    )
+    assert status == ExitStatus.FINDINGS
+    assert "nothing was exported" in str(summary["message"])
+    assert outputs(home) == []
+    names = [p.name for p in run_folder(home).iterdir()]
+    assert any(n.endswith(".txt") and n != "check.txt" for n in names)
+
+
+@pytest.mark.req("SR-11")
+def test_unsupported_file_is_refused_and_nothing_is_written(home: Path) -> None:
+    pdf = home / "IA/Confidentiel/notes.pdf"
+    pdf.write_bytes(b"%PDF-1.7")
+    status, _, _ = run(["neutralise", "--study", "STUDY-99", str(pdf)], home)
+    assert status == ExitStatus.REFUSED
+    assert outputs(home) == []
+    assert not (home / "IA/Secretum/STUDY-99/runs").exists()
+
+
+@pytest.mark.req("SR-11")
+def test_file_in_the_outputs_folder_is_refused(home: Path) -> None:
+    folder = home / "IA/Sorties-IA"
+    folder.mkdir(parents=True)
+    copy = folder / "ae-narrative.txt"
+    shutil.copy(SOURCE / "ae-narrative.txt", copy)
+    status, _, _ = run(["neutralise", "--study", "STUDY-99", str(copy)], home)
+    assert status == ExitStatus.REFUSED
