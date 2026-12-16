@@ -22,6 +22,7 @@ names, never a value of the file.
 import html
 import io
 import re
+import urllib.parse
 import zipfile
 from collections import Counter
 from collections.abc import Iterable, Iterator
@@ -58,11 +59,12 @@ _FEATURE_PATTERNS = {
     "tracked changes": re.compile(rb"<w:(?:ins|del|moveFrom|moveTo)[\s>]"),
     # w:vanish is on unless its value is 0, false or off.
     "hidden text": re.compile(
-        rb"<w:(?:vanish|specVanish)(?![^>]*\bw:val=\"(?:0|false|off)\")[\s/>]"
+        rb"<w:(?:vanish|specVanish)(?![^>]*\bw:val=([\"'])(?:0|false|off)\1)[\s/>]"
     ),
-    "hidden sheets": re.compile(rb"<(?:\w+:)?sheet\b[^>]*\bstate=\"(?:hidden|veryHidden)\""),
-    "hidden rows": re.compile(rb"<(?:\w+:)?row\b[^>]*\bhidden=\"(?:1|true)\""),
-    "hidden columns": re.compile(rb"<(?:\w+:)?col\b[^>]*\bhidden=\"(?:1|true)\""),
+    # Attribute values may be in double or single quotes.
+    "hidden sheets": re.compile(rb"<(?:\w+:)?sheet\b[^>]*\bstate=([\"'])(?:hidden|veryHidden)\1"),
+    "hidden rows": re.compile(rb"<(?:\w+:)?row\b[^>]*\bhidden=([\"'])(?:1|true)\1"),
+    "hidden columns": re.compile(rb"<(?:\w+:)?col\b[^>]*\bhidden=([\"'])(?:1|true)\1"),
 }
 _PERSONAL_PROPERTIES = {
     "author property": re.compile(r"<dc:creator\b[^>]*>(.*?)</dc:creator>", re.S),
@@ -113,6 +115,9 @@ def _member_strings(name: str, data: bytes) -> Iterator[str]:
     raw = _decode_any(data)
     yield raw
     yield html.unescape(raw)
+    decoded = urllib.parse.unquote(html.unescape(raw), errors="replace")
+    if decoded != html.unescape(raw):
+        yield decoded  # link targets and fields written with %20-style encoding
     if name.endswith((".xml", ".rels", ".vml")):
         yield html.unescape(_TAG.sub("", raw))  # runs of a paragraph joined
         yield html.unescape(_TAG.sub("", _BLOCK_TAG.sub("\n", raw)))  # blocks kept apart
@@ -220,7 +225,8 @@ def check_file(
     detections: set[Finding] = set()
     seen: dict[str, tuple[tuple[tuple[str, str], ...], int]] = {}
     signals = 0
-    units = [*_units(data, file_format), ("file name", _name_for_detection(file_name))]
+    content_units = list(_units(data, file_format))
+    units = [*content_units, ("file name", _name_for_detection(file_name))]
     for part, text in units:
         if not text.strip():
             continue
@@ -247,7 +253,7 @@ def check_file(
     if signals:
         # Possible RPPS numbers: reported for a check by hand, never blocking (FR-68).
         features["possible RPPS numbers, not replaced"] = signals
-    residual = sum(len(_CODE.findall(text)) for _, text in _units(data, file_format))
+    residual = sum(len(_CODE.findall(text)) for _, text in content_units)
     return CheckResult(
         tuple(hits),
         tuple(sorted(detections, key=lambda f: (f.where, f.category, f.method))),
