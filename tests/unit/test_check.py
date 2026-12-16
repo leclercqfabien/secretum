@@ -146,7 +146,7 @@ def test_detections_fail_the_check_and_codes_are_ignored() -> None:
 
 @pytest.mark.req("FR-41")
 def test_check_is_written_independently_of_replacement_and_matching() -> None:
-    tree = ast.parse(Path(check_module.__file__).read_text())
+    tree = ast.parse((Path(check_module.__file__).parent / "denylist.py").read_text())
     imported = {
         node.module for node in ast.walk(tree) if isinstance(node, ast.ImportFrom) and node.module
     } | {
@@ -155,7 +155,7 @@ def test_check_is_written_independently_of_replacement_and_matching() -> None:
         if isinstance(node, ast.Import)
         for alias in node.names
     }
-    forbidden = ("secretum.replace", "secretum.detect.matching", "secretum.detect.normalise")
+    forbidden = ("secretum.replace", "secretum.detect")
     assert not any(module.startswith(forbidden) for module in imported)
     assert fold("Hôpital  SAINT‑Aurèle") == "hopital saint-aurele"
 

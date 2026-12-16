@@ -12,21 +12,22 @@ FR-45: the same check applies to any supported file (use case U4), and also
 reports codes left in the file, document properties that may hold personal data,
 comments, tracked changes, hidden text and hidden sheets, rows or columns.
 
-The denylist search is written independently of the replacement and detection
-code (no import of ``secretum.replace`` nor of the denylist matcher): a fault in
-one cannot hide itself in the other. Results hold categories, methods and part
+The denylist search (:mod:`secretum.check.denylist`) is written independently
+of the replacement and detection code (decision Q11): a fault in one cannot hide
+itself in the other. The package never imports ``secretum.replace``.
+Results hold categories, methods and part
 names, never a value of the file.
 """
 
 import html
 import io
 import re
-import unicodedata
 import zipfile
 from collections import Counter
 from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
 
+from secretum.check.denylist import find_terms, fold
 from secretum.detect.lists import Denylist
 from secretum.detect.pipeline import Detector
 from secretum.io.csvfile import parse_csv
@@ -80,43 +81,6 @@ class CheckResult:
     @property
     def passed(self) -> bool:
         return not self.denylist_hits and not self.detections
-
-
-# ---------------------------------------------------------------- folding
-
-
-def fold(text: str) -> str:
-    """Fold case, accents, dashes, apostrophes and spacing, independently of detection."""
-    text = re.sub(r"[-­‐‑]\s*[\r\n]+\s*", "", text)  # hyphenation at line end
-    pieces: list[str] = []
-    for char in unicodedata.normalize("NFKD", text):
-        category = unicodedata.category(char)
-        if category == "Mn" or char == "­" or category == "Cf":
-            continue
-        if char in _DASHES:
-            pieces.append("-")
-        elif char in _APOSTROPHES:
-            pieces.append("'")
-        elif char.isspace():
-            pieces.append(" ")
-        else:
-            pieces.append(char)
-    return re.sub(r" +", " ", "".join(pieces).casefold())
-
-
-def _occurs(term: str, text: str) -> bool:
-    """True if *term* occurs in *text* (both folded) between non-alphanumerics."""
-    if not term:
-        return False
-    start = text.find(term)
-    while start != -1:
-        end = start + len(term)
-        before = text[start - 1] if start > 0 else " "
-        after = text[end] if end < len(text) else " "
-        if not before.isalnum() and not after.isalnum():
-            return True
-        start = text.find(term, start + 1)
-    return False
 
 
 # ---------------------------------------------------------------- strings
@@ -198,15 +162,9 @@ def _features(data: bytes, file_format: FileFormat) -> dict[str, int]:
 def _denylist_hits(
     strings: Iterable[tuple[str, str]], file_name: str, denylist: Denylist
 ) -> list[Finding]:
-    terms = [
-        (fold(form).strip(), entry.category) for entry in denylist.entries for form in entry.forms
-    ]
-    hits: set[Finding] = set()
-    for where, text in [("file name", file_name), *strings]:
-        folded = fold(text)
-        for term, category in terms:
-            if _occurs(term, folded):
-                hits.add(Finding("denylist", category, where, "denylist"))
+    terms = [(form, entry.category) for entry in denylist.entries for form in entry.forms]
+    found = find_terms([("file name", file_name), *strings], terms)
+    hits = {Finding("denylist", category, where, "denylist") for where, category in found}
     return sorted(hits, key=lambda f: (f.where, f.category))
 
 
