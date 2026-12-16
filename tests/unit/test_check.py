@@ -165,3 +165,15 @@ def test_csv_unquoted_field_with_another_delimiter_is_replaced() -> None:
     data = b"site,note\n01,Velmorance Pharma; suivi\n"
     out = neutralise_csv(data, detector(), CodeBook(DENYLIST))
     assert out.data == b"site,note\n01,{SPONSOR}; suivi\n"
+
+
+@pytest.mark.req("FR-68")
+@pytest.mark.req("FR-45")
+def test_possible_rpps_is_reported_without_failing() -> None:
+    from secretum.detect.patterns import luhn_is_valid
+
+    number = next(f"1000345678{k}" for k in range(10) if luhn_is_valid(f"1000345678{k}"))
+    result = check_bytes(f"praticien {number}\n".encode(), "x.txt", FileFormat.TEXT)
+    assert result.passed
+    assert result.features["possible RPPS numbers, not replaced"] == 1
+    assert number not in render_check(result)
