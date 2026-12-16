@@ -20,6 +20,7 @@ __all__ = [
     "detect_ids",
     "detect_initials_cell",
     "detect_initials_near",
+    "detect_name_cell",
     "detect_nir",
     "detect_participants",
     "detect_patterns",
@@ -300,6 +301,21 @@ def detect_initials_cell(value: str) -> list[Detection]:
     if match is None:
         return []
     return [Detection(match.start("i"), match.end("i"), "INITIALS", "pattern:initials-column")]
+
+
+_NAME_CELL = re.compile(r"\s*(?P<n>[^\W\d_][^\d@{}<>|;]{0,79}?)\s*")
+
+
+def detect_name_cell(value: str) -> list[Detection]:
+    """The whole value of a cell whose column holds person names (FR-71).
+
+    Only a value of letters, spaces and name punctuation is taken: a cell with a
+    digit, an e-mail address or a code is left to the other detectors.
+    """
+    match = _NAME_CELL.fullmatch(value)
+    if match is None or not any(c.isalpha() for c in match["n"]):
+        return []
+    return [Detection(match.start("n"), match.end("n"), "PERSON", "pattern:name-column")]
 
 
 PATTERN_DETECTORS: tuple[Detector, ...] = (

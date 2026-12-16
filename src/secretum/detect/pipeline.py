@@ -6,9 +6,11 @@
    entity recognition (FR-01) run on the same text.
 2. The allowlist excludes pattern and NER detections inside allowlisted terms;
    denylist detections are kept and conflicts reported (FR-05).
-3. Overlaps are resolved (FR-70): the longest span wins; at equal length, the
-   denylist wins; then the earliest start, then the method name, so that the result
-   is the same at every execution (FR-08).
+3. Overlaps are resolved (FR-70): an NER span that adds only a courtesy title
+   (Dr, Pr, M., Mme…) to a denylist term gives way to the denylist detection, so
+   that the term keeps its denylist code; otherwise the longest span wins; at
+   equal length, the denylist wins; then the earliest start, then the method
+   name, so that the result is the same at every execution (FR-08).
 """
 
 import re
@@ -20,7 +22,13 @@ from secretum.detect.lists import Allowlist, Denylist
 from secretum.detect.matching import Detection, apply_allowlist, detect_denylist
 from secretum.detect.patterns import detect_patterns, participant_regex
 
-__all__ = ["DetectionResult", "Detector", "NerBackend", "resolve_overlaps"]
+__all__ = [
+    "DetectionResult",
+    "Detector",
+    "NerBackend",
+    "resolve_overlaps",
+    "yield_to_denylist",
+]
 
 
 class NerBackend(Protocol):
@@ -37,6 +45,43 @@ class DetectionResult:
     excluded_by_allowlist: tuple[Detection, ...]
     allowlist_conflicts: tuple[Detection, ...]
     overlapped: tuple[Detection, ...]
+
+
+_TITLES = re.compile(
+    r"(?:\s|[.,:;'\u2019]|\b(?:dr|pr|prof|docteur|professeur|m|mme|mlle|mr|mrs|ms|monsieur"
+    r"|madame|mademoiselle)\b)*",
+    re.IGNORECASE,
+)
+
+
+def _only_titles(text: str) -> bool:
+    return _TITLES.fullmatch(text) is not None
+
+
+def yield_to_denylist(
+    text: str, detections: Sequence[Detection]
+) -> tuple[list[Detection], list[Detection]]:
+    """Set aside NER spans that add only a courtesy title around a denylist term (FR-70).
+
+    Returns (kept, set aside).
+    """
+    terms = [d for d in detections if d.from_denylist]
+    kept: list[Detection] = []
+    aside: list[Detection] = []
+    for detection in detections:
+        if not detection.from_denylist and detection.method.startswith("presidio:"):
+            if any(
+                t.start >= detection.start
+                and t.end <= detection.end
+                and _only_titles(
+                    text[detection.start : t.start] + " " + text[t.end : detection.end]
+                )
+                for t in terms
+            ):
+                aside.append(detection)
+                continue
+        kept.append(detection)
+    return kept, aside
 
 
 def _priority(detection: Detection) -> tuple[int, int, int, str]:
@@ -94,5 +139,7 @@ class Detector:
         if self.ner is not None:
             found += self.ner.detect(text)
         allowed = apply_allowlist(text, found, self.allowlist)
-        kept, overlapped = resolve_overlaps(allowed.kept)
+        candidates, aside = yield_to_denylist(text, allowed.kept)
+        kept, overlapped = resolve_overlaps(candidates)
+        overlapped = tuple(sorted((*overlapped, *aside), key=lambda d: (d.start, d.end, d.method)))
         return DetectionResult(kept, allowed.excluded, allowed.conflicts, overlapped)

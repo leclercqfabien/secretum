@@ -25,8 +25,8 @@ Groups follow the acceptance criteria of the SRS (section 8) and ``VMP.md``:
 - ``names-dates``: names, dates, places and addresses in free text (documents);
   criterion at least 90 % in v1.0;
 - ``names-dates-listings``: the same values in structured listings (CSV cells),
-  measured for information until the per-column rules of v1.1 (decision of
-  16 December 2026, DEV-2026-001).
+  reported separately with the same criterion (decision of 16 December 2026,
+  DEV-2026-001; name columns are detected by FR-71).
 
 Run ``uv run python -m tests.support.measure`` to print the Markdown report.
 All values are fictitious (STUDY-99).
@@ -62,7 +62,12 @@ PARTICIPANT_PATTERN = "202-NN-NNN"
 IDENTIFIER_CATEGORIES = frozenset(
     {"PATIENT", "EMAIL", "PHONE", "NIR", "ID", "POSTCODE", "INITIALS"}
 )
-CRITERIA: dict[str, float] = {"denylist": 1.0, "identifiers": 1.0, "names-dates": 0.90}
+CRITERIA: dict[str, float] = {
+    "denylist": 1.0,
+    "identifiers": 1.0,
+    "names-dates": 0.90,
+    "names-dates-listings": 0.90,
+}
 
 _DASHES = dict.fromkeys(map(ord, "\u2010\u2011\u2012\u2013\u2014\u2212"), "-")
 _APOSTROPHES = dict.fromkeys(map(ord, "\u2019\u02bc\u2018"), "'")
@@ -256,12 +261,6 @@ def render(m: Measurement, versions: dict[str, str]) -> str:
         lines.append(
             f"| {group} | {t.expected} | {t.found} | {t.missed} | {_percent(t)} "
             f"| {100 * CRITERIA[group]:.0f} % | {verdict} |"
-        )
-    listings = m.groups.get("names-dates-listings")
-    if listings is not None:
-        lines.append(
-            f"| names-dates-listings | {listings.expected} | {listings.found} "
-            f"| {listings.missed} | {_percent(listings)} | for information | n/a |"
         )
     lines += ["", "### Per category", "", "| Group | Category | Expected | Missed | Rate |"]
     lines.append("| --- | --- | --- | --- | --- |")

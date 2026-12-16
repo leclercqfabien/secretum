@@ -50,11 +50,14 @@ def test_names_and_dates_reach_the_v10_threshold(measurement: Measurement) -> No
     assert measurement.passed("names-dates"), f"criterion {CRITERIA['names-dates']:.0%}"
 
 
+@pytest.mark.req("TR-11")
+@pytest.mark.req("FR-71")
+def test_names_and_dates_in_listings_reach_the_v10_threshold(measurement: Measurement) -> None:
+    assert measurement.passed("names-dates-listings")
+
+
 @pytest.mark.req("FR-17")
-@pytest.mark.xfail(
-    strict=True,
-    reason="DEV-2026-002: 'Dr' + full investigator name gets a PERSON code (FR-70)",
-)
+@pytest.mark.req("FR-70")
 def test_investigators_keep_their_denylist_code(measurement: Measurement) -> None:
     assert measurement.absent_codes == []
 

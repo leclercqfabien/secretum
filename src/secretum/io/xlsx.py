@@ -25,6 +25,7 @@ from dataclasses import dataclass, field
 
 from lxml import etree
 
+from secretum.detect.columns import is_initials_header, is_name_header
 from secretum.io.ooxml import (
     PR,
     Package,
@@ -93,7 +94,6 @@ _REFUSED_RELATIONSHIPS = {
 }
 
 _BUILTIN_DATE_FORMATS = frozenset({14, 15, 16, 17, 22, 27, 28, 29, 30, 31, 36, *range(50, 59)})
-_INITIALS_HEADER = re.compile(r"initiales?|initials?", re.IGNORECASE)
 _IDENTIFIER_START = re.compile(r"[A-Za-z_\\À-￿]")
 _IDENTIFIER = re.compile(r"[\w.\\À-￿]*")
 _SHEET_NAME_FORBIDDEN = re.compile(r"[\[\]:*?/\\]")
@@ -371,7 +371,7 @@ class ExcelPackage:
                 if inline is not None:
                     units.extend(_rich_units(part, inline, "cells", header))
             elif cell_type == "s":
-                if header is not None and _INITIALS_HEADER.search(header):
+                if is_initials_header(header) or is_name_header(header):
                     text = _cell_text(cell, shared_texts)
                     if text.strip():
                         units.append(

@@ -105,3 +105,24 @@ def test_same_input_same_result() -> None:
     first = detector.detect(text)
     for _ in range(3):
         assert Detector(DENYLIST, ALLOWLIST, participant_pattern="202-NN-NNN").detect(text) == first
+
+
+@pytest.mark.req("FR-70")
+@pytest.mark.parametrize(
+    "text", ["Dr Sofiane Belkadi", "le Pr. Sofiane Belkadi,", "M. Sofiane Belkadi"]
+)
+def test_a_title_does_not_take_the_denylist_code_away(text: str) -> None:
+    span = text.strip("le ,")
+    detector = Detector(DENYLIST, ALLOWLIST, ner=FakeNer((span, "PERSON")))
+    result = detector.detect(text)
+    assert [(d.category, d.code) for d in result.detections] == [
+        ("INVESTIGATOR", "{INVESTIGATOR_04}")
+    ]
+    assert [d.method for d in result.overlapped] == ["presidio:PERSON"]
+
+
+@pytest.mark.req("FR-70")
+def test_a_longer_name_still_wins() -> None:
+    text = "Sofiane Belkadi-Morel"
+    detector = Detector(DENYLIST, ALLOWLIST, ner=FakeNer((text, "PERSON")))
+    assert [d.category for d in detector.detect(text).detections] == ["PERSON"]

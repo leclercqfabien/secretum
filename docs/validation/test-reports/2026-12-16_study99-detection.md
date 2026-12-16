@@ -1,6 +1,6 @@
 # Test report 2026-12-16: first STUDY-99 detection measurement
 
-*First measurement of batch 1 (task 10), required before the VMP free-text thresholds are confirmed (VMP section 7.1). All values shown come from the fictitious STUDY-99 test set; no original value of a real study.*
+*First measurement of batch 1 (task 10), required before the VMP free-text thresholds are confirmed (VMP section 7.1). The detail below is the output of the measurement tool at the time of the corrections' design; the replay after the corrections is `2026-12-16_study99-detection-replay.md`. All values shown come from the fictitious STUDY-99 test set; no original value of a real study.*
 
 | Item | Value |
 | --- | --- |
@@ -16,7 +16,7 @@
 
 Light mode of v1.0, before any human review: denylist, patterns and Presidio with the French spaCy model. Each v1.0 source file of STUDY-99 is neutralised with the study lists and the participant pattern `202-NN-NNN`, then read back with the format readers (file name included) and compared with `tests/fixtures/study99/expected/`. An expected occurrence is missed when its value is still in the output; matching folds case, accents, spacing and dashes and needs word boundaries. The matching code is written in the test support, independently of `secretum.detect`.
 
-Groups: **denylist** = entities whose method is `denylist`; **identifiers** = participant number, e-mail, telephone, NIR, other identifiers, postcode, initials (FR-01 a, FR-02, FR-67 to FR-69); **names-dates** = person names, dates, places and addresses detected by NER or patterns. The VMP criterion is worded "names and dates in free text". By decision of the system owner on 16 December 2026, it applies to documents (Word, Excel, text, Markdown); the same values in structured listings (CSV cells) are measured separately, for information, until the per-column rules of v1.1. All files together give 86.7 % (422 / 487).
+Groups: **denylist** = entities whose method is `denylist`; **identifiers** = participant number, e-mail, telephone, NIR, other identifiers, postcode, initials (FR-01 a, FR-02, FR-67 to FR-69); **names-dates** = person names, dates, places and addresses detected by NER or patterns. The VMP criterion is worded "names and dates in free text". Documents (Word, Excel, text, Markdown) and structured listings (CSV cells) are reported separately. All files together give 86.7 % (422 / 487).
 
 ## Results
 
@@ -24,8 +24,8 @@ Groups: **denylist** = entities whose method is `denylist`; **identifiers** = pa
 | --- | --- | --- | --- |
 | Denylist terms replaced | 100 % | 100.0 % (200 / 200) | Yes |
 | Known-format identifiers replaced | 100 % | 100.0 % (141 / 141) | Yes |
-| Names and dates in free text (documents), before human review | ≥ 90 % | 99.3 % (148 / 149) | Yes |
-| Names and dates in structured listings (CSV cells), before human review | For information until v1.1 | 81.1 % (274 / 338) | n/a (DEV-2026-001, closed) |
+| Names and dates in documents, before human review | ≥ 90 % | 99.3 % (148 / 149) | Yes |
+| Names and dates in structured listings (CSV cells), before human review | ≥ 90 % | 81.1 % (274 / 338) | **No** (DEV-2026-001) |
 | Denylist code kept for every denylist entity (FR-17) | 100 % | 5 entities with another code | **No** (DEV-2026-002) |
 
 Detail as produced by `uv run python -m tests.support.measure`:
@@ -35,7 +35,7 @@ Detail as produced by `uv run python -m tests.support.measure`:
 | denylist | 200 | 200 | 0 | 100.0 % | 100 % | pass |
 | identifiers | 141 | 141 | 0 | 100.0 % | 100 % | pass |
 | names-dates | 149 | 148 | 1 | 99.3 % | 90 % | pass |
-| names-dates-listings | 338 | 274 | 64 | 81.1 % | for information | n/a |
+| names-dates-listings | 338 | 274 | 64 | 81.1 % | 90 % | **fail** |
 
 ##### Per category
 
@@ -188,5 +188,5 @@ DEV-2026-001, DEV-2026-002.
 
 | Decision | Name | Date |
 | --- | --- | --- |
-| Free-text threshold applies to documents; CSV listings measured for information until v1.1 | Fabien Leclercq | 16 December 2026 |
-| FR-70 and titles (DEV-2026-002) | Fabien Leclercq | |
+| Threshold of 90 % kept; correct the detection of names in listings (FR-71 added) | Fabien Leclercq | 16 December 2026 |
+| FR-70: with a courtesy title, the denylist (investigator) code wins, because it is reversible | Fabien Leclercq | 16 December 2026 |
