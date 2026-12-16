@@ -9,6 +9,7 @@ authors = [{ name = "Fabien Leclercq" }]
 requires-python = ">=3.12"
 dependencies = [
     "fr-core-news-md",
+    "lxml>=6.2.1",
     "presidio-analyzer==2.2.366",
     "spacy==3.8.21",
 ]
@@ -17,7 +18,12 @@ dependencies = [
 secretum = "secretum.cli:entry"
 
 [dependency-groups]
-dev = ["pytest", "ruff", "mypy"]
+dev = [
+    "pytest",
+    "ruff",
+    "mypy",
+    "lxml-stubs>=0.5.1",
+]
 
 [build-system]
 requires = ["hatchling"]

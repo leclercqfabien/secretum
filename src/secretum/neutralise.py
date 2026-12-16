@@ -19,17 +19,26 @@ from secretum.detect.matching import Detection
 from secretum.detect.patterns import detect_initials_cell
 from secretum.detect.pipeline import DetectionResult, Detector, resolve_overlaps
 from secretum.io.csvfile import CsvTable, parse_csv
+from secretum.io.docx import WordPackage
 from secretum.io.textfile import EncodedText, decode, encode
-from secretum.replace.engine import SourceHasCodes, contains_code_like, replace_text
+from secretum.replace.engine import (
+    Replacement,
+    SourceHasCodes,
+    apply_replacements,
+    contains_code_like,
+    plan_replacements,
+)
 from secretum.replace.mapping import CodeBook
 
 __all__ = [
     "NeutralisedFile",
     "TextUnit",
     "neutralise_csv",
+    "neutralise_docx",
     "neutralise_name",
     "neutralise_text",
     "neutralise_units",
+    "plan_units",
 ]
 
 _INITIALS_HEADER = re.compile(r"initiales?|initials?", re.IGNORECASE)
@@ -77,10 +86,10 @@ def _detections(unit: TextUnit, cache: _Cache) -> tuple[Detection, ...]:
     return detections
 
 
-def neutralise_units(
+def plan_units(
     units: Sequence[TextUnit], detector: Detector, book: CodeBook
-) -> tuple[list[str], Counter[tuple[str, str]]]:
-    """New text of each unit, and counts per (category, method).
+) -> tuple[list[list[Replacement]], Counter[tuple[str, str]]]:
+    """The replacements of each unit, and counts per (category, method).
 
     Stops before any replacement if a unit already holds code-like strings (FR-25).
     """
@@ -88,11 +97,23 @@ def neutralise_units(
         raise SourceHasCodes()
     cache = _Cache(detector)
     counts: Counter[tuple[str, str]] = Counter()
-    texts: list[str] = []
+    plans: list[list[Replacement]] = []
     for unit in units:
         detections = _detections(unit, cache)
         counts.update((d.category, d.method) for d in detections)
-        texts.append(replace_text(unit.text, detections, book) if detections else unit.text)
+        plans.append(plan_replacements(unit.text, detections, book) if detections else [])
+    return plans, counts
+
+
+def neutralise_units(
+    units: Sequence[TextUnit], detector: Detector, book: CodeBook
+) -> tuple[list[str], Counter[tuple[str, str]]]:
+    """New text of each unit, and counts per (category, method) (see :func:`plan_units`)."""
+    plans, counts = plan_units(units, detector, book)
+    texts = [
+        apply_replacements(unit.text, plan) if plan else unit.text
+        for unit, plan in zip(units, plans, strict=True)
+    ]
     return texts, counts
 
 
@@ -146,3 +167,19 @@ def neutralise_csv(data: bytes, detector: Detector, book: CodeBook) -> Neutralis
     return NeutralisedFile(
         encode(table.rebuild(texts), encoded), dict(counts), detector.participant_pattern_defined
     )
+
+
+def neutralise_docx(data: bytes, detector: Detector, book: CodeBook) -> NeutralisedFile:
+    """A Word file: every part of FR-50, replacements spread over runs (FR-51).
+
+    Raises :class:`secretum.io.docx.UnsupportedContent` before any replacement if
+    the file holds content that cannot be processed (FR-52).
+    """
+    package = WordPackage(data)
+    word_units = package.units()
+    units = [TextUnit(unit.part, unit.text) for unit in word_units]
+    plans, counts = plan_units(units, detector, book)
+    for unit, plan in zip(word_units, plans, strict=True):
+        if plan:
+            unit.apply([(r.start, r.end, r.code) for r in plan])
+    return NeutralisedFile(package.to_bytes(), dict(counts), detector.participant_pattern_defined)
