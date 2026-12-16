@@ -37,6 +37,18 @@ A mutant is a copy of the code with one small change (an operator, a constant, a
 - `detect/presidio.py` has the lowest score: its tests do not yet check the configuration of the recogniser and the disabled download of the public suffix list (SR-08) in detail.
 - Action: each batch 1 task raises the score of the modules it touches; the survivors of each high-priority module are analysed in the test report of the release. The list of survivors is given by `uv run mutmut results`.
 
+## Addendum: scope extended after the external review
+
+The external review (Gemini) of PR #9 noted that `liststore.py`, `environment.py` and `host/` (risk-assessment.md section 4.1) were not in the mutation scope. They were added, with the other section 4.1 modules present after batch 1 task 6 (`config.py`, `io/`, `neutralise.py`, `runs.py`). The three named modules were measured on the same day, same tool and environment (`uv run mutmut run "secretum.liststore*"`, then `"secretum.environment*" "secretum.host*"`):
+
+| Module | Risks | Mutants | Killed | No test on Linux | Score |
+| --- | --- | --- | --- | --- | --- |
+| `environment.py` | R-14 | 83 | 64 | 0 | 77 % |
+| `liststore.py` | R-17 | 238 | 178 | 0 | 75 % |
+| `host/` | R-14, R-37 | 115 | 76 | 29 | 66 % |
+
+The 29 mutants of `host/` without a test are in code that runs only on macOS (FileVault and folder checks); they are covered by the macOS job of the CI and by the IQ and OQ on the reference workstation, and are measured there. `config.py`, `io/`, `neutralise.py` and `runs.py` are measured in the next report. The new property test with a non-empty denylist (FR-17, FR-23, below) passed 2,000 examples with the `explore` profile.
+
 ## Property-based tests
 
 Run with the `explore` profile (2,000 examples each) on the same commit: 5 passed. One anomaly found and recorded as issue #8 (`normalise_term` not idempotent for characters that fold to a space); the test is marked `xfail(strict=True)` until the fix.

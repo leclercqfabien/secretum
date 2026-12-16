@@ -157,3 +157,29 @@ def test_denylist_term_is_found_whatever_its_spelling(case: tuple[str, str, int,
     denylist = parse_denylist(f"{term} ; SPONSOR ; {{SPONSOR}}\n".encode(), "test")
     spans = {(d.start, d.end) for d in detect_denylist(text, denylist)}
     assert (start, end) in spans
+
+
+DENYLIST_CODES = st.sampled_from(
+    [("SPONSOR", "{SPONSOR}"), ("SITE", "{SITE_04}"), ("INVESTIGATOR", "{INVESTIGATOR_07}")]
+)
+
+
+@pytest.mark.req("FR-17")
+@pytest.mark.req("FR-23")
+@given(term_in_context(), DENYLIST_CODES)
+def test_any_spelling_of_a_denylist_term_takes_its_list_code_and_restores_to_the_term(
+    case: tuple[str, str, int, int], line: tuple[str, str]
+) -> None:
+    term, text, start, end = case
+    category, code = line
+    denylist = parse_denylist(f"{term} ; {category} ; {code}\n".encode(), "test")
+    detections = [d for d in detect_denylist(text, denylist) if (d.start, d.end) == (start, end)]
+    book = CodeBook(denylist)
+
+    neutralised = replace_text(text, detections, book)
+    mapping = book.table("R0001", "STUDY-99").codes
+
+    assert neutralised == text[:start] + code + text[end:]
+    assert mapping == {code: term}
+    restored = restore_text(neutralised, mapping, set(mapping))
+    assert restored.text == text[:start] + term + text[end:]
