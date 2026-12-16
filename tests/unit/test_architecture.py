@@ -7,10 +7,17 @@ replacement, and of the normalisation and matching of detection, so that one
 defect cannot hide itself. These tests follow every import, directly or through
 other Secretum modules:
 
-- the whole check (``secretum.check``) shall not reach ``secretum.replace``;
+- the whole check (``secretum.check``) shall not reach the replacement code, that
+  is every module of ``secretum.replace`` except the code format
+  (``secretum.replace.codes``, which detection also uses to read the lists). The
+  new detection of FR-41 (a) may use ``secretum.detect``;
 - its independent denylist search (``secretum.check.denylist``, FR-41 (b)) shall
-  not reach ``secretum.replace``, ``secretum.detect.matching`` or
+  not reach the replacement code, ``secretum.detect.matching`` or
   ``secretum.detect.normalise``. It receives the denylist terms as plain strings.
+
+The packages that contain the module under test (for example ``secretum.check``
+for ``secretum.check.denylist``) are never followed: Python runs them, but the
+module's own code does not use them.
 """
 
 import ast
@@ -21,9 +28,14 @@ import pytest
 from tests.conftest import REPO_ROOT
 
 PACKAGE = REPO_ROOT / "src" / "secretum"
-FORBIDDEN = "secretum.replace"
+REPLACEMENT = "secretum.replace"
+CODE_FORMAT = ("secretum.replace", "secretum.replace.codes")  # package init and code syntax
 INDEPENDENT_SEARCH = "secretum.check.denylist"
-FORBIDDEN_FOR_SEARCH = ("secretum.replace", "secretum.detect.matching", "secretum.detect.normalise")
+MATCHING = ("secretum.detect.matching", "secretum.detect.normalise")
+
+
+def _is_replacement_code(module: str) -> bool:
+    return module.startswith(REPLACEMENT + ".") and module not in CODE_FORMAT
 
 
 def _module_name(path: Path) -> str:
@@ -56,7 +68,9 @@ def _graph() -> dict[str, set[str]]:
 
 
 def _reachable(graph: dict[str, set[str]], start: str) -> set[str]:
-    seen: set[str] = set()
+    # The packages that contain *start* are never followed (see the module docstring).
+    parts = start.split(".")
+    seen: set[str] = {".".join(parts[:index]) for index in range(1, len(parts))}
     stack = [start]
     while stack:
         current = stack.pop()
@@ -64,10 +78,9 @@ def _reachable(graph: dict[str, set[str]], start: str) -> set[str]:
             continue
         seen.add(current)
         stack.extend(graph.get(current, set()))
-        # Importing a.b.c also runs the __init__ of a and a.b. The parents of the
-        # start module are left out: they are loaded, but not used by its code.
+        # Importing a.b.c also runs the __init__ of a and a.b.
         parent = current.rpartition(".")[0]
-        if parent and current != start:
+        if parent:
             stack.append(parent)
     return seen
 
@@ -82,12 +95,8 @@ def test_check_does_not_import_the_replacement_code() -> None:
         pytest.skip("secretum.check is not written yet (batch 1, task 9)")
     for root in roots:
         reached = _reachable(graph, root)
-        leaks = sorted(m for m in reached if m == FORBIDDEN or m.startswith(FORBIDDEN + "."))
+        leaks = sorted(m for m in reached if _is_replacement_code(m))
         assert not leaks, f"{root} reaches {leaks}"
-
-
-def _within(module: str, packages: tuple[str, ...]) -> bool:
-    return any(module == p or module.startswith(p + ".") for p in packages)
 
 
 @pytest.mark.req("FR-41")
@@ -97,7 +106,7 @@ def test_independent_denylist_search_shares_no_matching_code() -> None:
         pytest.skip("secretum.check is not written yet (batch 1, task 9)")
     assert INDEPENDENT_SEARCH in graph, f"FR-41 (b) search shall be in {INDEPENDENT_SEARCH}"
     reached = _reachable(graph, INDEPENDENT_SEARCH)
-    leaks = sorted(m for m in reached if _within(m, FORBIDDEN_FOR_SEARCH))
+    leaks = sorted(m for m in reached if _is_replacement_code(m) or m in MATCHING)
     assert not leaks, f"{INDEPENDENT_SEARCH} reaches {leaks}"
 
 

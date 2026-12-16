@@ -62,7 +62,7 @@ TR-01,v1.0,ET-01,D,,not tested
 TR-02,v1.0,ET-03,D,,not tested
 TR-03,v1.0,ET-04,"T, D",,not tested
 TR-04,v1.0,ET-05,I,,not tested
-TR-05,v1.0,ET-06,I,tests/unit/test_components.py::test_every_locked_package_is_listed_with_its_version;tests/unit/test_components.py::test_no_listed_component_is_under_gpl_or_agpl,automated tests written (partial)
+TR-05,v1.0,ET-06,I,tests/unit/test_components.py::test_every_locked_package_is_listed_with_its_version;tests/unit/test_components.py::test_licence_guard_spellings;tests/unit/test_components.py::test_no_listed_component_is_under_gpl_or_agpl,automated tests written (partial)
 TR-06,v1.0,"ET-07, P7","I, T",,not tested
 TR-07,v1.0,"CLAUDE.md, P1","T, I",tests/unit/test_source_headers.py::test_python_version;tests/unit/test_source_headers.py::test_spdx_header,automated tests written (partial)
 TR-08,v1.0,§11 of source,T,tests/unit/test_cli.py::test_command_creates_the_default_data_root;tests/unit/test_config.py::test_configuration_file;tests/unit/test_config.py::test_defaults;tests/unit/test_config.py::test_environment_overrides_file;tests/unit/test_config.py::test_invalid_configuration_file_is_refused;tests/unit/test_config.py::test_invalid_run_identifier;tests/unit/test_config.py::test_invalid_study_identifier;tests/unit/test_config.py::test_layout_follows_appendix_b;tests/unit/test_config.py::test_relative_path_is_refused,automated tests written

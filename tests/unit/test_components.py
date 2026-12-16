@@ -4,6 +4,7 @@
 
 import re
 import tomllib
+from collections import defaultdict
 
 import pytest
 
@@ -12,42 +13,77 @@ from tests.conftest import REPO_ROOT
 COMPONENTS = REPO_ROOT / "docs" / "validation" / "components.md"
 LOCK = REPO_ROOT / "uv.lock"
 _ROW = re.compile(r"^\| ([A-Za-z0-9_.\-]+) \| ([^|]+) \| ([^|]+) \|", re.MULTILINE)
-# GPL or AGPL, but not LGPL (no word boundary inside "LGPL").
-_FORBIDDEN_LICENCE = re.compile(r"\bA?GPL\b")
+# GPL or AGPL in any spelling, but not LGPL (GPL preceded by a letter, as in "LGPL").
+FORBIDDEN_LICENCE = re.compile(r"(?<![A-Za-z])A?GPL|GNU (?:Affero )?General Public", re.IGNORECASE)
 
 
 def _key(name: str) -> str:
     return re.sub(r"[-_.]+", "-", name).lower()
 
 
-def _listed() -> dict[str, tuple[str, str]]:
-    rows = _ROW.findall(COMPONENTS.read_text(encoding="utf-8"))
-    return {_key(name): (version.strip(), licence.strip()) for name, version, licence in rows}
+def _listed() -> dict[str, list[tuple[str, str]]]:
+    """Every row of components.md, by normalised name: (version, licence)."""
+    rows: dict[str, list[tuple[str, str]]] = defaultdict(list)
+    for name, version, licence in _ROW.findall(COMPONENTS.read_text(encoding="utf-8")):
+        rows[_key(name)].append((version.strip(), licence.strip()))
+    return rows
 
 
-def _locked() -> dict[str, str]:
+def _locked() -> dict[str, set[str]]:
+    """Every locked version, by normalised name (uv may lock several versions)."""
     lock = tomllib.loads(LOCK.read_text(encoding="utf-8"))
-    return {
-        _key(package["name"]): package["version"]
-        for package in lock["package"]
-        if package["name"] != "secretum"
-    }
+    versions: dict[str, set[str]] = defaultdict(set)
+    for package in lock["package"]:
+        if package["name"] != "secretum":
+            versions[_key(package["name"])].add(package["version"])
+    return versions
 
 
 @pytest.mark.req("TR-05")
 def test_every_locked_package_is_listed_with_its_version() -> None:
     listed = _listed()
-    missing = sorted(name for name in _locked() if name not in listed)
-    assert not missing, f"not in components.md: {missing}"
-    wrong = sorted(
-        f"{name} {version} (listed {listed[name][0]})"
-        for name, version in _locked().items()
-        if listed[name][0] != version
-    )
-    assert not wrong, f"version differs from uv.lock: {wrong}"
+    problems = []
+    for name, versions in sorted(_locked().items()):
+        rows = {version for version, _ in listed.get(name, [])}
+        if not rows:
+            problems.append(f"{name}: not in components.md")
+            continue
+        if missing := versions - rows:
+            problems.append(f"{name}: locked {sorted(missing)} not listed")
+        if stale := rows - versions:
+            problems.append(f"{name}: listed {sorted(stale)} not locked")
+    assert not problems, problems
 
 
 @pytest.mark.req("TR-05")
 def test_no_listed_component_is_under_gpl_or_agpl() -> None:
-    licences = {name: licence for name, (_, licence) in _listed().items()}
-    assert not [n for n, lic in licences.items() if _FORBIDDEN_LICENCE.search(lic)]
+    forbidden = [
+        f"{name} ({licence})"
+        for name, rows in _listed().items()
+        for _, licence in rows
+        if FORBIDDEN_LICENCE.search(licence)
+    ]
+    assert not forbidden
+
+
+@pytest.mark.req("TR-05")
+@pytest.mark.parametrize(
+    ("licence", "forbidden"),
+    [
+        ("GPL-3.0-only", True),
+        ("GPLv3", True),
+        ("GPLv2+", True),
+        ("AGPL-3.0-or-later", True),
+        ("AGPLv3", True),
+        ("GNU General Public License v3", True),
+        ("GNU Affero General Public License", True),
+        ("LGPL-LR", False),
+        ("LGPL-3.0", False),
+        ("GNU Lesser General Public License", False),
+        ("MIT", False),
+        ("MPL-2.0", False),
+        ("Apache-2.0 OR BSD-2-Clause", False),
+    ],
+)
+def test_licence_guard_spellings(licence: str, forbidden: bool) -> None:
+    assert bool(FORBIDDEN_LICENCE.search(licence)) is forbidden
