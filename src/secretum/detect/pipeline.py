@@ -18,7 +18,7 @@ from typing import Protocol
 
 from secretum.detect.lists import Allowlist, Denylist
 from secretum.detect.matching import Detection, apply_allowlist, detect_denylist
-from secretum.detect.patterns import detect_patterns, participant_regex
+from secretum.detect.patterns import detect_patterns, detect_possible_rpps, participant_regex
 
 __all__ = ["DetectionResult", "Detector", "NerBackend", "resolve_overlaps"]
 
@@ -37,6 +37,8 @@ class DetectionResult:
     excluded_by_allowlist: tuple[Detection, ...]
     allowlist_conflicts: tuple[Detection, ...]
     overlapped: tuple[Detection, ...]
+    signals: tuple[Detection, ...] = ()
+    """Values to check by hand, never replaced (possible RPPS numbers, FR-68)."""
 
 
 def _priority(detection: Detection) -> tuple[int, int, int, str]:
@@ -127,4 +129,9 @@ class Detector:
             found += self.ner.detect(text)
         allowed = apply_allowlist(text, found, self.allowlist)
         kept, overlapped = resolve_overlaps(allowed.kept, text)
-        return DetectionResult(kept, allowed.excluded, allowed.conflicts, overlapped)
+        signals = tuple(
+            d
+            for d in detect_possible_rpps(text)
+            if not any(d.start < k.end and k.start < d.end for k in kept)
+        )
+        return DetectionResult(kept, allowed.excluded, allowed.conflicts, overlapped, signals)
