@@ -28,8 +28,8 @@ The priority sets the depth of verification (VMP section 3.1). The requirements 
 | R-01 | A denylist term is not replaced (variant, case, accent, line break, punctuation) | Sponsor-confidential content sent outside | H | M | 1 | M | High | FR-03, FR-06, FR-10, FR-17, FR-70; independent check FR-41 b |
 | R-02 | A personal identifier of known format is not detected (NIR, telephone, e-mail, participant number, SIREN, IBAN, RPPS, initials, dates) | Personal data sent outside | H | M | 1 | M | High | FR-01 a, FR-02, FR-36, FR-67, FR-68, FR-69; review FR-40; check FR-41 a |
 | R-03 | A name or place in free text is not detected | Personal data sent outside | H | H | 1 | M | High | FR-01 a, FR-04; review FR-40; acceptance threshold VMP 7.1; notice FR-63 |
-| R-04 | A term split over several Word runs, or in a field, hyperlink or tracked change, is not replaced | Confidential content left in the file | H | H | 1 | M | High | FR-50; check of the raw XML FR-41 b |
-| R-05 | Hidden content is left in the file: comments, tracked deletions, document properties, hidden sheets, rows or columns, alternative text | Confidential or personal data sent outside, unseen by the user | H | M | 1 | L | High | FR-50, FR-52, FR-45, FR-41 b |
+| R-04 | A term split over several Word runs, or in a field, hyperlink or tracked change, is not replaced | Confidential content left in the file | H | H | 1 | M | High | FR-50, FR-51; check of the raw XML FR-41 b |
+| R-05 | Hidden content is left in the file: comments, tracked deletions, document properties, hidden sheets, rows or columns, alternative text | Confidential or personal data sent outside, unseen by the user | H | M | 1 | L | High | FR-50, FR-52, FR-53, FR-45, FR-41 b |
 | R-06 | The check shares a defect with the replacement (common mode) and passes a file that still holds a term | Confidential content sent outside despite a passed check | H | M | 1 | L | High | FR-41 b (independent implementation), enforced by an import rule; acceptance tests VMP 6.2 |
 | R-07 | The transformed file reaches the outputs folder before or despite a failed check | File sent without control | H | L | 2 | M | Medium | FR-47, SR-11, FR-46 |
 | R-08 | A failed check is overridden, or another human-only operation is performed, by an agent | Uncontrolled export or restore | H | M | 1 | L | High | SR-06, SR-07, FR-44, FR-46 |
@@ -70,7 +70,28 @@ The priority sets the depth of verification (VMP section 3.1). The requirements 
 | Medium | R-07, R-11, R-15, R-16, R-19, R-20, R-32, R-34 to R-36 |
 | Low | R-21 |
 
-High-priority modules for coverage and mutation testing (VMP 7.2): `netguard` (R-13), `detect` (R-01 to R-05), `replace` (R-09), `restore` (R-09 to R-11), `check` (R-06).
+### 4.1 High-priority modules
+
+This table is the only list of high-priority modules. The VMP (sections 3.1 and 7.2) and `CLAUDE.md` refer to it. A module is high priority when it implements a control of a High risk; it then requires 100 % branch coverage and mutation testing (VMP section 7.2). A module that does not exist yet takes this status when it is written.
+
+| Module (under `src/secretum/`) | High risks | Status on 16/12/2026 |
+| --- | --- | --- |
+| `netguard.py` | R-13 | Written |
+| `detect/` (lists, matching, normalise, patterns, presidio, pipeline) | R-01, R-02, R-03, R-17 | Written |
+| `io/` (Word, Excel, CSV, text readers and writers; format and content checks) | R-04, R-05, R-22 | In progress (batch 1) |
+| `replace/` | R-09 | Written |
+| `restore.py` | R-09, R-10 | Written |
+| `check.py` | R-01 to R-06 | Batch 1, task 9 |
+| `auth.py`, and the human-only gate of `cli.py` | R-08 | To be written |
+| `runlog.py`, `report.py` | R-12 | To be written |
+| `liststore.py` | R-17 | Written |
+| `environment.py`, `host/` | R-14, R-37 | Written |
+
+Not high priority, with the reason:
+
+- `notice.py` (R-23): the notice is fixed text, verified by inspection and by its tests; the control of automation bias is mainly procedural (user guide, review file).
+- `config.py` (R-19, Medium), `exitcodes.py`, `__main__.py`: no High risk.
+- R-18, R-30, R-31 and R-33 are controlled by the process (test set replay, independent tests, reviews), not by a module.
 
 ## 5. Review
 

@@ -83,7 +83,7 @@ Pendant une correction, ne relancer que les tests en échec. Lancer la suite com
 - Mettre à jour `docs/validation/traceability.csv` dans la même modification que le test.
 - Toute modification de comportement met à jour ensemble la SRS, les tests, la matrice de traçabilité et le user guide. Ne jamais en mettre à jour un seul.
 - Les critères d'acceptation figurent dans `VMP.md`. Ne pas assouplir un test ou un seuil pour le faire passer : consigner plutôt un écart dans `docs/validation/deviations/`.
-- Chaque risque de `docs/validation/risk-assessment.md` indique les exigences qui le maîtrisent. Un module de priorité haute (netguard, detect, replace, restore, check) demande la vérification renforcée du VMP (section 3.1).
+- Chaque risque de `docs/validation/risk-assessment.md` indique les exigences qui le maîtrisent. Les modules de priorité haute sont listés dans sa section 4.1 (seule liste de référence) et demandent la vérification renforcée du VMP (section 3.1).
 
 ## Revue et fusion (code écrit par une IA)
 

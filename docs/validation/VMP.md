@@ -171,8 +171,8 @@ The free-text thresholds are confirmed or adjusted after the first measurement i
 | Automated tests | All pass, on Python 3.12 and 3.13, on Linux and on macOS |
 | Static checks | `ruff check`, `ruff format --check` and `mypy --strict` pass |
 | Branch coverage, whole package | ≥ 90 % |
-| Branch coverage, high-priority modules (`netguard`, `replace`, `restore`, `check`) | 100 %, or each uncovered branch justified in the test report |
-| Mutation score, high-priority modules | ≥ 90 % of mutants killed; each surviving mutant analysed in the test report |
+| Branch coverage, high-priority modules (`risk-assessment.md`, section 4.1) | 100 %, or each uncovered branch justified in the test report |
+| Mutation score, high-priority modules (`risk-assessment.md`, section 4.1) | ≥ 90 % of mutants killed; each surviving mutant analysed in the test report |
 | Traceability | Every v1.0 requirement verified by T has at least one test, and at least one acceptance test; no v1.0 requirement "not tested" at release |
 | Independence of the check | Enforced automatically: the check module does not import the replacement module (FR-41 b) |
 | Dependencies | No known vulnerability without an analysis; every component listed in `components.md` with a compatible licence |
