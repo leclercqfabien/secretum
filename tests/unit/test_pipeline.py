@@ -162,6 +162,31 @@ def test_partial_overlap_leaves_no_fragment() -> None:
 
 
 @pytest.mark.req("FR-70")
+def test_remainder_is_trimmed_of_punctuation_at_both_ends() -> None:
+    text = "Jean Martin, Centre hospitalier Val-Fleuri"
+    site = text.index("Centre")
+    a = Detection(0, site + len("Centre"), "PERSON", "presidio")
+    b = Detection(site, len(text), "SITE", "denylist", "{SITE_03}")
+    kept, dropped = resolve_overlaps([a, b], text)
+    assert [(text[d.start : d.end], d.category) for d in kept] == [
+        ("Jean Martin", "PERSON"),
+        ("Centre hospitalier Val-Fleuri", "SITE"),
+    ]
+    assert dropped == (a,)
+
+
+@pytest.mark.req("FR-70")
+def test_remainder_without_letter_or_digit_is_dropped() -> None:
+    text = "Martin, Centre hospitalier Val-Fleuri"
+    site = text.index("Centre")
+    a = Detection(len("Martin"), site + len("Centre"), "ADDRESS", "pattern:address")
+    b = Detection(site, len(text), "SITE", "denylist", "{SITE_03}")
+    kept, dropped = resolve_overlaps([a, b], text)
+    assert kept == (b,)
+    assert dropped == (a,)
+
+
+@pytest.mark.req("FR-70")
 def test_contained_detection_leaves_no_remainder() -> None:
     text = "e.strasser@velmorance.example"
     a = Detection(0, len(text), "EMAIL", "pattern:email")
