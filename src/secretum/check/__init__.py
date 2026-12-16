@@ -189,29 +189,40 @@ def check_file(
     strings = list(_strings(data, file_format))
     hits = _denylist_hits(strings, file_name, denylist)
     detections: set[Finding] = set()
-    seen: dict[str, tuple[tuple[str, str], ...]] = {}
+    seen: dict[str, tuple[tuple[tuple[str, str], ...], int]] = {}
+    signals = 0
     units = [*_units(data, file_format), ("file name", _name_for_detection(file_name))]
     for part, text in units:
         if not text.strip():
             continue
-        found = seen.get(text)
-        if found is None:
+        cached = seen.get(text)
+        if cached is None:
             codes = _code_spans(text)
+            result = detector.detect(text)
             # A detection that touches a code is about Secretum's own output, not data.
-            found = tuple(
-                (d.category, d.method)
-                for d in detector.detect(text).detections
-                if not any(d.start < end and start < d.end for start, end in codes)
+            cached = (
+                tuple(
+                    (d.category, d.method)
+                    for d in result.detections
+                    if not any(d.start < end and start < d.end for start, end in codes)
+                ),
+                len(result.signals),
             )
-            seen[text] = found
+            seen[text] = cached
+        found, signalled = cached
+        signals += signalled
         for category, method in found:
             detections.add(Finding("detection", category, part, method))
+    features = _features(data, file_format)
+    if signals:
+        # Possible RPPS numbers: reported for a check by hand, never blocking (FR-68).
+        features["possible RPPS numbers, not replaced"] = signals
     residual = sum(len(_CODE.findall(text)) for _, text in _units(data, file_format))
     return CheckResult(
         tuple(hits),
         tuple(sorted(detections, key=lambda f: (f.where, f.category, f.method))),
         residual,
-        _features(data, file_format),
+        features,
     )
 
 
