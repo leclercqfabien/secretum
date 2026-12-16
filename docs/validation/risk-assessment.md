@@ -84,7 +84,6 @@ This table is the only list of high-priority modules. The VMP (sections 3.1 and 
 | `restore.py` | R-09, R-10 | Written |
 | `check/` (including `check/denylist.py`) | R-01 to R-06 | Batch 1, task 9 |
 | `runs.py` (run folders, output file names) | R-01 (FR-62), R-12, R-14 (mode 0700) | Batch 1 |
-| `neutralise.py` (detection and replacement of each text unit of a file, and of its name) | R-01, R-02, R-09 | Batch 1 |
 | `runner.py` (run, check, export to the outputs folder only after a passed check) | R-01, R-02, R-22 | Batch 1 |
 | `config.py`: study configuration (`load_study_config`, participant pattern) | R-02 (FR-67) | Batch 1 |
 | `auth.py`, and the human-only gate of `cli.py` | R-08 | To be written |
@@ -114,4 +113,4 @@ This assessment is reviewed when the SRS changes, after any deviation that revea
 | --- | --- | --- |
 | 0.1 | 16 December 2026 | First draft |
 | 0.2 | 16 December 2026 | External review (Gemini) of PR #6: FR-62 added to R-01, FR-67 study configuration to R-02, FR-24 and SR-10 to R-14, FR-54 to R-21 and R-22; `runs.py`, `config.py` (study configuration) and `check/` in section 4.1 |
-| 0.3 | 16 December 2026 | Section 4.1: `neutralise.py` (R-01, R-02, R-09) and `runner.py` (R-01, R-02, R-22) added, from batch 1 |
+| 0.3 | 16 December 2026 | Section 4.1: `runner.py` (R-01, R-02, R-22) added, from batch 1 (`neutralise.py` was added with task 6) |
