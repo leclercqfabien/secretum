@@ -3,7 +3,7 @@
 | Item | Value |
 | --- | --- |
 | Document | `docs/validation/change-control.md` |
-| Version | 0.1, draft for review |
+| Version | 0.2, draft for review |
 | Date | 16 December 2026 |
 | Status | Not approved. Part of the validation package (VMP section 9) |
 
@@ -26,7 +26,7 @@ The author proposes the class in the pull request. The human reviewer confirms i
 1. One task per pull request, linked to the SRS requirements it covers (`CLAUDE.md`).
 2. The pull request follows `.github/pull_request_template.md`: requirements, change class, risks affected (`risk-assessment.md`), requalification, checklist.
 3. Continuous integration shall pass before review.
-4. **Independent review.** A separate session, without the author's context, reviews the pull request (for example with the `code-review` command) and posts its findings as a comment. The author answers each finding: fixed, or why not.
+4. **Independent review.** A reviewer without the author's context reviews the pull request: either a separate session (for example with the `code-review` command) that posts its findings as a comment, or an external reviewer (another model, such as Gemini, or a person) whose review the system owner passes on; the author then archives it as a comment titled `External review (<reviewer>)`. The author answers each finding: fixed, or why not.
 5. **Human review.** Fabien Leclercq reviews the diff, not only the description, with the checklist. Priority goes to: high-priority modules (risk assessment section 4), test changes (a weakened or deleted assertion), the ground truth, `CLAUDE.md`, the CI workflow and dependencies.
 6. **Human review record.** The reviewer writes a pull request comment in this form:
 
@@ -83,3 +83,4 @@ Pre-releases carry a suffix (`1.0.0rc1`). Only a version with a tag and an appro
 | Version | Date | Changes |
 | --- | --- | --- |
 | 0.1 | 16 December 2026 | First draft |
+| 0.2 | 16 December 2026 | Section 3, step 4: an archived external review is accepted as the independent review |

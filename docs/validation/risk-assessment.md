@@ -3,7 +3,7 @@
 | Item | Value |
 | --- | --- |
 | Document | `docs/validation/risk-assessment.md` |
-| Version | 0.1, draft for review |
+| Version | 0.2, draft for review |
 | Date | 16 December 2026 |
 | Author | Fabien Leclercq, with Claude (AI development tool) |
 | Status | Not approved. To be approved together with the VMP |
@@ -25,8 +25,8 @@ The priority sets the depth of verification (VMP section 3.1). The requirements 
 
 | ID | Failure | Effect | S | P | Class | D | Priority | Controls (requirements) |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| R-01 | A denylist term is not replaced (variant, case, accent, line break, punctuation) | Sponsor-confidential content sent outside | H | M | 1 | M | High | FR-03, FR-06, FR-10, FR-17, FR-70; independent check FR-41 b |
-| R-02 | A personal identifier of known format is not detected (NIR, telephone, e-mail, participant number, SIREN, IBAN, RPPS, initials, dates) | Personal data sent outside | H | M | 1 | M | High | FR-01 a, FR-02, FR-36, FR-67, FR-68, FR-69; review FR-40; check FR-41 a |
+| R-01 | A denylist term is not replaced (variant, case, accent, line break, punctuation) | Sponsor-confidential content sent outside | H | M | 1 | M | High | FR-03, FR-06, FR-10, FR-17, FR-70; output file name replaced by the same rules as the content, FR-62; independent check FR-41 b |
+| R-02 | A personal identifier of known format is not detected (NIR, telephone, e-mail, participant number, SIREN, IBAN, RPPS, initials, dates) | Personal data sent outside | H | M | 1 | M | High | FR-01 a, FR-02, FR-36, FR-67 (study pattern in the study configuration), FR-68, FR-69; review FR-40; check FR-41 a |
 | R-03 | A name or place in free text is not detected | Personal data sent outside | H | H | 1 | M | High | FR-01 a, FR-04; review FR-40; acceptance threshold VMP 7.1; notice FR-63 |
 | R-04 | A term split over several Word runs, or in a field, hyperlink or tracked change, is not replaced | Confidential content left in the file | H | H | 1 | M | High | FR-50, FR-51; check of the raw XML FR-41 b |
 | R-05 | Hidden content is left in the file: comments, tracked deletions, document properties, hidden sheets, rows or columns, alternative text | Confidential or personal data sent outside, unseen by the user | H | M | 1 | L | High | FR-50, FR-52, FR-53, FR-45, FR-41 b |
@@ -38,15 +38,15 @@ The priority sets the depth of verification (VMP section 3.1). The requirements 
 | R-11 | Restore uses a mapping table that was altered or belongs to another run | Wrong values in the restored document | H | L | 2 | M | Medium | SR-01 (SHA-256 verified), FR-22 |
 | R-12 | An original value is written to a log, report, message, exception, temporary file or test snapshot | Confidential data outside the data root | H | M | 1 | L | High | SR-04, SR-05, FR-42, FR-43, FR-48 |
 | R-13 | A network connection is opened at run time (component download, telemetry, update) | Data sent outside without the user's knowledge | H | M | 1 | L | High | SR-08 (run-time block), SR-09; demonstration with the network monitored |
-| R-14 | A mapping table, list or review file is read by an unauthorised person or process | Confidential data disclosed | H | L | 2 | L | High | SR-01, SR-02 (FileVault, mode 0700), SR-03, SR-05. *Residual risk accepted: no encryption by Secretum (decision of 16 December 2026, Q6); an agent running in the user's session can read the tables.* |
+| R-14 | A mapping table, list or review file is read by an unauthorised person or process | Confidential data disclosed | H | L | 2 | L | High | SR-01, SR-02 (FileVault, mode 0700), SR-03, SR-05; purge FR-24, SR-10 (a failed purge leaves the run's files in place and is reported). *Residual risk accepted: no encryption by Secretum (decision of 16 December 2026, Q6); an agent running in the user's session can read the tables.* |
 | R-15 | A restored file is written to the outputs folder | Original values sent outside with the next export | H | L | 2 | M | Medium | SR-13, FR-26 |
 | R-16 | An allowlist entry hides a true identifier | Personal or confidential data left in the file | H | L | 2 | M | Medium | FR-05, FR-16 (denylist wins, warning) |
 | R-17 | A list is changed without trace, or a term is added without human validation | Detection changes silently; a model decides | M | M | 2 | L | High | FR-11, FR-13, FR-16, SR-07 |
 | R-18 | Results change silently after a change of component, model, list or tool version | Loss of the validated state | M | M | 2 | L | High | FR-08, FR-49, SR-09, TR-11 |
 | R-19 | A data folder is placed inside another, or in a synchronised folder | Confidential data copied to a cloud service | H | L | 2 | M | Medium | SR-03, TR-08 |
 | R-20 | The tool runs with FileVault disabled | Data at rest unprotected | H | L | 2 | H | Medium | SR-02 |
-| R-21 | The document format or layout is damaged | Inconvenience; rework | L | M | 3 | H | Low | FR-50, FR-62 |
-| R-22 | An unsupported part or file is processed silently | Content left unprocessed | H | M | 1 | M | High | FR-52, FR-61, SR-11 |
+| R-21 | The document format or layout is damaged | Inconvenience; rework | L | M | 3 | H | Low | FR-50, FR-54 (encoding, delimiter and quoting preserved), FR-62 (same format) |
+| R-22 | An unsupported part or file is processed silently | Content left unprocessed | H | M | 1 | M | High | FR-52, FR-54 (a CSV file whose encoding cannot be determined is refused), FR-61, SR-11 |
 | R-23 | The user relies on the tool and skips the review (automation bias) | Missed detections reach the outside | H | M | 1 | M | High | FR-63 (notice), FR-40 (review file), user guide FR-64 |
 
 ## 3. Development and lifecycle risks
@@ -81,7 +81,9 @@ This table is the only list of high-priority modules. The VMP (sections 3.1 and 
 | `io/` (Word, Excel, CSV, text readers and writers; format and content checks) | R-04, R-05, R-22 | In progress (batch 1) |
 | `replace/` | R-09 | Written |
 | `restore.py` | R-09, R-10 | Written |
-| `check.py` | R-01 to R-06 | Batch 1, task 9 |
+| `check/` (including `check/denylist.py`) | R-01 to R-06 | Batch 1, task 9 |
+| `runs.py` (run folders, output file names) | R-01 (FR-62), R-12, R-14 (mode 0700) | Batch 1 |
+| `config.py`: study configuration (`load_study_config`, participant pattern) | R-02 (FR-67) | Batch 1 |
 | `auth.py`, and the human-only gate of `cli.py` | R-08 | To be written |
 | `runlog.py`, `report.py` | R-12 | To be written |
 | `liststore.py` | R-17 | Written |
@@ -90,7 +92,7 @@ This table is the only list of high-priority modules. The VMP (sections 3.1 and 
 Not high priority, with the reason:
 
 - `notice.py` (R-23): the notice is fixed text, verified by inspection and by its tests; the control of automation bias is mainly procedural (user guide, review file).
-- `config.py` (R-19, Medium), `exitcodes.py`, `__main__.py`: no High risk.
+- `exitcodes.py`, `__main__.py`: no High risk. The rest of `config.py` (user configuration, R-19, Medium) is covered with the module because the study configuration lives in the same file; if it is split out, only the study part stays high priority.
 - R-18, R-30, R-31 and R-33 are controlled by the process (test set replay, independent tests, reviews), not by a module.
 
 ## 5. Review
@@ -108,3 +110,4 @@ This assessment is reviewed when the SRS changes, after any deviation that revea
 | Version | Date | Changes |
 | --- | --- | --- |
 | 0.1 | 16 December 2026 | First draft |
+| 0.2 | 16 December 2026 | External review (Gemini) of PR #6: FR-62 added to R-01, FR-67 study configuration to R-02, FR-24 and SR-10 to R-14, FR-54 to R-21 and R-22; `runs.py`, `config.py` (study configuration) and `check/` in section 4.1 |
