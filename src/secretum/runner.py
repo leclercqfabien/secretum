@@ -42,9 +42,18 @@ from secretum.neutralise import (
 )
 from secretum.replace.mapping import (
     CodeBook,
+    MappingError,
+    load_mapping,
     save_mapping,
 )
 from secretum.report import REPORT, ReviewCounts, RunReport, component_versions, render_run_report
+from secretum.restore import (
+    RestoreResult,
+    UnsupportedFormat,
+    restore_report,
+    restore_text_file,
+    restored_path,
+)
 from secretum.review import (
     REVIEW_NAME,
     ReviewError,
@@ -571,3 +580,85 @@ def purge_run(run_id: str, layout: DataRootLayout) -> int:
         ),
     )
     return deleted
+
+
+@dataclass(frozen=True)
+class RestoreOutcome:
+    run_id: str
+    result: RestoreResult
+    report_name: str
+    """Name of the restore report in the run folder."""
+
+
+def restore_run(
+    run_id: str,
+    returned: Path,
+    config: Config,
+    layout: DataRootLayout,
+    *,
+    now: datetime | None = None,
+) -> RestoreOutcome:
+    """Restore the original values of *run_id* into a returned file (human-only, FR-23).
+
+    The mapping table is used only if its SHA-256 is the one recorded for the run
+    (SR-01). The restored file goes to ``restored/`` in the sources folder, never
+    to the outputs folder (SR-13), and never replaces a file. The codes of the
+    neutralised file are the codes of the mapping table: every code in it was
+    written into that file. The restore report, in the run folder, names codes
+    only (FR-27).
+    """
+    _, run_dir = find_run(layout, run_id)
+    try:
+        stage = _read_state(run_dir).stage
+    except EnvironmentRefused:
+        stage = "review"
+    if stage == "purged":
+        raise EnvironmentRefused("this run was purged: its values can no longer be restored")
+    if stage == "review":
+        raise EnvironmentRefused(
+            "the review decisions of this run were not applied: there is nothing to restore"
+        )
+    info = read_run_info(run_dir)
+    try:
+        mapping = load_mapping(run_dir / "mapping.json", info.mapping_sha256)
+    except MappingError as error:
+        raise EnvironmentRefused(str(error)) from None
+    if mapping.run_id != run_id:
+        raise EnvironmentRefused("the mapping table belongs to another run")
+    if not returned.is_file():
+        raise EnvironmentRefused("the returned file does not exist or is not a regular file")
+    destination = restored_path(config.sources, returned.name, run_id)
+    try:
+        result = restore_text_file(
+            returned, destination, mapping.codes, mapping.codes.keys(), config.outputs
+        )
+    except UnsupportedFormat as error:
+        raise EnvironmentRefused(str(error)) from None
+    except FileExistsError:
+        raise EnvironmentRefused(
+            "a restored file of the same name already exists in the restored folder;"
+            " nothing was written"
+        ) from None
+    except ValueError as error:
+        raise EnvironmentRefused(str(error)) from None
+    except OSError:
+        raise EnvironmentRefused(
+            "the returned file cannot be read, or the restored folder cannot be written"
+        ) from None
+    when = (now or datetime.now(UTC)).astimezone(UTC)
+    stamp = when.strftime("%Y%m%dT%H%M%SZ")
+    report_name, number = f"restore-{stamp}.md", 1
+    while (run_dir / report_name).exists():  # two restores in the same second
+        number += 1
+        report_name = f"restore-{stamp}-{number}.md"
+    try:
+        atomic_write_bytes(
+            run_dir / report_name, restore_report(result, run_id, when).encode("utf-8")
+        )
+    except OSError:
+        # No restored file without its report: the restore can be run again.
+        destination.unlink(missing_ok=True)
+        raise EnvironmentRefused(
+            "the restore report cannot be written in the run folder; nothing was restored"
+        ) from None
+    return RestoreOutcome(run_id, result, report_name)

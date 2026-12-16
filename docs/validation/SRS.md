@@ -3,7 +3,7 @@
 | Item | Value |
 | --- | --- |
 | Document | `docs/validation/SRS.md`, first annex of the validation package |
-| Version | 0.6.7, draft for review |
+| Version | 0.6.8, draft for review |
 | Date | 16 December 2026 |
 | Author | Fabien Leclercq |
 | Status | Not approved. To be approved together with the Validation Master Plan (`VMP.md`) |
@@ -153,11 +153,11 @@ These constraints apply to every requirement.
 | FR-20 | Secretum shall replace each detected element by a code. Within one run, the same value shall always receive the same code, and two different values shall never receive the same code. Two spellings that FR-06 treats as equal are the same value. | v1.0 | EF-20 | T |
 | FR-21 | Codes shall follow the syntax `{CATEGORY}` or `{CATEGORY_N…N}`: an opening brace, an upper-case ASCII category name, an optional underscore and decimal number, a closing brace. The number has 2 digits for `SITE` and `INVESTIGATOR`, and 4 digits for every other numbered category. The categories are listed in Appendix A. The syntax shall be checked on the test bench: a set of fictitious STUDY-99 texts with codes is passed through at least two language models, and the share of codes returned unchanged is recorded in the test report. | v1.0 | EF-21 | T, A |
 | FR-22 | Secretum shall save the mapping table of each run as a file `runs/<run ID>/mapping.json`, separate from the transformed file. The run ID has the form `YYYY-MM-DD_Rnnnn` and appears in the transformed file's name, in the report and in the log. | v1.0 | EF-22 | T |
-| FR-23 | The `restore` command shall replace each known code of a run by its original value in a text returned from outside, and shall report: (a) unknown codes; (b) altered codes (missing brace, changed number, changed case, inserted spaces, translated category); (c) codes present in the neutralised file but absent from the returned text. Altered codes shall be reported, never corrected or restored by guess. | v1.0 | EF-23 | T |
+| FR-23 | The `restore` command shall replace each known code of a run by its original value in a text returned from outside, and shall report: (a) unknown codes; (b) altered codes (missing brace, changed number, changed case, inserted spaces, translated category); (c) codes present in the neutralised file but absent from the returned text. Altered codes shall be reported, never corrected or restored by guess. Restore is refused for a run whose review decisions were not applied or that was purged; a run whose check failed and was not overridden can be restored, since its mapping table exists; the restore report is written before the command ends, and if it cannot be written the restored file is removed; the codes of the neutralised file are the codes of the run's mapping table. | v1.0 | EF-23 | T |
 | FR-24 | The `purge` command shall permanently delete a run's mapping table, date keys and review file, and record the purge in the log (human-only operation, SR-07). It shall also delete the override justification (`override.txt`, FR-46), the copy of the source and any transformed file left in the run folder (FR-40, FR-47), and keep the files that hold no original value (`run.json`, `report.md`, `state.json`), so that the run stays on record and its number is never given again. A purged run can no longer be restored, reviewed or overridden, and cannot be purged twice. | v1.0 | EF-24 | T |
 | FR-25 | Before replacement, Secretum shall search the source file for strings that follow the code syntax of FR-21. If it finds any, the run shall stop with an explanation, because restore would become ambiguous. | v1.0 | New | T |
 | FR-26 | `restore` shall accept the formats of section 3.5 that are available in the release, and write the restored file outside the outputs folder (SR-13). | v1.0 | New | T |
-| FR-27 | `restore` shall produce a restore report giving the run ID, the number of codes restored per category, and the list of anomalies of FR-23 identified by code only, without any original value. | v1.0 | New | T |
+| FR-27 | `restore` shall produce a restore report giving the run ID, the number of codes restored per category, and the list of anomalies of FR-23 identified by code only, without any original value. The report is written to the run folder as `restore-<UTC date and time>.md`. | v1.0 | New | T |
 
 ### 3.4 Dates
 
@@ -374,6 +374,7 @@ Unnumbered forms (`{SPONSOR}`) are allowed only in a denylist, when the study ha
         date-keys.json     per-participant date shift (v1.1)
         report.md          no original value (FR-42)
         review.xlsx        review file, deleted with the run (SR-05)
+        restore-<UTC>.md   restore report, codes only (FR-27)
   logs/
 ```
 
@@ -417,3 +418,4 @@ Unnumbered forms (`{SPONSOR}`) are allowed only in a denylist, when the study ha
 | 0.6.5 | 16 December 2026 | Decisions of 16/12/2026: SR-06, no run ID typed, the operation and its effects are shown before macOS authentication; FR-46, FR-43, FR-24: the justification of an override is kept in `override.txt` in the run folder, the report and the log record its SHA-256 only, purge deletes it; FR-46: report checked before the override (external review (Gemini) of PR #23); FR-46: justification typed at the terminal, never on the command line (independent review of PR #25); SR-04: the override justification file is the second exception (external review (Gemini) of PR #25) |
 | 0.6.6 | 16 December 2026 | FR-05: a Presidio span that overlaps an allowlisted term is cut, remaining parts replaced if they hold a word of two letters (decision of 16/12/2026, anomaly #20) |
 | 0.6.7 | 16 December 2026 | Decisions of 16/12/2026: FR-16, one code on several lines of the denylists refused; FR-73 added, authors of bibliographic references kept (v1.1); TR-13 packaged macOS application (v4.0); TR-14 Windows port (v5.0); SR-15 other cloud services refused (v3.0). Version 0.6.6 is the FR-05 change of PR #28 |
+| 0.6.8 | 16 December 2026 | FR-23: restore refused for a run without applied decisions or purged, codes of the neutralised file taken from the mapping table; FR-27: restore report in the run folder (batch 2, task 5, `restore` command). |

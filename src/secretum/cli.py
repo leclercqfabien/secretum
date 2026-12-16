@@ -46,6 +46,7 @@ from secretum.runner import (
     override_check,
     prepare_review,
     purge_run,
+    restore_run,
 )
 from secretum.runs import RunInfoError
 
@@ -391,6 +392,39 @@ def _purge(args: argparse.Namespace, context: Context) -> CommandResult:
     )
 
 
+def _restore(args: argparse.Namespace, context: Context) -> CommandResult:
+    if args.run is None or args.file is None:
+        return CommandResult(ExitStatus.USAGE, "restore needs --run and a FILE")
+    context.confirm(
+        "restore the original values",
+        args.run,
+        [
+            f"- Returned file: {Path(args.file).name}",
+            "- The codes of this run found in the returned file are replaced by their"
+            " original values.",
+            "- The restored file is written to the 'restored' folder of the sources folder,"
+            " never to the outputs folder; altered codes are left as they are and reported.",
+        ],
+    )
+    outcome = restore_run(args.run, Path(args.file), context.config, context.layout)
+    restored = sum(outcome.result.restored.values())
+    anomalies = len(outcome.result.anomalies)
+    where = (
+        "restored file written to the 'restored' folder of the sources folder; restore"
+        f" report {outcome.report_name} in the run folder"
+    )
+    if anomalies:
+        return CommandResult(
+            ExitStatus.FINDINGS,
+            f"run {args.run}: {restored} code(s) restored, {anomalies} anomaly(ies) to"
+            f" correct by hand (altered, unknown or missing codes); {where}",
+            args.run,
+        )
+    return CommandResult(
+        ExitStatus.OK, f"run {args.run}: {restored} code(s) restored; {where}", args.run
+    )
+
+
 def _not_implemented(_args: argparse.Namespace, _context: Context) -> CommandResult:
     return CommandResult(
         ExitStatus.NOT_IMPLEMENTED, "this command is not available in this build of Secretum"
@@ -401,7 +435,7 @@ HANDLERS: dict[str, Handler] = {
     "propose": _not_implemented,
     "neutralise": _neutralise,
     "check": _check,
-    "restore": _not_implemented,
+    "restore": _restore,
     "purge": _purge,
 }
 

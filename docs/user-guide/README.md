@@ -25,7 +25,7 @@ Secretum shows this notice at every launch, on the standard error, in French whe
 | [Supported files](formats.md) | Formats, encodings, CSV handling, file names | Available |
 | [Detection](detection.md) | What is detected and how, participant pattern, overlaps, limitations | Available |
 | [Codes, mapping tables and runs](codes-and-runs.md) | Code syntax and numbering, run IDs, mapping tables | Available |
-| [Restore](restore.md) | What is restored, anomalies, report, formats | Available (engine) |
+| [Restore](restore.md) | What is restored, anomalies, report, formats | Available (text, Markdown, CSV) |
 | [Run report and log](report-and-log.md) | Run report contents, operations log format | Available |
 | [Review file](review-file.md) | Layout of `review.xlsx`, decisions, terms to add, what stops a run | Available |
 | List review procedure | Reviewing the study denylist when a source document changes (FR-15) | To be written |
