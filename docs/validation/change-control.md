@@ -55,7 +55,9 @@ Secretum follows semantic versioning, `MAJOR.MINOR.PATCH`:
 - **MINOR**: a new function, in line with the roadmap of the SRS (v1.1, v1.2);
 - **PATCH**: a correction without a new function.
 
-Pre-releases carry a suffix (`1.0.0rc1`). Only a version with a tag and an approved validation summary report is a validated version. The version in `pyproject.toml` is the only source of the version number. `CHANGELOG.md` lists the changes of each version.
+Pre-releases carry a suffix (`1.0.0rc1`). Only a version with a signed tag and an approved validation summary report is a validated version. The version in `pyproject.toml` and `secretum.__version__` shall be equal. `CHANGELOG.md` lists the changes of each version: every pull request that changes behaviour, a component or the validation package adds a line under "Unreleased". `tests/unit/test_version.py` checks the version number and the changelog.
+
+The signed tag is created by Fabien Leclercq with his own key; the AI development tool does not hold a signing key and never creates a release tag.
 
 ## 6. Release
 
