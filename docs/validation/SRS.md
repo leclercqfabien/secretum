@@ -3,7 +3,7 @@
 | Item | Value |
 | --- | --- |
 | Document | `docs/validation/SRS.md`, first annex of the validation package |
-| Version | 0.5, draft for review |
+| Version | 0.6, draft for review |
 | Date | 16 December 2026 |
 | Author | Fabien Leclercq |
 | Status | Not approved. To be approved together with the Validation Master Plan (`VMP.md`) |
@@ -194,7 +194,7 @@ These constraints apply to every requirement.
 | ID | Requirement | Release | Source | Verif. |
 | --- | --- | --- | --- | --- |
 | FR-40 | Before replacement, Secretum shall present the proposed replacements by category and detection method, with the context of each occurrence, and let the user accept, reject or add. In v1.0 this is a review file `runs/<run ID>/review.xlsx`, opened in Numbers or Excel and then read back by Secretum when the user applies the decisions (human-only operation, SR-07). Denylist matches are listed for information and cannot be rejected. A row without a decision shall be treated as accepted. A review file that cannot be read, or that has an invalid decision, shall stop the run. | v1.0 (file); v1.2 (browser interface) | EF-40 | T |
-| FR-41 | After replacement, Secretum shall run a check made of: (a) a new detection on the transformed file; (b) a search for every denylist term, implemented independently of the replacement code, in the text and in the raw XML of every part of the file, including the file name. Any denylist term found, or any new detection not rejected in the review file, shall fail the check. A failed check shall block the export to the outputs folder. | v1.0 | EF-41 | T |
+| FR-41 | After replacement, Secretum shall run a check made of: (a) a new detection on the transformed file; (b) a search for every denylist term, implemented independently of the replacement code and of the normalisation and matching code of detection (module `secretum.check.denylist`, which receives the denylist terms as plain strings), in the text and in the raw XML of every part of the file, including the file name. Any denylist term found, or any new detection not rejected in the review file, shall fail the check. A failed check shall block the export to the outputs folder. | v1.0 | EF-41 | T |
 | FR-42 | Secretum shall produce a run report `runs/<run ID>/report.md` giving: the run ID; the source file's SHA-256 hash; the versions of Secretum, its components, the spaCy model and the lists; the number of replacements per category and per detection method; the number of review decisions (accepted, rejected, added); the check result; any override (FR-46). The report shall contain no original value. | v1.0 | EF-42 | T |
 | FR-43 | Secretum shall keep a timestamped log, in `logs/`, of every run, check, list validation, override, restore and purge, with the run ID, the operation, the result and the macOS user name. The log shall contain no original value. | v1.0 | EF-43 | T |
 | FR-44 | Secretum shall offer in v1.0 three ways to start, all executed on the Mac, outside any container: (a) the command line; (b) a Finder Quick Action (right click on a file); (c) three AnythingLLM agent skills, `secretum-propose`, `secretum-neutralise` and `secretum-check`, which call the command line. The agent skills shall not give access to any human-only operation (SR-07). | v1.0; browser interface v1.2; MCP server v2.0 | EF-44 | T, D |
@@ -307,6 +307,7 @@ The French source left these points open. Fabien Leclercq decided them on 16 Dec
 | Q8 | Destination of restored files. | `~/IA/Confidentiel/restored/` by default. | SR-13 |
 | Q9 | Document properties such as author and company. | Processed like the text (codes), and reported by U4 checks. | FR-50, FR-45 |
 | Q10 | Previous macOS version to support. | macOS 15 Sequoia. | TR-01 |
+| Q11 | May the independent denylist search of the check reuse the normalisation and matching of detection? | No. It has its own normalisation and search, so that one defect cannot hide itself (risk R-06). An automated test enforces it. | FR-41 |
 
 ## 9. Differences from the French source v0.3
 
@@ -391,3 +392,4 @@ Unnumbered forms (`{SPONSOR}`) are allowed only in a denylist, when the study ha
 | 0.3 | 16 December 2026 | Q1 to Q10 decided (section 8); review application becomes human-only (FR-40, SR-06, SR-07, section 6.1) |
 | 0.4 | 16 December 2026 | SR-14 added: optional encryption of mapping tables as a later, unplanned feature |
 | 0.5 | 16 December 2026 | FR-67 to FR-70 added after the STUDY-99 test set: participant numbers, SIREN/SIRET/IBAN/RPPS, initials, overlapping detections; INITIALS category |
+| 0.6 | 16 December 2026 | Q11 decided: the independent denylist search of the check (FR-41 b) shares no code with the normalisation and matching of detection |

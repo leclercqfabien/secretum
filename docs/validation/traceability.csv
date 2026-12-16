@@ -45,7 +45,7 @@ FR-60,v3.0,§3.5 of source,T,,not tested
 FR-61,v1.0,New,T,tests/unit/test_text_formats.py::test_supported_formats;tests/unit/test_text_formats.py::test_unsupported_or_mismatched_files_are_refused;tests/unit/test_text_formats.py::test_word_and_excel_are_recognised_but_not_yet_available,automated tests written (partial)
 FR-62,v1.0,New,T,tests/unit/test_text_formats.py::test_file_name_is_neutralised_like_the_content,automated tests written (partial)
 FR-40,v1.0 (file); v1.2 (browser interface),EF-40,T,,not tested
-FR-41,v1.0,EF-41,T,tests/unit/test_architecture.py::test_check_does_not_import_the_replacement_code;tests/unit/test_architecture.py::test_the_import_graph_sees_known_imports,automated tests written (partial)
+FR-41,v1.0,EF-41,T,tests/unit/test_architecture.py::test_check_does_not_import_the_replacement_code;tests/unit/test_architecture.py::test_independent_denylist_search_shares_no_matching_code;tests/unit/test_architecture.py::test_the_import_graph_sees_known_imports,automated tests written (partial)
 FR-42,v1.0,EF-42,T,,not tested
 FR-43,v1.0,EF-43,T,,not tested
 FR-44,v1.0; browser interface v1.2; MCP server v2.0,EF-44,"T, D",,not tested
