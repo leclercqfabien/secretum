@@ -30,7 +30,7 @@ from dataclasses import dataclass
 
 from secretum.check.denylist import find_terms, fold
 from secretum.detect.lists import Denylist
-from secretum.detect.pipeline import Detector
+from secretum.detect.pipeline import TITLE_ARTICLES, TITLE_WORDS, Detector
 from secretum.io.csvfile import parse_csv
 from secretum.io.docx import WordPackage
 from secretum.io.formats import FileFormat
@@ -49,9 +49,10 @@ _BLOCK_TAG = re.compile(
     r"</(?:[\w]+:)?(?:p|tc|tr|si|c|row|is|comment|t)>|<(?:[\w]+:)?(?:br|cr|tab)\b[^>]*/?>"
 )
 # What may stand next to a code in a detection without being data: courtesy titles,
-# spaces and punctuation (``Dr {INVESTIGATOR_01}``).
+# with an article between them (``M. le Dr``), spaces and punctuation
+# (``Dr {INVESTIGATOR_01}``). Same titles as detection (FR-70).
 _AROUND_CODE = re.compile(
-    r"(?:\b(?:dr|pr|docteur|professeur|m|mme|mlle|mr|mrs|ms|monsieur|madame)\b|[\W_])*",
+    rf"(?:\b(?:{'|'.join((*TITLE_WORDS, *TITLE_ARTICLES))})\b|[\W_])*",
     re.IGNORECASE,
 )
 _FEATURE_PATTERNS = {
@@ -192,10 +193,18 @@ def _code_spans(text: str) -> list[tuple[int, int]]:
 
 
 def _only_codes(text: str, start: int, end: int, codes: list[tuple[int, int]]) -> bool:
-    """True if the span touches a code and holds nothing but codes, titles and punctuation."""
+    """True if the span holds nothing but codes, titles and punctuation, next to a code.
+
+    The span either touches a code, or is made of titles alone followed, after spaces
+    or a full stop, by a code ("Pr {INVESTIGATOR_03}": decision of 16/12/2026, FR-41).
+    """
     inside = [(max(s, start), min(e, end)) for s, e in codes if s < end and start < e]
     if not inside:
-        return False
+        following = len(text[end:]) - len(text[end:].lstrip(" .\u00a0\u202f\t"))
+        next_code = any(s == end + following for s, _ in codes)
+        span = text[start:end]
+        has_letter = any(char.isalpha() for char in span)
+        return next_code and has_letter and _AROUND_CODE.fullmatch(span) is not None
     pieces: list[str] = []
     position = start
     for s, e in sorted(inside):

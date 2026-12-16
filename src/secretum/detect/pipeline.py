@@ -30,6 +30,8 @@ from secretum.detect.normalise import normalise, normalise_term
 from secretum.detect.patterns import detect_patterns, detect_possible_rpps, participant_regex
 
 __all__ = [
+    "TITLE_ARTICLES",
+    "TITLE_WORDS",
     "DetectionResult",
     "Detector",
     "NerBackend",
@@ -66,9 +68,16 @@ class DetectionResult:
     """NER spans set aside because they only add a courtesy title to a denylist term."""
 
 
+TITLE_WORDS = (
+    "dr", "pr", "prof", "docteur", "professeur", "m", "mme", "mlle", "mr", "mrs", "ms",
+    "monsieur", "madame", "mademoiselle",
+)  # fmt: skip
+"""Courtesy titles, in lower case without the full stop (FR-70; also used by the check)."""
+TITLE_ARTICLES = ("le", "la")
+"""Articles that may stand between two titles (``M. le Dr``)."""
+
 _TITLES = re.compile(
-    r"\s*(?:(?:dr|pr|prof|docteur|professeur|m|mme|mlle|mr|mrs|ms|monsieur|madame"
-    r"|mademoiselle)\b\.?\s*(?:(?:le|la)\b\s*)?)*",
+    rf"\s*(?:(?:{'|'.join(TITLE_WORDS)})\b\.?\s*(?:(?:{'|'.join(TITLE_ARTICLES)})\b\s*)?)*",
     re.IGNORECASE,
 )
 
