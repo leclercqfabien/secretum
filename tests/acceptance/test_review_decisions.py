@@ -1,0 +1,240 @@
+# SPDX-License-Identifier: EUPL-1.2
+# Copyright (c) Fabien Leclercq
+"""Acceptance: the review file and the second step of ``neutralise`` (FR-40, FR-49).
+
+The person's decisions are written in ``review.xlsx`` as the user guide describes,
+then applied with ``neutralise --run`` at an (emulated) terminal, confirmed by the
+(emulated) macOS authentication.
+"""
+
+from __future__ import annotations
+
+import re
+from pathlib import Path
+
+import openpyxl
+import pytest
+
+from tests.acceptance.host import (
+    FINDINGS,
+    FIXTURES,
+    OK,
+    OSA_STUDY,
+    STUDY,
+    Host,
+    needs_emulated_person,
+)
+from tests.acceptance.oracle import (
+    OSA_SOURCE,
+    STUDY99_SOURCES,
+    decide,
+    entities,
+    must_keep,
+    normalise,
+    occurrences,
+    read_review,
+    searchable_texts,
+)
+
+pytestmark = needs_emulated_person
+
+NARRATIVE = FIXTURES / "source" / "ae-narrative.txt"
+
+
+def _review(host: Host, run_id: str, study: str = STUDY) -> Path:
+    return host.run_dir(run_id, study) / "review.xlsx"
+
+
+def _exported(host: Host, run_id: str) -> Path:
+    files = host.outputs_of(run_id)
+    assert len(files) == 1, "one file exported"
+    return files[0]
+
+
+def _folder_state(folder: Path) -> dict[str, bytes]:
+    return {str(p.relative_to(folder)): p.read_bytes() for p in folder.rglob("*") if p.is_file()}
+
+
+# Decisions --------------------------------------------------------------------------
+
+
+@pytest.mark.req("FR-36")
+@pytest.mark.req("FR-40")
+@pytest.mark.req("FR-41")
+def test_rejected_date_stays_unchanged_and_does_not_fail_the_check(host: Host) -> None:
+    run_id = host.first_step(host.add_source(NARRATIVE))
+    rows = read_review(_review(host, run_id))
+    dates = [str(r["Value"]) for r in rows if r["Category"] == "DATE"]
+    assert len(dates) >= 2
+    kept, replaced = dates[0], dates[1:]
+    decide(_review(host, run_id), {kept: "reject"})
+    result = host.second_step(run_id)
+    assert result.status == OK, result.output
+    texts = searchable_texts(_exported(host, run_id))
+    assert occurrences(kept, texts) >= 1, "a rejected date is kept unchanged (FR-36)"
+    assert all(occurrences(date, texts) == 0 for date in replaced)
+    assert re.search(r"\{DATE_\d{4}\}", texts[-1]), "accepted dates become {DATE_nnnn}"
+
+
+@pytest.mark.req("FR-40")
+@pytest.mark.req("FR-05")
+def test_added_term_is_replaced_everywhere_even_if_allowlisted(host: Host) -> None:
+    run_id = host.first_step(host.add_source(NARRATIVE))
+    review = _review(host, run_id)
+    proposed = {str(r["Proposed code"]) for r in read_review(review)}
+    assert not any(code.startswith("{TERM_") for code in proposed)
+    decide(review, {}, additions=(("NT-proBNP", "TERM"),))  # allowlisted in STUDY-99
+    result = host.second_step(run_id)
+    assert result.status == OK, result.output
+    texts = searchable_texts(_exported(host, run_id))
+    assert occurrences("NT-proBNP", texts) == 0, "the allowlist does not apply to added terms"
+    assert "{TERM_0001}" in texts[-1], "added terms take the next free number"
+
+
+@pytest.mark.req("FR-40")
+@pytest.mark.req("SR-11")
+@pytest.mark.parametrize(
+    "change",
+    ["reject a denylist match", "change a value", "unknown decision", "unknown added category"],
+)
+def test_invalid_review_file_stops_the_run(host: Host, change: str) -> None:
+    run_id = host.first_step(host.add_source(NARRATIVE))
+    review = _review(host, run_id)
+    rows = read_review(review)
+    denylisted = next(str(r["Value"]) for r in rows if r["Decision"] == "accept (denylist)")
+    other = next(str(r["Value"]) for r in rows if r["Decision"] is None)
+    if change == "reject a denylist match":
+        decide(review, {denylisted: "reject"})
+    elif change == "unknown decision":
+        decide(review, {other: "maybe"})
+    elif change == "unknown added category":
+        decide(review, {}, additions=(("dyspnée", "SYMPTOM"),))
+    else:
+        book = openpyxl.load_workbook(review)
+        sheet = book["Review"]
+        sheet.cell(2, 5).value = "something else"
+        book.save(review)
+    result = host.second_step(run_id)
+    assert result.status not in (OK, FINDINGS), "an invalid review file stops the run"
+    assert host.outputs_of(run_id) == []
+    assert denylisted not in result.output and other not in result.output
+
+
+@pytest.mark.req("FR-40")
+@pytest.mark.req("FR-49")
+@pytest.mark.parametrize("change", ["lists", "source copy", "participant pattern"])
+def test_decisions_are_refused_when_what_they_depend_on_changed(host: Host, change: str) -> None:
+    run_id = host.first_step(host.add_source(NARRATIVE))
+    if change == "lists":
+        with (host.study_dir() / "allowlist.txt").open("a", encoding="utf-8") as handle:
+            handle.write("dyspnée\n")
+    elif change == "participant pattern":
+        (host.study_dir() / "study.toml").write_text(
+            'participant_pattern = "202-NNN-NN"\n', encoding="utf-8"
+        )
+    else:
+        copies = [p for p in (host.run_dir(run_id) / "source").rglob("*") if p.is_file()]
+        assert len(copies) == 1, "the run folder keeps a copy of the source"
+        copies[0].write_bytes(copies[0].read_bytes() + b"\n")
+    result = host.second_step(run_id)
+    assert result.status not in (OK, FINDINGS)
+    assert host.outputs_of(run_id) == []
+
+
+@pytest.mark.req("FR-40")
+def test_decisions_are_applied_once(host: Host) -> None:
+    run_id = host.first_step(host.add_source(NARRATIVE))
+    assert host.second_step(run_id).status == OK
+    exported = _exported(host, run_id).read_bytes()
+    again = host.second_step(run_id)
+    assert again.status not in (OK, FINDINGS), "decisions already applied are refused"
+    assert _exported(host, run_id).read_bytes() == exported
+
+
+# Replay -----------------------------------------------------------------------------
+
+
+@pytest.mark.req("FR-08")
+@pytest.mark.req("FR-49")
+@pytest.mark.parametrize("name", ["ae-narrative.md", "protocol-synopsis.docx", "site-list.xlsx"])
+def test_replay_gives_the_same_proposals_codes_and_text(host: Host, name: str) -> None:
+    results = []
+    for copy in ("a", "b"):
+        source = host.add_source(FIXTURES / "source" / name, f"{copy}-{name}")
+        run_id = host.first_step(source)
+        rows = read_review(_review(host, run_id))
+        assert host.second_step(run_id).status == OK
+        texts = searchable_texts(_exported(host, run_id))[2:]  # without the file name
+        results.append((rows, [t.replace(run_id, "RUN") for t in texts]))
+    assert results[0][0] == results[1][0], "same detections and codes (FR-08)"
+    assert results[0][1] == results[1][1], "same transformed text (FR-49)"
+
+
+# Human review reaches 100 % (VMP section 7.1) ----------------------------------------
+
+ACCEPTED_VALUE_LEFT = pytest.mark.xfail(
+    strict=True,
+    reason="issue #37: an accepted value stays in clear text where NER did not flag it",
+)
+
+
+def _overlaps(value: str, other: str) -> bool:
+    a, b = normalise(value).casefold(), normalise(other).casefold()
+    return a in b or b in a
+
+
+@pytest.mark.req("FR-40")
+@pytest.mark.req("FR-41")
+@pytest.mark.req("TR-11")
+@pytest.mark.parametrize(
+    "name",
+    [
+        pytest.param(n, marks=ACCEPTED_VALUE_LEFT)
+        if n in {"ae-narrative.md", OSA_SOURCE.name}
+        else n
+        for n in [*STUDY99_SOURCES, OSA_SOURCE.name]
+    ],
+)
+def test_after_human_review_every_value_is_replaced_and_kept_values_stay(
+    tmp_path: Path, name: str
+) -> None:
+    osa = name == OSA_SOURCE.name
+    study = OSA_STUDY if osa else STUDY
+    host = Host(tmp_path)
+    host.install_study()
+    host.install_study(OSA_STUDY, lists=FIXTURES / "osa" / "lists")
+    run_id = host.first_step(
+        host.add_source(OSA_SOURCE if osa else FIXTURES / "source" / name), study
+    )
+    review = _review(host, run_id, study)
+    rows = read_review(review)
+    truth = entities(name, osa)
+    every_value = [e.value for release in ("v1.0", "v1.1") for e in entities(name, osa, release)]
+    # The reviewer rejects what is not data, and adds what was missed.
+    rejected = {
+        str(r["Value"]): "reject"
+        for r in rows
+        if r["Decision"] is None and not any(_overlaps(str(r["Value"]), v) for v in every_value)
+    }
+    missed = []
+    for e in truth:
+        if e.method == "detection" and not any(_overlaps(e.value, str(r["Value"])) for r in rows):
+            if (e.value, e.category) not in missed:
+                missed.append((e.value, e.category))
+    decide(review, rejected, additions=tuple(missed))
+    result = host.second_step(run_id)
+    folder = host.run_dir(run_id, study)
+    transformed = host.outputs_of(run_id) or [
+        p for p in folder.iterdir() if p.is_file() and run_id in p.name
+    ]
+    assert transformed, result.output
+    texts = searchable_texts(transformed[0])
+    left = sorted(
+        {e.category for e in truth if occurrences(e.value, texts, e.method == "denylist")}
+    )
+    assert not left, f"values left after review, by category: {left}"
+    lost = [
+        part for part, value, count in must_keep(name, osa) if occurrences(value, texts) < count
+    ]
+    assert not lost, f"values to keep were replaced after review, in parts: {lost}"
+    assert result.status == OK, "after a complete review the check passes and the file is exported"
