@@ -106,11 +106,11 @@ Only the fictitious STUDY-99 test set is used in the repository (TR-06, TR-10). 
 | --- | --- | --- |
 | User requirements | Requirements specification v0.4 (French), outside the repository | Draft |
 | Software requirements specification | `SRS.md` | Draft v0.5.7 |
-| Validation master plan | `VMP.md` (this document) | Draft v0.3 |
-| Risk assessment | `risk-assessment.md` | Draft v0.2 |
+| Validation master plan | `VMP.md` (this document) | Draft v0.4 |
+| Risk assessment | `risk-assessment.md` | Draft v0.3 |
 | Traceability matrix | `traceability.csv`, checked by `tests/unit/test_traceability.py` | In use |
 | Component list | `components.md` | In use |
-| Change control and release procedure | `change-control.md` | Draft v0.2 |
+| Change control and release procedure | `change-control.md` | Draft v0.3 |
 | Test protocols | `test-protocols/` | Templates |
 | Test reports and test set replays | `test-reports/` | Templates |
 | Deviations | `deviations/` | Template |

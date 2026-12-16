@@ -90,6 +90,7 @@ also_copy = [
     "docs/",
     "tests/",
     "README.md",
+    "CHANGELOG.md",
     "pyproject.toml",
     "uv.lock",
 ]
