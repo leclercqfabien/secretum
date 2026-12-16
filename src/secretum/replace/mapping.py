@@ -22,14 +22,9 @@ import json
 from dataclasses import dataclass
 from pathlib import Path
 
+from secretum.codes import CATEGORIES, TWO_DIGIT_CATEGORIES, code_category, is_valid_code
 from secretum.detect.lists import Denylist
 from secretum.detect.normalise import LINE_BREAKS, REMOVED, normalise_term
-from secretum.replace.codes import (
-    CATEGORIES,
-    TWO_DIGIT_CATEGORIES,
-    code_category,
-    is_valid_code,
-)
 from secretum.storage import atomic_write_bytes
 
 __all__ = [

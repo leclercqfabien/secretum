@@ -69,8 +69,9 @@ allow-direct-references = true
 # cannot run inside the audit hook that it would mutate; it is covered at 100 % of
 # branches by direct tests of the hook instead.
 # The modules of risk-assessment.md section 4.1 that exist on this branch; add a module
-# here when it is written (check/, auth.py, runlog.py, report.py, runner.py).
+# here when it is written (auth.py, runlog.py, report.py, runner.py).
 source_paths = [
+    "src/secretum/check/",
     "src/secretum/config.py",
     "src/secretum/detect/",
     "src/secretum/environment.py",
