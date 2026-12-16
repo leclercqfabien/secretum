@@ -3,7 +3,7 @@
 | Item | Value |
 | --- | --- |
 | Document | `docs/validation/SRS.md`, first annex of the validation package |
-| Version | 0.5, draft for review |
+| Version | 0.5.2, draft for review |
 | Date | 16 December 2026 |
 | Author | Fabien Leclercq |
 | Status | Not approved. To be approved together with the Validation Master Plan (`VMP.md`) |
@@ -397,4 +397,5 @@ Unnumbered forms (`{SPONSOR}`) are allowed only in a denylist, when the study ha
 | 0.3 | 16 December 2026 | Q1 to Q10 decided (section 8); review application becomes human-only (FR-40, SR-06, SR-07, section 6.1) |
 | 0.4 | 16 December 2026 | SR-14 added: optional encryption of mapping tables as a later, unplanned feature |
 | 0.5 | 16 December 2026 | FR-67 to FR-70 added after the STUDY-99 test set: participant numbers, SIREN/SIRET/IBAN/RPPS, initials, overlapping detections; INITIALS category |
-| 0.5.1 | 16 December 2026 | Appendix B: `run-numbers/`, `run.json` and `study.toml` added; FR-68: an RPPS number is detected only with the word "RPPS" nearby (decision of 16/12/2026) |
+| 0.5.1 | 16 December 2026 | Editorial: Appendix B lists `run-numbers/`, `run.json` and `study.toml` |
+| 0.5.2 | 16 December 2026 | FR-68 changed (decision of 16/12/2026): an RPPS number is neutralised only with the word "RPPS" nearby; an 11-digit number that may be an RPPS number without it is reported for a check by hand, not replaced |
