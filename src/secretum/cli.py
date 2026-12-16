@@ -37,7 +37,7 @@ from secretum.notice import notice_text, select_language
 from secretum.replace.engine import SourceHasCodes
 from secretum.review import ReviewError
 from secretum.runlog import append_entry, system_user
-from secretum.runner import apply_review, check_path, override_check, prepare_review
+from secretum.runner import apply_review, check_path, override_check, prepare_review, purge_run
 from secretum.runs import RunInfoError
 
 __all__ = ["CommandResult", "build_parser", "entry", "main"]
@@ -312,6 +312,19 @@ def _override(args: argparse.Namespace, context: Context) -> CommandResult:
     )
 
 
+def _purge(args: argparse.Namespace, context: Context) -> CommandResult:
+    if args.run is None:
+        return CommandResult(ExitStatus.USAGE, "purge needs --run")
+    context.confirm("purge (delete the mapping table, date keys and review file)", args.run)
+    deleted = purge_run(args.run, context.layout)
+    return CommandResult(
+        ExitStatus.OK,
+        f"run {args.run}: purged, {deleted} file(s) deleted; its values can no longer be"
+        " restored. Copies may remain in backups (Time Machine)",
+        args.run,
+    )
+
+
 def _not_implemented(_args: argparse.Namespace, _context: Context) -> CommandResult:
     return CommandResult(
         ExitStatus.NOT_IMPLEMENTED, "this command is not available in this build of Secretum"
@@ -323,7 +336,7 @@ HANDLERS: dict[str, Handler] = {
     "neutralise": _neutralise,
     "check": _check,
     "restore": _not_implemented,
-    "purge": _not_implemented,
+    "purge": _purge,
 }
 
 
