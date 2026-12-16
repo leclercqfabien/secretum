@@ -17,7 +17,7 @@ from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
 
-from secretum.check import CheckResult, check_file, render_check
+from secretum.check import CheckResult, check_file
 from secretum.config import Config, DataRootLayout, load_study_config
 from secretum.detect.pipeline import Detector, NerBackend
 from secretum.environment import EnvironmentRefused
@@ -32,11 +32,10 @@ from secretum.neutralise import (
     neutralise_xlsx,
 )
 from secretum.replace.mapping import CodeBook, save_mapping
+from secretum.report import REPORT, ReviewCounts, RunReport, component_versions, render_run_report
 from secretum.runs import RunInfo, create_run, output_name, write_run_info
 
 __all__ = ["CheckOutcome", "RunOutcome", "check_path", "neutralise_path"]
-
-CHECK_SUMMARY = "check.txt"
 
 _NEUTRALISERS: dict[FileFormat, Callable[[bytes, Detector, CodeBook], NeutralisedFile]] = {
     FileFormat.TEXT: neutralise_text,
@@ -115,6 +114,7 @@ def neutralise_path(
     neutralised = _NEUTRALISERS[file_format](data, detector, book)
     name = neutralise_name(source.name, detector, book)
 
+    source_sha256 = hashlib.sha256(data).hexdigest()
     run_id, run_dir = create_run(layout, study, today)
     out_name = output_name(name, run_id)
     mapping_sha256 = save_mapping(book.table(run_id, study), run_dir / "mapping.json")
@@ -123,7 +123,7 @@ def neutralise_path(
         RunInfo(
             run_id,
             study,
-            hashlib.sha256(data).hexdigest(),
+            source_sha256,
             mapping_sha256,
             lists.versions,
         ),
@@ -133,12 +133,22 @@ def neutralise_path(
 
     # The run ID added to the name is not data: the name is checked without it.
     result = check_file(neutralised.data, name, file_format, lists.denylist, detector)
-    _write_new(run_dir / CHECK_SUMMARY, (render_check(result) + "\n").encode())
-    if not result.passed:
-        return RunOutcome(run_id, result, exported=False)
-    _export(neutralised.data, config.outputs, out_name)
-    transformed.unlink()
-    return RunOutcome(run_id, result, exported=True)
+    if result.passed:
+        _export(neutralised.data, config.outputs, out_name)
+        transformed.unlink()
+    report = RunReport(
+        run_id=run_id,
+        source_sha256=source_sha256,
+        mapping_sha256=mapping_sha256,
+        versions=component_versions(getattr(ner, "model_version", None) or None),
+        list_versions=lists.versions,
+        replacements=neutralised.counts,
+        review=ReviewCounts(accepted=sum(neutralised.counts.values())),
+        check=result,
+        exported=result.passed,
+    )
+    _write_new(run_dir / REPORT, render_run_report(report).encode("utf-8"))
+    return RunOutcome(run_id, result, exported=result.passed)
 
 
 def check_path(
