@@ -29,30 +29,23 @@ def test_no_terminal_is_refused_before_anything_else() -> None:
 
 
 @pytest.mark.req("SR-06")
-@pytest.mark.parametrize("typed", ["", "2027-01-12_R0002", "yes"])
-def test_the_run_id_must_be_typed(typed: str) -> None:
-    host = FakeHost()
-    with pytest.raises(HumanConfirmationRefused, match="run ID typed differs"):
-        confirm_human(
-            "restore", RUN_ID, stdin=Terminal(typed + "\n"), prompt=io.StringIO(), host=host
-        )
-    assert host.reasons == []
-
-
-@pytest.mark.req("SR-06")
 def test_macos_authentication_is_required() -> None:
     host = FakeHost(authenticated=False)
     with pytest.raises(HumanConfirmationRefused, match="authentication"):
-        confirm_human("purge", RUN_ID, stdin=Terminal(RUN_ID), prompt=io.StringIO(), host=host)
+        confirm_human("purge", RUN_ID, stdin=Terminal(), prompt=io.StringIO(), host=host)
     assert host.reasons == [f"Secretum: purge for run {RUN_ID}"]
 
 
 @pytest.mark.req("SR-06")
-def test_confirmed_operation_goes_on() -> None:
+def test_what_is_approved_is_shown_before_authentication() -> None:
     host, prompt = FakeHost(), io.StringIO()
-    confirm_human("purge", RUN_ID, stdin=Terminal(f" {RUN_ID} \n"), prompt=prompt, host=host)
-    assert RUN_ID in prompt.getvalue()
-    assert len(host.reasons) == 1
+    confirm_human(
+        "purge", RUN_ID, ["- 3 files deleted"], stdin=Terminal(), prompt=prompt, host=host
+    )
+    shown = prompt.getvalue()
+    assert f"about to purge for run {RUN_ID}" in shown and "- 3 files deleted" in shown
+    assert "Touch ID" in shown
+    assert len(host.reasons) == 1  # nothing is typed: the authentication is the approval
 
 
 @pytest.mark.req("SR-06")

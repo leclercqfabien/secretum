@@ -117,3 +117,22 @@ def test_no_authentication_is_asked_for_an_unknown_run(home: Path) -> None:  # n
     status, _, _ = run(["purge", "--run", "2027-01-12_R0042"], home, Terminal(), host)
     assert status == ExitStatus.REFUSED
     assert host.reasons == []
+
+
+@pytest.mark.req("FR-24")
+@pytest.mark.req("SR-04")
+def test_purge_deletes_the_override_justification(
+    home: Path,  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    run_id = _failed_run(home, monkeypatch)
+    status, _, err = run(
+        ["check", "--override", run_id, "--justification", "Checked by hand, see notes."],
+        home,
+        Terminal(run_id + "\n"),
+    )
+    assert status == ExitStatus.OK, err
+    folder = run_folder(home)
+    assert (folder / "override.txt").exists()
+    assert purge(run_id, home)[0] == ExitStatus.OK
+    assert sorted(p.name for p in folder.iterdir()) == ["report.md", "run.json", "state.json"]

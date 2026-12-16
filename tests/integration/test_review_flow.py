@@ -2,8 +2,10 @@
 # Copyright (c) Fabien Leclercq
 """Two-step neutralisation, human gate and check override (FR-40, FR-46, SR-06, SR-07)."""
 
+import hashlib
 import io
 import json
+import stat
 from pathlib import Path
 
 import pytest
@@ -83,21 +85,13 @@ def test_applying_decisions_needs_an_interactive_terminal(home: Path) -> None:  
 
 
 @pytest.mark.req("SR-06")
-@pytest.mark.parametrize(("typed", "authenticated"), [("2027-01-01_R9999", True), (None, False)])
-def test_applying_decisions_needs_confirmation_and_authentication(
-    home: Path,  # noqa: F811
-    typed: str | None,
-    authenticated: bool,
-) -> None:
+def test_applying_decisions_needs_authentication(home: Path) -> None:  # noqa: F811
     run_id = prepare(home / NARRATIVE, home)
-    host = FakeHost(authenticated=authenticated)
-    status, _, _ = run(
-        ["neutralise", "--run", run_id], home, Terminal(f"{typed or run_id}\n"), host
-    )
+    host = FakeHost(authenticated=False)
+    status, _, err = run(["neutralise", "--run", run_id], home, Terminal(), host)
     assert status == ExitStatus.NOT_CONFIRMED
-    assert host.reasons == (
-        [] if typed else [f"Secretum: apply the review decisions for run {run_id}"]
-    )
+    assert host.reasons == [f"Secretum: apply the review decisions for run {run_id}"]
+    assert "rejected values stay in clear text" in err  # shown before Touch ID
     assert not (run_folder(home) / "mapping.json").exists()
     entries = read_entries(home / "IA/Secretum/logs")
     assert (entries[-1].operation, entries[-1].result) == ("neutralise", "not_confirmed")
@@ -189,36 +183,54 @@ def test_failed_check_is_overridden_with_a_justification(
     (exported,) = outputs(home)
     assert exported.name.endswith(f".{run_id}.txt")
     folder = run_folder(home)
-    assert not any(p.name.endswith(".txt") for p in folder.iterdir())
+    assert not any(p.name.endswith(f".{run_id}.txt") for p in folder.iterdir())
     assert not (folder / "source").exists()
+    record = (folder / "override.txt").read_bytes()
+    assert reason in record.decode("utf-8")
+    assert stat.S_IMODE((folder / "override.txt").stat().st_mode) == 0o600
+    digest = hashlib.sha256(record).hexdigest()
     report = (folder / "report.md").read_text(encoding="utf-8")
-    assert f"justification: {reason}" in report and "- Override: by " in report
+    assert "- Override: by " in report and f"override.txt, SHA-256 `{digest}`" in report
+    assert reason not in report
     entry = read_entries(home / "IA/Secretum/logs")[-1]
     assert (entry.operation, entry.result, entry.run_id) == ("check", "ok", run_id)
-    assert entry.message.endswith(f"check overridden; justification: {reason}")
+    assert entry.message.endswith(f"check overridden; justification SHA-256 {digest}")
     # Once at most.
     status, _, _ = _override(run_id, reason, home)
     assert status == ExitStatus.REFUSED
 
 
 @pytest.mark.req("FR-46")
+def test_justification_length_is_checked(
+    home: Path,  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    run_id = _failed_run(home, monkeypatch)
+    for justification in ("too short", "x" * 501):
+        assert _override(run_id, justification, home)[0] == ExitStatus.REFUSED
+    assert outputs(home) == []
+    assert not (run_folder(home) / "override.txt").exists()
+
+
+@pytest.mark.req("FR-46")
 @pytest.mark.req("SR-04")
 @pytest.mark.parametrize(
     "justification",
-    ["too short", "Checked with Velmorance Pharma, nothing left.", "Call 06 39 98 12 34 first."],
+    ["Checked with Velmorance Pharma, nothing left.", "Call 06 39 98 12 34 first."],
 )
-def test_justification_holding_a_value_is_refused(
+def test_justification_holding_a_value_stays_in_the_run_folder(
     home: Path,  # noqa: F811
     monkeypatch: pytest.MonkeyPatch,
     justification: str,
 ) -> None:
     run_id = _failed_run(home, monkeypatch)
-    status, summary, _ = _override(run_id, justification, home)
-    assert status == ExitStatus.REFUSED
-    assert "Velmorance" not in str(summary) and "06 12" not in str(summary)
-    assert outputs(home) == []
+    status, summary, err = _override(run_id, justification, home)
+    assert status == ExitStatus.OK, err
+    assert justification in (run_folder(home) / "override.txt").read_text(encoding="utf-8")
+    report = (run_folder(home) / "report.md").read_text(encoding="utf-8")
     log = (home / "IA/Secretum/logs/secretum.log").read_text(encoding="utf-8")
-    assert "Velmorance" not in log and "06 12" not in log
+    for written in (str(summary), report, log):
+        assert "Velmorance" not in written and "06 12" not in written
 
 
 @pytest.mark.req("SR-07")
@@ -310,24 +322,8 @@ def test_a_failed_override_export_can_be_tried_again(
     assert outputs(home) == []
     report = (run_folder(home) / "report.md").read_text(encoding="utf-8")
     assert "- Override: none" in report
+    assert not (run_folder(home) / "override.txt").exists()
     assert _override(run_id, "A justification long enough.", home)[0] == ExitStatus.OK
-
-
-@pytest.mark.req("FR-46")
-@pytest.mark.req("SR-04")
-def test_justification_holding_an_added_term_is_refused(
-    home: Path,  # noqa: F811
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    failing = CheckResult((), (Finding("detection", "PERSON", "text", "presidio:PER"),), 0, {})
-    monkeypatch.setattr(runner, "check_file", lambda *args, **kwargs: failing)
-    run_id = prepare(home / NARRATIVE, home)
-    _decide(run_folder(home), {}, [("Rémi Castaing", "PERSON")])
-    assert apply(run_id, home)[0] == ExitStatus.FINDINGS
-    status, _, _ = _override(run_id, "Checked by hand with remi castaing.", home)
-    assert status == ExitStatus.REFUSED
-    log = (home / "IA/Secretum/logs/secretum.log").read_text(encoding="utf-8")
-    assert "castaing" not in log.casefold()
 
 
 @pytest.mark.req("SR-05")
@@ -342,3 +338,22 @@ def test_no_source_copy_is_left_when_step_one_fails(
     status, _, _ = run(["neutralise", "--study", "STUDY-99", str(home / NARRATIVE)], home)
     assert status == ExitStatus.INTERNAL_ERROR
     assert not (run_folder(home) / "source").exists()
+
+
+@pytest.mark.req("FR-46")
+@pytest.mark.parametrize("report", [None, b"- Override: none\n- Override: none\n", b"\xff"])
+def test_override_needs_a_readable_report(
+    home: Path,  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+    report: bytes | None,
+) -> None:
+    run_id = _failed_run(home, monkeypatch)
+    path = run_folder(home) / "report.md"
+    if report is None:
+        path.unlink()
+    else:
+        path.write_bytes(report)
+    status, summary, _ = _override(run_id, "A justification long enough.", home)
+    assert status == ExitStatus.REFUSED and "report" in str(summary["message"])
+    assert outputs(home) == []
+    assert not (run_folder(home) / "override.txt").exists()

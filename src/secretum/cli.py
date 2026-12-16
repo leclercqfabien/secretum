@@ -218,13 +218,15 @@ class Context:
     stdin: TextIO
     prompt: TextIO
 
-    def confirm(self, operation: str, run_id: str) -> None:
+    def confirm(self, operation: str, run_id: str, details: Sequence[str] = ()) -> None:
         """Confirm a human-only operation (SR-06, SR-07), or raise.
 
         An unknown run is refused first: Touch ID is never asked for nothing.
         """
         find_run(self.layout, run_id)
-        confirm_human(operation, run_id, stdin=self.stdin, prompt=self.prompt, host=self.host)
+        confirm_human(
+            operation, run_id, details, stdin=self.stdin, prompt=self.prompt, host=self.host
+        )
 
 
 Handler = Callable[[argparse.Namespace, Context], CommandResult]
@@ -267,7 +269,15 @@ def _neutralise(args: argparse.Namespace, context: Context) -> CommandResult:
 
 
 def _apply_review(run_id: str, args: argparse.Namespace, context: Context) -> CommandResult:
-    context.confirm("apply the review decisions", run_id)
+    context.confirm(
+        "apply the review decisions",
+        run_id,
+        [
+            "- The decisions of review.xlsx in the run folder are applied: accepted values"
+            " and added terms are replaced, rejected values stay in clear text.",
+            "- The result is checked, and exported to the outputs folder if the check passes.",
+        ],
+    )
     outcome = apply_review(run_id, context.config, context.layout, ner=context.ner())
     if outcome.check is not None and not args.json:
         context.out.write(render_check(outcome.check) + "\n")
@@ -306,20 +316,22 @@ def _override(args: argparse.Namespace, context: Context) -> CommandResult:
         return CommandResult(ExitStatus.USAGE, "check --override takes no --study, --run or FILE")
     if not args.justification or not args.justification.strip():
         return CommandResult(ExitStatus.USAGE, "check --override needs --justification")
-    context.confirm("override the failed check", args.override)
-    recorded = override_check(
+    context.confirm(
+        "override the failed check",
         args.override,
-        args.justification,
-        system_user(),
-        context.config,
-        context.layout,
-        ner=context.ner(),
+        [
+            "- The transformed file is exported to the outputs folder although its check failed.",
+            f"- Justification: {' '.join(args.justification.split())}",
+        ],
+    )
+    digest = override_check(
+        args.override, args.justification, system_user(), context.config, context.layout
     )
     return CommandResult(
         ExitStatus.OK,
         f"run {args.override}: check overridden; file exported to the outputs folder",
         args.override,
-        log_note=f"check overridden; justification: {recorded}",
+        log_note=f"check overridden; justification SHA-256 {digest}",
     )
 
 

@@ -7,12 +7,17 @@ restore, purge, list validation) runs only if all three hold:
 
 1. the standard input is an interactive terminal: an agent skill or a script
    that pipes its input is refused (SR-07);
-2. the user types the run ID shown in the prompt (interactive confirmation);
+2. Secretum shows what is about to be done (operation, run, details), so that
+   the user knows what the authentication approves (decision of 16/12/2026);
 3. macOS authenticates the user, by Touch ID or the session password (SR-06).
+
+An agent running inside a pseudo-terminal could pass check 1; the macOS
+authentication is the barrier it cannot pass.
 
 Any failure refuses the operation before it reads or changes anything.
 """
 
+from collections.abc import Sequence
 from typing import TextIO
 
 from secretum.host import Host
@@ -25,11 +30,19 @@ class HumanConfirmationRefused(Exception):
 
 
 def confirm_human(
-    operation: str, run_id: str, *, stdin: TextIO, prompt: TextIO, host: Host
+    operation: str,
+    run_id: str,
+    details: Sequence[str] = (),
+    *,
+    stdin: TextIO,
+    prompt: TextIO,
+    host: Host,
 ) -> None:
     """Confirm the human-only *operation* on *run_id*, or raise.
 
-    *operation* and *run_id* are fixed text and a run ID, never a value of a file.
+    *details* are shown before the authentication. They are fixed text, counts,
+    names of Secretum's own files or text typed by the user, never a value read
+    from a document.
     """
     try:
         interactive = stdin.isatty()
@@ -40,14 +53,9 @@ def confirm_human(
             f"{operation} is a human-only operation: it needs an interactive terminal and "
             "is never available to an agent or a script (SR-07)"
         )
-    prompt.write(f"{operation} for run {run_id}. Type the run ID to confirm: ")
+    lines = [f"Secretum is about to {operation} for run {run_id}.", *details]
+    prompt.write("\n".join(lines) + "\nConfirm with Touch ID or your session password.\n")
     prompt.flush()
-    try:
-        answer = stdin.readline()
-    except (OSError, ValueError):
-        answer = ""
-    if answer.strip() != run_id:
-        raise HumanConfirmationRefused(f"{operation} not confirmed: the run ID typed differs")
     if not host.authenticate_user(f"Secretum: {operation} for run {run_id}"):
         raise HumanConfirmationRefused(
             f"{operation} not confirmed: macOS authentication failed or was cancelled (SR-06)"

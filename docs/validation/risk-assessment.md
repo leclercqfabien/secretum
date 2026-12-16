@@ -3,7 +3,7 @@
 | Item | Value |
 | --- | --- |
 | Document | `docs/validation/risk-assessment.md` |
-| Version | 0.3, draft for review |
+| Version | 0.4, draft for review |
 | Date | 16 December 2026 |
 | Author | Fabien Leclercq, with Claude (AI development tool) |
 | Status | Not approved. To be approved together with the VMP |
@@ -84,12 +84,11 @@ This table is the only list of high-priority modules. The VMP (sections 3.1 and 
 | `restore.py` | R-09, R-10 | Written |
 | `check/` (`__init__.py`, `denylist.py`) | R-01 to R-06 | Written |
 | `runs.py` (run folders, output file names) | R-01 (FR-62), R-12, R-14 (mode 0700) | Batch 1 |
-| `runner.py` (run, check, export to the outputs folder only after a passed check) | R-01, R-02, R-22 | Batch 1 |
+| `runner.py` (two-step run, check, export to the outputs folder only after a passed check or an override, purge; FR-24, FR-40, FR-46, FR-47) | R-01, R-02, R-03, R-08, R-14, R-22 | Written |
 | `config.py`: study configuration (`load_study_config`, participant pattern) | R-02 (FR-67) | Batch 1 |
 | `auth.py`, `host/localauth.py`, and the human-only gate of `cli.py` | R-08 | Written (batch 2, task 3) |
 | `runlog.py`, `report.py` | R-12 | Written |
 | `review.py` (review file, FR-40, SR-05) | R-03, R-14, R-23 | Written |
-| `runner.py` (two-step run, export only after a passed check or an override, FR-40, FR-46, FR-47) | R-03, R-08, R-14 | Written (batch 2, task 3) |
 | `liststore.py` | R-17 | Written |
 | `environment.py`, `host/` | R-14, R-37 | Written |
 
@@ -116,3 +115,4 @@ This assessment is reviewed when the SRS changes, after any deviation that revea
 | 0.1 | 16 December 2026 | First draft |
 | 0.2 | 16 December 2026 | External review (Gemini) of PR #6: FR-62 added to R-01, FR-67 study configuration to R-02, FR-24 and SR-10 to R-14, FR-54 to R-21 and R-22; `runs.py`, `config.py` (study configuration) and `check/` in section 4.1 |
 | 0.3 | 16 December 2026 | Section 4.1: `runner.py` (R-01, R-02, R-22) added, from batch 1 (`neutralise.py` was added with task 6) |
+| 0.4 | 16 December 2026 | External review (Gemini) of PR #23: the two `runner.py` rows of section 4.1 merged into one (R-01, R-02, R-03, R-08, R-14, R-22) |
