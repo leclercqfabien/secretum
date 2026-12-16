@@ -185,6 +185,9 @@ def test_dates_stored_as_numbers_are_replaced_and_keep_their_style() -> None:
         ("[$-40C]dddd d mmmm yyyy;@", True),
         ("mmm-yy", True),
         ("[h]:mm:ss", False),
+        ("[h]:mm", False),
+        ("[mm]:ss", False),
+        ("[Red][$-40C]dd/mm/yyyy", True),
         ("hh:mm", False),
         ("0.00", False),
         ('0.0 "jours"', False),
@@ -283,6 +286,25 @@ def test_header_and_footer_codes_do_not_hide_values() -> None:
         '&C{SPONSOR} &"Arial,Bold"&12{STUDY_0002}'
     )
     assert root.findtext(".//s:oddFooter", namespaces=NS) == "&LPage &P"
+
+
+@pytest.mark.req("FR-53")
+def test_header_colour_codes_do_not_hide_values() -> None:
+    extra = (
+        "<headerFooter><oddHeader>&amp;K000000Velmorance Pharma"
+        " &amp;K01+000PERSÉE</oddHeader></headerFooter>"
+    )
+    root = read(neutralise_bytes(workbook("", sheet_extra=extra)), "xl/worksheets/sheet1.xml")
+    assert (
+        root.findtext(".//s:oddHeader", namespaces=NS) == "&K000000{SPONSOR} &K01+000{STUDY_0002}"
+    )
+
+
+@pytest.mark.req("SR-11")
+def test_shared_string_index_that_is_not_a_number_is_refused() -> None:
+    cells = '<row r="1"><c r="A1" t="s"><v>x</v></c></row>'
+    with pytest.raises(UnsupportedContent):
+        neutralise_bytes(workbook(cells, shared="<si><t>Velmorance</t></si>"))
 
 
 CODE = inline("{SITE_01}")
