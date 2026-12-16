@@ -24,7 +24,7 @@ from datetime import UTC, date, datetime
 from pathlib import Path
 
 from secretum import __version__
-from secretum.check import CheckResult, check_file
+from secretum.check import CheckResult, Finding, check_file
 from secretum.config import Config, DataRootLayout, load_study_config
 from secretum.detect.lists import Denylist, DenylistEntry
 from secretum.detect.normalise import normalise_term
@@ -42,6 +42,8 @@ from secretum.neutralise import (
 )
 from secretum.replace.mapping import (
     CodeBook,
+    MappingError,
+    load_mapping,
     save_mapping,
 )
 from secretum.report import REPORT, ReviewCounts, RunReport, component_versions, render_run_report
@@ -571,3 +573,86 @@ def purge_run(run_id: str, layout: DataRootLayout) -> int:
         ),
     )
     return deleted
+
+
+@dataclass(frozen=True)
+class RunCheckOutcome:
+    check: CheckResult
+    """Blocking findings: denylist terms and values of the run's mapping table."""
+    detections: tuple[Finding, ...]
+    """New detections, for information: the values of the run were reviewed (FR-40)."""
+    file_kept_in_run_folder: bool
+    """True when the checked file is the transformed file left in the run folder."""
+
+
+def _run_file(run_dir: Path, run_id: str, outputs: Path) -> tuple[Path, bool]:
+    left = _transformed(run_dir, run_id)
+    exported = (
+        [p for p in outputs.iterdir() if p.is_file() and p.name.split(".")[-2:-1] == [run_id]]
+        if outputs.is_dir()
+        else []
+    )
+    files = [(p, True) for p in left] + [(p, False) for p in exported]
+    if len(files) != 1:
+        raise EnvironmentRefused(
+            "the file of this run was not found, or several were found, in the run folder and"
+            " the outputs folder"
+        )
+    return files[0]
+
+
+def check_run(
+    run_id: str,
+    config: Config,
+    layout: DataRootLayout,
+    *,
+    ner: NerBackend | None,
+) -> RunCheckOutcome:
+    """Check the file of a run again (FR-45; decision of 16/12/2026).
+
+    The file is the exported file in the outputs folder, or the transformed file
+    left in the run folder after a failed check. The study's denylist terms and
+    every value of the run's mapping table are searched for and fail the check;
+    new detections are reported for information only, because the values of the
+    run were reviewed by a person (FR-40). Nothing is changed or recorded.
+    """
+    study, run_dir = find_run(layout, run_id)
+    try:
+        stage = _read_state(run_dir).stage
+    except EnvironmentRefused:
+        stage = "review"
+    if stage == "purged":
+        raise EnvironmentRefused(
+            "this run was purged: its mapping table is gone; check the file with"
+            " 'secretum check --study STUDY FILE'"
+        )
+    if stage == "review":
+        raise EnvironmentRefused("the review decisions of this run were not applied yet")
+    info = read_run_info(run_dir)
+    try:
+        mapping = load_mapping(run_dir / "mapping.json", info.mapping_sha256)
+    except MappingError as error:
+        raise EnvironmentRefused(str(error)) from None
+    path, kept = _run_file(run_dir, run_id, config.outputs)
+    try:
+        data = path.read_bytes()
+    except OSError:
+        raise EnvironmentRefused("the file of this run cannot be read") from None
+    lists = load_lists(layout, study)
+    searched = Denylist(
+        (
+            *lists.denylist.entries,
+            *(
+                DenylistEntry(value, mapping.categories[code], code, (), "mapping.json", 0)
+                for code, value in mapping.codes.items()
+            ),
+        ),
+        lists.denylist.versions,
+    )
+    # The run ID added to the name is not data: the name is checked without it.
+    name = path.name.replace(f".{run_id}", "", 1)
+    result = check_file(
+        data, name, identify(path), searched, _detector(lists, layout, study, ner=ner)
+    )
+    blocking = CheckResult(result.denylist_hits, (), result.residual_codes, result.features)
+    return RunCheckOutcome(blocking, result.detections, kept)
