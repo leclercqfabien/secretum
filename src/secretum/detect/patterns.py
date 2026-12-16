@@ -25,6 +25,7 @@ __all__ = [
     "detect_participants",
     "detect_patterns",
     "detect_phones",
+    "detect_possible_rpps",
     "detect_postcodes",
     "iban_is_valid",
     "luhn_is_valid",
@@ -172,6 +173,34 @@ def _iban_candidates(text: str) -> list[tuple[int, int]]:
     return spans
 
 
+def _rpps_near(text: str, start: int, end: int) -> bool:
+    """Whether the word "RPPS" is within a short distance, on the same line."""
+    line_start = text.rfind("\n", 0, start) + 1
+    line_end = text.find("\n", end)
+    line = text[line_start : len(text) if line_end == -1 else line_end]
+    first, last = start - line_start, end - line_start
+    for word in _RPPS_WORD.finditer(line):
+        gap = first - word.end() if word.end() <= first else word.start() - last
+        if 0 <= gap <= _RPPS_NEAR:
+            return True
+    return False
+
+
+def detect_possible_rpps(text: str) -> list[Detection]:
+    """11-digit numbers starting with 10 with a valid Luhn key, without "RPPS" nearby.
+
+    They may be RPPS numbers, without certainty: they are reported for a human
+    check and never replaced (decision of 16 December 2026, FR-68).
+    """
+    return [
+        Detection(m.start(), m.end(), "ID", "pattern:rpps-possible")
+        for m in _RPPS.finditer(text)
+        if _compact(m.group(0)).startswith("10")
+        and luhn_is_valid(_compact(m.group(0)))
+        and not _rpps_near(text, m.start(), m.end())
+    ]
+
+
 def detect_ids(text: str) -> list[Detection]:
     """SIREN, SIRET, IBAN and RPPS numbers with a valid key (FR-68)."""
     found: list[Detection] = []
@@ -184,19 +213,8 @@ def detect_ids(text: str) -> list[Detection]:
     for start, end in _iban_candidates(text):
         found.append(Detection(start, end, "ID", "pattern:iban"))
     for match in _RPPS.finditer(text):
-        line_start = text.rfind("\n", 0, match.start()) + 1
-        line_end = text.find("\n", match.end())
-        line = text[line_start : len(text) if line_end == -1 else line_end]
-        offset = match.start() - line_start
-        for word in _RPPS_WORD.finditer(line):
-            gap = (
-                offset - word.end()
-                if word.end() <= offset
-                else word.start() - (offset + len(match.group(0)))
-            )
-            if 0 <= gap <= _RPPS_NEAR:
-                found.append(Detection(match.start(), match.end(), "ID", "pattern:rpps"))
-                break
+        if _rpps_near(text, match.start(), match.end()):
+            found.append(Detection(match.start(), match.end(), "ID", "pattern:rpps"))
     return found
 
 
