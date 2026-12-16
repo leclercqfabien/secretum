@@ -19,11 +19,11 @@ Before replacement, Secretum searches the source for strings shaped like codes (
 
 ## Runs and mapping tables (FR-22, SR-01)
 
-Each processing of a file is a run, with an ID such as `2027-01-12_R0001` (date, then a number that is unique across all studies of the data root). Each number is reserved once in the data root's `run-numbers/` folder and is never given again, even after the run is purged. Its folder is `<STUDY>/runs/<run ID>/`, with mode 0700. It holds:
+Each processing of a file is a run, with an ID such as `2027-01-12_R0001` (date, then a number that is unique across all studies of the data root). Each number is reserved once in the data root's `run-numbers/` folder and is never given again, even after the run is purged. After run number 9999 the data root is full: archive it and start a new data root. Its folder is `<STUDY>/runs/<run ID>/`, with mode 0700. It holds:
 
 | File | Content | Original values |
 | --- | --- | --- |
-| `mapping.json` | Each code of the run with its original value and category. A denylist code restores to the term of its denylist line; another code to the first spelling met in the run, with line breaks joined, repeated spaces reduced to one and invisible characters (soft hyphens, zero-width spaces) removed. The table and `run.json` are flushed to disk before the run goes on. | Yes: confidential document, mode 0600, not encrypted by Secretum (protected by FileVault and the folder permissions) |
+| `mapping.json` | Each code of the run with its original value and category. A denylist code restores to the term of its denylist line; another code to the first spelling met in the run, with line breaks joined, repeated spaces reduced to one and invisible characters (soft hyphens, zero-width spaces) removed. The table and `run.json` are each written whole or not at all and flushed to disk before the run goes on. A `run.json` or a table that is unreadable or malformed is refused, without showing its content. | Yes: confidential document, mode 0600, not encrypted by Secretum (protected by FileVault and the folder permissions) |
 | `run.json` | Run ID, study, SHA-256 of the source file and of `mapping.json`, list versions, Secretum version | No |
 
 `restore` refuses a mapping table whose SHA-256 no longer matches the one recorded for the run (SR-01).
