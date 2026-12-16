@@ -11,6 +11,7 @@ import json
 import os
 import re
 import shutil
+import stat
 import subprocess
 import sys
 import threading
@@ -21,6 +22,7 @@ from typing import ClassVar
 import pytest
 
 from tests.acceptance.host import (
+    FINDINGS,
     FIXTURES,
     OK,
     REAL_MACOS,
@@ -29,13 +31,10 @@ from tests.acceptance.host import (
     Host,
     needs_emulated_person,
 )
-from tests.acceptance.oracle import decide, entities, read_review, searchable_texts
+from tests.acceptance.oracle import codes_in, decide, entities, read_review, searchable_texts
 
 RESTORE = FIXTURES / "source" / "restore"
 RESTORE_TRUTH = json.loads((FIXTURES / "expected" / "restore-returned.json").read_text("utf-8"))
-RESTORE_NOT_AVAILABLE = pytest.mark.xfail(
-    strict=True, reason="issue #39: the restore command is not available (status 5)"
-)
 
 
 def _neutralised_synopsis(host: Host) -> str:
@@ -74,7 +73,6 @@ def test_neutralising_the_restore_fixture_gives_its_codes(host: Host) -> None:
 
 
 @needs_emulated_person
-@RESTORE_NOT_AVAILABLE
 @pytest.mark.req("FR-23")
 @pytest.mark.req("FR-26")
 @pytest.mark.req("FR-27")
@@ -87,19 +85,41 @@ def test_restore_puts_values_back_and_reports_altered_unknown_and_missing_codes(
     returned = host.sources / "returned.md"
     returned.write_bytes((RESTORE / "returned.md").read_bytes())
     result = host.run_at_terminal("restore", "--run", run_id, returned)
-    assert result.status == OK, result.output
+    assert result.status == FINDINGS, "anomalies found: status 1, file written all the same"
     restored = host.sources / "restored" / f"returned.restored-{run_id}.md"
     assert restored.read_text("utf-8") == RESTORE_TRUTH["expected_restored_text"]
+    assert stat.S_IMODE(restored.stat().st_mode) == 0o600
     assert not any(run_id in p.name and "restored" in p.name for p in host.outputs.iterdir())
+    reports = list(host.run_dir(run_id).glob("restore-*.md"))
+    assert len(reports) == 1, "the restore report is written to the run folder"
+    report = reports[0].read_text("utf-8")
+    assert run_id in report
     for anomaly in RESTORE_TRUTH["anomalies"]:
         shown = anomaly.get("found") or anomaly.get("code")
-        assert shown in result.output, f"{anomaly['kind']} code reported"
+        assert shown in report, f"{anomaly['kind']} code reported"
+        if "likely_code" in anomaly:
+            assert anomaly["likely_code"] in report, "the likely code is given"
     for value in json.loads((RESTORE / "mapping.json").read_text("utf-8")).values():
-        assert value not in result.output, "the restore report holds codes only"
+        assert value not in result.output and value not in report, "codes only (FR-27)"
 
 
 @needs_emulated_person
-@RESTORE_NOT_AVAILABLE
+@pytest.mark.xfail(strict=True, reason="issue #39: Word and Excel files cannot be restored yet")
+@pytest.mark.req("FR-26")
+@pytest.mark.parametrize("name", ["protocol-synopsis.docx", "site-list.xlsx"])
+def test_word_and_excel_files_are_restored(host: Host, name: str) -> None:
+    run_id = host.first_step(host.add_source(FIXTURES / "source" / name))
+    assert host.second_step(run_id).status == OK
+    exported = host.outputs_of(run_id)[0]
+    returned = host.add_source(exported, f"returned{exported.suffix}")
+    result = host.run_at_terminal("restore", "--run", run_id, returned)
+    assert result.status == OK, "a returned file with every code intact restores cleanly"
+    restored = host.sources / "restored" / f"returned.restored-{run_id}{exported.suffix}"
+    texts = searchable_texts(restored)
+    assert codes_in(texts) == set(), "every code is restored"
+
+
+@needs_emulated_person
 @pytest.mark.req("SR-01")
 @pytest.mark.req("SR-11")
 def test_restore_refuses_a_changed_mapping_table(host: Host) -> None:

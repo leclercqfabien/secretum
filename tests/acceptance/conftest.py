@@ -33,6 +33,16 @@ class ProcessedFile:
     transformed: Path | None = None
 
 
+_HERE = Path(__file__).resolve().parent
+
+
+def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
+    """Mark every test of this folder ``acceptance``: CI runs them in their own job."""
+    for item in items:
+        if _HERE in Path(str(item.path)).resolve().parents:
+            item.add_marker(pytest.mark.acceptance)
+
+
 @pytest.fixture
 def host(tmp_path: Path) -> Host:
     """A fresh user with the STUDY-99 lists."""

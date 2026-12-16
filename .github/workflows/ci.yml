@@ -44,13 +44,31 @@ jobs:
       - name: Types (mypy --strict on src/)
         run: uv run mypy
       - name: Tests, with branch coverage of the whole package (threshold 90 %)
-        run: uv run pytest -q --tb=short --cov=secretum --cov-branch --cov-report=term --cov-fail-under=90
+        # The acceptance tests run in their own job: they drive the command in
+        # separate processes, so they add no coverage and would only slow this job.
+        run: uv run pytest -q --tb=short -m "not acceptance" --cov=secretum --cov-branch --cov-report=term --cov-fail-under=90
       - name: Coverage of the high-priority modules (threshold 100 %)
         # Modules of risk priority High that have reached 100 %; a module joins this
         # list when it does, and never leaves it (VMP section 7.2).
         run: >-
           uv run coverage report --fail-under=100 --show-missing
           --include="src/secretum/netguard.py,src/secretum/restore.py,src/secretum/codes.py,src/secretum/detect/normalise.py,src/secretum/detect/pipeline.py,src/secretum/runner.py"
+
+  acceptance:
+    # Independent acceptance tests (VMP section 6.2, control 4), about 15 minutes,
+    # in parallel with the checks, on every pull request and every push to main:
+    # they are the evidence that the change still meets the SRS. Off macOS they
+    # run on an emulated macOS host (tests/acceptance/README.md).
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6.8.0
+        with:
+          python-version: "3.13"
+      - name: Install (locked)
+        run: uv sync --locked
+      - name: Acceptance tests
+        run: uv run pytest -q --tb=short -m acceptance tests/acceptance
 
   audit:
     runs-on: ubuntu-latest

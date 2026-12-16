@@ -45,9 +45,6 @@ def _snapshot(host: Host) -> dict[str, bytes]:
 PROPOSE_NOT_AVAILABLE = pytest.mark.xfail(
     strict=True, reason="issue #40: the propose command is not available (status 5)"
 )
-RESTORE_NOT_AVAILABLE = pytest.mark.xfail(
-    strict=True, reason="issue #39: the restore command is not available (status 5)"
-)
 
 
 @pytest.mark.req("SR-07")
@@ -58,7 +55,7 @@ RESTORE_NOT_AVAILABLE = pytest.mark.xfail(
         "neutralise --run",
         "check --override",
         "purge --run",
-        pytest.param("restore --run", marks=RESTORE_NOT_AVAILABLE),
+        "restore --run",
         pytest.param("propose --validate", marks=PROPOSE_NOT_AVAILABLE),
     ],
 )
