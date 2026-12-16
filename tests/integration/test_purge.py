@@ -95,3 +95,25 @@ def test_purge_needs_a_person(home: Path) -> None:  # noqa: F811
 def test_purge_of_an_unknown_run_is_refused(home: Path) -> None:  # noqa: F811
     assert purge("2027-01-12_R0042", home)[0] == ExitStatus.REFUSED
     assert run(["purge"], home, Terminal())[0] == ExitStatus.USAGE
+
+
+@pytest.mark.req("FR-24")
+@pytest.mark.parametrize("state", [None, b"not json"])
+def test_purge_of_a_run_without_a_valid_state(home: Path, state: bytes | None) -> None:  # noqa: F811
+    run_id = prepare(home / NARRATIVE, home)
+    folder = run_folder(home)
+    if state is None:  # a run made before the state file existed
+        (folder / "state.json").unlink()
+    else:
+        (folder / "state.json").write_bytes(state)
+    assert purge(run_id, home)[0] == ExitStatus.OK
+    assert sorted(p.name for p in folder.iterdir()) == ["run.json", "state.json"]
+    assert purge(run_id, home)[0] == ExitStatus.REFUSED
+
+
+@pytest.mark.req("SR-06")
+def test_no_authentication_is_asked_for_an_unknown_run(home: Path) -> None:  # noqa: F811
+    host = FakeHost()
+    status, _, _ = run(["purge", "--run", "2027-01-12_R0042"], home, Terminal(), host)
+    assert status == ExitStatus.REFUSED
+    assert host.reasons == []

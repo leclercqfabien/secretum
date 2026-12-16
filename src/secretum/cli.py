@@ -37,7 +37,14 @@ from secretum.notice import notice_text, select_language
 from secretum.replace.engine import SourceHasCodes
 from secretum.review import ReviewError
 from secretum.runlog import append_entry, system_user
-from secretum.runner import apply_review, check_path, override_check, prepare_review, purge_run
+from secretum.runner import (
+    apply_review,
+    check_path,
+    find_run,
+    override_check,
+    prepare_review,
+    purge_run,
+)
 from secretum.runs import RunInfoError
 
 __all__ = ["CommandResult", "build_parser", "entry", "main"]
@@ -212,7 +219,11 @@ class Context:
     prompt: TextIO
 
     def confirm(self, operation: str, run_id: str) -> None:
-        """Confirm a human-only operation (SR-06, SR-07), or raise."""
+        """Confirm a human-only operation (SR-06, SR-07), or raise.
+
+        An unknown run is refused first: Touch ID is never asked for nothing.
+        """
+        find_run(self.layout, run_id)
         confirm_human(operation, run_id, stdin=self.stdin, prompt=self.prompt, host=self.host)
 
 
