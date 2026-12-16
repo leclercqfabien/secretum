@@ -144,9 +144,11 @@ def iban_is_valid(value: str) -> bool:
 
 _SIRET = re.compile(rf"(?<![\w])\d{{3}}{_GS}\d{{3}}{_GS}\d{{3}}{_GS}\d{{5}}(?![\w])")
 _SIREN = re.compile(rf"(?<![\w])\d{{3}}{_GS}\d{{3}}{_GS}\d{{3}}(?![\w]|{_GS}\d)")
-# Every RPPS number starts with 10; an unlabelled 11-digit number must too.
-_RPPS = re.compile(r"(?<![\w])10\d{9}(?![\w])")
-_RPPS_LABELLED = re.compile(r"(?i:\bRPPS)\s*(?:n[°o]\s*)?:?\s*(?P<id>\d{11})(?![\w])")
+# An RPPS number is taken only with the word "RPPS" nearby on the same line
+# (decision of 16 December 2026): 11 digits, groups separated by spaces allowed.
+_RPPS = re.compile(rf"(?<![\w])\d(?:{_GS}\d){{10}}(?![\w])")
+_RPPS_WORD = re.compile(r"(?i:\bRPPS\b)")
+_RPPS_NEAR = 30
 _IBAN = re.compile(
     rf"(?<![\w])[A-Z]{{2}}\d{{2}}(?:{_GS}[A-Z0-9]{{4}}){{2,7}}(?:{_GS}[A-Z0-9]{{1,3}})?(?![\w])"
 )
@@ -181,11 +183,20 @@ def detect_ids(text: str) -> list[Detection]:
             found.append(Detection(match.start(), match.end(), "ID", "pattern:siren"))
     for start, end in _iban_candidates(text):
         found.append(Detection(start, end, "ID", "pattern:iban"))
-    for match in _RPPS_LABELLED.finditer(text):
-        found.append(Detection(match.start("id"), match.end("id"), "ID", "pattern:rpps"))
     for match in _RPPS.finditer(text):
-        if luhn_is_valid(match.group(0)):
-            found.append(Detection(match.start(), match.end(), "ID", "pattern:rpps"))
+        line_start = text.rfind("\n", 0, match.start()) + 1
+        line_end = text.find("\n", match.end())
+        line = text[line_start : len(text) if line_end == -1 else line_end]
+        offset = match.start() - line_start
+        for word in _RPPS_WORD.finditer(line):
+            gap = (
+                offset - word.end()
+                if word.end() <= offset
+                else word.start() - (offset + len(match.group(0)))
+            )
+            if 0 <= gap <= _RPPS_NEAR:
+                found.append(Detection(match.start(), match.end(), "ID", "pattern:rpps"))
+                break
     return found
 
 

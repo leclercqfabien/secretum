@@ -284,10 +284,20 @@ def _with_luhn_key(body: str) -> str:
 
 
 @pytest.mark.req("FR-68")
-def test_unlabelled_rpps_starts_with_10() -> None:
-    rpps, other = _with_luhn_key("1000345678"), _with_luhn_key("3456789012")
-    text = f"lot {other} ; praticien {rpps}"
-    assert values(detect_ids(text), text) == [rpps]
+@pytest.mark.parametrize(
+    ("text", "found"),
+    [
+        ("RPPS 10003456789", True),
+        ("n° RPPS : 10003456789", True),
+        ("10003456789 (RPPS)", True),
+        ("Dr X, RPPS n° 100 034 567 89", True),
+        ("lot 10003456789", False),
+        ("RPPS du centre.\n10003456789", False),
+        ("RPPS : voir annexe, lot de production numéro 10003456789", False),
+    ],
+)
+def test_rpps_only_with_the_word_rpps_nearby(text: str, found: bool) -> None:
+    assert bool(detect_ids(text)) is found
 
 
 @pytest.mark.req("FR-67")
