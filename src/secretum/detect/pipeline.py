@@ -61,7 +61,7 @@ class DetectionResult:
 
 _TITLES = re.compile(
     r"\s*(?:(?:dr|pr|prof|docteur|professeur|m|mme|mlle|mr|mrs|ms|monsieur|madame"
-    r"|mademoiselle)\b\.?\s*)*",
+    r"|mademoiselle)\b\.?\s*(?:(?:le|la)\b\s*)?)*",
     re.IGNORECASE,
 )
 

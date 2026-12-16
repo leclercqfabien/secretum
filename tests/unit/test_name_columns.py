@@ -10,7 +10,7 @@ from secretum.detect.patterns import detect_name_cell
 from secretum.detect.pipeline import Detector
 from secretum.io.csvfile import parse_csv
 from secretum.io.textfile import decode
-from secretum.neutralise import neutralise_csv
+from secretum.neutralise import TextUnit, neutralise_csv, plan_units
 from secretum.replace.mapping import CodeBook
 from tests.support.study99 import FIXTURE_ROOT, load_all
 
@@ -20,7 +20,8 @@ from tests.support.study99 import FIXTURE_ROOT, load_all
     "header", ["NOM", "Nom", "PRENOM", "Prénom", "prénoms", "Nom de naissance", "Nom d'usage",
                "Last name", "FIRST NAME", "Surname", "Nom :", "Nom et prénom", "NOM Prénom",
                "NOM_PRENOM", "Nom du patient", "Patient name", "Investigator name",
-               "Nom / Prénom"],
+               "Nom / Prénom", "Principal Investigator Name",
+               "Nom de l'investigateur principal", "Nom d'épouse", "Prénom usuel"],
 )  # fmt: skip
 def test_name_headers(header: str) -> None:
     assert is_name_header(header)
@@ -65,6 +66,11 @@ def test_initials_headers() -> None:
         ("N/A", None),
         ("Inconnu", None),
         ("OUI", None),
+        ("Non renseigné", None),
+        ("NON  APPLICABLE", None),
+        ("Sans objet", None),
+        ("À compléter", None),
+        ("Not available", None),
     ],
 )
 def test_name_cell(value: str, span: str | None) -> None:
@@ -123,3 +129,16 @@ def test_allowlist_applies_in_a_name_column() -> None:
     data = b"Name,Score\nNYHA,2\nMARTIN,3\n"
     text = neutralise_csv(data, detector, book).data.decode()
     assert "NYHA,2" in text and "MARTIN" not in text
+
+
+@pytest.mark.req("FR-71")
+def test_label_of_a_key_value_row_is_a_name_header() -> None:
+    detector, book = _lists()
+    units = [
+        TextUnit("body", "Nom du patient", label=None),
+        TextUnit("body", "BRÉVANNES", label="Nom du patient"),
+        TextUnit("body", "Prénom", label="BRÉVANNES"),
+    ]
+    plans, _ = plan_units(units, detector, book)
+    assert plans[0] == [] and plans[2] == []
+    assert [r.code[:8] for r in plans[1]] == ["{PERSON_"]

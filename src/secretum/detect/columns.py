@@ -30,7 +30,8 @@ _NAME_WORDS = frozenset(
 _QUALIFIERS = frozenset(
     "last first given family naissance usage jeune fille marital maritale complet complete"
     " full patient patiente participant participante sujet subject investigateur"
-    " investigatrice investigator medecin doctor".split()
+    " investigatrice investigator medecin doctor principal principale co epouse epoux"
+    " usuel usuelle".split()
 )
 _CONNECTORS = frozenset("de du des d et and of the la le l s".split())
 _SPLIT = re.compile(r"[\s'/&,+\-()]+")

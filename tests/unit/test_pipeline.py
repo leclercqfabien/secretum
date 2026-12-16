@@ -111,7 +111,14 @@ def test_same_input_same_result() -> None:
 
 @pytest.mark.req("FR-70")
 @pytest.mark.parametrize(
-    "text", ["Dr Sofiane Belkadi", "le Pr. Sofiane Belkadi,", "M. Sofiane Belkadi"]
+    "text",
+    [
+        "Dr Sofiane Belkadi",
+        "le Pr. Sofiane Belkadi,",
+        "M. Sofiane Belkadi",
+        "M. le Dr Sofiane Belkadi",
+        "Mme la Pr Sofiane Belkadi",
+    ],
 )
 def test_a_title_does_not_take_the_denylist_code_away(text: str) -> None:
     span = text.strip("le ,")
