@@ -1,0 +1,519 @@
+{
+  "file": "protocol-synopsis.docx",
+  "study": "STUDY-99",
+  "fictitious": true,
+  "entities": [
+    {
+      "part": "properties",
+      "category": "STUDY",
+      "value": "VLM-2817-202",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{STUDY_0001}",
+      "release": "v1.0"
+    },
+    {
+      "part": "properties",
+      "category": "PERSON",
+      "value": "Élodie Strasser",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "properties",
+      "category": "PERSON",
+      "value": "Julien Maréchaux",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "properties",
+      "category": "SPONSOR",
+      "value": "Velmorance Pharma",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{SPONSOR}",
+      "release": "v1.0"
+    },
+    {
+      "part": "header",
+      "category": "SPONSOR",
+      "value": "Velmorance Pharma",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{SPONSOR}",
+      "release": "v1.0"
+    },
+    {
+      "part": "header",
+      "category": "STUDY",
+      "value": "VLM-2817-202",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{STUDY_0001}",
+      "release": "v1.0"
+    },
+    {
+      "part": "header",
+      "category": "DATE",
+      "value": "14/10/2026",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "footer",
+      "category": "SPONSOR",
+      "value": "Velmorance Pharma",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{SPONSOR}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "STUDY",
+      "value": "VLM-2817-202",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{STUDY_0001}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "STUDY",
+      "value": "PERSÉE",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{STUDY_0002}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "SPONSOR",
+      "value": "Velmorance Pharma SAS",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{SPONSOR}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "POSTCODE",
+      "value": "92130",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "LOCATION",
+      "value": "Issy-les-Moulineaux",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "PRODUCT",
+      "value": "VLM-2817",
+      "occurrences": 2,
+      "method": "denylist",
+      "expected_code": "{PRODUCT_0001}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "PRODUCT",
+      "value": "tirvoplatide",
+      "occurrences": 3,
+      "method": "denylist",
+      "expected_code": "{PRODUCT_0002}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "STUDY",
+      "value": "2026-512345-21-00",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{STUDY_0003}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "INVESTIGATOR",
+      "value": "Jean-Baptiste Petit",
+      "occurrences": 3,
+      "method": "denylist",
+      "expected_code": "{INVESTIGATOR_03}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "SITE",
+      "value": "Hôpital Saint-Aurèle",
+      "occurrences": 2,
+      "method": "denylist",
+      "expected_code": "{SITE_02}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "LOCATION",
+      "value": "Lyon",
+      "occurrences": 2,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "PERSON",
+      "value": "Élodie Strasser",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "EMAIL",
+      "value": "e.strasser@velmorance.example",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "PHONE",
+      "value": "01 99 00 41 27",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "SPONSOR",
+      "value": "Laboratoires Velmorance",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{SPONSOR}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "SPONSOR",
+      "value": "Velmorance",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{SPONSOR}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "DATE",
+      "value": "3 mars 2026",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "SITE",
+      "value": "Clinique des Tilleuls",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{SITE_01}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "LOCATION",
+      "value": "Nantes",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "INVESTIGATOR",
+      "value": "Marie Blanc",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{INVESTIGATOR_01}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "INVESTIGATOR",
+      "value": "Hugo Lemarchal",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{INVESTIGATOR_02}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "INVESTIGATOR",
+      "value": "Sofiane Belkadi",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{INVESTIGATOR_04}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "SITE",
+      "value": "Centre cardiologique du Val-Fleuri",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{SITE_03}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "LOCATION",
+      "value": "Toulouse",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "INVESTIGATOR",
+      "value": "Claire Vasseur-Morin",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{INVESTIGATOR_05}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "SITE",
+      "value": "Polyclinique de la Brède",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{SITE_04}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "LOCATION",
+      "value": "Bordeaux",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "INVESTIGATOR",
+      "value": "Thibault Arnaudet",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{INVESTIGATOR_06}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "INVESTIGATOR",
+      "value": "Inès Fourcadel",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{INVESTIGATOR_07}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "SITE",
+      "value": "Institut cardiovasculaire Belle-Rive",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{SITE_05}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "LOCATION",
+      "value": "Lille",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "INVESTIGATOR",
+      "value": "Olivier Delahaye-Kervran",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{INVESTIGATOR_08}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "SITE",
+      "value": "Hôpital privé des Quatre-Vents",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{SITE_06}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "LOCATION",
+      "value": "Strasbourg",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "INVESTIGATOR",
+      "value": "Agathe Ronsard",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{INVESTIGATOR_09}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "INVESTIGATOR",
+      "value": "Mathieu Grandval",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{INVESTIGATOR_10}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "DATE",
+      "value": "1er février 2027",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "DATE",
+      "value": "30 septembre 2027",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "DATE",
+      "value": "mars 2028",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "DATE",
+      "value": "douze novembre deux mille vingt-six",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "SPONSOR",
+      "value": "Velmorance Pharma",
+      "occurrences": 8,
+      "method": "denylist",
+      "expected_code": "{SPONSOR}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "PERSON",
+      "value": "Laurent Ferrand-Valcourt",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "DATE",
+      "value": "14 octobre 2026",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "DATE",
+      "value": "2 juin 2026",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    }
+  ],
+  "must_keep": [
+    {
+      "part": "body",
+      "value": "insuffisance cardiaque à fraction d'éjection préservée",
+      "occurrences": 2
+    },
+    {
+      "part": "body",
+      "value": "ICFEp",
+      "occurrences": 1
+    },
+    {
+      "part": "body",
+      "value": "signe de Babinski",
+      "occurrences": 1
+    },
+    {
+      "part": "body",
+      "value": "test de marche de six minutes",
+      "occurrences": 1
+    },
+    {
+      "part": "body",
+      "value": "NT-proBNP",
+      "occurrences": 1
+    },
+    {
+      "part": "body",
+      "value": "FEVG",
+      "occurrences": 2
+    },
+    {
+      "part": "body",
+      "value": "classification NYHA",
+      "occurrences": 2
+    },
+    {
+      "part": "body",
+      "value": "échelle de Borg",
+      "occurrences": 1
+    },
+    {
+      "part": "body",
+      "value": "score de Rankin modifié",
+      "occurrences": 1
+    },
+    {
+      "part": "body",
+      "value": "maladie de Parkinson",
+      "occurrences": 1
+    },
+    {
+      "part": "body",
+      "value": "BNP",
+      "occurrences": 1
+    },
+    {
+      "part": "body",
+      "value": "furosémide",
+      "occurrences": 1
+    }
+  ],
+  "notes": [
+    "Protocol version dates are DATE detections; the user may keep them in the review file (FR-36).",
+    "E-mail addresses on the sponsor domain contain a denylist term: one EMAIL code is expected for the whole address (FR-70)."
+  ]
+}

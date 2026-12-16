@@ -1,0 +1,60 @@
+{
+  "file": "restore/returned.md",
+  "study": "STUDY-99",
+  "fictitious": true,
+  "expected_restored_text": "## Résumé de l'étude VLM-2817-202\n\nL'étude, promue par Velmorance Pharma, évalue tirvoplatide (VLM-2817). Elle est coordonnée par le Pr Jean-Baptiste Petit au {SITE_2}. Les autres centres sont {Site_01}, { SITE_03 }, {CENTRE_04} et {SITE_07}. L'investigatrice du centre 1 est le Dr INVESTIGATOR_01}. Le premier patient est attendu le 1er février 2027.\n",
+  "restored": {
+    "{STUDY_0001}": 1,
+    "{SPONSOR}": 1,
+    "{PRODUCT_0001}": 1,
+    "{PRODUCT_0002}": 1,
+    "{INVESTIGATOR_03}": 1,
+    "{DATE_0001}": 1
+  },
+  "anomalies": [
+    {
+      "kind": "altered",
+      "found": "{SITE_2}",
+      "likely_code": "{SITE_02}",
+      "reason": "number changed (2 digits expected)"
+    },
+    {
+      "kind": "altered",
+      "found": "{Site_01}",
+      "likely_code": "{SITE_01}",
+      "reason": "case changed"
+    },
+    {
+      "kind": "altered",
+      "found": "{ SITE_03 }",
+      "likely_code": "{SITE_03}",
+      "reason": "spaces inserted"
+    },
+    {
+      "kind": "altered",
+      "found": "{CENTRE_04}",
+      "likely_code": "{SITE_04}",
+      "reason": "category translated"
+    },
+    {
+      "kind": "altered",
+      "found": "INVESTIGATOR_01}",
+      "likely_code": "{INVESTIGATOR_01}",
+      "reason": "opening brace lost"
+    },
+    {
+      "kind": "unknown",
+      "found": "{SITE_07}",
+      "reason": "code not in the mapping table"
+    },
+    {
+      "kind": "missing",
+      "code": "{INVESTIGATOR_02}",
+      "reason": "present in the neutralised file, absent from the returned text"
+    }
+  ],
+  "notes": [
+    "Altered codes are reported and left as they are, never restored by guess (FR-23).",
+    "{SITE_02}, {SITE_03} and {SITE_04} are not reported as missing because an altered form of each is found; {SITE_01} likewise."
+  ]
+}

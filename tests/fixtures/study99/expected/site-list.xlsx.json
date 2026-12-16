@@ -1,0 +1,510 @@
+{
+  "file": "site-list.xlsx",
+  "study": "STUDY-99",
+  "fictitious": true,
+  "entities": [
+    {
+      "part": "sheet-name",
+      "category": "STUDY",
+      "value": "VLM-2817-202",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{STUDY_0001}",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "SITE",
+      "value": "Clinique des Tilleuls",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{SITE_01}",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "LOCATION",
+      "value": "Nantes",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "INVESTIGATOR",
+      "value": "Marie Blanc",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{INVESTIGATOR_01}",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "EMAIL",
+      "value": "m.blanc@tilleuls-sante.example",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "PHONE",
+      "value": "02 61 91 23 45",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "DATE",
+      "value": "18/01/2027",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0",
+      "note": "Stored as an Excel date serial number, displayed as DD/MM/YYYY."
+    },
+    {
+      "part": "cells",
+      "category": "SITE",
+      "value": "Hôpital Saint-Aurèle",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{SITE_02}",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "LOCATION",
+      "value": "Lyon",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "INVESTIGATOR",
+      "value": "Jean-Baptiste Petit",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{INVESTIGATOR_03}",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "EMAIL",
+      "value": "j.petit@st-aurele.example",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "PHONE",
+      "value": "04 65 71 30 02",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "DATE",
+      "value": "27/01/2027",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0",
+      "note": "Stored as an Excel date serial number, displayed as DD/MM/YYYY."
+    },
+    {
+      "part": "cells",
+      "category": "SITE",
+      "value": "Centre cardiologique du Val-Fleuri",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{SITE_03}",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "LOCATION",
+      "value": "Toulouse",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "INVESTIGATOR",
+      "value": "Claire Vasseur-Morin",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{INVESTIGATOR_05}",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "EMAIL",
+      "value": "c.vasseur-morin@valfleuri.example",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "PHONE",
+      "value": "05 36 49 88 10",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "DATE",
+      "value": "05/02/2027",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0",
+      "note": "Stored as an Excel date serial number, displayed as DD/MM/YYYY."
+    },
+    {
+      "part": "cells",
+      "category": "SITE",
+      "value": "Polyclinique de la Brède",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{SITE_04}",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "LOCATION",
+      "value": "Bordeaux",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "INVESTIGATOR",
+      "value": "Thibault Arnaudet",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{INVESTIGATOR_06}",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "EMAIL",
+      "value": "t.arnaudet@labrede.example",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "PHONE",
+      "value": "05 36 49 12 77",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "DATE",
+      "value": "14/02/2027",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0",
+      "note": "Stored as an Excel date serial number, displayed as DD/MM/YYYY."
+    },
+    {
+      "part": "cells",
+      "category": "SITE",
+      "value": "Institut cardiovasculaire Belle-Rive",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{SITE_05}",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "LOCATION",
+      "value": "Lille",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "INVESTIGATOR",
+      "value": "Olivier Delahaye-Kervran",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{INVESTIGATOR_08}",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "EMAIL",
+      "value": "o.delahaye-kervran@belle-rive.example",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "PHONE",
+      "value": "03 53 01 44 90",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "DATE",
+      "value": "23/02/2027",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0",
+      "note": "Stored as an Excel date serial number, displayed as DD/MM/YYYY."
+    },
+    {
+      "part": "cells",
+      "category": "SITE",
+      "value": "Hôpital privé des Quatre-Vents",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{SITE_06}",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "LOCATION",
+      "value": "Strasbourg",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "INVESTIGATOR",
+      "value": "Agathe Ronsard",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{INVESTIGATOR_09}",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "EMAIL",
+      "value": "a.ronsard@quatrevents.example",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "PHONE",
+      "value": "03 53 01 67 21",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "DATE",
+      "value": "04/03/2027",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0",
+      "note": "Stored as an Excel date serial number, displayed as DD/MM/YYYY."
+    },
+    {
+      "part": "formulas",
+      "category": "STUDY",
+      "value": "VLM-2817-202",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{STUDY_0001}",
+      "release": "v1.0"
+    },
+    {
+      "part": "comments",
+      "category": "PERSON",
+      "value": "Julien Maréchaux",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "comment-author",
+      "category": "PERSON",
+      "value": "Julien Maréchaux",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "comments",
+      "category": "INVESTIGATOR",
+      "value": "Dr Vasseur-Morin",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{INVESTIGATOR_05}",
+      "release": "v1.0"
+    },
+    {
+      "part": "comments",
+      "category": "DATE",
+      "value": "12/07/2027",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "comments",
+      "category": "DATE",
+      "value": "02/08/2027",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "header",
+      "category": "SPONSOR",
+      "value": "Velmorance Pharma",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{SPONSOR}",
+      "release": "v1.0"
+    },
+    {
+      "part": "footer",
+      "category": "STUDY",
+      "value": "PERSÉE",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{STUDY_0002}",
+      "release": "v1.0"
+    },
+    {
+      "part": "hidden-sheet",
+      "category": "PERSON",
+      "value": "Élodie Strasser",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "hidden-sheet",
+      "category": "EMAIL",
+      "value": "e.strasser@velmorance.example",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "hidden-sheet",
+      "category": "PHONE",
+      "value": "01 99 00 41 27",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "hidden-sheet",
+      "category": "PERSON",
+      "value": "Julien Maréchaux",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "hidden-sheet",
+      "category": "EMAIL",
+      "value": "j.marechaux@velmorance.example",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "hidden-sheet",
+      "category": "PHONE",
+      "value": "06 39 98 55 03",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "hidden-sheet",
+      "category": "PERSON",
+      "value": "Sabine Orlhac",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "hidden-sheet",
+      "category": "EMAIL",
+      "value": "s.orlhac@velmorance.example",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "hidden-sheet",
+      "category": "PHONE",
+      "value": "01 99 00 41 80",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "defined-names",
+      "category": "SPONSOR",
+      "value": "Velmorance",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{SPONSOR}",
+      "release": "v1.0"
+    },
+    {
+      "part": "defined-names",
+      "category": "STUDY",
+      "value": "VLM-2817-202",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{STUDY_0001}",
+      "release": "v1.0"
+    },
+    {
+      "part": "properties",
+      "category": "PERSON",
+      "value": "Élodie Strasser",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "properties",
+      "category": "PERSON",
+      "value": "Julien Maréchaux",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "properties",
+      "category": "STUDY",
+      "value": "VLM-2817-202",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{STUDY_0001}",
+      "release": "v1.0"
+    }
+  ],
+  "must_keep": [],
+  "notes": [
+    "Opening dates are stored as Excel date serial numbers, shown as DD/MM/YYYY; the expected value is given in that display format.",
+    "Sheet 'Contacts promoteur' is hidden; column I is hidden; cell B9 holds text inside a formula."
+  ]
+}

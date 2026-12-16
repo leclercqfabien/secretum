@@ -1,0 +1,14 @@
+# STUDY-99 allowlist: terms that shall never be replaced (fictitious study).
+signe de Babinski
+maladie de Parkinson
+classification NYHA
+NYHA
+score de Rankin modifié
+échelle de Borg
+test de marche de six minutes
+FEVG
+NT-proBNP
+BNP
+insuffisance cardiaque à fraction d'éjection préservée
+ICFEp
+furosémide

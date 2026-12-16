@@ -1,0 +1,301 @@
+{
+  "file": "word-fragmentation-traps.docx",
+  "study": "STUDY-99",
+  "fictitious": true,
+  "entities": [
+    {
+      "part": "properties",
+      "category": "STUDY",
+      "value": "VLM-2817-202",
+      "occurrences": 2,
+      "method": "denylist",
+      "expected_code": "{STUDY_0001}",
+      "release": "v1.0"
+    },
+    {
+      "part": "properties",
+      "category": "PERSON",
+      "value": "Élodie Strasser",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "properties",
+      "category": "PERSON",
+      "value": "Julien Maréchaux",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "properties",
+      "category": "SPONSOR",
+      "value": "Velmorance Pharma",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{SPONSOR}",
+      "release": "v1.0"
+    },
+    {
+      "part": "header",
+      "category": "STUDY",
+      "value": "PERSÉE",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{STUDY_0002}",
+      "release": "v1.0"
+    },
+    {
+      "part": "footer",
+      "category": "SPONSOR",
+      "value": "Velmorance Pharma",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{SPONSOR}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "SPONSOR",
+      "value": "Velmorance Pharma",
+      "occurrences": 2,
+      "method": "denylist",
+      "expected_code": "{SPONSOR}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "STUDY",
+      "value": "VLM-2817-202",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{STUDY_0001}",
+      "release": "v1.0"
+    },
+    {
+      "part": "hyperlink",
+      "category": "INVESTIGATOR",
+      "value": "Marie Blanc",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{INVESTIGATOR_01}",
+      "release": "v1.0"
+    },
+    {
+      "part": "hyperlink-target",
+      "category": "EMAIL",
+      "value": "marie.blanc@tilleuls-sante.example",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "field",
+      "category": "SPONSOR",
+      "value": "Velmorance Pharma",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{SPONSOR}",
+      "release": "v1.0"
+    },
+    {
+      "part": "field",
+      "category": "STUDY",
+      "value": "VLM-2817-202",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{STUDY_0001}",
+      "release": "v1.0"
+    },
+    {
+      "part": "tracked-deletion",
+      "category": "SITE",
+      "value": "Clinique des Tilleuls",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{SITE_01}",
+      "release": "v1.0"
+    },
+    {
+      "part": "tracked-insertion",
+      "category": "SITE",
+      "value": "Hôpital Saint-Aurèle",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{SITE_02}",
+      "release": "v1.0"
+    },
+    {
+      "part": "revision-author",
+      "category": "INVESTIGATOR",
+      "value": "Marie Blanc",
+      "occurrences": 2,
+      "method": "denylist",
+      "expected_code": "{INVESTIGATOR_01}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body+tracked-insertion",
+      "category": "INVESTIGATOR",
+      "value": "Hugo Lemarchal",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{INVESTIGATOR_02}",
+      "release": "v1.0"
+    },
+    {
+      "part": "revision-author",
+      "category": "INVESTIGATOR",
+      "value": "Hugo Lemarchal",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{INVESTIGATOR_02}",
+      "release": "v1.0"
+    },
+    {
+      "part": "comments",
+      "category": "SPONSOR",
+      "value": "Velmorance Pharma",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{SPONSOR}",
+      "release": "v1.0"
+    },
+    {
+      "part": "comment-author",
+      "category": "INVESTIGATOR",
+      "value": "Marie Blanc",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{INVESTIGATOR_01}",
+      "release": "v1.0"
+    },
+    {
+      "part": "footnotes",
+      "category": "PRODUCT",
+      "value": "VLM-2817",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{PRODUCT_0001}",
+      "release": "v1.0"
+    },
+    {
+      "part": "footnotes",
+      "category": "SPONSOR",
+      "value": "Velmorance",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{SPONSOR}",
+      "release": "v1.0"
+    },
+    {
+      "part": "footnotes",
+      "category": "DATE",
+      "value": "12 mars 2026",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "textbox",
+      "category": "SITE",
+      "value": "Hôpital privé des Quatre-Vents",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{SITE_06}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "SITE",
+      "value": "Polyclinique de la Brède",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{SITE_04}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "PRODUCT",
+      "value": "tirvoplatide",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{PRODUCT_0002}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "INVESTIGATOR",
+      "value": "Pr Petit",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{INVESTIGATOR_03}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "SITE",
+      "value": "Clinique des Tilleuls",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{SITE_01}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "STUDY",
+      "value": "PERSEE",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{STUDY_0002}",
+      "release": "v1.0"
+    },
+    {
+      "part": "alt-text",
+      "category": "SPONSOR",
+      "value": "Velmorance Pharma",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{SPONSOR}",
+      "release": "v1.0"
+    },
+    {
+      "part": "alt-text",
+      "category": "PRODUCT",
+      "value": "VLM-2817",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{PRODUCT_0001}",
+      "release": "v1.0"
+    }
+  ],
+  "must_keep": [
+    {
+      "part": "body",
+      "value": "blanc",
+      "occurrences": 1
+    },
+    {
+      "part": "body",
+      "value": "petit",
+      "occurrences": 1
+    },
+    {
+      "part": "body",
+      "value": "Sainte-Marie",
+      "occurrences": 1
+    },
+    {
+      "part": "body",
+      "value": "signe de Babinski",
+      "occurrences": 1
+    }
+  ],
+  "notes": [
+    "Case 3: the hyperlink target is stored in word/_rels/document.xml.rels.",
+    "Case 7: comment initials 'MB' are an indirect identifier; expected to be replaced together with the author.",
+    "Case 12: the spellings in the file differ from the denylist (soft hyphen, no-break space, line break, upper case, no accent).",
+    "Case 14: 'blanc', 'petit' and 'Sainte-Marie' shall not be replaced, although 'Marie Blanc' and 'Pr Petit' are denylist terms."
+  ]
+}

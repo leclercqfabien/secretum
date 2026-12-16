@@ -1,0 +1,287 @@
+{
+  "file": "investigator-agreement.docx",
+  "study": "STUDY-99",
+  "fictitious": true,
+  "entities": [
+    {
+      "part": "properties",
+      "category": "STUDY",
+      "value": "VLM-2817-202",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{STUDY_0001}",
+      "release": "v1.0"
+    },
+    {
+      "part": "properties",
+      "category": "SITE",
+      "value": "Polyclinique de la Brède",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{SITE_04}",
+      "release": "v1.0"
+    },
+    {
+      "part": "properties",
+      "category": "PERSON",
+      "value": "Sabine Orlhac",
+      "occurrences": 2,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "properties",
+      "category": "SPONSOR",
+      "value": "Velmorance Pharma SAS",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{SPONSOR}",
+      "release": "v1.0"
+    },
+    {
+      "part": "header",
+      "category": "STUDY",
+      "value": "VLM-2817-202",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{STUDY_0001}",
+      "release": "v1.0"
+    },
+    {
+      "part": "footer",
+      "category": "SPONSOR",
+      "value": "Velmorance Pharma",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{SPONSOR}",
+      "release": "v1.0"
+    },
+    {
+      "part": "footer",
+      "category": "SITE",
+      "value": "Polyclinique de la Brède",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{SITE_04}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "STUDY",
+      "value": "PERSÉE",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{STUDY_0002}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "SPONSOR",
+      "value": "Velmorance Pharma SAS",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{SPONSOR}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "ID",
+      "value": "912 345 678 00029",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0",
+      "note": "SIRET (FR-68)."
+    },
+    {
+      "part": "body",
+      "category": "POSTCODE",
+      "value": "92130",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "LOCATION",
+      "value": "Issy-les-Moulineaux",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "PERSON",
+      "value": "Laurent Ferrand-Valcourt",
+      "occurrences": 2,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "SITE",
+      "value": "Polyclinique de la Brède",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{SITE_04}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "ADDRESS",
+      "value": "25 cours du Médoc",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "POSTCODE",
+      "value": "33000",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "LOCATION",
+      "value": "Bordeaux",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "ID",
+      "value": "834 567 890 00019",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0",
+      "note": "SIRET (FR-68)."
+    },
+    {
+      "part": "body",
+      "category": "PERSON",
+      "value": "Anne-Sophie Quintard",
+      "occurrences": 2,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "INVESTIGATOR",
+      "value": "Thibault Arnaudet",
+      "occurrences": 2,
+      "method": "denylist",
+      "expected_code": "{INVESTIGATOR_06}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "ID",
+      "value": "10999876542",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0",
+      "note": "RPPS number of a health professional (FR-68)."
+    },
+    {
+      "part": "body",
+      "category": "STUDY",
+      "value": "VLM-2817-202",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{STUDY_0001}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "STUDY",
+      "value": "2026-512345-21-00",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{STUDY_0003}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "PRODUCT",
+      "value": "VLM-2817",
+      "occurrences": 2,
+      "method": "denylist",
+      "expected_code": "{PRODUCT_0001}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "PRODUCT",
+      "value": "tirvoplatide",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{PRODUCT_0002}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "DATE",
+      "value": "31 mars 2028",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "ID",
+      "value": "FR12 9999 9000 0101 2345 6789 000",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0",
+      "note": "IBAN (FR-68)."
+    },
+    {
+      "part": "body",
+      "category": "INVESTIGATOR",
+      "value": "Inès Fourcadel",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{INVESTIGATOR_07}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "SPONSOR",
+      "value": "Velmorance Pharma",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{SPONSOR}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "DATE",
+      "value": "15/01/2027",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "DATE",
+      "value": "8 janvier 2027",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "DATE",
+      "value": "11 janvier 2027",
+      "occurrences": 2,
+      "method": "detection",
+      "release": "v1.0"
+    }
+  ],
+  "must_keep": [],
+  "notes": [
+    "SIRET, IBAN and RPPS numbers carry valid check keys (FR-68)."
+  ]
+}

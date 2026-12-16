@@ -1,0 +1,6 @@
+# Common allowlist excerpt used by the STUDY-99 tests (medical terms and public names).
+Comité de protection des personnes
+Agence nationale de sécurité du médicament et des produits de santé
+ANSM
+Bonnes pratiques cliniques
+MedDRA

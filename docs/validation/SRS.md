@@ -1,0 +1,393 @@
+# Secretum: Software Requirements Specification (SRS)
+
+| Item | Value |
+| --- | --- |
+| Document | `docs/validation/SRS.md`, first annex of the validation package |
+| Version | 0.5, draft for review |
+| Date | 16 December 2026 |
+| Author | Fabien Leclercq |
+| Status | Not approved. To be approved together with the Validation Master Plan (`VMP.md`) |
+| Source | Requirements specification v0.4 (*cahier des charges*, French), 16 December 2026 |
+| Target release | Secretum v1.0 (planned 26 March 2027) |
+
+## 1. Introduction
+
+### 1.1 Purpose
+
+This document states what Secretum shall do, so that it can be built, tested and qualified. It is the reference for every change to the code, the tests, the traceability matrix and the user guide. It translates and refines the French requirements specification v0.3. Where the two differ, this document prevails once approved; the differences are listed in section 9.
+
+### 1.2 Product overview
+
+Secretum is a local command-line tool for macOS. It prepares clinical study documents before they are processed by an AI service outside the controlled environment, and it brings the processed text back to its original form:
+
+- it **neutralises** confidential sponsor content (sponsor, product, study, sites, investigators), confidentiality level C2;
+- it **pseudonymises** personal data of participants, reversibly, confidentiality level C3;
+- it **restores** the original values into text returned from outside;
+- it **checks** a file before it leaves the controlled environment.
+
+Secretum does not anonymise. It shall never claim that its output is anonymous within the meaning of the GDPR. It never sends anything to an external service: sending remains a user action, after a passed check.
+
+Secretum is published as open source under the European Union Public Licence 1.2 (EUPL-1.2), by Fabien Leclercq as sole copyright holder.
+
+### 1.3 Scope of this version of the SRS
+
+This SRS lists all known requirements with the release that delivers each of them. Requirements tagged **v1.0** are in scope for the first validated release. Requirements tagged with a later release are recorded for traceability and to constrain the v1.0 design (for example, the date shift of v1.1 shall be addable without changing the mapping table format). They are not implemented, tested or qualified in v1.0. No function planned for v1.1 or later shall be added to v1.0 without a change to this SRS.
+
+v1.0 covers use cases U1 (neutralise a sponsor document, then restore) and U4 (check before sending), on Word, Excel, CSV and text files, in "light mode": denylist, regular expressions and Presidio with the French spaCy model, without PyTorch, eds-pseudo or a Hugging Face account.
+
+### 1.4 Definitions
+
+| Term | Meaning |
+| --- | --- |
+| neutralise | Replace confidential sponsor elements (level C2) by codes, reversibly. |
+| pseudonymise | Replace personal data (level C3) by codes or shifted values, reversibly. The data remain personal data under the GDPR (Article 4(5)). |
+| anonymise | Irreversible transformation preventing re-identification (GDPR Recital 26). Out of scope. |
+| denylist | Terms that shall always be replaced. One common list, and one list per study. |
+| allowlist | Terms that shall never be replaced (medical terms, public substance names, scale names). |
+| code | Placeholder that replaces an original value, for example `{SPONSOR}` or `{SITE_01}`. |
+| mapping table | Table, for one run, linking each code to its original value. It has the status of a confidential document (SR-01). |
+| date key | Per-participant date shift, for one run (v1.1). |
+| run | One processing of one source file, identified by a run ID. |
+| review file | Spreadsheet listing the proposed replacements of a run, for the user's decisions. |
+| check | Independent control after replacement. A failed check blocks the export. |
+| restore | Reinsertion of the original values into a text returned from outside. |
+| purge | Permanent deletion of a run's mapping table, date keys and review file. |
+| human-only operation | Operation that an agent shall never be able to perform: validating a list, applying the review decisions of a run, overriding a failed check, restoring, purging (section 6, SR-07). |
+| data root | `~/IA/Secretum/`, which holds the lists, the runs and the log. |
+| outputs folder | The only folder from which files may be sent outside, `~/IA/Sorties-IA/` by default. |
+| STUDY-99 | The fictitious study used for all examples and tests. |
+
+### 1.5 Conventions
+
+- "Shall" marks a requirement. "Should" marks a recommendation, which is not tested. Notes in *italics* are informative.
+- Identifiers: `FR-xx` functional, `TR-xx` technical, `SR-xx` security. An identifier is never reused, even if the requirement is withdrawn.
+- Where possible, FR, TR and SR numbers keep the numbers of the French source (EF-xx, ET-xx, ES-xx). Requirements created by this SRS use free numbers in the same block.
+- Verification method: **T** automated test, **I** inspection (of code, documentation or configuration), **D** demonstration on the reference workstation, **A** analysis.
+- Each test that verifies a requirement carries `@pytest.mark.req("FR-20")`, and `docs/validation/traceability.csv` links each requirement to its tests.
+
+### 1.6 Related documents
+
+| Document | Location |
+| --- | --- |
+| Validation Master Plan, with acceptance criteria | `docs/validation/VMP.md` (to be written) |
+| Risk assessment | `docs/validation/risk-assessment.md` (to be written) |
+| Traceability matrix | `docs/validation/traceability.csv` |
+| Component list, with versions and licences | `docs/validation/components.md` |
+| User guide | `docs/user-guide/` |
+| Requirements specification v0.4 (French source) | Outside the repository |
+
+## 2. Context, users and constraints
+
+### 2.1 Use cases
+
+| ID | Use case | Input | Output | Restore | Release |
+| --- | --- | --- | --- | --- | --- |
+| U1 | Have a sponsor document (protocol, synopsis, monitoring plan) reviewed or summarised by an online model, with the sponsor's agreement | Word; PDF from v1.2 | Neutralised file with codes `{SPONSOR}`, `{PRODUCT}`, `{STUDY}`, `{SITE_01}` | Yes, on the text returned by the model | v1.0 |
+| U2 | Build a realistic test data set from a database extract | Excel or CSV, level C3 | Pseudonymised file: identifiers recoded, dates shifted per participant, free text processed | Usually not; mapping kept for traceability | v1.1 |
+| U3 | Prepare free text (CRF comments, adverse event narratives, visit reports) before automated processing | Text, Word, Excel | Pseudonymised and neutralised text | Yes | v1.1 |
+| U4 | Check a document before it leaves the controlled environment | Any supported format | Check report: remaining suspect elements, metadata, unresolved codes | Not applicable | v1.0 |
+
+### 2.2 Users and volumes
+
+- First user: one person, on the reference workstation (MacBook Pro, Apple M5 Pro, 48 GB memory, macOS 26).
+- Later: clients who install the tool on their own Macs. They are not developers. Installation, documentation and qualification shall be designed for them from v1.0.
+- Volumes: documents up to 300 pages; tables up to 100,000 rows and 200 columns; a few dozen runs per month.
+
+### 2.3 Design constraints
+
+These constraints apply to every requirement.
+
+1. **The model never decides.** Detection may use a model. Replacement, restore and checks are deterministic code. A local language model may only propose; its proposals are applied only after a human decision.
+2. **No network at run time**, except Ollama on `127.0.0.1:11434` and a one-time, explicit model download by the installer (SR-08).
+3. **No original value leaves the data root** (SR-04).
+4. **Fail safe.** When in doubt, block the export and explain why, without quoting an original value (SR-11).
+5. **No real data in the repository.** Tests and examples use STUDY-99 only (TR-06).
+6. **Language.** Code, messages, documentation and validation documents are in English, British spelling.
+
+### 2.4 Processing chain (informative)
+
+| Step | What happens | v1.0 component |
+| --- | --- | --- |
+| 1. Read | Extract text and its position, including hidden parts; for Word, rebuild each paragraph from its runs | python-docx and direct XML access; openpyxl; Python `csv` |
+| 2. Detect | Denylist, regular expressions, named entity recognition, then allowlist | Secretum detectors; Presidio with spaCy `fr_core_news_md` |
+| 3. Review | Proposed replacements with context; accept, reject, add | Review file (`review.xlsx`) |
+| 4. Replace | Stable codes, replacement spread over Word runs, file written with its formatting | Secretum core |
+| 5. Check | New detection and independent denylist search, including in raw XML; export blocked on failure | Secretum core |
+| 6. Restore | Original values put back into the returned text; alert on altered or missing codes | Secretum core |
+
+## 3. Functional requirements
+
+### 3.1 Detection
+
+| ID | Requirement | Release | Source | Verif. |
+| --- | --- | --- | --- | --- |
+| FR-01 | Secretum shall detect direct identifiers of persons: (a) in v1.0, e-mail addresses, French and international telephone numbers, French social security numbers (NIR, with key check), French postcodes, and person and location names found by Presidio; (b) in v1.1, the same identifiers in clinical free text, using the optional eds-pseudo module. | v1.0 (a); v1.1 (b) | EF-01 | T |
+| FR-02 | Secretum shall detect dates by regular expressions: full numeric dates (for example `12/01/2027`, `2027-01-12`), partial dates (month and year, year in a date context), and dates written in words in French and English (for example "12 janvier 2027", "douze janvier deux mille vingt-sept", "January 12, 2027"), with or without the day of the week. | v1.0 | EF-02 | T |
+| FR-03 | Secretum shall detect, from the study denylist and the common denylist, the sponsor name, the product and its codes, the study number, the sites and the investigators. Every occurrence of a denylist term shall be detected. | v1.0 | EF-03 | T |
+| FR-04 | Detection shall combine the denylist, regular expressions for known formats and Presidio with the French spaCy model. The v1.0 installation shall not require PyTorch, eds-pseudo or a Hugging Face account. | v1.0 | EF-04 | T, I |
+| FR-05 | Secretum shall apply the allowlists (common and study) after detection, so that an allowlisted term is not replaced when it was found by a regular expression or by Presidio. A term found through the denylist shall always be replaced, even if it is also allowlisted; the conflict shall be reported in the run report and by list validation (FR-16). | v1.0 | EF-05 | T |
+| FR-06 | Denylist and allowlist matching shall tolerate: letter case; accents (for example "Hopital" and "Hôpital"); non-breaking and narrow non-breaking spaces; line breaks and soft hyphens inside a term; a term attached to punctuation, quotes or brackets; typographic and straight apostrophes and hyphens. Abbreviations are matched when they are listed as variants in the denylist (FR-10). Matching shall respect word boundaries, so that a term is not found inside a longer word. | v1.0 | EF-06 | T |
+| FR-07 | Each detection shall record its category, its detection method (denylist, pattern name, Presidio entity, allowlist exclusion) and its position, for the review file and the report. | v1.0 | EF-40 | T |
+| FR-08 | For the same source file, lists, configuration and tool version, detection shall give the same result at every execution. | v1.0 | §2, replayability | T |
+| FR-09 | Detection of the indirect identifiers other than dates (ages, institutions, departments, professions) and signalling of rare combinations. | v1.1 | EF-02 | T |
+
+*Note on FR-01 and FR-02: the component trial of 16 December 2026 showed that Presidio misses dates written in words, and took a medical acronym for a person name. FR-02 therefore relies on Secretum's own patterns, and the STUDY-99 test set shall include both traps.*
+
+### 3.2 Denylists and allowlists
+
+| ID | Requirement | Release | Source | Verif. |
+| --- | --- | --- | --- | --- |
+| FR-10 | Secretum shall use one common denylist and allowlist (`common/`) and one denylist and allowlist per study (`<STUDY>/`). Each list is a UTF-8 text file, one term per line. A denylist line holds `term ; category ; code`, optionally followed by `; variant | variant`. An allowlist line holds the term only. Lines starting with `#` are comments. | v1.0 | EF-10 | T |
+| FR-11 | Each change to a list shall be dated and attributed (macOS user name), and the previous version shall be kept in `history/`. Each list version shall be identified by the SHA-256 hash of its content. Each run shall record the version of every list it used. | v1.0 | EF-11 | T |
+| FR-12 | The `propose` command shall send the documents supplied by the user (protocol, list of sites, investigator's brochure, monitoring plan) to a local model served by Ollama, and store the proposed denylist terms (with category and code) and allowlist terms in `<STUDY>/proposals/`. The proposals shall not be applied to any list by this command. | v1.0 | EF-12 | T |
+| FR-13 | Each proposed term shall be validated by a human before it is added to a list (human-only operation, SR-07). Secretum shall keep the raw model output, the model name and digest, the prompt version, and the user's decision on each term with its date and author. | v1.0 | EF-13 | T |
+| FR-14 | Proposal to add to the study denylist any element detected during a run and confirmed by the user. | v1.2 | EF-14 | T |
+| FR-15 | The user guide shall describe the procedure for reviewing the study denylist whenever a source document changes (amendment, new list of sites). | v1.0 | EF-15 | I |
+| FR-16 | Secretum shall validate a list before using it and refuse a list that has a syntax error, an unknown category, a code that does not follow FR-21, one code used for two different terms of different categories, or one term with two codes. A term present in both the denylist and the allowlist shall be reported as a warning. | v1.0 | New | T |
+| FR-17 | The codes set in a study denylist (sponsor, product, study, sites, investigators) shall be the same in every run of that study, so that two documents of the same study use the same codes. | v1.0 | §11 of source | T |
+
+### 3.3 Replacement and restore
+
+| ID | Requirement | Release | Source | Verif. |
+| --- | --- | --- | --- | --- |
+| FR-20 | Secretum shall replace each detected element by a code. Within one run, the same value shall always receive the same code, and two different values shall never receive the same code. Two spellings that FR-06 treats as equal are the same value. | v1.0 | EF-20 | T |
+| FR-21 | Codes shall follow the syntax `{CATEGORY}` or `{CATEGORY_N…N}`: an opening brace, an upper-case ASCII category name, an optional underscore and decimal number, a closing brace. The number has 2 digits for `SITE` and `INVESTIGATOR`, and 4 digits for every other numbered category. The categories are listed in Appendix A. The syntax shall be checked on the test bench: a set of fictitious STUDY-99 texts with codes is passed through at least two language models, and the share of codes returned unchanged is recorded in the test report. | v1.0 | EF-21 | T, A |
+| FR-22 | Secretum shall save the mapping table of each run as a file `runs/<run ID>/mapping.json`, separate from the transformed file. The run ID has the form `YYYY-MM-DD_Rnnnn` and appears in the transformed file's name, in the report and in the log. | v1.0 | EF-22 | T |
+| FR-23 | The `restore` command shall replace each known code of a run by its original value in a text returned from outside, and shall report: (a) unknown codes; (b) altered codes (missing brace, changed number, changed case, inserted spaces, translated category); (c) codes present in the neutralised file but absent from the returned text. Altered codes shall be reported, never corrected or restored by guess. | v1.0 | EF-23 | T |
+| FR-24 | The `purge` command shall permanently delete a run's mapping table, date keys and review file, and record the purge in the log (human-only operation, SR-07). | v1.0 | EF-24 | T |
+| FR-25 | Before replacement, Secretum shall search the source file for strings that follow the code syntax of FR-21. If it finds any, the run shall stop with an explanation, because restore would become ambiguous. | v1.0 | New | T |
+| FR-26 | `restore` shall accept the formats of section 3.5 that are available in the release, and write the restored file outside the outputs folder (SR-13). | v1.0 | New | T |
+| FR-27 | `restore` shall produce a restore report giving the run ID, the number of codes restored per category, and the list of anomalies of FR-23 identified by code only, without any original value. | v1.0 | New | T |
+
+### 3.4 Dates
+
+| ID | Requirement | Release | Source | Verif. |
+| --- | --- | --- | --- | --- |
+| FR-30 | Shift all the dates of one participant by a random number of days specific to that participant, drawn from a configurable range (for example 30 to 365 days, either direction), preserving the intervals between visits. | v1.1 | EF-30 | T |
+| FR-31 | Link each date of free text to the right participant; when that is not possible, report it for decision. | v1.1 | EF-31 | T |
+| FR-32 | Process partial dates according to a documented rule, and replace ages above 89 by an age class. | v1.1 | EF-32 | T |
+| FR-33 | Store the shift key of each participant outside the file, with the same protection as the mapping table (`date-keys.json`). | v1.1 | EF-33 | T |
+| FR-34 | Leave unchanged, on explicit decision, the dates that do not concern participants (protocol dates, document versions). | v1.1 | EF-34 | T |
+| FR-35 | Allow date shifting to be disabled per study or per run; the dates are then replaced by codes, as in v1.0. *Intended for jurisdictions where date shifting may be restricted (protection measure P8).* | v1.1 | EF-35 | T |
+| FR-36 | In v1.0, each detected date shall be replaced by a code `{DATE_nnnn}`, or kept unchanged when the user rejects its replacement in the review file. Dates shall not be shifted. | v1.0 | §3.4 of source | T |
+
+### 3.5 File formats
+
+| ID | Requirement | Release | Source | Verif. |
+| --- | --- | --- | --- | --- |
+| FR-50 | Word (.docx): Secretum shall process the main body, tables, headers and footers, footnotes and endnotes, text boxes, comments, tracked insertions and deletions, hyperlink display text and targets, field instructions and results, image alternative text, and the core, extended and custom document properties. The formatting of the document shall be preserved. | v1.0 | §3.5 of source | T |
+| FR-51 | Word: Secretum shall rebuild the text of each paragraph with a table of run positions, detect on the rebuilt text, and spread each replacement over the runs concerned, keeping the formatting of the first run. It shall neither replace run by run nor rewrite whole paragraphs. | v1.0 | §6.3 of source | T |
+| FR-52 | Word: when a part contains content that Secretum cannot process (embedded objects, embedded fonts with text, SmartArt, charts, ink), the run shall stop with an explanation of which part is concerned, unless the user removes that content first. | v1.0 | New, SR-11 | T |
+| FR-53 | Excel (.xlsx): Secretum shall process cell values (including text inside formulas), sheet names, column headers, cell comments and notes, headers and footers, defined names, hidden sheets, rows and columns, and document properties. Cell formats and formulas shall be preserved. | v1.0 | §3.5 of source | T |
+| FR-54 | CSV: Secretum shall detect and preserve the encoding (UTF-8 with or without BOM, Windows-1252), the delimiter (comma, semicolon, tab) and the quoting. It shall refuse a file whose encoding it cannot determine. | v1.0 | §3.5 of source | T |
+| FR-55 | Text and Markdown (.txt, .md): Secretum shall process the whole text and preserve encoding and line endings. | v1.0 | §3.5 of source | T |
+| FR-56 | Per-column rules for tables (identifier, date, free text, keep). | v1.1 | §3.5 and §11 of source | T |
+| FR-57 | PDF with text, by conversion to Word or text before processing; PDF processed in place in v2.0. | v1.2 | §3.5 of source | T |
+| FR-58 | PowerPoint (.pptx): slides, notes, properties. | v2.0 | §3.5 of source | T |
+| FR-59 | Scanned PDF and images, by on-device optical character recognition; illegible pages reported. | v2.1 | §3.5 of source | T |
+| FR-60 | SAS and XPT exports, read after conversion to CSV. | v3.0 | §3.5 of source | T |
+| FR-61 | Secretum shall refuse, with an explanation, any file whose format is not supported in the installed release, including a file whose extension does not match its content. | v1.0 | New | T |
+| FR-62 | The transformed file shall have the same format as the source. Its name shall be the source name after replacement by the same rules as the content, followed by the run ID (for example `{STUDY}-protocol.2027-01-12_R0001.docx`). | v1.0 | New | T |
+
+### 3.6 Review, check, report and log
+
+| ID | Requirement | Release | Source | Verif. |
+| --- | --- | --- | --- | --- |
+| FR-40 | Before replacement, Secretum shall present the proposed replacements by category and detection method, with the context of each occurrence, and let the user accept, reject or add. In v1.0 this is a review file `runs/<run ID>/review.xlsx`, opened in Numbers or Excel and then read back by Secretum when the user applies the decisions (human-only operation, SR-07). Denylist matches are listed for information and cannot be rejected. A row without a decision shall be treated as accepted. A review file that cannot be read, or that has an invalid decision, shall stop the run. | v1.0 (file); v1.2 (browser interface) | EF-40 | T |
+| FR-41 | After replacement, Secretum shall run a check made of: (a) a new detection on the transformed file; (b) a search for every denylist term, implemented independently of the replacement code, in the text and in the raw XML of every part of the file, including the file name. Any denylist term found, or any new detection not rejected in the review file, shall fail the check. A failed check shall block the export to the outputs folder. | v1.0 | EF-41 | T |
+| FR-42 | Secretum shall produce a run report `runs/<run ID>/report.md` giving: the run ID; the source file's SHA-256 hash; the versions of Secretum, its components, the spaCy model and the lists; the number of replacements per category and per detection method; the number of review decisions (accepted, rejected, added); the check result; any override (FR-46). The report shall contain no original value. | v1.0 | EF-42 | T |
+| FR-43 | Secretum shall keep a timestamped log, in `logs/`, of every run, check, list validation, override, restore and purge, with the run ID, the operation, the result and the macOS user name. The log shall contain no original value. | v1.0 | EF-43 | T |
+| FR-44 | Secretum shall offer in v1.0 three ways to start, all executed on the Mac, outside any container: (a) the command line; (b) a Finder Quick Action (right click on a file); (c) three AnythingLLM agent skills, `secretum-propose`, `secretum-neutralise` and `secretum-check`, which call the command line. The agent skills shall not give access to any human-only operation (SR-07). | v1.0; browser interface v1.2; MCP server v2.0 | EF-44 | T, D |
+| FR-45 | The `check` command shall check any supported file, outside a run (use case U4), and report: denylist terms found; detections by category; codes following FR-21 that remain in the file; document properties with personal data (author, last modified by, company); comments, tracked changes, hidden text, hidden sheets, rows or columns. It shall exit with a non-zero status if a denylist term or a detection is found. | v1.0 | U4 | T |
+| FR-46 | A failed check may be overridden only by a human-only operation (SR-07) that requires a written justification. The override, its justification and its author shall be recorded in the report and the log. | v1.0 | §11 of source | T |
+| FR-47 | The transformed file shall be written to the outputs folder only after a passed check or an override. Until then it shall stay in the run folder, and it shall be deleted from there after the export. | v1.0 | EF-41, SR-03 | T |
+| FR-48 | Every command shall return a documented exit status and, on request (`--json`), a machine-readable summary for the agent skills. Neither shall contain an original value. | v1.0 | New | T |
+| FR-49 | A run shall be replayable: with the same source file, list versions, review decisions, configuration and tool version, Secretum shall produce the same codes and the same transformed text. | v1.0 | §2 of source | T |
+
+### 3.7 Information to the user
+
+| ID | Requirement | Release | Source | Verif. |
+| --- | --- | --- | --- | --- |
+| FR-63 | Secretum shall show a notice of use (protection measure P3) at every launch, in the README and in the user guide: the tool helps detection; it guarantees neither completeness nor anonymisation; it does not replace human review; the user remains responsible for processing and sending. The notice exists in English and French. | v1.0 | P3 | T, I |
+| FR-64 | The versioned user guide shall contain: an installation guide; a guide for the Finder Quick Action; a guide for use by an agent; the list management procedure; the known limitations of the tool. | v1.0 | §4.3 of source | I |
+| FR-65 | `secretum --help` and `secretum <command> --help` shall describe every command and option. | v1.0 | New | T |
+| FR-66 | The validation package shall state that it qualifies Secretum on the fictitious test set in the reference environment, and that each user must qualify the tool in their own environment (protection measure P4). | v1.0 | P4 | I |
+
+### 3.8 Additional identifiers and overlaps
+
+| ID | Requirement | Release | Source | Verif. |
+| --- | --- | --- | --- | --- |
+| FR-67 | The study configuration shall define the pattern of participant numbers (for example `202-NN-NNN`). Secretum shall detect every string that matches this pattern and replace it by a `{PATIENT_nnnn}` code. A study without a defined pattern shall be reported in the run report. | v1.0 | Test set STUDY-99, decision of 16/12/2026 | T |
+| FR-68 | Secretum shall detect, as `ID` values: SIREN and SIRET numbers (Luhn key checked), IBAN numbers (ISO 13616 key checked, with or without spaces) and RPPS numbers (11 digits, Luhn key checked, or preceded by "RPPS"). | v1.0 | Test set STUDY-99, decision of 16/12/2026 | T |
+| FR-69 | Secretum shall detect participant initials (two or three capital letters, with optional dots or hyphen) when they are in a table column whose header contains "initiales" or "initials", or next to a detected participant number. They are replaced by `{INITIALS_nnnn}` codes. | v1.0 | Test set STUDY-99, decision of 16/12/2026 | T |
+| FR-70 | When two detections overlap (for example an e-mail address that contains a denylist term), Secretum shall replace the longest span by a single code; at equal length, the denylist detection wins. The check (FR-41) shall then find no denylist term in the result. | v1.0 | Test set STUDY-99, decision of 16/12/2026 | T |
+
+## 4. Technical requirements
+
+| ID | Requirement | Release | Source | Verif. |
+| --- | --- | --- | --- | --- |
+| TR-01 | Secretum shall run on macOS 26 and on the previous major version (macOS 15), on Apple silicon, without a dedicated graphics processor. | v1.0 | ET-01 | D |
+| TR-02 | Secretum shall install without administrator rights, through a documented script (`scripts/install.sh`) that uses uv to create an isolated Python environment, installs the `secretum` command in `~/.local/bin`, and creates the Finder Quick Action. No signed application is required in v1.0. | v1.0 | ET-03 | D |
+| TR-03 | On the reference workstation, Secretum shall process a 300-page Word document in less than 5 minutes and a table of 100,000 rows and 200 columns in less than 10 minutes, review time excluded. *These values are a floor; the target is to be raised after the first measurement in batch 1.* | v1.0 | ET-04 | T, D |
+| TR-04 | Detection, replacement, restore and checks shall be written in cross-platform Python. Code specific to macOS (Keychain, user presence, Quick Actions, later Vision) shall be isolated behind small interfaces in separate modules. | v1.0 | ET-05 | I |
+| TR-05 | Secretum shall be published under EUPL-1.2 and shall use only components whose licence is compatible with that publication. No component under AGPL (for example PyMuPDF) shall be used. Each component shall be listed with its version and licence in `docs/validation/components.md`. | v1.0 | ET-06 | I |
+| TR-06 | The repository shall contain only code, documentation, the validation package and the fictitious STUDY-99 test set. No list, mapping table, review file, log or real document shall be committed. Before each publication, the repository shall be checked by Secretum itself and by a human review (protection measure P7). | v1.0 | ET-07, P7 | I, T |
+| TR-07 | Secretum shall use Python 3.12 or later. The source shall pass `mypy --strict` on `src/` and `ruff check`. Each source file shall start with the SPDX header `EUPL-1.2` and `Copyright (c) Fabien Leclercq`. | v1.0 | CLAUDE.md, P1 | T, I |
+| TR-08 | The data root (default `~/IA/Secretum/`), the sources folder (default `~/IA/Confidentiel/`) and the outputs folder (default `~/IA/Sorties-IA/`) shall be configurable. The layout of the data root shall be the one in Appendix B. | v1.0 | §11 of source | T |
+| TR-09 | The local model used by `propose` shall be configurable. The default is the Ollama model `gemma4:26b-a4b-agent`, subject to evaluation on the STUDY-99 test set before qualification. | v1.0 | §11 of source | T, A |
+| TR-10 | The STUDY-99 test set shall contain, in each v1.0 format, the exact list of elements to replace, and the traps listed in section 4.3 of the source: names that are also common words (Blanc, Petit, Marie); doctors' names inside scale or sign names; dates in words; numbers in headers; text in comments and tracked changes; metadata; and Word documents where a name or a study code is split over several runs, with partial formatting, spell-check marks, fields, hyperlinks and tracked changes. It shall be published with the code. | v1.0 | §4.3 of source | I |
+| TR-11 | The test set shall be replayed automatically at each change of version of Secretum, of a component, of a model or of a common list, and the dated results shall be kept in `docs/validation/test-reports/`. | v1.0 | §4.3 of source | I, T |
+| TR-12 | The optional "clinical free text" module (eds-pseudo with PyTorch) shall be installable separately, without changing the light-mode installation. | v1.1 | EF-04 | D |
+
+## 5. Security requirements
+
+| ID | Requirement | Release | Source | Verif. |
+| --- | --- | --- | --- | --- |
+| SR-01 | Mapping tables and date keys have the status of confidential documents, like the lists (SR-02). Secretum shall not encrypt them: they are protected by FileVault and by the permissions of the data root. *Decision of Fabien Leclercq, 16 December 2026; this departs from ES-01 of the French source.* Secretum shall record the SHA-256 hash of each mapping table in the run report and the log, and `restore` shall refuse a mapping table whose hash does not match. | v1.0 | ES-01, decision of 16/12/2026 | T |
+| SR-02 | Denylists, allowlists, model proposals, review files, mapping tables and date keys have the status of confidential documents. They shall not be encrypted file by file, so that they remain readable and comparable. Secretum shall create the data root with permissions restricted to the user (mode 0700), shall check at each run that FileVault is enabled, and shall refuse to run if it is not. | v1.0 | ES-01 | T |
+| SR-03 | Secretum shall keep three separate folders: sources, data root (lists, runs, mapping tables), outputs. It shall refuse a configuration where any of these folders is inside another, or where the data root is inside a folder synchronised by iCloud Drive. Only the outputs folder shall receive files ready to be sent. | v1.0 | ES-02 | T |
+| SR-04 | No original value shall be written to the log, a report, an error message, an exception text, the standard output, a temporary file or a test snapshot. Temporary files shall be created in the run folder and deleted at the end of every run, including after an error. The only exception is the review file (SR-05). | v1.0 | ES-03, CLAUDE.md | T |
+| SR-05 | The review file contains original values. It shall be created only in `runs/<run ID>/`, never in the outputs folder, and deleted with the run's mapping table (FR-24). | v1.0 | ES-03 | T |
+| SR-06 | Restore, purge, list validation, application of the review decisions and check override shall require user presence: an interactive confirmation and macOS authentication (Touch ID or the session password) through the macOS LocalAuthentication framework. | v1.0 | ES-04 | T, D |
+| SR-07 | Human-only operations (list validation, application of the review decisions, check override, restore, purge) shall not be available to an agent. The agent skills shall call only `propose`, the detection step of `neutralise`, and `check`. The human-only commands shall refuse to run without an interactive terminal or a Quick Action dialog, and shall always require SR-06. | v1.0 | EF-44, CLAUDE.md | T |
+| SR-08 | Secretum shall make no network connection at run time and send no telemetry. The only exceptions are: (a) `propose`, which connects only to Ollama on a loopback address, and refuses any other address; (b) the installer's one-time download of the spaCy model. The public suffix list used by Presidio's e-mail recogniser shall be supplied as a local copy, with its download disabled. Secretum shall block any non-loopback socket connection opened by itself or its components at run time and treat it as an error. | v1.0 | ET-02, CLAUDE.md | T, D |
+| SR-09 | All components and models shall have pinned versions, and their hashes shall be verified at installation (uv lock file, spaCy model hash). Secretum shall not update itself or its components automatically. | v1.0 | ES-05 | I, T |
+| SR-10 | Purging a run shall delete its files. The user guide shall state that copies of the mapping table may remain in backups (Time Machine) after a purge, and recommend encrypted backups. | v1.0 | EF-24 | T, I |
+| SR-11 | On any error or ambiguity (unreadable part, unsupported content, failed check, missing or altered mapping table, invalid review file), Secretum shall block the export, keep no transformed file in the outputs folder, and explain the reason without quoting an original value. | v1.0 | CLAUDE.md | T |
+| SR-12 | `propose` shall read source documents only from the paths the user gives, and shall store the model's output only in `<STUDY>/proposals/`. | v1.0 | EF-12 | T |
+| SR-13 | Restored files shall never be written to the outputs folder. The default destination is the sources folder, in a `restored/` sub-folder. | v1.0 | ES-02 | T |
+| SR-14 | Optional encryption of mapping tables and date keys by Secretum, with one key per run stored in the macOS Keychain and access confirmed by Touch ID; purge deletes the key. *Withdrawn from v1.0 on 16 December 2026 (Q6); kept as a later feature.* | Later, not planned | Former ES-01 | T |
+
+## 6. Interfaces
+
+### 6.1 Command line (informative, to be fixed in design)
+
+| Command | Purpose | Agent skill | Human-only |
+| --- | --- | --- | --- |
+| `secretum propose --study STUDY-99 <files…>` | Ask the local model for denylist and allowlist proposals | `secretum-propose` | No |
+| `secretum propose --validate <proposal file>` | Accept or reject each proposed term, then update the lists | — | Yes |
+| `secretum neutralise --study STUDY-99 <file>` | Detect, create the run and the review file; stop before replacement | `secretum-neutralise` | No |
+| `secretum neutralise --run <run ID>` | Read the review file, replace, check, export | — | Yes |
+| `secretum check <file>` or `--run <run ID>` | Check a file (U4) or a run | `secretum-check` | No |
+| `secretum check --override <run ID>` | Override a failed check, with justification | — | Yes |
+| `secretum restore --run <run ID> <returned file>` | Restore original values | — | Yes |
+| `secretum purge --run <run ID>` | Delete a run's mapping, keys and review file | — | Yes |
+
+### 6.2 Finder Quick Action
+
+The installer creates Quick Actions that call the command line on the selected file. In v1.0: "Secretum – Neutralise", "Secretum – Check" and "Secretum – Restore". The Quick Action shows the result in a macOS notification or dialog, without any original value.
+
+### 6.3 AnythingLLM agent skills
+
+Three folders under AnythingLLM's `plugins/agent-skills/`, following the model of the existing skills: each `handler.js` calls the `secretum` command through the `fin-de-tache` wrapper, with `--json`, and returns the summary to the agent. Source files live in `integrations/anythingllm/agent-skills/`.
+
+### 6.4 Ollama
+
+HTTP API on `127.0.0.1:11434`. Used only by `propose`.
+
+## 7. Verification
+
+- Each v1.0 requirement shall be verified by the method given in its table, through the test protocols of `docs/validation/test-protocols/`.
+- The acceptance criteria are set in `VMP.md`. As decided on 16 December 2026, they are: 100 % for denylist terms, known-format identifiers, exact restore and the alert on deliberately altered codes; for names and dates in free text, before human review, at least 90 % in v1.0 and at least 95 % in v1.1; after human review, 100 %. These thresholds are confirmed or adjusted after the first measurement in batch 1, before approval of the VMP.
+- A test shall never be relaxed to pass. A deviation shall be recorded in `docs/validation/deviations/`.
+
+## 8. Decisions on the open questions (16 December 2026)
+
+The French source left these points open. Fabien Leclercq decided them on 16 December 2026.
+
+| ID | Question | Decision | Requirements |
+| --- | --- | --- | --- |
+| Q1 | Per-column rules for Excel and CSV: v1.0 (section 3.5 of the source) or v1.1 (roadmap, section 11)? | v1.1, with use case U2. In v1.0, every cell is processed as free text. | FR-53, FR-56 |
+| Q2 | A term in both the denylist and the allowlist: which wins? | The denylist, with a warning (fail safe). | FR-05, FR-16 |
+| Q3 | May an agent apply the review decisions of a run? | No. Applying the review decisions is a human-only operation requiring user presence. The agent may only run detection and create the review file. | FR-40, SR-06, SR-07 |
+| Q4 | Rows without a decision in the review file: accepted or blocking? | Accepted: the default is to replace. | FR-40 |
+| Q5 | FileVault disabled: refuse to run or only warn? | Refuse to run. | SR-02 |
+| Q6 | Encryption of mapping tables and date keys. | No encryption by Secretum; FileVault and folder permissions. | SR-01, SR-10 |
+| Q7 | Number of digits in codes. | 2 for sites and investigators, 4 for the other categories; to be confirmed on the test bench. | FR-21 |
+| Q8 | Destination of restored files. | `~/IA/Confidentiel/restored/` by default. | SR-13 |
+| Q9 | Document properties such as author and company. | Processed like the text (codes), and reported by U4 checks. | FR-50, FR-45 |
+| Q10 | Previous macOS version to support. | macOS 15 Sequoia. | TR-01 |
+
+## 9. Differences from the French source v0.3
+
+- The EF, ET and ES identifiers become FR, TR and SR, keeping their numbers where possible. Appendix C gives the correspondence.
+- EF-21: the code syntax is fixed (FR-21, Q7).
+- EF-44: applying the review decisions is added to the human-only operations (Q3).
+- New requirements, created to make the source testable or to close gaps: FR-07, FR-08, FR-16, FR-17, FR-25 to FR-27, FR-36, FR-45 to FR-49, FR-52, FR-61 to FR-70, TR-07 to TR-11, SR-07 and SR-10 to SR-13.
+- The format table of section 3.5 becomes FR-50 to FR-62. FR-56 (per-column rules) is placed in v1.1 (Q1).
+- ES-01: mapping tables and date keys are no longer encrypted by Secretum (decision of 16 December 2026). They have the same status as the lists: FileVault and folder permissions. Rule 4 of `CLAUDE.md` must be aligned.
+- ES-03 is split into SR-04 (no original value) and SR-05 (review file).
+
+## Appendix A. Code categories
+
+| Category | Code form | Content | Release |
+| --- | --- | --- | --- |
+| SPONSOR | `{SPONSOR}` or `{SPONSOR_nnnn}` | Sponsor names | v1.0 |
+| PRODUCT | `{PRODUCT}` or `{PRODUCT_nnnn}` | Product names and codes | v1.0 |
+| STUDY | `{STUDY}` or `{STUDY_nnnn}` | Study numbers, acronyms | v1.0 |
+| SITE | `{SITE_nn}` | Investigational sites | v1.0 |
+| INVESTIGATOR | `{INVESTIGATOR_nn}` | Investigators | v1.0 |
+| PERSON | `{PERSON_nnnn}` | Other person names | v1.0 |
+| PATIENT | `{PATIENT_nnnn}` | Participant identifiers | v1.0 (codes); v1.1 (participant tables) |
+| DATE | `{DATE_nnnn}` | Dates | v1.0 |
+| EMAIL | `{EMAIL_nnnn}` | E-mail addresses | v1.0 |
+| PHONE | `{PHONE_nnnn}` | Telephone numbers | v1.0 |
+| NIR | `{NIR_nnnn}` | French social security numbers | v1.0 |
+| ADDRESS | `{ADDRESS_nnnn}` | Postal addresses | v1.0 |
+| POSTCODE | `{POSTCODE_nnnn}` | Postcodes | v1.0 |
+| LOCATION | `{LOCATION_nnnn}` | Cities and other places | v1.0 |
+| ID | `{ID_nnnn}` | Other identifiers of known format: SIREN, SIRET, IBAN, RPPS (FR-68), medical record numbers | v1.0 |
+| INITIALS | `{INITIALS_nnnn}` | Participant initials (FR-69) | v1.0 |
+| TERM | `{TERM_nnnn}` | Other confidential sponsor terms from the denylist | v1.0 |
+
+Unnumbered forms (`{SPONSOR}`) are allowed only in a denylist, when the study has a single value for the category.
+
+## Appendix B. Data root layout
+
+```
+~/IA/Secretum/
+  common/
+    denylist.txt
+    allowlist.txt
+    history/
+  STUDY-99/
+    denylist.txt
+    allowlist.txt
+    proposals/
+    history/
+    runs/
+      2027-01-12_R0001/
+        mapping.json       code -> original value, not encrypted (SR-01)
+        date-keys.json     per-participant date shift (v1.1)
+        report.md          no original value (FR-42)
+        review.xlsx        review file, deleted with the run (SR-05)
+  logs/
+```
+
+## Appendix C. Correspondence with the French source
+
+| Source | SRS | Source | SRS | Source | SRS |
+| --- | --- | --- | --- | --- | --- |
+| EF-01 | FR-01 | EF-20 | FR-20 | EF-41 | FR-41 |
+| EF-02 | FR-02, FR-09 | EF-21 | FR-21 | EF-42 | FR-42 |
+| EF-03 | FR-03 | EF-22 | FR-22 | EF-43 | FR-43 |
+| EF-04 | FR-04, TR-12 | EF-23 | FR-23 | EF-44 | FR-44, SR-07 |
+| EF-05 | FR-05 | EF-24 | FR-24, SR-10 | ET-01 | TR-01 |
+| EF-06 | FR-06 | EF-30 to EF-35 | FR-30 to FR-35 | ET-02 | SR-08 |
+| EF-10 | FR-10 | EF-40 | FR-40 | ET-03 | TR-02 |
+| EF-11 | FR-11 | §3.5 formats | FR-50 to FR-62 | ET-04 | TR-03 |
+| EF-12 | FR-12 | P3 | FR-63 | ET-05 | TR-04 |
+| EF-13 | FR-13 | P4 | FR-66 | ET-06 | TR-05 |
+| EF-14 | FR-14 | P7 | TR-06 | ET-07 | TR-06 |
+| EF-15 | FR-15 | ES-01 | SR-01, SR-02 | ES-02 | SR-03 |
+| ES-03 | SR-04, SR-05 | ES-04 | SR-06 | ES-05 | SR-09 |
+
+## Document history
+
+| Version | Date | Changes |
+| --- | --- | --- |
+| 0.1 | 16 December 2026 | First draft, translated and refined from the French requirements specification v0.3 |
+| 0.2 | 16 December 2026 | Q6 decided: mapping tables and date keys not encrypted by Secretum (SR-01, SR-02, SR-06, SR-10, FR-22, Appendix B) |
+| 0.3 | 16 December 2026 | Q1 to Q10 decided (section 8); review application becomes human-only (FR-40, SR-06, SR-07, section 6.1) |
+| 0.4 | 16 December 2026 | SR-14 added: optional encryption of mapping tables as a later, unplanned feature |
+| 0.5 | 16 December 2026 | FR-67 to FR-70 added after the STUDY-99 test set: participant numbers, SIREN/SIRET/IBAN/RPPS, initials, overlapping detections; INITIALS category |

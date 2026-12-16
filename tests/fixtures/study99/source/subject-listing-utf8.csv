@@ -1,0 +1,37 @@
+SUBJID,SITEID,NOM,PRENOM,SEXE,DATNAIS,DATINCL,COMMENTAIRE
+202-01-001,01,BRÉVANNES,Colette,F,1952-07-07,2027-03-18,RAS
+202-01-002,01,RAVENEL,Jacques,M,1947-04-05,2027-02-23,Vu par Dr Blanc le 25/03/2027
+202-01-003,01,LAGARDÈRE-PONS,Monique,F,1948-12-13,2027-06-16,Appel de la fille de la patiente au 06 39 98 70 14
+202-01-004,01,LESCAUT,Michel,M,1961-12-18,2027-02-23,Hospitalisé à Hôpital Saint-Aurèle du 25/03/2027 au 29/03/2027
+202-01-005,01,GUIVARC'H,Simone,F,1959-08-07,2027-05-19,"Douleur thoracique, BNP à 450 pg/ml"
+202-01-006,01,MONTBRISON,Alain,M,1963-10-19,2027-03-28,"Vit seule à Villeurbanne, aide de M. Patrick Sorbier"
+202-01-007,01,POTHIER,Huguette,F,1965-06-27,2027-05-11,Traitement par furosémide 40 mg
+202-02-001,02,TESSANDIER,Gérard,M,1961-04-05,2027-05-30,RAS
+202-02-002,02,HÉLARY,Colette,F,1961-03-28,2027-06-26,Vu par Dr Blanc le 26/07/2027
+202-02-003,02,VALLÉRIAN,Jacques,M,1950-02-23,2027-06-16,Appel de la fille de la patiente au 06 39 98 70 14
+202-02-004,02,ACHARD-LENOIR,Monique,F,1961-02-16,2027-04-22,Hospitalisé à Hôpital Saint-Aurèle du 22/05/2027 au 26/05/2027
+202-02-005,02,CASTAGNÈDE,Michel,M,1952-01-09,2027-06-23,"Douleur thoracique, BNP à 450 pg/ml"
+202-02-006,02,QUÉMÉNER,Simone,F,1940-07-07,2027-05-04,"Vit seule à Villeurbanne, aide de M. Patrick Sorbier"
+202-02-007,02,MORTAGNE,Alain,M,1957-02-15,2027-06-13,Traitement par furosémide 40 mg
+202-03-001,03,FERRANDOU,Huguette,F,1946-10-15,2027-02-14,RAS
+202-03-002,03,DARTOIS,Gérard,M,1951-03-07,2027-03-14,Vu par Dr Blanc le 13/04/2027
+202-03-003,03,BRÉVANNES,Colette,F,1963-08-20,2027-03-18,Appel de la fille de la patiente au 06 39 98 70 14
+202-03-004,03,RAVENEL,Jacques,M,1956-11-06,2027-02-10,Hospitalisé à Hôpital Saint-Aurèle du 12/03/2027 au 16/03/2027
+202-03-005,03,LAGARDÈRE-PONS,Monique,F,1943-01-06,2027-06-02,"Douleur thoracique, BNP à 450 pg/ml"
+202-04-001,04,LESCAUT,Michel,M,1961-07-03,2027-05-20,"Vit seule à Villeurbanne, aide de M. Patrick Sorbier"
+202-04-002,04,GUIVARC'H,Simone,F,1960-02-05,2027-04-21,Traitement par furosémide 40 mg
+202-04-003,04,MONTBRISON,Alain,M,1959-01-13,2027-04-26,RAS
+202-04-004,04,POTHIER,Huguette,F,1944-09-13,2027-03-24,Vu par Dr Blanc le 23/04/2027
+202-04-005,04,TESSANDIER,Gérard,M,1965-01-21,2027-03-27,Appel de la fille de la patiente au 06 39 98 70 14
+202-04-006,04,HÉLARY,Colette,F,1954-05-18,2027-05-15,Hospitalisé à Hôpital Saint-Aurèle du 14/06/2027 au 18/06/2027
+202-04-007,04,VALLÉRIAN,Jacques,M,1964-03-12,2027-06-02,"Douleur thoracique, BNP à 450 pg/ml"
+202-05-001,05,ACHARD-LENOIR,Monique,F,1941-03-24,2027-03-11,"Vit seule à Villeurbanne, aide de M. Patrick Sorbier"
+202-05-002,05,CASTAGNÈDE,Michel,M,1959-07-04,2027-02-25,Traitement par furosémide 40 mg
+202-05-003,05,QUÉMÉNER,Simone,F,1943-03-10,2027-03-17,RAS
+202-05-004,05,MORTAGNE,Alain,M,1945-07-05,2027-03-26,Vu par Dr Blanc le 25/04/2027
+202-05-005,05,FERRANDOU,Huguette,F,1957-06-25,2027-06-08,Appel de la fille de la patiente au 06 39 98 70 14
+202-06-001,06,DARTOIS,Gérard,M,1965-04-28,2027-04-07,Hospitalisé à Hôpital Saint-Aurèle du 07/05/2027 au 11/05/2027
+202-06-002,06,BRÉVANNES,Colette,F,1943-06-06,2027-02-19,"Douleur thoracique, BNP à 450 pg/ml"
+202-06-003,06,RAVENEL,Jacques,M,1956-05-01,2027-06-30,"Vit seule à Villeurbanne, aide de M. Patrick Sorbier"
+202-06-004,06,LAGARDÈRE-PONS,Monique,F,1941-06-07,2027-05-08,Traitement par furosémide 40 mg
+202-06-005,06,LESCAUT,Michel,M,1952-06-27,2027-05-14,RAS

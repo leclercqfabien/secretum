@@ -1,0 +1,24 @@
+# STUDY-99 denylist (fictitious study). Format: term ; category ; code ; variant | variant
+# All names below are invented for testing. Any resemblance to a real organisation, product or person is coincidental.
+Velmorance Pharma ; SPONSOR ; {SPONSOR} ; Velmorance Pharma SAS | Laboratoires Velmorance | Velmorance
+VLM-2817 ; PRODUCT ; {PRODUCT_0001} ; VLM2817 | VLM 2817
+tirvoplatide ; PRODUCT ; {PRODUCT_0002}
+VLM-2817-202 ; STUDY ; {STUDY_0001} ; VLM2817-202 | VLM 2817-202
+PERSÉE ; STUDY ; {STUDY_0002} ; PERSEE
+2026-512345-21-00 ; STUDY ; {STUDY_0003}
+Clinique des Tilleuls ; SITE ; {SITE_01}
+Hôpital Saint-Aurèle ; SITE ; {SITE_02} ; Hôpital St-Aurèle
+Centre cardiologique du Val-Fleuri ; SITE ; {SITE_03} ; CC Val-Fleuri
+Polyclinique de la Brède ; SITE ; {SITE_04}
+Institut cardiovasculaire Belle-Rive ; SITE ; {SITE_05} ; ICV Belle-Rive
+Hôpital privé des Quatre-Vents ; SITE ; {SITE_06} ; HP des Quatre-Vents
+Marie Blanc ; INVESTIGATOR ; {INVESTIGATOR_01} ; Dr Blanc | Docteur Blanc | Dr M. Blanc
+Hugo Lemarchal ; INVESTIGATOR ; {INVESTIGATOR_02} ; Dr Lemarchal
+Jean-Baptiste Petit ; INVESTIGATOR ; {INVESTIGATOR_03} ; Pr Petit | Professeur Petit | Pr J.-B. Petit
+Sofiane Belkadi ; INVESTIGATOR ; {INVESTIGATOR_04} ; Dr Belkadi
+Claire Vasseur-Morin ; INVESTIGATOR ; {INVESTIGATOR_05} ; Dr Vasseur-Morin
+Thibault Arnaudet ; INVESTIGATOR ; {INVESTIGATOR_06} ; Dr Arnaudet
+Inès Fourcadel ; INVESTIGATOR ; {INVESTIGATOR_07} ; Dr Fourcadel
+Olivier Delahaye-Kervran ; INVESTIGATOR ; {INVESTIGATOR_08} ; Pr Delahaye-Kervran
+Agathe Ronsard ; INVESTIGATOR ; {INVESTIGATOR_09} ; Dr Ronsard
+Mathieu Grandval ; INVESTIGATOR ; {INVESTIGATOR_10} ; Dr Grandval

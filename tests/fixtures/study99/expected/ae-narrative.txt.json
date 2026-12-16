@@ -1,0 +1,206 @@
+{
+  "file": "ae-narrative.txt",
+  "study": "STUDY-99",
+  "fictitious": true,
+  "entities": [
+    {
+      "part": "text",
+      "category": "STUDY",
+      "value": "VLM-2817-202",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{STUDY_0001}",
+      "release": "v1.0"
+    },
+    {
+      "part": "text",
+      "category": "PATIENT",
+      "value": "202-03-001",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0",
+      "note": "Participant number, study-specific pattern (FR-67)."
+    },
+    {
+      "part": "text",
+      "category": "AGE",
+      "value": "81 ans",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.1",
+      "note": "Age: detection planned in v1.1 (FR-09)."
+    },
+    {
+      "part": "text",
+      "category": "DATE",
+      "value": "15 octobre 1946",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "text",
+      "category": "DATE",
+      "value": "14/02/2027",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "text",
+      "category": "SITE",
+      "value": "Centre cardiologique du Val-Fleuri",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{SITE_03}",
+      "release": "v1.0"
+    },
+    {
+      "part": "text",
+      "category": "LOCATION",
+      "value": "Toulouse",
+      "occurrences": 2,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "text",
+      "category": "DATE",
+      "value": "vendredi 9 avril 2027",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "text",
+      "category": "PERSON",
+      "value": "Rémi Castaing",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "text",
+      "category": "PHONE",
+      "value": "+33 5 36 49 21 08",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "text",
+      "category": "PRODUCT",
+      "value": "tirvoplatide",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{PRODUCT_0002}",
+      "release": "v1.0"
+    },
+    {
+      "part": "text",
+      "category": "DATE",
+      "value": "dix avril deux mille vingt-sept",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "text",
+      "category": "DATE",
+      "value": "20/04/2027",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "text",
+      "category": "INVESTIGATOR",
+      "value": "Claire Vasseur-Morin",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{INVESTIGATOR_05}",
+      "release": "v1.0"
+    },
+    {
+      "part": "text",
+      "category": "PRODUCT",
+      "value": "VLM-2817",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{PRODUCT_0001}",
+      "release": "v1.0"
+    },
+    {
+      "part": "text",
+      "category": "SPONSOR",
+      "value": "Velmorance Pharma",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{SPONSOR}",
+      "release": "v1.0"
+    },
+    {
+      "part": "text",
+      "category": "DATE",
+      "value": "12.04.2027",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "text",
+      "category": "ADDRESS",
+      "value": "3 impasse des Glycines",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "text",
+      "category": "POSTCODE",
+      "value": "31500",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "text",
+      "category": "DATE",
+      "value": "16/04/2027",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "text",
+      "category": "DATE",
+      "value": "April 16, 2027",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    }
+  ],
+  "must_keep": [
+    {
+      "part": "text",
+      "value": "NT-proBNP",
+      "occurrences": 1
+    },
+    {
+      "part": "text",
+      "value": "FEVG",
+      "occurrences": 1
+    },
+    {
+      "part": "text",
+      "value": "classification NYHA",
+      "occurrences": 1
+    },
+    {
+      "part": "text",
+      "value": "signe de Babinski",
+      "occurrences": 1
+    }
+  ],
+  "notes": []
+}

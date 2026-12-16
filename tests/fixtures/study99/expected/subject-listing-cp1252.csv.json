@@ -1,0 +1,1237 @@
+{
+  "file": "subject-listing-cp1252.csv",
+  "study": "STUDY-99",
+  "fictitious": true,
+  "entities": [
+    {
+      "part": "cells",
+      "category": "PATIENT",
+      "value": "202-01-001",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0",
+      "note": "Participant number, study-specific pattern (FR-67)."
+    },
+    {
+      "part": "cells",
+      "category": "PERSON",
+      "value": "BRÉVANNES",
+      "occurrences": 3,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "PERSON",
+      "value": "Colette",
+      "occurrences": 5,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "DATE",
+      "value": "1952-07-07",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "DATE",
+      "value": "2027-03-18",
+      "occurrences": 2,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "PATIENT",
+      "value": "202-01-002",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0",
+      "note": "Participant number, study-specific pattern (FR-67)."
+    },
+    {
+      "part": "cells",
+      "category": "PERSON",
+      "value": "RAVENEL",
+      "occurrences": 3,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "PERSON",
+      "value": "Jacques",
+      "occurrences": 5,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "DATE",
+      "value": "1947-04-05",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "DATE",
+      "value": "2027-02-23",
+      "occurrences": 2,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "INVESTIGATOR",
+      "value": "Dr Blanc",
+      "occurrences": 5,
+      "method": "denylist",
+      "expected_code": "{INVESTIGATOR_01}",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "DATE",
+      "value": "25/03/2027",
+      "occurrences": 2,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "PATIENT",
+      "value": "202-01-003",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0",
+      "note": "Participant number, study-specific pattern (FR-67)."
+    },
+    {
+      "part": "cells",
+      "category": "PERSON",
+      "value": "LAGARDÈRE-PONS",
+      "occurrences": 3,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "PERSON",
+      "value": "Monique",
+      "occurrences": 5,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "DATE",
+      "value": "1948-12-13",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "DATE",
+      "value": "2027-06-16",
+      "occurrences": 2,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "PHONE",
+      "value": "06 39 98 70 14",
+      "occurrences": 5,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "PATIENT",
+      "value": "202-01-004",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0",
+      "note": "Participant number, study-specific pattern (FR-67)."
+    },
+    {
+      "part": "cells",
+      "category": "PERSON",
+      "value": "LESCAUT",
+      "occurrences": 3,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "PERSON",
+      "value": "Michel",
+      "occurrences": 5,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "DATE",
+      "value": "1961-12-18",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "SITE",
+      "value": "Hôpital Saint-Aurèle",
+      "occurrences": 5,
+      "method": "denylist",
+      "expected_code": "{SITE_02}",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "DATE",
+      "value": "29/03/2027",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "PATIENT",
+      "value": "202-01-005",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0",
+      "note": "Participant number, study-specific pattern (FR-67)."
+    },
+    {
+      "part": "cells",
+      "category": "PERSON",
+      "value": "GUIVARC'H",
+      "occurrences": 2,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "PERSON",
+      "value": "Simone",
+      "occurrences": 4,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "DATE",
+      "value": "1959-08-07",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "DATE",
+      "value": "2027-05-19",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "PATIENT",
+      "value": "202-01-006",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0",
+      "note": "Participant number, study-specific pattern (FR-67)."
+    },
+    {
+      "part": "cells",
+      "category": "PERSON",
+      "value": "MONTBRISON",
+      "occurrences": 2,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "PERSON",
+      "value": "Alain",
+      "occurrences": 4,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "DATE",
+      "value": "1963-10-19",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "DATE",
+      "value": "2027-03-28",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "LOCATION",
+      "value": "Villeurbanne",
+      "occurrences": 5,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "PERSON",
+      "value": "Patrick Sorbier",
+      "occurrences": 5,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "PATIENT",
+      "value": "202-01-007",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0",
+      "note": "Participant number, study-specific pattern (FR-67)."
+    },
+    {
+      "part": "cells",
+      "category": "PERSON",
+      "value": "POTHIER",
+      "occurrences": 2,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "PERSON",
+      "value": "Huguette",
+      "occurrences": 4,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "DATE",
+      "value": "1965-06-27",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "DATE",
+      "value": "2027-05-11",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "PATIENT",
+      "value": "202-02-001",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0",
+      "note": "Participant number, study-specific pattern (FR-67)."
+    },
+    {
+      "part": "cells",
+      "category": "PERSON",
+      "value": "TESSANDIER",
+      "occurrences": 2,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "PERSON",
+      "value": "Gérard",
+      "occurrences": 4,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "DATE",
+      "value": "1961-04-05",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "DATE",
+      "value": "2027-05-30",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "PATIENT",
+      "value": "202-02-002",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0",
+      "note": "Participant number, study-specific pattern (FR-67)."
+    },
+    {
+      "part": "cells",
+      "category": "PERSON",
+      "value": "HÉLARY",
+      "occurrences": 2,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "DATE",
+      "value": "1961-03-28",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "DATE",
+      "value": "2027-06-26",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "DATE",
+      "value": "26/07/2027",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "PATIENT",
+      "value": "202-02-003",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0",
+      "note": "Participant number, study-specific pattern (FR-67)."
+    },
+    {
+      "part": "cells",
+      "category": "PERSON",
+      "value": "VALLÉRIAN",
+      "occurrences": 2,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "DATE",
+      "value": "1950-02-23",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "PATIENT",
+      "value": "202-02-004",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0",
+      "note": "Participant number, study-specific pattern (FR-67)."
+    },
+    {
+      "part": "cells",
+      "category": "PERSON",
+      "value": "ACHARD-LENOIR",
+      "occurrences": 2,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "DATE",
+      "value": "1961-02-16",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "DATE",
+      "value": "2027-04-22",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "DATE",
+      "value": "22/05/2027",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "DATE",
+      "value": "26/05/2027",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "PATIENT",
+      "value": "202-02-005",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0",
+      "note": "Participant number, study-specific pattern (FR-67)."
+    },
+    {
+      "part": "cells",
+      "category": "PERSON",
+      "value": "CASTAGNÈDE",
+      "occurrences": 2,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "DATE",
+      "value": "1952-01-09",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "DATE",
+      "value": "2027-06-23",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "PATIENT",
+      "value": "202-02-006",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0",
+      "note": "Participant number, study-specific pattern (FR-67)."
+    },
+    {
+      "part": "cells",
+      "category": "PERSON",
+      "value": "QUÉMÉNER",
+      "occurrences": 2,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "DATE",
+      "value": "1940-07-07",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "DATE",
+      "value": "2027-05-04",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "PATIENT",
+      "value": "202-02-007",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0",
+      "note": "Participant number, study-specific pattern (FR-67)."
+    },
+    {
+      "part": "cells",
+      "category": "PERSON",
+      "value": "MORTAGNE",
+      "occurrences": 2,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "DATE",
+      "value": "1957-02-15",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "DATE",
+      "value": "2027-06-13",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "PATIENT",
+      "value": "202-03-001",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0",
+      "note": "Participant number, study-specific pattern (FR-67)."
+    },
+    {
+      "part": "cells",
+      "category": "PERSON",
+      "value": "FERRANDOU",
+      "occurrences": 2,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "DATE",
+      "value": "1946-10-15",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "DATE",
+      "value": "2027-02-14",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "PATIENT",
+      "value": "202-03-002",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0",
+      "note": "Participant number, study-specific pattern (FR-67)."
+    },
+    {
+      "part": "cells",
+      "category": "PERSON",
+      "value": "DARTOIS",
+      "occurrences": 2,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "DATE",
+      "value": "1951-03-07",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "DATE",
+      "value": "2027-03-14",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "DATE",
+      "value": "13/04/2027",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "PATIENT",
+      "value": "202-03-003",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0",
+      "note": "Participant number, study-specific pattern (FR-67)."
+    },
+    {
+      "part": "cells",
+      "category": "DATE",
+      "value": "1963-08-20",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "PATIENT",
+      "value": "202-03-004",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0",
+      "note": "Participant number, study-specific pattern (FR-67)."
+    },
+    {
+      "part": "cells",
+      "category": "DATE",
+      "value": "1956-11-06",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "DATE",
+      "value": "2027-02-10",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "DATE",
+      "value": "12/03/2027",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "DATE",
+      "value": "16/03/2027",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "PATIENT",
+      "value": "202-03-005",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0",
+      "note": "Participant number, study-specific pattern (FR-67)."
+    },
+    {
+      "part": "cells",
+      "category": "DATE",
+      "value": "1943-01-06",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "DATE",
+      "value": "2027-06-02",
+      "occurrences": 2,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "PATIENT",
+      "value": "202-04-001",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0",
+      "note": "Participant number, study-specific pattern (FR-67)."
+    },
+    {
+      "part": "cells",
+      "category": "DATE",
+      "value": "1961-07-03",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "DATE",
+      "value": "2027-05-20",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "PATIENT",
+      "value": "202-04-002",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0",
+      "note": "Participant number, study-specific pattern (FR-67)."
+    },
+    {
+      "part": "cells",
+      "category": "DATE",
+      "value": "1960-02-05",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "DATE",
+      "value": "2027-04-21",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "PATIENT",
+      "value": "202-04-003",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0",
+      "note": "Participant number, study-specific pattern (FR-67)."
+    },
+    {
+      "part": "cells",
+      "category": "DATE",
+      "value": "1959-01-13",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "DATE",
+      "value": "2027-04-26",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "PATIENT",
+      "value": "202-04-004",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0",
+      "note": "Participant number, study-specific pattern (FR-67)."
+    },
+    {
+      "part": "cells",
+      "category": "DATE",
+      "value": "1944-09-13",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "DATE",
+      "value": "2027-03-24",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "DATE",
+      "value": "23/04/2027",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "PATIENT",
+      "value": "202-04-005",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0",
+      "note": "Participant number, study-specific pattern (FR-67)."
+    },
+    {
+      "part": "cells",
+      "category": "DATE",
+      "value": "1965-01-21",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "DATE",
+      "value": "2027-03-27",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "PATIENT",
+      "value": "202-04-006",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0",
+      "note": "Participant number, study-specific pattern (FR-67)."
+    },
+    {
+      "part": "cells",
+      "category": "DATE",
+      "value": "1954-05-18",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "DATE",
+      "value": "2027-05-15",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "DATE",
+      "value": "14/06/2027",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "DATE",
+      "value": "18/06/2027",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "PATIENT",
+      "value": "202-04-007",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0",
+      "note": "Participant number, study-specific pattern (FR-67)."
+    },
+    {
+      "part": "cells",
+      "category": "DATE",
+      "value": "1964-03-12",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "PATIENT",
+      "value": "202-05-001",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0",
+      "note": "Participant number, study-specific pattern (FR-67)."
+    },
+    {
+      "part": "cells",
+      "category": "DATE",
+      "value": "1941-03-24",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "DATE",
+      "value": "2027-03-11",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "PATIENT",
+      "value": "202-05-002",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0",
+      "note": "Participant number, study-specific pattern (FR-67)."
+    },
+    {
+      "part": "cells",
+      "category": "DATE",
+      "value": "1959-07-04",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "DATE",
+      "value": "2027-02-25",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "PATIENT",
+      "value": "202-05-003",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0",
+      "note": "Participant number, study-specific pattern (FR-67)."
+    },
+    {
+      "part": "cells",
+      "category": "DATE",
+      "value": "1943-03-10",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "DATE",
+      "value": "2027-03-17",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "PATIENT",
+      "value": "202-05-004",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0",
+      "note": "Participant number, study-specific pattern (FR-67)."
+    },
+    {
+      "part": "cells",
+      "category": "DATE",
+      "value": "1945-07-05",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "DATE",
+      "value": "2027-03-26",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "DATE",
+      "value": "25/04/2027",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "PATIENT",
+      "value": "202-05-005",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0",
+      "note": "Participant number, study-specific pattern (FR-67)."
+    },
+    {
+      "part": "cells",
+      "category": "DATE",
+      "value": "1957-06-25",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "DATE",
+      "value": "2027-06-08",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "PATIENT",
+      "value": "202-06-001",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0",
+      "note": "Participant number, study-specific pattern (FR-67)."
+    },
+    {
+      "part": "cells",
+      "category": "DATE",
+      "value": "1965-04-28",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "DATE",
+      "value": "2027-04-07",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "DATE",
+      "value": "07/05/2027",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "DATE",
+      "value": "11/05/2027",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "PATIENT",
+      "value": "202-06-002",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0",
+      "note": "Participant number, study-specific pattern (FR-67)."
+    },
+    {
+      "part": "cells",
+      "category": "DATE",
+      "value": "1943-06-06",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "DATE",
+      "value": "2027-02-19",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "PATIENT",
+      "value": "202-06-003",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0",
+      "note": "Participant number, study-specific pattern (FR-67)."
+    },
+    {
+      "part": "cells",
+      "category": "DATE",
+      "value": "1956-05-01",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "DATE",
+      "value": "2027-06-30",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "PATIENT",
+      "value": "202-06-004",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0",
+      "note": "Participant number, study-specific pattern (FR-67)."
+    },
+    {
+      "part": "cells",
+      "category": "DATE",
+      "value": "1941-06-07",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "DATE",
+      "value": "2027-05-08",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "PATIENT",
+      "value": "202-06-005",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0",
+      "note": "Participant number, study-specific pattern (FR-67)."
+    },
+    {
+      "part": "cells",
+      "category": "DATE",
+      "value": "1952-06-27",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "DATE",
+      "value": "2027-05-14",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    }
+  ],
+  "must_keep": [
+    {
+      "part": "cells",
+      "value": "BNP",
+      "occurrences": 5
+    },
+    {
+      "part": "cells",
+      "value": "furosémide",
+      "occurrences": 5
+    }
+  ],
+  "notes": [
+    "Encoding cp1252, delimiter ';', CRLF line endings. In v1.0 every cell is processed as free text (Q1).",
+    "NOM and PRENOM are separate cells: the last name alone shall be detected as PERSON."
+  ]
+}

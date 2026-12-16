@@ -1,0 +1,90 @@
+requirement_id,release,source,verification_method,test_ids,status
+FR-01,v1.0 (a); v1.1 (b),EF-01,T,,not tested
+FR-02,v1.0,EF-02,T,,not tested
+FR-03,v1.0,EF-03,T,,not tested
+FR-04,v1.0,EF-04,"T, I",,not tested
+FR-05,v1.0,EF-05,T,,not tested
+FR-06,v1.0,EF-06,T,,not tested
+FR-07,v1.0,EF-40,T,,not tested
+FR-08,v1.0,"§2, replayability",T,,not tested
+FR-09,v1.1,EF-02,T,,not tested
+FR-10,variant`. An allowlist line holds the term only. Lines starting with `#` are comments.,v1.0,EF-10 | T,,not tested
+FR-11,v1.0,EF-11,T,,not tested
+FR-12,v1.0,EF-12,T,,not tested
+FR-13,v1.0,EF-13,T,,not tested
+FR-14,v1.2,EF-14,T,,not tested
+FR-15,v1.0,EF-15,I,,not tested
+FR-16,v1.0,New,T,,not tested
+FR-17,v1.0,§11 of source,T,,not tested
+FR-20,v1.0,EF-20,T,,not tested
+FR-21,v1.0,EF-21,"T, A",,not tested
+FR-22,v1.0,EF-22,T,,not tested
+FR-23,v1.0,EF-23,T,,not tested
+FR-24,v1.0,EF-24,T,,not tested
+FR-25,v1.0,New,T,,not tested
+FR-26,v1.0,New,T,,not tested
+FR-27,v1.0,New,T,,not tested
+FR-30,v1.1,EF-30,T,,not tested
+FR-31,v1.1,EF-31,T,,not tested
+FR-32,v1.1,EF-32,T,,not tested
+FR-33,v1.1,EF-33,T,,not tested
+FR-34,v1.1,EF-34,T,,not tested
+FR-35,v1.1,EF-35,T,,not tested
+FR-36,v1.0,§3.4 of source,T,,not tested
+FR-50,v1.0,§3.5 of source,T,,not tested
+FR-51,v1.0,§6.3 of source,T,,not tested
+FR-52,v1.0,"New, SR-11",T,,not tested
+FR-53,v1.0,§3.5 of source,T,,not tested
+FR-54,v1.0,§3.5 of source,T,,not tested
+FR-55,v1.0,§3.5 of source,T,,not tested
+FR-56,v1.1,§3.5 and §11 of source,T,,not tested
+FR-57,v1.2,§3.5 of source,T,,not tested
+FR-58,v2.0,§3.5 of source,T,,not tested
+FR-59,v2.1,§3.5 of source,T,,not tested
+FR-60,v3.0,§3.5 of source,T,,not tested
+FR-61,v1.0,New,T,,not tested
+FR-62,v1.0,New,T,,not tested
+FR-40,v1.0 (file); v1.2 (browser interface),EF-40,T,,not tested
+FR-41,v1.0,EF-41,T,,not tested
+FR-42,v1.0,EF-42,T,,not tested
+FR-43,v1.0,EF-43,T,,not tested
+FR-44,v1.0; browser interface v1.2; MCP server v2.0,EF-44,"T, D",,not tested
+FR-45,v1.0,U4,T,,not tested
+FR-46,v1.0,§11 of source,T,,not tested
+FR-47,v1.0,"EF-41, SR-03",T,,not tested
+FR-48,v1.0,New,T,,not tested
+FR-49,v1.0,§2 of source,T,,not tested
+FR-63,v1.0,P3,"T, I",,not tested
+FR-64,v1.0,§4.3 of source,I,,not tested
+FR-65,v1.0,New,T,,not tested
+FR-66,v1.0,P4,I,,not tested
+TR-01,v1.0,ET-01,D,,not tested
+TR-02,v1.0,ET-03,D,,not tested
+TR-03,v1.0,ET-04,"T, D",,not tested
+TR-04,v1.0,ET-05,I,,not tested
+TR-05,v1.0,ET-06,I,,not tested
+TR-06,v1.0,"ET-07, P7","I, T",,not tested
+TR-07,v1.0,"CLAUDE.md, P1","T, I",,not tested
+TR-08,v1.0,§11 of source,T,,not tested
+TR-09,v1.0,§11 of source,"T, A",,not tested
+TR-10,v1.0,§4.3 of source,I,,not tested
+TR-11,v1.0,§4.3 of source,"I, T",,not tested
+TR-12,v1.1,EF-04,D,,not tested
+SR-01,v1.0,"ES-01, decision of 16/12/2026",T,,not tested
+SR-02,v1.0,ES-01,T,,not tested
+SR-03,v1.0,ES-02,T,,not tested
+SR-04,v1.0,"ES-03, CLAUDE.md",T,,not tested
+SR-05,v1.0,ES-03,T,,not tested
+SR-06,v1.0,ES-04,"T, D",,not tested
+SR-07,v1.0,"EF-44, CLAUDE.md",T,,not tested
+SR-08,v1.0,"ET-02, CLAUDE.md","T, D",,not tested
+SR-09,v1.0,ES-05,"I, T",,not tested
+SR-10,v1.0,EF-24,"T, I",,not tested
+SR-11,v1.0,CLAUDE.md,T,,not tested
+SR-12,v1.0,EF-12,T,,not tested
+SR-13,v1.0,ES-02,T,,not tested
+SR-14,"Later, not planned",Former ES-01,T,,not tested
+FR-67,v1.0,Test set STUDY-99,T,,not tested
+FR-68,v1.0,Test set STUDY-99,T,,not tested
+FR-69,v1.0,Test set STUDY-99,T,,not tested
+FR-70,v1.0,Test set STUDY-99,T,,not tested
