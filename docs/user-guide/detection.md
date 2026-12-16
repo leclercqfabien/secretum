@@ -16,7 +16,7 @@ Secretum v1.0 detects values in "light mode": denylists, its own regular express
 | Pattern | `DATE` | `12/01/2027`, `12.01.2027`, `2027-01-12`, `02/2027`; "12 janvier 2027", "1er février 2027", "vendredi 9 avril 2027", "du 3 au 9 avril 2027", "dix avril deux mille vingt-sept", "mars 2028"; "January 12, 2027", "JANUARY 12, 2027", "12 January 2027", "March 2028"; American `04/16/2027`; clinical `12-JAN-2027`, `12JAN2027`, `12 JAN 2027`, `05-févr-2027`; `2027/01/12` (FR-02). A numeric date is taken as day/month or month/day, whichever is valid: it is replaced either way |
 | Pattern | `PATIENT` | Participant numbers following the study pattern, also when glued to letters or an underscore (`ECG_202-03-001.pdf`) (FR-67) |
 | Column | `PERSON` | The whole cell of a table column headed as a name: `NOM`, `Prénom`, `Nom de naissance`, `Last name`… but not `Nom du centre` (FR-71) |
-| Pattern | `INITIALS` | Initials next to a participant number on the same line, or in a table column headed "Initiales" or "Initials" (FR-69). Common clinical acronyms (`RAS`, `EIG`, `ECG`, `SAE`, `IRM`…) and the start of a longer word in capitals are not taken as initials |
+| Pattern | `INITIALS` | Initials next to a participant number on the same line or in the next CSV cell, or in a table column headed "Initiales" or "Initials" (FR-69). Common clinical acronyms (`RAS`, `EIG`, `ECG`, `SAE`, `IRM`…) and the start of a longer word in capitals are not taken as initials |
 | Presidio | `PERSON`, `LOCATION` | Person and place names found by the French spaCy model, line by line |
 
 Each detection records its category, its method (`denylist`, `pattern:<name>`, `presidio:<entity>`) and its position (FR-07).

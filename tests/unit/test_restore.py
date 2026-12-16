@@ -14,6 +14,7 @@ from secretum.restore import (
     Anomaly,
     UnsupportedFormat,
     codes_in,
+    restore_csv,
     restore_report,
     restore_text,
     restore_text_file,
@@ -136,7 +137,7 @@ def test_restore_never_writes_to_the_outputs_folder(tmp_path: Path) -> None:
 
 
 @pytest.mark.req("FR-26")
-@pytest.mark.parametrize("suffix", [".docx", ".xlsx", ".pdf", ".csv", ".TXT.zip"])
+@pytest.mark.parametrize("suffix", [".docx", ".xlsx", ".pdf", ".TXT.zip"])
 def test_formats_not_yet_supported(tmp_path: Path, suffix: str) -> None:
     returned = tmp_path / f"returned{suffix}"
     returned.write_bytes(b"PK")
@@ -264,3 +265,35 @@ def test_portable_fallback_outside_posix(tmp_path: Path, monkeypatch: pytest.Mon
     with pytest.raises(ValueError, match="SR-13"):
         restore_text_file(returned, alias / "sub" / "out.txt", MAPPING, set(), outputs)
     assert list((outputs / "sub").iterdir()) == []
+
+
+@pytest.mark.req("FR-26")
+def test_csv_is_restored_field_by_field(tmp_path: Path) -> None:
+    mapping = {"{SITE_01}": "Clinique des Tilleuls", "{SPONSOR}": "Velmorance; Pharma"}
+    returned = tmp_path / "listing.csv"
+    returned.write_bytes(b'Site;"Note"\r\n{SITE_01};"vu par {SPONSOR}"\r\n{SPONSOR};x\r\n')
+    destination = tmp_path / "restored" / "listing.csv"
+    result = restore_text_file(
+        returned, destination, mapping, {"{SITE_01}", "{SPONSOR}", "{SITE_02}"}, tmp_path / "o"
+    )
+    assert destination.read_bytes() == (
+        b'Site;"Note"\r\nClinique des Tilleuls;"vu par Velmorance; Pharma"\r\n'
+        b'"Velmorance; Pharma";x\r\n'
+    )
+    assert result.restored == {"{SITE_01}": 1, "{SPONSOR}": 2}
+    assert [(a.kind, a.code) for a in result.anomalies] == [("missing", "{SITE_02}")]
+
+
+@pytest.mark.req("FR-26")
+def test_unreadable_returned_csv_is_refused(tmp_path: Path) -> None:
+    returned = tmp_path / "listing.csv"
+    returned.write_bytes(b'a,b\n"{SITE_01},c\n')
+    with pytest.raises(UnsupportedFormat, match="CSV"):
+        restore_text_file(returned, tmp_path / "out.csv", MAPPING, set(), tmp_path / "o")
+    assert not (tmp_path / "out.csv").exists()
+
+
+@pytest.mark.req("FR-26")
+def test_restore_csv_reports_altered_codes() -> None:
+    result = restore_csv("a,b\n{SITE_1},{SITE_01}\n", MAPPING, {"{SITE_01}"})
+    assert [(a.kind, a.likely_code) for a in result.anomalies] == [("altered", "{SITE_01}")]
