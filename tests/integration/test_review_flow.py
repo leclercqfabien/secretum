@@ -11,6 +11,7 @@ from openpyxl import load_workbook
 
 from secretum import runner
 from secretum.check import CheckResult, Finding
+from secretum.environment import EnvironmentRefused
 from secretum.exitcodes import ExitStatus
 from secretum.runlog import read_entries
 from tests.integration.test_neutralise_command import (  # noqa: F401
@@ -108,7 +109,7 @@ def test_decisions_are_refused_when_the_lists_changed(home: Path) -> None:  # no
     denylist = home / "IA/Secretum/STUDY-99/denylist.txt"
     denylist.write_text(denylist.read_text(encoding="utf-8") + "\n# edited\n", encoding="utf-8")
     status, summary, _ = apply(run_id, home)
-    assert status == ExitStatus.REFUSED and "lists changed" in str(summary["message"])
+    assert status == ExitStatus.REFUSED and "the lists" in str(summary["message"])
     assert outputs(home) == []
 
 
@@ -146,6 +147,10 @@ def test_run_and_study_cannot_be_mixed(home: Path) -> None:  # noqa: F811
         ExitStatus.REFUSED,
         ExitStatus.NOT_CONFIRMED,
     )
+
+
+def _unwritable(*args: object) -> None:
+    raise EnvironmentRefused("the outputs folder cannot be written")
 
 
 def _failed_run(home: Path, monkeypatch: pytest.MonkeyPatch) -> str:  # noqa: F811
@@ -232,3 +237,108 @@ def test_a_passed_check_cannot_be_overridden(home: Path) -> None:  # noqa: F811
     assert apply(run_id, home)[0] == ExitStatus.OK
     status, _, _ = _override(run_id, "Nothing to override here.", home)
     assert status == ExitStatus.REFUSED
+
+
+@pytest.mark.req("FR-49")
+def test_decisions_are_refused_when_the_participant_pattern_changed(home: Path) -> None:  # noqa: F811
+    run_id = prepare(home / NARRATIVE, home)
+    (home / "IA/Secretum/STUDY-99/study.toml").write_text('participant_pattern = "202-NNN"\n')
+    status, summary, _ = apply(run_id, home)
+    assert status == ExitStatus.REFUSED and "participant pattern" in str(summary["message"])
+
+
+@pytest.mark.req("FR-40")
+@pytest.mark.req("SR-11")
+def test_an_interrupted_second_step_can_be_run_again(
+    home: Path,  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    run_id = prepare(home / NARRATIVE, home)
+
+    def broken(*args: object, **kwargs: object) -> None:
+        raise OSError("disk full")
+
+    with monkeypatch.context() as patched:
+        patched.setattr(runner, "render_run_report", broken)
+        assert apply(run_id, home)[0] == ExitStatus.INTERNAL_ERROR
+    assert outputs(home) == []
+    status, _, err = apply(run_id, home)
+    assert status == ExitStatus.OK, err
+    assert len(outputs(home)) == 1
+    assert not (run_folder(home) / "source").exists()
+
+
+@pytest.mark.req("FR-47")
+def test_a_failed_export_is_retried_with_the_checked_file(
+    home: Path,  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    run_id = prepare(home / NARRATIVE, home)
+    with monkeypatch.context() as patched:
+        patched.setattr(runner, "_export", _unwritable)
+        status, summary, _ = apply(run_id, home)
+        assert status == ExitStatus.REFUSED and "cannot be written" in str(summary["message"])
+    assert outputs(home) == []
+    status, _, err = apply(run_id, home)
+    assert status == ExitStatus.OK, err
+    assert len(outputs(home)) == 1
+
+
+@pytest.mark.req("FR-46")
+@pytest.mark.req("SR-11")
+def test_a_changed_transformed_file_is_never_exported(
+    home: Path,  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    run_id = _failed_run(home, monkeypatch)
+    (transformed,) = [p for p in run_folder(home).iterdir() if p.suffix == ".txt"]
+    transformed.write_text("edited after the check\n", encoding="utf-8")
+    status, summary, _ = _override(run_id, "A justification long enough.", home)
+    assert status == ExitStatus.REFUSED and "changed after the check" in str(summary["message"])
+    assert outputs(home) == []
+
+
+@pytest.mark.req("FR-46")
+def test_a_failed_override_export_can_be_tried_again(
+    home: Path,  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    run_id = _failed_run(home, monkeypatch)
+    with monkeypatch.context() as patched:
+        patched.setattr(runner, "_export", _unwritable)
+        assert _override(run_id, "A justification long enough.", home)[0] == ExitStatus.REFUSED
+    assert outputs(home) == []
+    report = (run_folder(home) / "report.md").read_text(encoding="utf-8")
+    assert "- Override: none" in report
+    assert _override(run_id, "A justification long enough.", home)[0] == ExitStatus.OK
+
+
+@pytest.mark.req("FR-46")
+@pytest.mark.req("SR-04")
+def test_justification_holding_an_added_term_is_refused(
+    home: Path,  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    failing = CheckResult((), (Finding("detection", "PERSON", "text", "presidio:PER"),), 0, {})
+    monkeypatch.setattr(runner, "check_file", lambda *args, **kwargs: failing)
+    run_id = prepare(home / NARRATIVE, home)
+    _decide(run_folder(home), {}, [("Rémi Castaing", "PERSON")])
+    assert apply(run_id, home)[0] == ExitStatus.FINDINGS
+    status, _, _ = _override(run_id, "Checked by hand with remi castaing.", home)
+    assert status == ExitStatus.REFUSED
+    log = (home / "IA/Secretum/logs/secretum.log").read_text(encoding="utf-8")
+    assert "castaing" not in log.casefold()
+
+
+@pytest.mark.req("SR-05")
+def test_no_source_copy_is_left_when_step_one_fails(
+    home: Path,  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def broken(*args: object, **kwargs: object) -> None:
+        raise OSError("disk full")
+
+    monkeypatch.setattr(runner, "write_review", broken)
+    status, _, _ = run(["neutralise", "--study", "STUDY-99", str(home / NARRATIVE)], home)
+    assert status == ExitStatus.INTERNAL_ERROR
+    assert not (run_folder(home) / "source").exists()

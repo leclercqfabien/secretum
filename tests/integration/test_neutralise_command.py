@@ -101,7 +101,12 @@ def test_neutralise_checks_then_exports(name: str, home: Path) -> None:
     folder = run_folder(home)
     # Step 1 replaces nothing: a copy of the source and the review file only.
     assert outputs(home) == []
-    assert sorted(p.name for p in folder.iterdir()) == ["review.xlsx", "run.json", "source"]
+    assert sorted(p.name for p in folder.iterdir()) == [
+        "review.xlsx",
+        "run.json",
+        "source",
+        "state.json",
+    ]
     status, summary, err = apply(run_id, home)
     assert status == ExitStatus.OK, err
     (exported,) = outputs(home)
@@ -113,6 +118,7 @@ def test_neutralise_checks_then_exports(name: str, home: Path) -> None:
         "report.md",
         "review.xlsx",
         "run.json",
+        "state.json",
     ]
     assert "Velmorance" not in str(summary) + err
     # U4 on the exported file passes; on the source it fails.

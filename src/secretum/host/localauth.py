@@ -10,6 +10,7 @@ Any failure (framework missing, policy not available, cancel, timeout) counts as
 a refusal (fail safe).
 """
 
+import importlib
 import threading
 
 __all__ = ["TIMEOUT_SECONDS", "authenticate_device_owner"]
@@ -23,14 +24,19 @@ def authenticate_device_owner(reason: str, timeout: float = TIMEOUT_SECONDS) -> 
     *reason* is shown in the macOS dialog: fixed text and a run ID, never a value.
     """
     try:
-        from LocalAuthentication import (  # type: ignore[import-not-found]
-            LAContext,
-            LAPolicyDeviceOwnerAuthentication,
-        )
+        return _authenticate(reason, timeout)
+    except Exception:  # noqa: BLE001 - any failure of the framework is a refusal
+        return False
+
+
+def _authenticate(reason: str, timeout: float) -> bool:
+    try:
+        framework = importlib.import_module("LocalAuthentication")
     except ImportError:
         return False
-    context = LAContext.alloc().init()
-    available, _error = context.canEvaluatePolicy_error_(LAPolicyDeviceOwnerAuthentication, None)
+    policy = framework.LAPolicyDeviceOwnerAuthentication
+    context = framework.LAContext.alloc().init()
+    available, _error = context.canEvaluatePolicy_error_(policy, None)
     if not available:
         return False
     done = threading.Event()
@@ -40,7 +46,7 @@ def authenticate_device_owner(reason: str, timeout: float = TIMEOUT_SECONDS) -> 
         outcome["success"] = bool(success)
         done.set()
 
-    context.evaluatePolicy_localizedReason_reply_(LAPolicyDeviceOwnerAuthentication, reason, reply)
+    context.evaluatePolicy_localizedReason_reply_(policy, reason, reply)
     if not done.wait(timeout):
         context.invalidate()
         return False

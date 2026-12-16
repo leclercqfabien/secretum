@@ -17,16 +17,18 @@ folder (SR-11).
 """
 
 import hashlib
-import os
+import json
 from collections.abc import Callable, Collection, Sequence
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from datetime import UTC, date, datetime
 from pathlib import Path
 
+from secretum import __version__
 from secretum.check import CheckResult, check_file
 from secretum.config import Config, DataRootLayout, load_study_config
 from secretum.detect.lists import Denylist, DenylistEntry
-from secretum.detect.normalise import normalise_term
+from secretum.detect.matching import TermMatcher
+from secretum.detect.normalise import normalise, normalise_term
 from secretum.detect.pipeline import Detector, NerBackend
 from secretum.environment import EnvironmentRefused
 from secretum.io.formats import FileFormat, identify
@@ -39,7 +41,13 @@ from secretum.neutralise import (
     neutralise_text,
     neutralise_xlsx,
 )
-from secretum.replace.mapping import CodeBook, save_mapping
+from secretum.replace.mapping import (
+    CodeBook,
+    MappingError,
+    MappingTable,
+    load_mapping,
+    save_mapping,
+)
 from secretum.report import REPORT, ReviewCounts, RunReport, component_versions, render_run_report
 from secretum.review import (
     REVIEW_NAME,
@@ -79,7 +87,8 @@ _NEUTRALISERS: dict[FileFormat, Callable[[bytes, Detector, CodeBook], Neutralise
 @dataclass(frozen=True)
 class RunOutcome:
     run_id: str
-    check: CheckResult
+    check: CheckResult | None
+    """None when only the export of an already checked file was retried."""
     exported: bool
 
 
@@ -98,12 +107,6 @@ def _read_source(source: Path, config: Config) -> bytes:
         return resolved.read_bytes()
     except OSError:
         raise EnvironmentRefused("the file cannot be read") from None
-
-
-def _write_new(path: Path, data: bytes) -> None:
-    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
-    with os.fdopen(fd, "wb") as handle:
-        handle.write(data)
 
 
 def _export(data: bytes, outputs: Path, name: str) -> None:
@@ -153,6 +156,65 @@ def _propose(
     return review_items(book.occurrences)
 
 
+STATE = "state.json"
+"""Structured state of a two-step run, the only source of truth for the next step."""
+
+_STAGES = ("review", "checked", "exported")
+
+
+@dataclass(frozen=True)
+class RunState:
+    """Where a run stands. Holds no original value.
+
+    *detection* fingerprints what the proposals depend on (FR-49): Secretum and
+    model versions, list versions and participant pattern. *transformed_sha256*
+    is the hash of the file that was checked; it is verified before any export.
+    """
+
+    stage: str
+    detection: dict[str, str]
+    transformed_sha256: str = ""
+    check_passed: bool = False
+    overridden: bool = False
+
+
+def _write_state(run_dir: Path, state: RunState) -> None:
+    data = json.dumps(asdict(state), indent=2, sort_keys=True) + "\n"
+    atomic_write_bytes(run_dir / STATE, data.encode("utf-8"))
+
+
+def _read_state(run_dir: Path) -> RunState:
+    try:
+        data = json.loads((run_dir / STATE).read_bytes().decode("utf-8"))
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError):
+        raise EnvironmentRefused("the state of this run is missing or malformed") from None
+    fields = {"stage", "detection", "transformed_sha256", "check_passed", "overridden"}
+    detection = data.get("detection") if isinstance(data, dict) else None
+    if (
+        not isinstance(data, dict)
+        or set(data) != fields
+        or data["stage"] not in _STAGES
+        or not isinstance(detection, dict)
+        or not all(isinstance(k, str) and isinstance(v, str) for k, v in detection.items())
+        or not isinstance(data["transformed_sha256"], str)
+        or not isinstance(data["check_passed"], bool)
+        or not isinstance(data["overridden"], bool)
+    ):
+        raise EnvironmentRefused("the state of this run is missing or malformed")
+    return RunState(**data)
+
+
+def _fingerprint(
+    lists: LoadedLists, layout: DataRootLayout, study: str, ner: NerBackend | None
+) -> dict[str, str]:
+    pattern = load_study_config(layout, study).participant_pattern or ""
+    found = {f"list {name}": sha for name, sha in lists.versions.items()}
+    found["secretum"] = __version__
+    found["model"] = "none" if ner is None else ner.model_version or "unknown"
+    found["participant pattern"] = hashlib.sha256(pattern.encode("utf-8")).hexdigest()
+    return found
+
+
 @dataclass(frozen=True)
 class PreparedRun:
     run_id: str
@@ -178,15 +240,21 @@ def prepare_review(
     run_id, run_dir = create_run(layout, study, today)
     copy_dir = run_dir / SOURCE_DIR
     copy_dir.mkdir(mode=0o700)
-    write_new_bytes(copy_dir, source.name, data, forbidden=config.outputs)
-    write_run_info(
-        run_dir,
-        RunInfo(run_id, study, hashlib.sha256(data).hexdigest(), "", lists.versions),
-    )
     try:
+        write_new_bytes(copy_dir, source.name, data, forbidden=config.outputs)
+        write_run_info(
+            run_dir,
+            RunInfo(run_id, study, hashlib.sha256(data).hexdigest(), "", lists.versions),
+        )
         write_review(run_dir, items, outputs=config.outputs)
+        _write_state(run_dir, RunState("review", _fingerprint(lists, layout, study, ner)))
     except ReviewError as error:
+        _remove_source_copy(run_dir)
         raise EnvironmentRefused(str(error)) from None
+    except BaseException:
+        # No full copy of a confidential document is left behind a failed step.
+        _remove_source_copy(run_dir)
+        raise
     return PreparedRun(run_id, len(items))
 
 
@@ -219,20 +287,50 @@ def _source_copy(run_dir: Path, info: RunInfo) -> tuple[Path, bytes]:
     return copies[0], data
 
 
+def _transformed(run_dir: Path, run_id: str) -> list[Path]:
+    """Transformed files of the run: ``<name>.<run ID>.<extension>`` in its folder."""
+    return [p for p in run_dir.iterdir() if p.is_file() and p.name.split(".")[-2:-1] == [run_id]]
+
+
+def _checked_file(run_dir: Path, run_id: str, state: RunState) -> tuple[Path, bytes]:
+    """The transformed file, refused unless it is the file that was checked."""
+    files = _transformed(run_dir, run_id)
+    if len(files) != 1:
+        raise EnvironmentRefused("the transformed file is missing from the run folder")
+    data = files[0].read_bytes()
+    if hashlib.sha256(data).hexdigest() != state.transformed_sha256:
+        raise EnvironmentRefused(
+            "the transformed file was changed after the check; nothing was exported"
+        )
+    return files[0], data
+
+
 def apply_review(
     run_id: str, config: Config, layout: DataRootLayout, *, ner: NerBackend | None
 ) -> RunOutcome:
-    """Step 2 (human-only): apply the review decisions, replace, check and export."""
+    """Step 2 (human-only): apply the review decisions, replace, check and export.
+
+    Nothing is final until the state records the check: a step 2 that stops
+    earlier can be run again. After a passed check whose export failed, running
+    it again retries the export of the checked file.
+    """
     study, run_dir = find_run(layout, run_id)
     info = read_run_info(run_dir)
-    if info.mapping_sha256:
+    state = _read_state(run_dir)
+    if state.stage == "checked" and state.check_passed:
+        path, data = _checked_file(run_dir, run_id, state)
+        _export(data, config.outputs, path.name)
+        _finish(run_dir, path, state, overridden=False)
+        return RunOutcome(run_id, None, exported=True)
+    if state.stage != "review":
         raise EnvironmentRefused("the review decisions of this run were already applied")
     copy, data = _source_copy(run_dir, info)
     file_format = identify(copy)
     lists = load_lists(layout, study)
-    if lists.versions != info.list_versions:
+    if _fingerprint(lists, layout, study, ner) != state.detection:
         raise EnvironmentRefused(
-            "the lists changed since the review file was written; start a new run"
+            "the lists, the participant pattern, the model or Secretum changed since the"
+            " review file was written; start a new run"
         )
     detector = _detector(lists, layout, study, ner=ner)
     items = _propose(data, copy.name, file_format, detector, lists.denylist)
@@ -263,12 +361,6 @@ def apply_review(
     neutralised = _NEUTRALISERS[file_format](data, reviewed, book)
     name = neutralise_name(copy.name, reviewed, book)
     out_name = output_name(name, run_id)
-    mapping_sha256 = save_mapping(book.table(run_id, study), run_dir / "mapping.json")
-    write_run_info(
-        run_dir, RunInfo(run_id, study, info.source_sha256, mapping_sha256, lists.versions)
-    )
-    transformed = run_dir / out_name
-    _write_new(transformed, neutralised.data)
 
     # Added terms are searched for by the check like denylist terms (FR-41 b).
     searched = Denylist(
@@ -283,6 +375,17 @@ def apply_review(
     )
     # The run ID added to the name is not data: the name is checked without it.
     result = check_file(neutralised.data, name, file_format, searched, reviewed)
+
+    # Files of an interrupted earlier attempt are replaced; the state is written
+    # last, so the run moves on only once everything else is on disk.
+    for stale in _transformed(run_dir, run_id):
+        stale.unlink()
+    transformed = run_dir / out_name
+    atomic_write_bytes(transformed, neutralised.data)
+    mapping_sha256 = save_mapping(book.table(run_id, study), run_dir / "mapping.json")
+    write_run_info(
+        run_dir, RunInfo(run_id, study, info.source_sha256, mapping_sha256, lists.versions)
+    )
     # The report is written before the export (FR-42): a run never leaves a file in
     # the outputs folder without its report. It records the check's decision; if
     # the export then fails, the transformed file stays in the run folder.
@@ -303,20 +406,39 @@ def apply_review(
         export_allowed=result.passed,
         participant_pattern_defined=neutralised.participant_pattern_defined,
     )
-    _write_new(run_dir / REPORT, render_run_report(report).encode("utf-8"))
+    atomic_write_bytes(run_dir / REPORT, render_run_report(report).encode("utf-8"))
+    state = RunState(
+        "checked",
+        state.detection,
+        hashlib.sha256(neutralised.data).hexdigest(),
+        check_passed=result.passed,
+    )
+    _write_state(run_dir, state)
     if result.passed:
         _export(neutralised.data, config.outputs, out_name)
-        _clean_after_export(run_dir, transformed)
+        _finish(run_dir, transformed, state, overridden=False)
     return RunOutcome(run_id, result, exported=result.passed)
 
 
-def _clean_after_export(run_dir: Path, transformed: Path) -> None:
-    """FR-47: the transformed file and the copy of the source leave the run folder."""
-    transformed.unlink()
+def _remove_source_copy(run_dir: Path) -> None:
     copy_dir = run_dir / SOURCE_DIR
-    for copy in copy_dir.iterdir():
-        copy.unlink()
-    copy_dir.rmdir()
+    if copy_dir.is_dir():
+        for copy in copy_dir.iterdir():
+            copy.unlink()
+        copy_dir.rmdir()
+
+
+def _finish(run_dir: Path, transformed: Path, state: RunState, *, overridden: bool) -> None:
+    """After the export: record it, then remove the transformed file and the copy
+    of the source from the run folder (FR-47)."""
+    _write_state(
+        run_dir,
+        RunState(
+            "exported", state.detection, state.transformed_sha256, state.check_passed, overridden
+        ),
+    )
+    transformed.unlink()
+    _remove_source_copy(run_dir)
 
 
 def check_path(
@@ -340,8 +462,16 @@ def check_path(
 
 
 MAX_JUSTIFICATION = 500
-_BLOCKED = "- Export to the outputs folder: blocked by the check"
 _NO_OVERRIDE = "- Override: none"
+
+
+def _holds_a_value(text: str, detector: Detector, mapping: MappingTable) -> bool:
+    """Whether *text* holds a value the study's detection finds, or any value of
+    the run's mapping table (terms added in the review file included)."""
+    if detector.detect(text).detections:
+        return True
+    matcher = TermMatcher((value, 0) for value in mapping.codes.values())
+    return bool(matcher.find(normalise(text)))
 
 
 def override_check(
@@ -357,8 +487,10 @@ def override_check(
     """Export the transformed file of a run whose check failed (human-only, FR-46).
 
     The justification is recorded in the report and the log: it must hold no value
-    that Secretum would replace (SR-04), so it is checked like a document first.
-    Returns the justification as recorded.
+    (SR-04), so it is screened with the study's detection and the run's mapping
+    table first. The file exported is the file that was checked (hash verified).
+    The export comes first: if it fails, nothing is recorded and the override
+    can be tried again. Returns the justification as recorded.
     """
     text = " ".join(justification.split())
     if not 10 <= len(text) <= MAX_JUSTIFICATION:
@@ -366,32 +498,27 @@ def override_check(
             f"the justification must have 10 to {MAX_JUSTIFICATION} characters"
         )
     study, run_dir = find_run(layout, run_id)
-    read_run_info(run_dir)  # a run record, not any folder
-    report_path = run_dir / REPORT
-    try:
-        report = report_path.read_text(encoding="utf-8")
-    except OSError:
-        raise EnvironmentRefused("the review decisions of this run were not applied") from None
-    lines = report.splitlines()
-    if _BLOCKED not in lines or _NO_OVERRIDE not in lines:
+    info = read_run_info(run_dir)
+    state = _read_state(run_dir)
+    if state.stage != "checked" or state.check_passed:
         raise EnvironmentRefused("the check of this run did not fail, or was already overridden")
-    transformed = [
-        p for p in run_dir.iterdir() if p.is_file() and p.name.split(".")[-2:-1] == [run_id]
-    ]
-    if len(transformed) != 1:
-        raise EnvironmentRefused("the transformed file is missing from the run folder")
+    path, data = _checked_file(run_dir, run_id, state)
+    try:
+        mapping = load_mapping(run_dir / "mapping.json", info.mapping_sha256)
+    except MappingError as error:
+        raise EnvironmentRefused(str(error)) from None
     lists = load_lists(layout, study)
-    detector = _detector(lists, layout, study, ner=ner)
-    if detector.detect(text).detections:
+    if _holds_a_value(text, _detector(lists, layout, study, ner=ner), mapping):
         raise EnvironmentRefused(
             "the justification holds a value that Secretum would replace; write it without"
             " names, numbers or other values"
         )
+    _export(data, config.outputs, path.name)
+    _finish(run_dir, path, state, overridden=True)
     when = (now or datetime.now(UTC)).astimezone(UTC).isoformat(timespec="seconds")
     recorded = f"by {author} at {when} (UTC); justification: {text}"
-    report_lines = [f"- Override: {recorded}" if line == _NO_OVERRIDE else line for line in lines]
-    atomic_write_bytes(report_path, ("\n".join(report_lines) + "\n").encode("utf-8"))
-    data = transformed[0].read_bytes()
-    _export(data, config.outputs, transformed[0].name)
-    _clean_after_export(run_dir, transformed[0])
+    report_path = run_dir / REPORT
+    lines = report_path.read_text(encoding="utf-8").splitlines()
+    lines = [f"- Override: {recorded}" if line == _NO_OVERRIDE else line for line in lines]
+    atomic_write_bytes(report_path, ("\n".join(lines) + "\n").encode("utf-8"))
     return text

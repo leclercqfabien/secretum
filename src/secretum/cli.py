@@ -258,7 +258,7 @@ def _neutralise(args: argparse.Namespace, context: Context) -> CommandResult:
 def _apply_review(run_id: str, args: argparse.Namespace, context: Context) -> CommandResult:
     context.confirm("apply the review decisions", run_id)
     outcome = apply_review(run_id, context.config, context.layout, ner=context.ner())
-    if not args.json:
+    if outcome.check is not None and not args.json:
         context.out.write(render_check(outcome.check) + "\n")
     if outcome.exported:
         return CommandResult(
@@ -266,10 +266,11 @@ def _apply_review(run_id: str, args: argparse.Namespace, context: Context) -> Co
             f"run {outcome.run_id}: check passed; file exported to the outputs folder",
             outcome.run_id,
         )
+    summary = "" if outcome.check is None else f" ({_check_summary(outcome.check)})"
     return CommandResult(
         ExitStatus.FINDINGS,
-        f"run {outcome.run_id}: check failed ({_check_summary(outcome.check)}); "
-        "nothing was exported, the file stays in the run folder",
+        f"run {outcome.run_id}: check failed{summary}; nothing was exported, the file stays"
+        " in the run folder; to export it anyway, use 'secretum check --override'",
         outcome.run_id,
     )
 
