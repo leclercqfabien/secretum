@@ -103,7 +103,9 @@ def _detections(unit: TextUnit, cache: _Cache) -> tuple[Detection, ...]:
                 if unit.text[d.start : d.end].replace(".", "").replace("-", "")
                 not in CLINICAL_ACRONYMS
             ]
-    elif is_name_header(unit.column) and not is_name_header(unit.text):  # not a label
+    elif (is_name_header(unit.column) or is_name_header(unit.label)) and not is_name_header(
+        unit.text
+    ):  # a label cell is not a value
         found = detect_name_cell(unit.text)
     if not found:
         return detections

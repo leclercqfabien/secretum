@@ -27,7 +27,7 @@ The priority sets the depth of verification (VMP section 3.1). The requirements 
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | R-01 | A denylist term is not replaced (variant, case, accent, line break, punctuation) | Sponsor-confidential content sent outside | H | M | 1 | M | High | FR-03, FR-06, FR-10, FR-17, FR-70; output file name replaced by the same rules as the content, FR-62; independent check FR-41 b |
 | R-02 | A personal identifier of known format is not detected (NIR, telephone, e-mail, participant number, SIREN, IBAN, RPPS, initials, dates) | Personal data sent outside | H | M | 1 | M | High | FR-01 a, FR-02, FR-36, FR-67 (study pattern in the study configuration), FR-68, FR-69; review FR-40; check FR-41 a |
-| R-03 | A name or place in free text is not detected | Personal data sent outside | H | H | 1 | M | High | FR-01 a, FR-04; review FR-40; acceptance threshold VMP 7.1; notice FR-63 |
+| R-03 | A name or place in free text is not detected | Personal data sent outside | H | H | 1 | M | High | FR-01 a, FR-04; name columns of tables FR-71; review FR-40; acceptance threshold VMP 7.1; notice FR-63 |
 | R-04 | A term split over several Word runs, or in a field, hyperlink or tracked change, is not replaced | Confidential content left in the file | H | H | 1 | M | High | FR-50, FR-51; check of the raw XML FR-41 b |
 | R-05 | Hidden content is left in the file: comments, tracked deletions, document properties, hidden sheets, rows or columns, alternative text | Confidential or personal data sent outside, unseen by the user | H | M | 1 | L | High | FR-50, FR-52, FR-53, FR-45, FR-41 b |
 | R-06 | The check shares a defect with the replacement (common mode) and passes a file that still holds a term | Confidential content sent outside despite a passed check | H | M | 1 | L | High | FR-41 b (independent implementation), enforced by an import rule; acceptance tests VMP 6.2 |
@@ -77,7 +77,7 @@ This table is the only list of high-priority modules. The VMP (sections 3.1 and 
 | Module (under `src/secretum/`) | High risks | Status on 16/12/2026 |
 | --- | --- | --- |
 | `netguard.py` | R-13 | Written |
-| `detect/` (lists, matching, normalise, patterns, presidio, pipeline) | R-01, R-02, R-03, R-17 | Written |
+| `detect/` (lists, matching, normalise, patterns, presidio, pipeline, columns) | R-01, R-02, R-03, R-17 | Written |
 | `io/` (`ooxml.py`, `docx.py`, `xlsx.py`, `csvfile.py`, `textfile.py`, `formats.py`: readers and writers, format and content checks) | R-04, R-05, R-22 | Written |
 | `replace/` | R-09 | Written |
 | `neutralise.py` (text units, file names, initials cells, CSV rows) | R-01 (FR-62), R-02 (FR-69), R-05, R-09, R-22 (FR-25, FR-54) | Batch 1, task 6 |

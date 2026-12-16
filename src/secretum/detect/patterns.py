@@ -416,7 +416,17 @@ def detect_initials_cell(value: str) -> list[Detection]:
 NULL_MARKERS = frozenset(
     "n/a na nd nr nc ns inconnu inconnue unknown oui non yes no neant néant aucun aucune"
     " none nil null - -- ? x".split()
-)
+) | {
+    "non renseigné",
+    "non renseigne",
+    "non applicable",
+    "sans objet",
+    "à compléter",
+    "a completer",
+    "not applicable",
+    "not available",
+    "not known",
+}
 _NAME_CELL = re.compile(r"\s*(?P<n>[^\W\d_][^\d@{}<>|;]{0,79}?)\s*")
 
 
@@ -431,7 +441,7 @@ def detect_name_cell(value: str) -> list[Detection]:
     match = _NAME_CELL.fullmatch(value)
     if match is None or not any(c.isalpha() for c in match["n"]):
         return []
-    if match["n"].casefold().replace(".", "") in NULL_MARKERS:
+    if " ".join(match["n"].casefold().replace(".", "").split()) in NULL_MARKERS:
         return []
     return [Detection(match.start("n"), match.end("n"), "PERSON", "pattern:name-column")]
 
