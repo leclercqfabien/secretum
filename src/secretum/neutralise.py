@@ -83,9 +83,9 @@ def _detections(unit: TextUnit, cache: _Cache) -> tuple[Detection, ...]:
         return ()
     detections = cache.detect(unit.text).detections
     if is_initials_header(unit.column):
-        detections, _ = resolve_overlaps([*detections, *detect_initials_cell(unit.text)])
+        detections, _ = resolve_overlaps([*detections, *detect_initials_cell(unit.text)], unit.text)
     elif is_name_header(unit.column):
-        detections, _ = resolve_overlaps([*detections, *detect_name_cell(unit.text)])
+        detections, _ = resolve_overlaps([*detections, *detect_name_cell(unit.text)], unit.text)
     return detections
 
 

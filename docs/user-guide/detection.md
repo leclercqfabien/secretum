@@ -8,15 +8,15 @@ Secretum v1.0 detects values in "light mode": denylists, its own regular express
 | --- | --- | --- |
 | Denylist | as in the list | Every occurrence of every term and variant (FR-03), see [lists](lists.md) |
 | Pattern | `EMAIL` | E-mail addresses |
-| Pattern | `PHONE` | French numbers (`01 99 00 41 27`, `+33 5 36 49 21 08`, `0033…`), international numbers |
+| Pattern | `PHONE` | French numbers (`01 99 00 41 27`, `+33 5 36 49 21 08`, `0033…`), international numbers with `+` or `00` (`+41 22 123 45 67`, `0041 22 123 45 67`) |
 | Pattern | `NIR` | French social security numbers, only with a valid key (Corsica included) |
-| Pattern | `ID` | SIREN, SIRET (Luhn key), IBAN (ISO 13616 key), RPPS (11 digits with Luhn key, or after "RPPS") (FR-68) |
+| Pattern | `ID` | SIREN, SIRET (Luhn key), IBAN (ISO 13616 key), RPPS (11 digits, only with the word "RPPS" within 30 characters on the same line) (FR-68). Digits may be grouped with ordinary, no-break or narrow no-break spaces; an IBAN followed by a word (`BIC`, `EUR`) is still found |
 | Pattern | `POSTCODE` | French postcodes followed by a town name, or after "CP" or "code postal" |
-| Pattern | `ADDRESS` | Number, street type (rue, avenue, impasse, allée, cours…) and street name |
-| Pattern | `DATE` | `12/01/2027`, `12.01.2027`, `2027-01-12`, `02/2027`; "12 janvier 2027", "1er février 2027", "vendredi 9 avril 2027", "du 3 au 9 avril 2027", "dix avril deux mille vingt-sept", "mars 2028"; "January 12, 2027", "12 January 2027", "March 2028" (FR-02) |
-| Pattern | `PATIENT` | Participant numbers following the study pattern (FR-67) |
+| Pattern | `ADDRESS` | Number, street type (rue, avenue, impasse, allée, cours…) and street name, digits included ("rue du 8 Mai 1945") |
+| Pattern | `DATE` | `12/01/2027`, `12.01.2027`, `2027-01-12`, `02/2027`; "12 janvier 2027", "1er février 2027", "vendredi 9 avril 2027", "du 3 au 9 avril 2027", "dix avril deux mille vingt-sept", "mars 2028"; "January 12, 2027", "JANUARY 12, 2027", "12 January 2027", "March 2028"; American `04/16/2027`; clinical `12-JAN-2027`, `12JAN2027`, `12 JAN 2027`, `05-févr-2027`; `2027/01/12` (FR-02). A numeric date is taken as day/month or month/day, whichever is valid: it is replaced either way |
+| Pattern | `PATIENT` | Participant numbers following the study pattern, also when glued to letters or an underscore (`ECG_202-03-001.pdf`) (FR-67) |
 | Column | `PERSON` | The whole cell of a table column headed as a name: `NOM`, `Prénom`, `Nom de naissance`, `Last name`… but not `Nom du centre` (FR-71) |
-| Pattern | `INITIALS` | Initials next to a participant number on the same line, or in a table column headed "Initiales" or "Initials" (FR-69) |
+| Pattern | `INITIALS` | Initials next to a participant number on the same line, or in a table column headed "Initiales" or "Initials" (FR-69). Common clinical acronyms (`RAS`, `EIG`, `ECG`, `SAE`, `IRM`…) and the start of a longer word in capitals are not taken as initials |
 | Presidio | `PERSON`, `LOCATION` | Person and place names found by the French spaCy model, line by line |
 
 Each detection records its category, its method (`denylist`, `pattern:<name>`, `presidio:<entity>`) and its position (FR-07).
@@ -35,7 +35,7 @@ participant_pattern = "202-NN-NNN"
 
 The allowlist then removes pattern and Presidio detections that lie inside an allowlisted term; denylist detections are always kept (FR-05).
 
-When two detections overlap, the longest wins; at equal length, the denylist wins (FR-70). For example, `e.strasser@velmorance.example` becomes one `{EMAIL_…}` code, and no part of the sponsor name remains. A name found by Presidio with a courtesy title ("Dr Sofiane Belkadi") still takes the denylist code of the name: the title is not counted.
+When two detections overlap, the longest wins; at equal length, the denylist wins (FR-70). For example, `e.strasser@velmorance.example` becomes one `{EMAIL_…}` code, and no part of the sponsor name remains. When two detections only partly overlap, the part of the shorter one that the longer does not cover is replaced on its own, so no fragment stays in clear text. A name found by Presidio with a courtesy title ("Dr Sofiane Belkadi") still takes the denylist code of the name: the title is not counted.
 
 ## Known limitations
 
