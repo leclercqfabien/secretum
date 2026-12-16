@@ -3,7 +3,7 @@
 | Item | Value |
 | --- | --- |
 | Document | `docs/validation/VMP.md` |
-| Version | 0.1, draft for review |
+| Version | 0.2, draft for review |
 | Date | 16 December 2026 |
 | Author | Fabien Leclercq, with Claude (AI development tool, section 6) |
 | Status | Not approved. To be approved together with the SRS |
@@ -155,12 +155,13 @@ One person holds the roles of owner, reviewer and approver. Controls 4 to 8 comp
 | Known-format identifiers (FR-01 a, FR-02, FR-67, FR-68) replaced, STUDY-99 | 100 % |
 | Exact restore, STUDY-99 | 100 % |
 | Alert on deliberately altered codes | 100 % |
-| Names and dates in free text, before human review | ≥ 90 % in v1.0, ≥ 95 % in v1.1 |
-| Names and dates in free text, after human review | 100 % |
+| Names and dates in free text of documents (Word, Excel, text, Markdown), before human review | ≥ 90 % in v1.0, ≥ 95 % in v1.1 |
+| Names and dates in free text of documents, after human review | 100 % |
+| Names and dates in cells of structured listings (CSV), before human review | Measured and reported for information until the per-column rules of v1.1 (FR-56) |
 | Original values in logs, reports, messages, temporary files | None |
 | Outbound network connection at run time, other than SR-08 exceptions | None |
 
-The free-text thresholds are confirmed or adjusted after the first measurement in batch 1, before approval of this plan.
+The 90 % threshold for v1.0 was confirmed by Fabien Leclercq on 16 December 2026, after the first measurement on STUDY-99 (`test-reports/2026-12-16_study99-detection.md`; deviation DEV-2026-001, closed). It applies to the free text of documents; names and dates in cells of structured listings, which carry no context, are measured separately until the per-column rules of v1.1. The 95 % threshold for v1.1 is confirmed or adjusted after the first v1.1 measurement.
 
 ### 7.2 Engineering criteria
 
@@ -225,3 +226,4 @@ Summarised here; detailed in `change-control.md`.
 | Version | Date | Changes |
 | --- | --- | --- |
 | 0.1 | 16 December 2026 | First draft |
+| 0.2 | 16 December 2026 | Section 7.1: free-text threshold confirmed after the first measurement, scope limited to documents; structured listings measured separately |
