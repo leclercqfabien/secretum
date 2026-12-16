@@ -646,6 +646,19 @@ def restore_run(
             "the returned file cannot be read, or the restored folder cannot be written"
         ) from None
     when = (now or datetime.now(UTC)).astimezone(UTC)
-    report_name = f"restore-{when.strftime('%Y%m%dT%H%M%SZ')}.md"
-    atomic_write_bytes(run_dir / report_name, restore_report(result, run_id, when).encode("utf-8"))
+    stamp = when.strftime("%Y%m%dT%H%M%SZ")
+    report_name, number = f"restore-{stamp}.md", 1
+    while (run_dir / report_name).exists():  # two restores in the same second
+        number += 1
+        report_name = f"restore-{stamp}-{number}.md"
+    try:
+        atomic_write_bytes(
+            run_dir / report_name, restore_report(result, run_id, when).encode("utf-8")
+        )
+    except OSError:
+        # No restored file without its report: the restore can be run again.
+        destination.unlink(missing_ok=True)
+        raise EnvironmentRefused(
+            "the restore report cannot be written in the run folder; nothing was restored"
+        ) from None
     return RestoreOutcome(run_id, result, report_name)

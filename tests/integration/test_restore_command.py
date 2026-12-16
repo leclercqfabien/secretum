@@ -6,11 +6,13 @@ import io
 import json
 import re
 import shutil
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
 
 from secretum import runner
+from secretum.config import Config, DataRootLayout
 from secretum.exitcodes import ExitStatus
 from secretum.replace.mapping import MappingTable
 from secretum.runlog import read_entries
@@ -218,3 +220,52 @@ def test_restore_errors_are_refusals(
     status, summary, _ = _restore(run_id, returned, home)
     assert status == ExitStatus.REFUSED and message in str(summary["message"])
     assert _restored(home) == []
+
+
+@pytest.mark.req("FR-27")
+def test_no_restored_file_is_left_without_its_report(
+    home: Path,  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    run_id, returned = _exported_run(home)
+
+    def full(*args: object) -> None:
+        raise OSError("disk full")
+
+    with monkeypatch.context() as patched:
+        patched.setattr(runner, "atomic_write_bytes", full)
+        status, summary, _ = _restore(run_id, returned, home)
+    assert status == ExitStatus.REFUSED and "nothing was restored" in str(summary["message"])
+    assert _restored(home) == []
+    assert _restore(run_id, returned, home)[0] == ExitStatus.OK
+
+
+@pytest.mark.req("FR-27")
+def test_two_restores_in_the_same_second_keep_both_reports(home: Path) -> None:  # noqa: F811
+    run_id, returned = _exported_run(home)
+    second = returned.with_name("second.txt")
+    second.write_bytes(returned.read_bytes())
+    assert _restore(run_id, returned, home)[0] == ExitStatus.OK
+    (first_report,) = run_folder(home).glob("restore-*.md")
+    stamp = first_report.stem.removeprefix("restore-")
+    when = datetime.strptime(stamp, "%Y%m%dT%H%M%SZ").replace(tzinfo=UTC)
+    outcome = runner.restore_run(
+        run_id,
+        second,
+        _config(home),
+        DataRootLayout(home / "IA/Secretum"),
+        now=when,
+    )
+    assert outcome.report_name == f"restore-{stamp}-2.md"
+    assert len(list(run_folder(home).glob("restore-*.md"))) == 2
+
+
+def _config(home: Path) -> Config:  # noqa: F811
+    return Config(home / "IA/Secretum", home / "IA/Confidentiel", home / "IA/Sorties-IA")
+
+
+@pytest.mark.req("SR-06")
+def test_the_returned_file_is_named_before_authentication(home: Path) -> None:  # noqa: F811
+    run_id, returned = _exported_run(home)
+    _, _, err = _restore(run_id, returned, home)
+    assert f"- Returned file: {returned.name}" in err

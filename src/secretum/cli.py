@@ -399,6 +399,7 @@ def _restore(args: argparse.Namespace, context: Context) -> CommandResult:
         "restore the original values",
         args.run,
         [
+            f"- Returned file: {Path(args.file).name}",
             "- The codes of this run found in the returned file are replaced by their"
             " original values.",
             "- The restored file is written to the 'restored' folder of the sources folder,"
