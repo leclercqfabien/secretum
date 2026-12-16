@@ -27,8 +27,7 @@ from secretum import __version__
 from secretum.check import CheckResult, check_file
 from secretum.config import Config, DataRootLayout, load_study_config
 from secretum.detect.lists import Denylist, DenylistEntry
-from secretum.detect.matching import TermMatcher
-from secretum.detect.normalise import normalise, normalise_term
+from secretum.detect.normalise import normalise_term
 from secretum.detect.pipeline import Detector, NerBackend
 from secretum.environment import EnvironmentRefused
 from secretum.io.formats import FileFormat, identify
@@ -43,9 +42,6 @@ from secretum.neutralise import (
 )
 from secretum.replace.mapping import (
     CodeBook,
-    MappingError,
-    MappingTable,
-    load_mapping,
     save_mapping,
 )
 from secretum.report import REPORT, ReviewCounts, RunReport, component_versions, render_run_report
@@ -464,17 +460,11 @@ def check_path(
     return CheckOutcome(check_file(data, path.name, file_format, lists.denylist, detector))
 
 
+MIN_JUSTIFICATION = 10
 MAX_JUSTIFICATION = 500
+OVERRIDE_FILE = "override.txt"
+"""Justification of an override, kept in the run folder only (FR-46, SR-04)."""
 _NO_OVERRIDE = "- Override: none"
-
-
-def _holds_a_value(text: str, detector: Detector, mapping: MappingTable) -> bool:
-    """Whether *text* holds a value the study's detection finds, or any value of
-    the run's mapping table (terms added in the review file included)."""
-    if detector.detect(text).detections:
-        return True
-    matcher = TermMatcher((value, 0) for value in mapping.codes.values())
-    return bool(matcher.find(normalise(text)))
 
 
 def override_check(
@@ -484,52 +474,54 @@ def override_check(
     config: Config,
     layout: DataRootLayout,
     *,
-    ner: NerBackend | None,
     now: datetime | None = None,
 ) -> str:
     """Export the transformed file of a run whose check failed (human-only, FR-46).
 
-    The justification is recorded in the report and the log: it must hold no value
-    (SR-04), so it is screened with the study's detection and the run's mapping
-    table first. The file exported is the file that was checked (hash verified).
-    The export comes first: if it fails, nothing is recorded and the override
-    can be tried again. Returns the justification as recorded.
+    The justification is free text and may hold values: it is kept only in the
+    run folder, in ``override.txt`` (mode 0600, deleted by ``purge``). The report
+    and the log record who overrode, when, and the SHA-256 of the text (SR-04).
+    The file exported is the file that was checked (hash verified), and the
+    report must be readable before anything is done. The justification is
+    written first and the export comes next: if the export fails, the
+    justification is removed and the override can be tried again.
+    Returns the SHA-256 of the justification as recorded.
     """
     text = " ".join(justification.split())
-    if not 10 <= len(text) <= MAX_JUSTIFICATION:
+    if not MIN_JUSTIFICATION <= len(text) <= MAX_JUSTIFICATION:
         raise EnvironmentRefused(
-            f"the justification must have 10 to {MAX_JUSTIFICATION} characters"
+            f"the justification must have {MIN_JUSTIFICATION} to {MAX_JUSTIFICATION} characters"
         )
-    study, run_dir = find_run(layout, run_id)
-    info = read_run_info(run_dir)
+    _, run_dir = find_run(layout, run_id)
     state = _read_state(run_dir)
-    if state.stage == "purged":
-        raise EnvironmentRefused("this run was purged")
     if state.stage != "checked" or state.check_passed:
         raise EnvironmentRefused("the check of this run did not fail, or was already overridden")
     path, data = _checked_file(run_dir, run_id, state)
-    try:
-        mapping = load_mapping(run_dir / "mapping.json", info.mapping_sha256)
-    except MappingError as error:
-        raise EnvironmentRefused(str(error)) from None
-    lists = load_lists(layout, study)
-    if _holds_a_value(text, _detector(lists, layout, study, ner=ner), mapping):
-        raise EnvironmentRefused(
-            "the justification holds a value that Secretum would replace; write it without"
-            " names, numbers or other values"
-        )
-    _export(data, config.outputs, path.name)
-    _finish(run_dir, path, state, overridden=True)
-    when = (now or datetime.now(UTC)).astimezone(UTC).isoformat(timespec="seconds")
-    recorded = f"by {author} at {when} (UTC); justification: {text}"
     report_path = run_dir / REPORT
-    lines = report_path.read_text(encoding="utf-8").splitlines()
+    try:
+        lines = report_path.read_text(encoding="utf-8").splitlines()
+    except (OSError, UnicodeDecodeError):
+        lines = []
+    if lines.count(_NO_OVERRIDE) != 1:
+        raise EnvironmentRefused("the report of this run is missing or damaged")
+    when = (now or datetime.now(UTC)).astimezone(UTC).isoformat(timespec="seconds")
+    record = f"Override of run {run_id} by {author} at {when} (UTC)\n\n{text}\n".encode()
+    digest = hashlib.sha256(record).hexdigest()
+    justification_path = run_dir / OVERRIDE_FILE
+    atomic_write_bytes(justification_path, record)
+    try:
+        _export(data, config.outputs, path.name)
+    except BaseException:
+        justification_path.unlink(missing_ok=True)
+        raise
+    _finish(run_dir, path, state, overridden=True)
+    recorded = f"by {author} at {when} (UTC); justification in {OVERRIDE_FILE}, SHA-256 `{digest}`"
     lines = [f"- Override: {recorded}" if line == _NO_OVERRIDE else line for line in lines]
     atomic_write_bytes(report_path, ("\n".join(lines) + "\n").encode("utf-8"))
-    return text
+    return digest
 
 
-PURGED = ("mapping.json", "date-keys.json", REVIEW_NAME)
+PURGED = ("mapping.json", "date-keys.json", REVIEW_NAME, OVERRIDE_FILE)
 """Files of a run that hold original values, deleted by ``purge`` (FR-24, SR-10)."""
 
 
