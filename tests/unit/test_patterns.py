@@ -15,6 +15,7 @@ from secretum.detect.patterns import (
     detect_participants,
     detect_patterns,
     detect_phones,
+    detect_possible_rpps,
     detect_postcodes,
     iban_is_valid,
     luhn_is_valid,
@@ -305,3 +306,13 @@ def test_rpps_only_with_the_word_rpps_nearby(text: str, found: bool) -> None:
 def test_participant_number_next_to_letters(text: str) -> None:
     found = detect_participants(text, participant_regex("202-NN-NNN"))
     assert values(found, text) == ["202-03-001"]
+
+
+@pytest.mark.req("FR-68")
+def test_possible_rpps_is_signalled_not_detected() -> None:
+    rpps = _with_luhn_key("1000345678")
+    other = _with_luhn_key("3456789012")
+    text = f"praticien {rpps}, lot {other}\nRPPS {rpps}"
+    assert values(detect_possible_rpps(text), text) == [rpps]
+    assert all(d.method == "pattern:rpps-possible" for d in detect_possible_rpps(text))
+    assert values(detect_ids(f"praticien {rpps}"), f"praticien {rpps}") == []

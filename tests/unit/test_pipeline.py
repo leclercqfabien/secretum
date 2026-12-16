@@ -6,6 +6,7 @@ import pytest
 
 from secretum.detect.lists import combine, parse_allowlist, parse_denylist
 from secretum.detect.matching import Detection
+from secretum.detect.patterns import luhn_is_valid
 from secretum.detect.pipeline import Detector, resolve_overlaps
 from secretum.replace.engine import replace_text
 from secretum.replace.mapping import CodeBook
@@ -149,3 +150,12 @@ def test_contained_detection_leaves_no_remainder() -> None:
     b = Detection(11, 21, "SPONSOR", "denylist", "{SPONSOR}")
     kept, _ = resolve_overlaps([a, b], text)
     assert kept == (a,)
+
+
+@pytest.mark.req("FR-68")
+def test_possible_rpps_is_a_signal() -> None:
+    key = next(str(k) for k in range(10) if luhn_is_valid(f"1000345678{k}"))
+    text = f"praticien 1000345678{key}"
+    result = Detector(DENYLIST, ALLOWLIST).detect(text)
+    assert result.detections == ()
+    assert [d.method for d in result.signals] == ["pattern:rpps-possible"]

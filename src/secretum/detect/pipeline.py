@@ -20,7 +20,7 @@ from typing import Protocol
 
 from secretum.detect.lists import Allowlist, Denylist
 from secretum.detect.matching import Detection, apply_allowlist, detect_denylist
-from secretum.detect.patterns import detect_patterns, participant_regex
+from secretum.detect.patterns import detect_patterns, detect_possible_rpps, participant_regex
 
 __all__ = [
     "DetectionResult",
@@ -45,6 +45,8 @@ class DetectionResult:
     excluded_by_allowlist: tuple[Detection, ...]
     allowlist_conflicts: tuple[Detection, ...]
     overlapped: tuple[Detection, ...]
+    signals: tuple[Detection, ...] = ()
+    """Values to check by hand, never replaced (possible RPPS numbers, FR-68)."""
 
 
 _TITLES = re.compile(
@@ -174,4 +176,9 @@ class Detector:
         candidates, aside = yield_to_denylist(text, allowed.kept)
         kept, overlapped = resolve_overlaps(candidates, text)
         overlapped = tuple(sorted((*overlapped, *aside), key=lambda d: (d.start, d.end, d.method)))
-        return DetectionResult(kept, allowed.excluded, allowed.conflicts, overlapped)
+        signals = tuple(
+            d
+            for d in detect_possible_rpps(text)
+            if not any(d.start < k.end and k.start < d.end for k in kept)
+        )
+        return DetectionResult(kept, allowed.excluded, allowed.conflicts, overlapped, signals)
