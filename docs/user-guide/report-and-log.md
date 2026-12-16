@@ -20,7 +20,7 @@ The report holds no original value: only codes, categories, method names, counts
 
 ## Log (FR-43)
 
-Every operation that reaches the data root (`neutralise`, `check`, and later `restore`, `purge`, list validation and overrides) adds one line to `logs/secretum.log` in the data root. The file has mode 0600 in a folder of mode 0700. Each line is a JSON object:
+Every operation that reaches the data root (`neutralise`, `check`, `restore`, `purge`, overrides, and later list validation) adds one line to `logs/secretum.log` in the data root. The file has mode 0600 in a folder of mode 0700. Each line is a JSON object:
 
 ```json
 {"message": "success", "operation": "neutralise", "result": "ok", "run_id": "2027-01-12_R0001", "time": "2027-01-12T09:14:03+00:00", "user": "fabien"}
