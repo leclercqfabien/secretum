@@ -15,13 +15,13 @@ FR-13,v1.0,EF-13,T,,not tested
 FR-14,v1.2,EF-14,T,,not tested
 FR-15,v1.0,EF-15,I,,not tested
 FR-16,v1.0,New,T,tests/unit/test_lists.py::test_invalid_utf8_is_refused;tests/unit/test_lists.py::test_one_term_with_two_codes_is_refused;tests/unit/test_lists.py::test_same_code_for_several_lines_of_one_category_is_accepted;tests/unit/test_lists.py::test_syntax_errors_refuse_the_list;tests/unit/test_lists.py::test_term_in_both_lists_is_a_warning;tests/unit/test_lists.py::test_variant_with_another_code_is_refused;tests/unit/test_liststore.py::test_conflict_between_common_and_study_lists;tests/unit/test_liststore.py::test_invalid_list_stops_loading;tests/unit/test_liststore.py::test_save_list_refuses_an_invalid_list,automated tests written
-FR-17,v1.0,§11 of source,T,tests/unit/test_matching.py::test_codes_are_set_by_the_denylist_in_every_document;tests/unit/test_matching.py::test_codes_do_not_depend_on_order_of_appearance,automated tests written
-FR-20,v1.0,EF-20,T,,not tested
-FR-21,v1.0,EF-21,"T, A",,not tested
-FR-22,v1.0,EF-22,T,,not tested
-FR-23,v1.0,EF-23,T,,not tested
+FR-17,v1.0,§11 of source,T,tests/unit/test_codes.py::test_denylist_values_keep_their_list_code;tests/unit/test_matching.py::test_codes_are_set_by_the_denylist_in_every_document;tests/unit/test_matching.py::test_codes_do_not_depend_on_order_of_appearance,automated tests written
+FR-20,v1.0,EF-20,T,tests/unit/test_codes.py::test_denylist_values_keep_their_list_code;tests/unit/test_codes.py::test_overlapping_detections_are_refused;tests/unit/test_codes.py::test_replace_text;tests/unit/test_codes.py::test_replace_text_with_denylist_detections;tests/unit/test_codes.py::test_same_value_same_code_and_distinct_values_distinct_codes,automated tests written
+FR-21,v1.0,EF-21,"T, A",tests/unit/test_codes.py::test_code_space_exhausted;tests/unit/test_codes.py::test_code_syntax_agrees_with_the_independent_oracle;tests/unit/test_codes.py::test_v11_categories_are_not_codes_in_v10,automated tests written (partial)
+FR-22,v1.0,EF-22,T,tests/unit/test_codes.py::test_malformed_run_info_is_refused;tests/unit/test_codes.py::test_mapping_table_round_trip;tests/unit/test_codes.py::test_output_name_carries_the_run_id;tests/unit/test_codes.py::test_run_ids_and_folders;tests/unit/test_codes.py::test_run_info_holds_hashes_and_no_value;tests/unit/test_codes.py::test_run_info_is_written_whole_or_not_at_all;tests/unit/test_codes.py::test_run_numbers_are_reserved_once_for_the_data_root;tests/unit/test_codes.py::test_run_numbers_exhausted,automated tests written (partial)
+FR-23,v1.0,EF-23,T,tests/unit/test_codes.py::test_stored_value_is_a_clean_spelling;tests/unit/test_codes.py::test_stored_value_keeps_the_normalised_key,automated tests written (partial)
 FR-24,v1.0,EF-24,T,,not tested
-FR-25,v1.0,New,T,,not tested
+FR-25,v1.0,New,T,tests/unit/test_codes.py::test_source_with_code_like_strings;tests/unit/test_codes.py::test_study99_sources_hold_no_code_like_string,automated tests written
 FR-26,v1.0,New,T,,not tested
 FR-27,v1.0,New,T,,not tested
 FR-30,v1.1,EF-30,T,,not tested
@@ -53,7 +53,7 @@ FR-45,v1.0,U4,T,,not tested
 FR-46,v1.0,§11 of source,T,,not tested
 FR-47,v1.0,"EF-41, SR-03",T,,not tested
 FR-48,v1.0,New,T,tests/integration/test_command.py::test_command_in_a_separate_process;tests/unit/test_cli.py::test_exit_statuses_are_distinct_and_documented;tests/unit/test_cli.py::test_exit_statuses_in_help;tests/unit/test_cli.py::test_json_summary;tests/unit/test_cli.py::test_messages_never_echo_arguments;tests/unit/test_cli.py::test_no_command_is_a_usage_error;tests/unit/test_cli.py::test_swallowed_network_attempt_still_fails_the_command;tests/unit/test_cli.py::test_unexpected_error_is_reported_without_its_text,automated tests written (partial)
-FR-49,v1.0,§2 of source,T,,not tested
+FR-49,v1.0,§2 of source,T,tests/unit/test_codes.py::test_replay_gives_the_same_codes_and_text,automated tests written (partial)
 FR-63,v1.0,P3,"T, I",tests/integration/test_command.py::test_help_in_a_separate_process;tests/unit/test_notice.py::test_language_follows_the_locale;tests/unit/test_notice.py::test_notice_covers_the_four_points;tests/unit/test_notice.py::test_notice_in_french_for_a_french_locale;tests/unit/test_notice.py::test_notice_shown_at_every_launch;tests/unit/test_notice.py::test_same_notice_in_readme_and_user_guide,automated tests written (partial)
 FR-64,v1.0,§4.3 of source,I,,not tested
 FR-65,v1.0,New,T,tests/integration/test_command.py::test_help_in_a_separate_process;tests/unit/test_cli.py::test_command_help_describes_every_option;tests/unit/test_cli.py::test_every_command_has_a_summary;tests/unit/test_cli.py::test_main_help_lists_every_command,automated tests written
@@ -70,7 +70,7 @@ TR-09,v1.0,§11 of source,"T, A",,not tested
 TR-10,v1.0,§4.3 of source,I,tests/unit/test_study99_ground_truth.py::test_code_syntax;tests/unit/test_study99_ground_truth.py::test_denylist_codes_are_unique;tests/unit/test_study99_ground_truth.py::test_denylist_entities_match_the_denylist;tests/unit/test_study99_ground_truth.py::test_every_source_file_has_a_ground_truth;tests/unit/test_study99_ground_truth.py::test_reader_accepts_a_valid_file;tests/unit/test_study99_ground_truth.py::test_reader_rejects_malformed_files;tests/unit/test_study99_ground_truth.py::test_release_filter;tests/unit/test_study99_ground_truth.py::test_restore_expectation_is_consistent,automated tests written (partial)
 TR-11,v1.0,§4.3 of source,"I, T",,not tested
 TR-12,v1.1,EF-04,D,,not tested
-SR-01,v1.0,"ES-01, decision of 16/12/2026",T,,not tested
+SR-01,v1.0,"ES-01, decision of 16/12/2026",T,tests/unit/test_codes.py::test_altered_mapping_table_is_refused;tests/unit/test_codes.py::test_mapping_table_round_trip;tests/unit/test_codes.py::test_mapping_table_with_bad_fields_is_refused;tests/unit/test_codes.py::test_run_info_holds_hashes_and_no_value,automated tests written
 SR-02,v1.0,ES-01,T,tests/integration/test_command.py::test_command_in_a_separate_process;tests/unit/test_cli.py::test_command_refused_without_filevault;tests/unit/test_environment.py::test_data_root_created_with_mode_0700;tests/unit/test_environment.py::test_data_root_file_is_refused;tests/unit/test_environment.py::test_data_root_open_to_others_is_refused;tests/unit/test_environment.py::test_data_root_symlink_is_refused;tests/unit/test_environment.py::test_existing_private_data_root_is_accepted;tests/unit/test_environment.py::test_logs_folder_open_to_others_is_refused;tests/unit/test_environment.py::test_refused_when_filevault_is_off;tests/unit/test_macos_host.py::test_fdesetup_failure_means_off;tests/unit/test_macos_host.py::test_fdesetup_output;tests/unit/test_macos_host.py::test_host_runs_fdesetup_status;tests/unit/test_macos_host.py::test_unsupported_system_fails_safe,automated tests written (partial)
 SR-03,v1.0,ES-02,T,tests/unit/test_cli.py::test_command_refused_when_data_root_is_synchronised;tests/unit/test_environment.py::test_overlap_through_a_symlink_is_refused;tests/unit/test_environment.py::test_overlapping_folders_are_refused;tests/unit/test_environment.py::test_sibling_folders_with_common_prefix_are_accepted;tests/unit/test_environment.py::test_synchronised_data_root_is_refused;tests/unit/test_macos_host.py::test_icloud_drive_detection;tests/unit/test_macos_host.py::test_symlink_into_icloud_drive_is_detected,automated tests written
 SR-04,v1.0,"ES-03, CLAUDE.md",T,tests/unit/test_cli.py::test_messages_never_echo_arguments,automated tests written (partial)
