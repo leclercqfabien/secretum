@@ -76,7 +76,7 @@ Direct and indirect, as installed from `uv.lock` on 16 December 2026:
 | weasel | 1.1.0 | MIT |
 | wrapt | 2.5.2 | BSD-2-Clause |
 
-*Copyleft licences in this list: LGPL-LR (spaCy model, linguistic resources, used unmodified) and MPL-2.0 (certifi, tqdm; file-level copyleft). Both are compatible with publication under EUPL-1.2, which lists the LGPL and the MPL among its compatible licences.*
+*Copyleft licences in this list: LGPL-LR (spaCy model, linguistic resources, used unmodified) and MPL-2.0 (certifi, tqdm; file-level copyleft). Both are compatible with publication under EUPL-1.2: its appendix of compatible licences names the LGPL (v. 2.1 and v. 3) and the Mozilla Public Licence (v. 2); in any case both components are used unmodified, as separate libraries.*
 
 ## Development and validation only
 
