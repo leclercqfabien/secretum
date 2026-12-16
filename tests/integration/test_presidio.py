@@ -81,3 +81,7 @@ def test_study99_narrative(ner: PresidioNer) -> None:
             assert found.count(entity.value) == entity.occurrences, entity.value
     for keep in truth.must_keep:
         assert all(keep.value not in value for value in found), keep.value
+    # Detection recall before review, against the v1.0 criterion (SRS section 7).
+    detected = [e for e in truth.entities_for("v1.0") if e.method == "detection"]
+    covered = sum(min(e.occurrences, sum(e.value in value for value in found)) for e in detected)
+    assert covered / sum(e.occurrences for e in detected) >= 0.90

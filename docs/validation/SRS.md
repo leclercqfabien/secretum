@@ -356,6 +356,7 @@ Unnumbered forms (`{SPONSOR}`) are allowed only in a denylist, when the study ha
   STUDY-99/
     denylist.txt
     allowlist.txt
+    study.toml         study settings, such as the participant number pattern (FR-67)
     proposals/
     history/
     runs/
@@ -396,4 +397,4 @@ Unnumbered forms (`{SPONSOR}`) are allowed only in a denylist, when the study ha
 | 0.3 | 16 December 2026 | Q1 to Q10 decided (section 8); review application becomes human-only (FR-40, SR-06, SR-07, section 6.1) |
 | 0.4 | 16 December 2026 | SR-14 added: optional encryption of mapping tables as a later, unplanned feature |
 | 0.5 | 16 December 2026 | FR-67 to FR-70 added after the STUDY-99 test set: participant numbers, SIREN/SIRET/IBAN/RPPS, initials, overlapping detections; INITIALS category |
-| 0.5.1 | 16 December 2026 | Appendix B: `run-numbers/` and `run.json` added (editorial, no requirement changed) |
+| 0.5.1 | 16 December 2026 | Appendix B: `run-numbers/`, `run.json` and `study.toml` added (editorial, no requirement changed) |
