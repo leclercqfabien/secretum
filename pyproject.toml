@@ -9,6 +9,9 @@ authors = [{ name = "Fabien Leclercq" }]
 requires-python = ">=3.12"
 dependencies = []
 
+[project.scripts]
+secretum = "secretum.cli:entry"
+
 [dependency-groups]
 dev = ["pytest", "ruff", "mypy"]
 
@@ -22,6 +25,15 @@ packages = ["src/secretum"]
 [tool.ruff]
 line-length = 100
 target-version = "py312"
+# The STUDY-99 generator is test data tooling, kept byte-stable; it is not linted.
+extend-exclude = ["tests/fixtures"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "BLE", "S", "RUF"]
+ignore = ["RUF001", "RUF002", "RUF003"]  # en dash and accented text are intended
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "S603", "S108"]
 
 [tool.mypy]
 strict = true
