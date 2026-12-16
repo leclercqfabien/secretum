@@ -140,4 +140,4 @@ DEV-2026-001 and DEV-2026-002 closed by this replay.
 
 | Decision | Name | Date |
 | --- | --- | --- |
-| | | |
+| Accepted: all v1.0 detection criteria met (denylist 100.0 %, identifiers 100.0 %, documents 99.3 %, listings 100.0 %); DEV-2026-001 and DEV-2026-002 closed; 90 % threshold confirmed (VMP section 7.1) | Fabien Leclercq | 16 December 2026 |
