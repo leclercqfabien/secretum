@@ -167,8 +167,41 @@ def _paragraph_units(part: Part, label: str) -> list[Unit]:
                 unit_label = "field"
             else:
                 unit_label = "textbox" if in_textbox else label
-            units.append(Unit(unit_label, text, segment_writer(part, segments)))
+            column = _column_header(paragraph) if view == "current" else None
+            units.append(Unit(unit_label, text, segment_writer(part, segments), column))
     return units
+
+
+def _cell_position(cell: etree._Element) -> int:
+    """Grid column where a table cell starts, merged columns counted."""
+    position = 0
+    for sibling in cell.itersiblings(f"{{{W}}}tc", preceding=True):
+        span = sibling.find(f"{{{W}}}tcPr/{{{W}}}gridSpan")
+        position += int(span.get(f"{{{W}}}val", "1")) if span is not None else 1
+    return position
+
+
+def _cell_text(cell: etree._Element) -> str:
+    return "".join(t.text or "" for t in cell.iter(f"{{{W}}}t"))
+
+
+def _column_header(paragraph: etree._Element) -> str | None:
+    """Text of the first-row cell above a paragraph in a table body row (FR-69)."""
+    cell = next(paragraph.iterancestors(f"{{{W}}}tc"), None)
+    if cell is None:
+        return None
+    row = cell.getparent()
+    table = row.getparent() if row is not None else None
+    if row is None or table is None or row.tag != f"{{{W}}}tr":
+        return None
+    first = table.find(f"{{{W}}}tr")
+    if first is None or first is row:
+        return None
+    position = _cell_position(cell)
+    for header in first.iterfind(f"{{{W}}}tc"):
+        if _cell_position(header) == position:
+            return _cell_text(header)
+    return None
 
 
 def _walk(
