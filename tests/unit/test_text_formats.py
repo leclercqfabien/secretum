@@ -209,7 +209,7 @@ def test_initials_column() -> None:
 
 
 @pytest.mark.req("FR-69")
-@pytest.mark.parametrize("header", ["Initial response", "Initialisation", "Subinitials"])
+@pytest.mark.parametrize("header", ["Initial response", "Initialisation", "Subinitials", "Preinitials"])
 def test_initials_header_is_a_whole_word(header: str) -> None:
     data = f"SUBJID,Site,{header},Patient_Initials\n202-01-001,01,PR,AB\n".encode()
     result = neutralise_csv(data, detector(), CodeBook(DENYLIST))
