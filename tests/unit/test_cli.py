@@ -19,15 +19,23 @@ COMMANDS = ["propose", "neutralise", "check", "restore", "purge"]
 
 
 class FakeHost:
-    def __init__(self, encrypted: bool = True, synchronised: bool = False) -> None:
+    def __init__(
+        self, encrypted: bool = True, synchronised: bool = False, authenticated: bool = True
+    ) -> None:
         self.encrypted = encrypted
         self.synchronised = synchronised
+        self.authenticated = authenticated
+        self.reasons: list[str] = []
 
     def disk_encryption_enabled(self) -> bool:
         return self.encrypted
 
     def is_cloud_synchronised(self, path: Path) -> bool:
         return self.synchronised
+
+    def authenticate_user(self, reason: str) -> bool:
+        self.reasons.append(reason)
+        return self.authenticated
 
 
 def run(argv: list[str], tmp_path: Path, host: FakeHost | None = None) -> tuple[int, str, str]:

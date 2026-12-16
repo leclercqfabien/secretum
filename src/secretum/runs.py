@@ -24,6 +24,7 @@ from secretum.environment import EnvironmentRefused, ensure_private_dir
 from secretum.storage import atomic_write_bytes, sync_dir
 
 __all__ = [
+    "RUN_ID",
     "RunInfo",
     "RunInfoError",
     "create_run",
@@ -33,7 +34,7 @@ __all__ = [
     "write_run_info",
 ]
 
-_RUN_ID = re.compile(r"(\d{4}-\d{2}-\d{2})_R(\d{4})")
+RUN_ID = re.compile(r"(\d{4}-\d{2}-\d{2})_R(\d{4})")
 RUN_INFO = "run.json"
 
 
@@ -47,7 +48,7 @@ def _existing_numbers(layout: DataRootLayout) -> list[int]:
         return numbers
     for runs in layout.root.glob("*/runs"):
         for run in runs.iterdir():
-            match = _RUN_ID.fullmatch(run.name)
+            match = RUN_ID.fullmatch(run.name)
             if match:
                 numbers.append(int(match[2]))
     reserved = layout.root / RESERVED
@@ -158,7 +159,7 @@ def read_run_info(run_dir: Path) -> RunInfo:
         or not all(isinstance(data[name], str) for name in _TEXT_FIELDS)
         or not isinstance(versions, dict)
         or not all(isinstance(k, str) and isinstance(v, str) for k, v in versions.items())
-        or not _RUN_ID.fullmatch(data["run_id"])
+        or not RUN_ID.fullmatch(data["run_id"])
     ):
         raise RunInfoError("the run information is malformed")
     return RunInfo(**data)

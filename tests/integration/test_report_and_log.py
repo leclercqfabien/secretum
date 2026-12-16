@@ -16,7 +16,12 @@ from secretum.environment import EnvironmentRefused
 from secretum.exitcodes import DESCRIPTIONS, ExitStatus
 from secretum.report import ReviewCounts, RunReport, component_versions, render_run_report
 from secretum.runlog import LOG_NAME, append_entry, read_entries
-from tests.integration.test_neutralise_command import home, run, run_folder  # noqa: F401
+from tests.integration.test_neutralise_command import (  # noqa: F401
+    home,
+    neutralise,
+    run,
+    run_folder,
+)
 from tests.support.study99 import FIXTURE_ROOT, load_all
 
 ORIGINAL_VALUES = sorted(
@@ -33,7 +38,7 @@ def _no_original_value(text: str) -> None:
 @pytest.mark.req("SR-04")
 def test_run_report_after_neutralise(home: Path) -> None:  # noqa: F811
     source = home / "IA/Confidentiel/ae-narrative.txt"
-    status, _, _ = run(["neutralise", "--study", "STUDY-99", str(source)], home)
+    status, _, _ = neutralise(source, home)
     assert status == ExitStatus.OK
     folder = run_folder(home)
     report = (folder / "report.md").read_text(encoding="utf-8")
@@ -83,18 +88,19 @@ def test_report_of_a_failed_check_names_no_value() -> None:
 @pytest.mark.req("SR-04")
 def test_every_operation_is_logged(home: Path) -> None:  # noqa: F811
     sources = home / "IA/Confidentiel"
-    run(["neutralise", "--study", "STUDY-99", str(sources / "ae-narrative.txt")], home)
+    neutralise(sources / "ae-narrative.txt", home)
     run(["check", "--study", "STUDY-99", str(sources / "ae-narrative.txt")], home)
     run(["check", "--study", "STUDY-99", str(sources / "absent.txt")], home)
     logs = home / "IA/Secretum/logs"
     entries = read_entries(logs)
     assert [(e.operation, e.result) for e in entries] == [
         ("neutralise", "ok"),
+        ("neutralise", "ok"),
         ("check", "findings"),
         ("check", "refused"),
     ]
-    assert entries[0].run_id == run_folder(home).name
-    assert entries[1].run_id is None
+    assert entries[0].run_id == entries[1].run_id == run_folder(home).name
+    assert entries[2].run_id is None
     assert all(e.user and e.time.endswith("+00:00") for e in entries)
     text = (logs / LOG_NAME).read_text(encoding="utf-8")
     _no_original_value(text)

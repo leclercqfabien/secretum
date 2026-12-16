@@ -21,7 +21,7 @@ from pathlib import Path
 from secretum.environment import EnvironmentRefused, ensure_private_dir
 from secretum.storage import sync_dir
 
-__all__ = ["LOG_NAME", "LogEntry", "append_entry", "read_entries"]
+__all__ = ["LOG_NAME", "LogEntry", "append_entry", "read_entries", "system_user"]
 
 LOG_NAME = "secretum.log"
 
@@ -41,7 +41,7 @@ class LogEntry:
 _NOFOLLOW: int = getattr(os, "O_NOFOLLOW", 0)
 
 
-def _user() -> str:
+def system_user() -> str:
     """The account that runs Secretum, from the system, not from USER or LOGNAME."""
     getuid = getattr(os, "getuid", None)
     if getuid is None:  # not POSIX: the system's own account name
@@ -68,7 +68,7 @@ def append_entry(
     """Append one entry to the log in the folder *logs* and return it."""
     entry = LogEntry(
         time=(now or datetime.now(UTC)).astimezone(UTC).isoformat(timespec="seconds"),
-        user=_user(),
+        user=system_user(),
         operation=operation,
         run_id=run_id,
         result=result,

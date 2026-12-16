@@ -21,6 +21,7 @@ from pathlib import Path
 from typing import NoReturn, TextIO
 
 from secretum import __version__, netguard
+from secretum.auth import HumanConfirmationRefused, confirm_human
 from secretum.check import CheckResult, render_check
 from secretum.config import Config, ConfigError, DataRootLayout, load_config
 from secretum.detect.lists import ListError
@@ -34,8 +35,10 @@ from secretum.io.ooxml import UnsupportedContent
 from secretum.io.textfile import EncodingError
 from secretum.notice import notice_text, select_language
 from secretum.replace.engine import SourceHasCodes
-from secretum.runlog import append_entry
-from secretum.runner import check_path, neutralise_path
+from secretum.review import ReviewError
+from secretum.runlog import append_entry, system_user
+from secretum.runner import apply_review, check_path, override_check, prepare_review
+from secretum.runs import RunInfoError
 
 __all__ = ["CommandResult", "build_parser", "entry", "main"]
 
@@ -47,6 +50,9 @@ class CommandResult:
     status: ExitStatus
     message: str
     run_id: str | None = None
+    log_note: str | None = None
+    """Added to the log entry: the justification of an override (FR-46), already
+    checked to hold no value. Every other message stays out of the log."""
 
 
 class _Parser(argparse.ArgumentParser):
@@ -201,6 +207,13 @@ class Context:
     ner: Callable[[], NerBackend | None]
     today: date
     out: TextIO
+    host: Host
+    stdin: TextIO
+    prompt: TextIO
+
+    def confirm(self, operation: str, run_id: str) -> None:
+        """Confirm a human-only operation (SR-06, SR-07), or raise."""
+        confirm_human(operation, run_id, stdin=self.stdin, prompt=self.prompt, host=self.host)
 
 
 Handler = Callable[[argparse.Namespace, Context], CommandResult]
@@ -220,10 +233,12 @@ def _check_summary(check: CheckResult) -> str:
 
 def _neutralise(args: argparse.Namespace, context: Context) -> CommandResult:
     if args.run is not None:
-        return _not_implemented(args, context)
+        if args.study is not None or args.file is not None:
+            return CommandResult(ExitStatus.USAGE, "neutralise --run takes no --study or FILE")
+        return _apply_review(args.run, args, context)
     if args.study is None or args.file is None:
         return CommandResult(ExitStatus.USAGE, "neutralise needs --study and a FILE")
-    outcome = neutralise_path(
+    prepared = prepare_review(
         Path(args.file),
         args.study,
         context.config,
@@ -231,6 +246,18 @@ def _neutralise(args: argparse.Namespace, context: Context) -> CommandResult:
         ner=context.ner(),
         today=context.today,
     )
+    return CommandResult(
+        ExitStatus.OK,
+        f"run {prepared.run_id}: {prepared.items} value(s) proposed for replacement; nothing"
+        " was replaced yet. Review the file review.xlsx in the run folder, then run"
+        f" 'secretum neutralise --run {prepared.run_id}' in a terminal",
+        prepared.run_id,
+    )
+
+
+def _apply_review(run_id: str, args: argparse.Namespace, context: Context) -> CommandResult:
+    context.confirm("apply the review decisions", run_id)
+    outcome = apply_review(run_id, context.config, context.layout, ner=context.ner())
     if not args.json:
         context.out.write(render_check(outcome.check) + "\n")
     if outcome.exported:
@@ -248,7 +275,9 @@ def _neutralise(args: argparse.Namespace, context: Context) -> CommandResult:
 
 
 def _check(args: argparse.Namespace, context: Context) -> CommandResult:
-    if args.run is not None or args.override is not None:
+    if args.override is not None:
+        return _override(args, context)
+    if args.run is not None:
         return _not_implemented(args, context)
     if args.study is None or args.file is None:
         return CommandResult(ExitStatus.USAGE, "check needs --study and a FILE")
@@ -258,6 +287,28 @@ def _check(args: argparse.Namespace, context: Context) -> CommandResult:
     if outcome.check.passed:
         return CommandResult(ExitStatus.OK, "check passed")
     return CommandResult(ExitStatus.FINDINGS, f"check failed ({_check_summary(outcome.check)})")
+
+
+def _override(args: argparse.Namespace, context: Context) -> CommandResult:
+    if args.study is not None or args.file is not None or args.run is not None:
+        return CommandResult(ExitStatus.USAGE, "check --override takes no --study, --run or FILE")
+    if not args.justification or not args.justification.strip():
+        return CommandResult(ExitStatus.USAGE, "check --override needs --justification")
+    context.confirm("override the failed check", args.override)
+    recorded = override_check(
+        args.override,
+        args.justification,
+        system_user(),
+        context.config,
+        context.layout,
+        ner=context.ner(),
+    )
+    return CommandResult(
+        ExitStatus.OK,
+        f"run {args.override}: check overridden; file exported to the outputs folder",
+        args.override,
+        log_note=f"check overridden; justification: {recorded}",
+    )
 
 
 def _not_implemented(_args: argparse.Namespace, _context: Context) -> CommandResult:
@@ -281,12 +332,15 @@ def _run(
     home: Path,
     host: Host | None,
     out: TextIO,
+    stdin: TextIO,
+    prompt: TextIO,
     prepared: list[DataRootLayout],
 ) -> CommandResult:
     config = load_config(environ, home)
-    layout = prepare(config, host if host is not None else current_host(home))
+    host = host if host is not None else current_host(home)
+    layout = prepare(config, host)
     prepared.append(layout)
-    context = Context(config, layout, _presidio, date.today(), out)
+    context = Context(config, layout, _presidio, date.today(), out, host, stdin, prompt)
     return HANDLERS[args.command](args, context)
 
 
@@ -313,6 +367,7 @@ def main(
     host: Host | None = None,
     stdout: TextIO | None = None,
     stderr: TextIO | None = None,
+    stdin: TextIO | None = None,
 ) -> int:
     """Run the command line and return the exit status.
 
@@ -324,6 +379,7 @@ def main(
     home = Path.home() if home is None else home
     out = sys.stdout if stdout is None else stdout
     err = sys.stderr if stderr is None else stderr
+    stdin = sys.stdin if stdin is None else stdin
 
     err.write(notice_text(select_language(environ)) + "\n")
     err.flush()
@@ -340,7 +396,7 @@ def main(
     violations_before = netguard.violation_count()
     prepared: list[DataRootLayout] = []
     try:
-        result = _run(args, environ, home, host, out, prepared)
+        result = _run(args, environ, home, host, out, stdin, err, prepared)
     except (
         ConfigError,
         EnvironmentRefused,
@@ -350,8 +406,12 @@ def main(
         SourceHasCodes,
         CsvError,
         EncodingError,
+        ReviewError,
+        RunInfoError,
     ) as refusal:  # their messages quote no value
         result = CommandResult(ExitStatus.REFUSED, str(refusal) + "; nothing was exported")
+    except HumanConfirmationRefused as refused:  # nothing was read or changed
+        result = CommandResult(ExitStatus.NOT_CONFIRMED, str(refused))
     except netguard.NetworkBlockedError as blocked:
         result = CommandResult(ExitStatus.NETWORK_BLOCKED, str(blocked))
     except KeyboardInterrupt:
@@ -383,7 +443,7 @@ def _log(layout: DataRootLayout, command: str, result: CommandResult) -> Command
             layout.logs,
             command,
             result.status.name.lower(),
-            DESCRIPTIONS[result.status],
+            DESCRIPTIONS[result.status] + (f"; {result.log_note}" if result.log_note else ""),
             result.run_id,
         )
     except (OSError, EnvironmentRefused):

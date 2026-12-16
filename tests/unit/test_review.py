@@ -232,3 +232,42 @@ def test_error_names_the_real_spreadsheet_row(run_dir: Path) -> None:
     workbook.save(path)
     with pytest.raises(ReviewError, match="row 4:"):
         read_review(path, items)
+
+
+@pytest.mark.req("FR-40")
+def test_detector_drops_rejected_values_and_finds_added_terms() -> None:
+    from secretum.detect.lists import parse_allowlist, parse_denylist
+    from secretum.detect.pipeline import Detector
+
+    denylist = parse_denylist(b"Velmorance Pharma ; SPONSOR ; {SPONSOR}\n", "d")
+    allowlist = parse_allowlist(b"Lyon\n", "a")
+    text = "Velmorance Pharma, visite du 14/02/2027 et du 14/02/2027 a Lyon."
+    plain = Detector(denylist, allowlist)
+    assert [d.category for d in plain.detect(text).detections] == ["SPONSOR", "DATE", "DATE"]
+    reviewed = Detector(
+        denylist,
+        allowlist,
+        rejected={("DATE", "14/02/2027"), ("SPONSOR", "velmorance pharma")},
+        added=[("LYON", "LOCATION")],
+    )
+    found = reviewed.detect(text).detections
+    # A denylist match is never rejected; an added term wins over the allowlist.
+    assert [(d.category, d.method) for d in found] == [
+        ("SPONSOR", "denylist"),
+        ("LOCATION", "review:added"),
+    ]
+
+
+@pytest.mark.req("FR-40")
+def test_seeded_codes_are_kept_and_numbers_are_not_reused() -> None:
+    from secretum.detect.lists import Denylist
+    from secretum.replace.mapping import CodeBook
+
+    book = CodeBook(Denylist(()))
+    book.seed("14/02/2027", "DATE", "{DATE_0002}")
+    book.reserve("{DATE_0001}")
+    assert book.code_for("14/02/2027", "DATE") == "{DATE_0002}"
+    assert book.code_for("20/04/2027", "DATE") == "{DATE_0003}"
+    assert "{DATE_0001}" not in book.table("2027-01-12_R0001", "STUDY-99").codes
+    with pytest.raises(ValueError, match="category"):
+        book.seed("x", "PERSON", "{DATE_0004}")

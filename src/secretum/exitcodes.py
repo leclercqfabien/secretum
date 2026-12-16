@@ -36,6 +36,9 @@ class ExitStatus(IntEnum):
     """Unexpected error. The export is blocked; no detail is shown so that no
     original value can be quoted."""
 
+    NOT_CONFIRMED = 7
+    """A human-only operation was not confirmed: no interactive terminal, run ID not
+    typed, or macOS authentication failed or cancelled (SR-06, SR-07)."""
     INTERRUPTED = 130
     """Interrupted by the user (Ctrl-C)."""
 
@@ -48,6 +51,7 @@ DESCRIPTIONS: dict[ExitStatus, str] = {
     ExitStatus.NETWORK_BLOCKED: "network connection blocked",
     ExitStatus.NOT_IMPLEMENTED: "command not available in this build",
     ExitStatus.INTERNAL_ERROR: "internal error, export blocked",
+    ExitStatus.NOT_CONFIRMED: "human-only operation not confirmed",
     ExitStatus.INTERRUPTED: "interrupted by the user",
 }
 

@@ -25,6 +25,10 @@ class Host(Protocol):
         """Return True if *path* is, or may be, inside a folder synchronised by iCloud Drive."""
         ...
 
+    def authenticate_user(self, reason: str) -> bool:
+        """Return True only if the system authenticated the user (Touch ID, SR-06)."""
+        ...
+
 
 class UnsupportedHost:
     """A system where Secretum cannot verify its security prerequisites."""
@@ -33,6 +37,9 @@ class UnsupportedHost:
         return False
 
     def is_cloud_synchronised(self, path: Path) -> bool:
+        return False
+
+    def authenticate_user(self, reason: str) -> bool:
         return False
 
 

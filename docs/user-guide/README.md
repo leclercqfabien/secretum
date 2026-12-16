@@ -27,6 +27,6 @@ Secretum shows this notice at every launch, on the standard error, in French whe
 | [Codes, mapping tables and runs](codes-and-runs.md) | Code syntax and numbering, run IDs, mapping tables | Available |
 | [Restore](restore.md) | What is restored, anomalies, report, formats | Available (engine) |
 | [Run report and log](report-and-log.md) | Run report contents, operations log format | Available |
-| [Review file](review-file.md) | Layout of `review.xlsx`, decisions, terms to add, what stops a run | Available (file); used by `neutralise --run` from batch 2, task 3 |
+| [Review file](review-file.md) | Layout of `review.xlsx`, decisions, terms to add, what stops a run | Available |
 | List review procedure | Reviewing the study denylist when a source document changes (FR-15) | To be written |
 | Known limitations | What Secretum does not detect or guarantee | To be written |

@@ -85,9 +85,10 @@ This table is the only list of high-priority modules. The VMP (sections 3.1 and 
 | `check/` (`__init__.py`, `denylist.py`) | R-01 to R-06 | Written |
 | `runs.py` (run folders, output file names) | R-01 (FR-62), R-12, R-14 (mode 0700) | Batch 1 |
 | `config.py`: study configuration (`load_study_config`, participant pattern) | R-02 (FR-67) | Batch 1 |
-| `auth.py`, and the human-only gate of `cli.py` | R-08 | To be written |
+| `auth.py`, `host/localauth.py`, and the human-only gate of `cli.py` | R-08 | Written (batch 2, task 3) |
 | `runlog.py`, `report.py` | R-12 | Written |
-| `review.py` (review file, FR-40, SR-05) | R-03, R-14, R-23 | Written (applied to runs in batch 2, task 3) |
+| `review.py` (review file, FR-40, SR-05) | R-03, R-14, R-23 | Written |
+| `runner.py` (two-step run, export only after a passed check or an override, FR-40, FR-46, FR-47) | R-03, R-08, R-14 | Written (batch 2, task 3) |
 | `liststore.py` | R-17 | Written |
 | `environment.py`, `host/` | R-14, R-37 | Written |
 
