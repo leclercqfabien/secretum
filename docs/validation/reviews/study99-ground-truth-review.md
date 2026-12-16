@@ -24,4 +24,10 @@ For the restore case, the folder `tests/fixtures/study99/source/restore/` (`mapp
 
 | Ground truth version (git commit of `expected/`) | Files reviewed | Findings | Decision | Reviewer | Date |
 | --- | --- | --- | --- | --- | --- |
-| | | | | | |
+| PR33|2026-12-16_mutation-baseline.md
+2026-12-16_osa-protocol-detection.md
+2026-12-16_study99-detection-replay.md
+2026-12-16_study99-detection.md
+DEV-2026-001.md
+DEV-2026-002.md
+study99-ground-truth-review.md |NA |Approved |Fabien | 2026-12-16|
