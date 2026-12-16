@@ -34,7 +34,7 @@ Only a version with a signed tag and an approved validation summary report is a 
 - Human review record: the draft merge commit message reads `Human review: approved`; a refusal is a comment, not a merge (change-control.md 0.5, VMP 0.6).
 - Version control: this changelog, a single version number set in `pyproject.toml` and checked by `tests/unit/test_version.py`, release rules (change-control.md, sections 5 and 6).
 - `restore --run RUN_ID FILE`: human-only command that restores a returned text, Markdown or CSV file to the `restored` folder of the sources folder, with a restore report in the run folder (FR-23, FR-26, FR-27, SR-13).
-- `check --run RUN_ID`: the file of a run checked again; denylist terms and the run's mapping values fail the check, new detections are for information (FR-45). SRS TR-15: maintainability audit of the v1 code before v2.0.
+- `check --run RUN_ID`: the file of a run checked again; denylist terms and the run's mapping values fail the check, new detections are for information (FR-45). SRS TR-15: maintainability audit of the v1 code before v2.0. Risk R-24 and STUDY-99 replay report `2026-12-16_check-run-replay.md`.
 
 ### Fixed
 
