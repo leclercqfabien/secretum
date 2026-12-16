@@ -26,5 +26,6 @@ Secretum shows this notice at every launch, on the standard error, in French whe
 | [Detection](detection.md) | What is detected and how, participant pattern, overlaps, limitations | Available |
 | [Codes, mapping tables and runs](codes-and-runs.md) | Code syntax and numbering, run IDs, mapping tables | Available |
 | [Restore](restore.md) | What is restored, anomalies, report, formats | Available (engine) |
+| [Run report and log](report-and-log.md) | Run report contents, operations log format | Available |
 | List review procedure | Reviewing the study denylist when a source document changes (FR-15) | To be written |
 | Known limitations | What Secretum does not detect or guarantee | To be written |
