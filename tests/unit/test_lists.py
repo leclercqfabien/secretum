@@ -123,3 +123,15 @@ def test_term_in_both_lists_is_a_warning() -> None:
 def test_allowlist_line_holds_the_term_only() -> None:
     with pytest.raises(ListError, match="term only"):
         parse_allowlist(b"NYHA ; TERM ; {TERM_0001}\n", "a")
+
+
+@pytest.mark.req("FR-16")
+def test_one_line_in_both_denylists_is_refused_with_a_clear_message() -> None:
+    common = parse_denylist(b"Acme ; SPONSOR ; {SPONSOR}\n", "common/denylist.txt")
+    study = parse_denylist(b"ACME ; SPONSOR ; {SPONSOR}\n", "S/denylist.txt")
+    with pytest.raises(ListError) as error:
+        combine([common, study], [])
+    message = str(error.value)
+    assert "in the common and the study denylists" in message
+    assert "keep the line in one of them only" in message
+    assert "Acme" not in message and "ACME" not in message

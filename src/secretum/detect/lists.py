@@ -162,12 +162,19 @@ def _check_denylist(entries: Sequence[DenylistEntry]) -> list[ListIssue]:
     for entry in entries:
         first = code_line.setdefault(entry.code, entry)
         if first is not entry:
+            if first.list_name != entry.list_name and normalise_term(first.term) == normalise_term(
+                entry.term
+            ):
+                reason = "the same term and code are in the common and the study denylists"
+                advice = "keep the line in one of them only"
+            else:
+                reason = "code already used on another line"
+                advice = "put the variants of a term on its own line"
             issues.append(
                 ListIssue(
                     entry.list_name,
                     entry.line,
-                    f"code already used on another line ({first.list_name}, line {first.line});"
-                    " put the variants of a term on its own line",
+                    f"{reason} ({first.list_name}, line {first.line}); {advice}",
                 )
             )
         for form in entry.forms:
