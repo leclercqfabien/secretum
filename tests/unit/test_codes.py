@@ -4,11 +4,13 @@
 
 import hashlib
 import json
+import shutil
 from datetime import date
 from pathlib import Path
 
 import pytest
 
+from secretum import runs
 from secretum.codes import code_category, is_valid_code
 from secretum.config import DataRootLayout
 from secretum.detect.lists import combine, parse_denylist
@@ -19,6 +21,7 @@ from secretum.replace.mapping import (
     CodeBook,
     CodeSpaceExhausted,
     MappingError,
+    clean_value,
     load_mapping,
     save_mapping,
 )
@@ -213,6 +216,43 @@ def test_run_ids_and_folders(tmp_path: Path) -> None:
     assert first[1] == layout.run("STUDY-99", "2027-01-12_R0001")
     for _, path in (first, second, other):
         assert path.stat().st_mode & 0o777 == 0o700
+
+
+@pytest.mark.req("FR-22")
+def test_run_numbers_are_reserved_once_for_the_data_root(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    layout = DataRootLayout(tmp_path / "Secretum")
+    ensure_private_dir(layout.root, "data root")
+    _, path = create_run(layout, "STUDY-99", date(2027, 1, 12))
+    # A purge removes the run's files: the number stays taken.
+    shutil.rmtree(path)
+    assert create_run(layout, "STUDY-99", date(2027, 1, 12))[0] == "2027-01-12_R0002"
+    # Two runs started together in two studies see the same next number; only one
+    # reservation succeeds and the other run takes the following number.
+    monkeypatch.setattr(runs, "next_run_id", lambda _layout, _today: "2027-01-12_R0003")
+    assert create_run(layout, "STUDY-42", date(2027, 1, 12))[0] == "2027-01-12_R0003"
+    monkeypatch.undo()
+    calls = iter(["2027-01-12_R0003", "2027-01-12_R0004"])
+    monkeypatch.setattr(runs, "next_run_id", lambda _layout, _today: next(calls))
+    assert create_run(layout, "STUDY-99", date(2027, 1, 12))[0] == "2027-01-12_R0004"
+
+
+@pytest.mark.req("FR-23")
+@pytest.mark.parametrize(
+    ("value", "stored"),
+    [
+        ("Rémi\nCastaing", "Rémi Castaing"),
+        ("Jean-\nBaptiste Petit", "Jean-Baptiste Petit"),
+        ("Hô\u00adpital  Saint-Aurèle", "Hôpital Saint-Aurèle"),
+        ("Clinique\u200b des\r\nTilleuls", "Clinique des Tilleuls"),
+    ],
+)
+def test_stored_value_is_a_clean_spelling(value: str, stored: str) -> None:
+    assert clean_value(value) == stored
+    book = CodeBook(combine([], [])[0])
+    code = book.code_for(value, "PERSON")
+    assert book.table("2027-01-12_R0001", "STUDY-99").codes[code] == stored
 
 
 @pytest.mark.req("FR-22")

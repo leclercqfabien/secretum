@@ -20,6 +20,7 @@ SHA-256 is returned when it is saved and checked when it is read.
 import hashlib
 import json
 import os
+import re
 import tempfile
 from dataclasses import dataclass
 from pathlib import Path
@@ -34,6 +35,7 @@ __all__ = [
     "CodeSpaceExhausted",
     "MappingError",
     "MappingTable",
+    "clean_value",
     "load_mapping",
     "save_mapping",
 ]
@@ -103,8 +105,8 @@ class CodeBook:
             self._category_of[code] = category
         if code not in self._mapping:
             # A denylist code restores to the term of its line; another code to the
-            # first spelling met in the run.
-            self._mapping[code] = self._canonical.get(code, value)
+            # first spelling met in the run, without line breaks or invisible marks.
+            self._mapping[code] = self._canonical.get(code, clean_value(value))
         return code
 
     def table(self, run_id: str, study: str) -> MappingTable:
@@ -126,6 +128,26 @@ def _serialise(table: MappingTable) -> bytes:
     return (json.dumps(document, ensure_ascii=False, indent=2, sort_keys=True) + "\n").encode()
 
 
+def _sync_dir(path: Path) -> None:
+    fd = os.open(path, os.O_RDONLY)
+    try:
+        os.fsync(fd)
+    finally:
+        os.close(fd)
+
+
+_INVISIBLE = re.compile("[\u00ad\u200b\u200c\u200d\u2060\ufeff]")
+_HYPHEN_BREAK = re.compile(r"([-\u2010\u2011])[ \t]*(?:\r\n|[\r\n\u2028\u2029\u0085])\s*")
+
+
+def clean_value(value: str) -> str:
+    """The spelling stored for restore: invisible characters dropped, a hyphen at a
+    line end joined, and every run of spaces or line breaks made one space."""
+    value = _INVISIBLE.sub("", value)
+    value = _HYPHEN_BREAK.sub(r"\1", value)
+    return " ".join(value.split())
+
+
 def save_mapping(table: MappingTable, path: Path) -> str:
     """Write the mapping table (mode 0600, atomic) and return its SHA-256 (SR-01)."""
     data = _serialise(table)
@@ -133,8 +155,11 @@ def save_mapping(table: MappingTable, path: Path) -> str:
     try:
         with os.fdopen(fd, "wb") as handle:
             handle.write(data)
+            handle.flush()
+            os.fsync(handle.fileno())
         os.chmod(temporary, 0o600)
         os.replace(temporary, path)
+        _sync_dir(path.parent)
     except BaseException:
         Path(temporary).unlink(missing_ok=True)
         raise
