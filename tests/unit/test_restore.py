@@ -8,6 +8,7 @@ from pathlib import Path
 
 import pytest
 
+import secretum.restore
 import secretum.storage
 from secretum.io.textfile import EncodingError
 from secretum.restore import (
@@ -134,6 +135,29 @@ def test_restore_never_writes_to_the_outputs_folder(tmp_path: Path) -> None:
     with pytest.raises(ValueError, match="SR-13"):
         restore_text_file(returned, outputs / "x.txt", MAPPING, set(), outputs)
     assert not outputs.exists()
+
+
+@pytest.mark.req("SR-13")
+def test_folder_swapped_for_the_outputs_folder_is_refused(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The destination folder is replaced by a link to the outputs folder after the first check."""
+    returned = tmp_path / "returned.txt"
+    returned.write_text(RETURNED, encoding="utf-8")
+    outputs = tmp_path / "Sorties-IA"
+    outputs.mkdir()
+    destination = tmp_path / "restored" / "out.txt"
+    make_dirs = secretum.restore.make_private_dirs
+
+    def make_then_swap(folder: Path) -> None:
+        make_dirs(folder)
+        folder.rmdir()
+        folder.symlink_to(outputs, target_is_directory=True)
+
+    monkeypatch.setattr(secretum.restore, "make_private_dirs", make_then_swap)
+    with pytest.raises(ValueError, match="SR-13"):
+        restore_text_file(returned, destination, MAPPING, set(), outputs)
+    assert list(outputs.iterdir()) == []
 
 
 @pytest.mark.req("FR-26")
