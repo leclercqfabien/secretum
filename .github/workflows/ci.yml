@@ -1,16 +1,23 @@
 # SPDX-License-Identifier: EUPL-1.2
 # Copyright (c) Fabien Leclercq
 #
-# Continuous integration: lint, format, strict typing and tests (TR-07).
-# Only fictitious STUDY-99 data is used. Ubuntu keeps the run cheap; the macOS
-# checks are covered by tests with recorded outputs, and by demonstration on the
-# reference workstation (TR-01).
+# Continuous integration (TR-07, VMP section 7.2). Only fictitious STUDY-99 data is
+# used. Actions are pinned by commit SHA (change-control.md, section 7); the tag is
+# given in a comment.
+#
+# - checks: lint, format, strict typing, tests with branch coverage, on Linux.
+# - audit: known vulnerabilities in the locked packages (SR-09).
+# - macos: the same tests on macOS, where FileVault, folder permissions and user
+#   presence run for real (TR-01, risk R-37). macOS minutes are expensive on a
+#   private repository, so this job runs on main, on release tags and on demand.
 name: CI
 
 on:
   push:
     branches: [main]
+    tags: ["v*"]
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -22,8 +29,8 @@ jobs:
       matrix:
         python-version: ["3.12", "3.13"]
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v6
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6.8.0
         with:
           python-version: ${{ matrix.python-version }}
       - name: Install (locked)
@@ -34,5 +41,43 @@ jobs:
         run: uv run ruff format --check .
       - name: Types (mypy --strict on src/)
         run: uv run mypy
-      - name: Tests
+      - name: Tests, with branch coverage of the whole package (threshold 90 %)
+        run: uv run pytest -q --tb=short --cov=secretum --cov-branch --cov-report=term --cov-fail-under=90
+      - name: Coverage of the high-priority modules (threshold 100 %)
+        # Modules of risk priority High that have reached 100 %; a module joins this
+        # list when it does, and never leaves it (VMP section 7.2).
+        run: >-
+          uv run coverage report --fail-under=100 --show-missing
+          --include="src/secretum/netguard.py,src/secretum/restore.py,src/secretum/replace/codes.py,src/secretum/detect/normalise.py,src/secretum/detect/pipeline.py"
+
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6.8.0
+        with:
+          python-version: "3.13"
+      - name: Export the locked packages
+        run: uv export --frozen --format requirements-txt --no-emit-project --no-hashes > requirements-audit.txt
+      - name: Known vulnerabilities (pip-audit)
+        # pip-audit itself is locked in the development group. Environment markers are
+        # evaluated for Python 3.13 on Linux, the interpreter of the reference
+        # platform: the packages locked for other platforms only (components.md) are
+        # not audited. The French spaCy model is installed from a URL and cannot be
+        # audited by version; it is pinned by its hash in uv.lock (SR-09).
+        run: >-
+          uv run --frozen pip-audit -r requirements-audit.txt --disable-pip --no-deps
+          --progress-spinner off
+
+  macos:
+    if: github.event_name != 'pull_request'
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6.8.0
+        with:
+          python-version: "3.13"
+      - name: Install (locked)
+        run: uv sync --locked
+      - name: Tests on macOS
         run: uv run pytest -q --tb=short

@@ -27,6 +27,7 @@ dev = [
     "hypothesis",
     "mutmut",
     "pytest-cov",
+    "pip-audit==2.10.1",
 ]
 
 [build-system]
