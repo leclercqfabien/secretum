@@ -3,7 +3,7 @@
 | Item | Value |
 | --- | --- |
 | Document | `docs/validation/change-control.md` |
-| Version | 0.4, draft for review |
+| Version | 0.5, draft for review |
 | Date | 16 December 2026 |
 | Status | Not approved. Part of the validation package (VMP section 9) |
 
@@ -39,7 +39,7 @@ The author proposes the class in the pull request. The human reviewer confirms i
 
    A pull request that is not approved is not merged: the reviewer then writes a pull request comment that starts with `Human review: changes requested` (or `rejected`) and gives the reasons.
 
-   The author prepares a draft of this message at the end of the pull request description (section "Merge commit message"), with the change class it proposes and what the reviewer may have read (the independent review, with its link). The draft leaves the decision open (`<approved | changes requested>`). Each time the author has worked in the findings of a review (independent or external, such as Gemini), it updates this draft (the commits and reviews it covers) and gives it to the system owner, ready to copy. The reviewer chooses the decision, confirms or corrects the class and the rest, and pastes the result into the merge dialog. The record exists only once the reviewer has written the decision. The AI development tool never writes the decision, never writes a comment that starts with `Human review:` and never merges.
+   The author prepares a draft of this message at the end of the pull request description (section "Merge commit message"), with the change class it proposes and what the reviewer may have read (the independent review, with its link). The draft carries `Human review: approved`, because a merge commit can only record an approval: a pull request that is not approved is not merged. The decision is the reviewer's act of merging with this message; to refuse, the reviewer does not merge and writes a `Human review: changes requested` comment instead. Each time the author has worked in the findings of a review (independent or external, such as Gemini), it updates this draft (the commits and reviews it covers) and gives it to the system owner, ready to copy. The reviewer confirms or corrects the class and the rest, and pastes the result into the merge dialog. The record exists only once the reviewer has merged with it. The AI development tool never merges, never approves a pull request and never writes a comment that starts with `Human review:`.
 7. **Merge.** Only Fabien Leclercq merges, after a passing CI, with a merge commit whose message is the human review record that says "approved". Squash and rebase merges are not used, because they would not keep the record as a merge commit; they should also be turned off in the repository settings (General, Pull Requests), which only the system owner can do. Stacked pull requests are merged in order.
 
 ## 4. Anomalies and deviations
@@ -90,3 +90,4 @@ The signed tag is created by Fabien Leclercq with his own key; the AI developmen
 | 0.2 | 16 December 2026 | Section 3, step 4: an archived external review is accepted as the independent review |
 | 0.3 | 16 December 2026 | Sections 5 and 6: changelog, one version number in `pyproject.toml`, release tags by the system owner only |
 | 0.4 | 16 December 2026 | Section 3, steps 6 and 7: the human review record is the merge commit message, drafted by the author with the decision left open (DEV-2026-003); section 6, step 3: the macOS run is an on-demand CI run on the release commit (DEV-2026-004); section 3, step 6: the author updates the draft after each review and hands it to the system owner, ready to copy |
+| 0.5 | 16 December 2026 | Section 3, step 6: the draft merge commit message carries `Human review: approved` (decision of the system owner, 16 December 2026, after two merges kept the placeholder) |
