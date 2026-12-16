@@ -224,9 +224,94 @@ def _paragraph_units(part: Part, label: str) -> list[Unit]:
                 unit_label = "field"
             else:
                 unit_label = "textbox" if in_textbox else label
-            unit = Unit(unit_label, text, segment_writer(part, segments))
+            column = column_header(paragraph) if view == "current" else None
+            unit = Unit(unit_label, text, segment_writer(part, segments), column)
             units.append(path_view(unit) if unit_label == "field" else unit)
     return units
+
+
+def _content(element: etree._Element) -> etree._Element | None:
+    """The children holder of a content control or custom XML element around cells or rows."""
+    if element.tag == f"{{{W}}}sdt":
+        return element.find(f"{{{W}}}sdtContent")
+    return element if element.tag == f"{{{W}}}customXml" else None
+
+
+def _row_cells(row: etree._Element) -> list[etree._Element]:
+    """Cells of a table row in order, including cells inside row-level content controls."""
+    cells: list[etree._Element] = []
+    for child in row:
+        if child.tag == f"{{{W}}}tc":
+            cells.append(child)
+        else:
+            content = _content(child)
+            if content is not None:
+                cells += _row_cells(content)
+    return cells
+
+
+def _grid_positions(row: etree._Element) -> list[tuple[int, etree._Element]] | None:
+    """(grid column, cell) of each cell of a row; None if the layout is unclear."""
+    try:
+        before = row.find(f"{{{W}}}trPr/{{{W}}}gridBefore")
+        position = int(before.get(f"{{{W}}}val", "0")) if before is not None else 0
+        positions: list[tuple[int, etree._Element]] = []
+        for cell in _row_cells(row):
+            positions.append((position, cell))
+            span = cell.find(f"{{{W}}}tcPr/{{{W}}}gridSpan")
+            position += int(span.get(f"{{{W}}}val", "1")) if span is not None else 1
+    except ValueError:
+        return None
+    return positions
+
+
+def _table_rows(table: etree._Element) -> list[etree._Element]:
+    rows: list[etree._Element] = []
+    for child in table:
+        if child.tag == f"{{{W}}}tr":
+            rows.append(child)
+        else:
+            content = _content(child)
+            if content is not None:
+                rows += _table_rows(content)
+    return rows
+
+
+def column_header(paragraph: etree._Element) -> str | None:
+    """Text of the header cell above a paragraph in a table body cell (FR-69).
+
+    The header row is the row marked as a repeated header row (``w:tblHeader``),
+    else the first row. Cells are matched by grid column (``w:gridBefore`` and
+    ``w:gridSpan`` counted, cells inside content controls included). In a
+    two-column table without a marked header row, the first column is taken as
+    labels (key/value layout) and gets no header. None whenever the layout is
+    unclear: the cell is then treated as free text.
+    """
+    cell = next(paragraph.iterancestors(f"{{{W}}}tc"), None)
+    if cell is None:
+        return None
+    row = next(cell.iterancestors(f"{{{W}}}tr"), None)
+    table = next(row.iterancestors(f"{{{W}}}tbl"), None) if row is not None else None
+    if row is None or table is None:
+        return None
+    rows = _table_rows(table)
+    marked = [r for r in rows if r.find(f"{{{W}}}trPr/{{{W}}}tblHeader") is not None]
+    header = marked[0] if marked else (rows[0] if rows else None)
+    if header is None or row is header or row in marked:
+        return None
+    mine = _grid_positions(row)
+    theirs = _grid_positions(header)
+    if mine is None or theirs is None:
+        return None
+    position = next((p for p, c in mine if c is cell), None)
+    if position is None:
+        return None
+    if not marked and position == 0 and len(theirs) == 2:
+        return None  # key/value table: the first column holds labels
+    for header_position, header_cell in theirs:
+        if header_position == position:
+            return "".join(t.text or "" for t in header_cell.iter(f"{{{W}}}t"))
+    return None
 
 
 def _walk(
