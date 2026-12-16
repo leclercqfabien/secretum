@@ -32,6 +32,7 @@ The whole text is processed. The encoding and the line endings (Windows CRLF or 
 - A comment's initials are replaced by the same code as its author when the author is replaced.
 - The thumbnail picture of the first page that some files carry (`docProps/thumbnail`) is removed, because it may show the original text. Word does not need it.
 - Link targets, field instructions, template and image names are read with `%20`-style encoding decoded and with underscores read as spaces (except inside e-mail addresses), so `Velmorance%20Pharma` or `Velmorance_Pharma_SOP.dotx` is found; the code is written in place of the encoded text.
+- Tables: initials are detected in the cells of a column headed "Initiales" or "Initials" (FR-69). The header row is the row marked "Repeat as header row", or else the first row; cells are matched by grid column, merged and skipped cells counted. In a two-column table without a marked header row, the first column is read as labels (key/value layout). When the layout cannot be determined, the cell is read as free text.
 - Style identifiers (the internal names that other parts refer to) are kept, so that references stay valid; only the names shown in Word's Styles pane are replaced.
 - Pictures are kept as they are: text inside a picture (a scanned signature, a screenshot) is not read in v1.0. Check pictures before sending.
 

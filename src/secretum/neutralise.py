@@ -86,7 +86,11 @@ def _detections(unit: TextUnit, cache: _Cache) -> tuple[Detection, ...]:
     if not unit.text.strip():
         return ()
     detections = cache.detect(unit.text).detections
-    initials_column = unit.column is not None and _INITIALS_HEADER.search(unit.column)
+    initials_column = (
+        unit.column is not None
+        and _INITIALS_HEADER.search(unit.column) is not None
+        and _INITIALS_HEADER.search(unit.text) is None  # a label cell, not a value
+    )
     if initials_column or unit.beside_participant:
         # The allowlist applies to these detections too (FR-05): NA, ND, NR...
         found = detect_initials_cell(unit.text)
@@ -222,7 +226,7 @@ def neutralise_docx(data: bytes, detector: Detector, book: CodeBook) -> Neutrali
     """
     package = WordPackage(data)
     word_units = package.units()
-    units = [TextUnit(unit.part, unit.text) for unit in word_units]
+    units = [TextUnit(unit.part, unit.text, unit.column) for unit in word_units]
     plans, counts = plan_units(units, detector, book)
     for unit, plan in zip(word_units, plans, strict=True):
         if plan:
