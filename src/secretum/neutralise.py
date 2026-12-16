@@ -20,7 +20,9 @@ from secretum.detect.patterns import detect_initials_cell
 from secretum.detect.pipeline import DetectionResult, Detector, resolve_overlaps
 from secretum.io.csvfile import CsvTable, parse_csv
 from secretum.io.docx import WordPackage
+from secretum.io.ooxml import Unit
 from secretum.io.textfile import EncodedText, decode, encode
+from secretum.io.xlsx import ExcelPackage
 from secretum.replace.engine import (
     Replacement,
     SourceHasCodes,
@@ -38,6 +40,7 @@ __all__ = [
     "neutralise_name",
     "neutralise_text",
     "neutralise_units",
+    "neutralise_xlsx",
     "plan_units",
 ]
 
@@ -169,17 +172,34 @@ def neutralise_csv(data: bytes, detector: Detector, book: CodeBook) -> Neutralis
     )
 
 
+def _neutralise_package(
+    package_units: list[Unit], detector: Detector, book: CodeBook
+) -> Counter[tuple[str, str]]:
+    units = [TextUnit(unit.part, unit.text, unit.column) for unit in package_units]
+    plans, counts = plan_units(units, detector, book)
+    for unit, plan in zip(package_units, plans, strict=True):
+        if plan:
+            unit.apply([(r.start, r.end, r.code) for r in plan])
+    return counts
+
+
 def neutralise_docx(data: bytes, detector: Detector, book: CodeBook) -> NeutralisedFile:
     """A Word file: every part of FR-50, replacements spread over runs (FR-51).
 
-    Raises :class:`secretum.io.docx.UnsupportedContent` before any replacement if
+    Raises :class:`secretum.io.ooxml.UnsupportedContent` before any replacement if
     the file holds content that cannot be processed (FR-52).
     """
     package = WordPackage(data)
-    word_units = package.units()
-    units = [TextUnit(unit.part, unit.text) for unit in word_units]
-    plans, counts = plan_units(units, detector, book)
-    for unit, plan in zip(word_units, plans, strict=True):
-        if plan:
-            unit.apply([(r.start, r.end, r.code) for r in plan])
+    counts = _neutralise_package(package.units(), detector, book)
+    return NeutralisedFile(package.to_bytes(), dict(counts), detector.participant_pattern_defined)
+
+
+def neutralise_xlsx(data: bytes, detector: Detector, book: CodeBook) -> NeutralisedFile:
+    """An Excel file: every element of FR-53, formats and formulas kept.
+
+    Raises :class:`secretum.io.ooxml.UnsupportedContent` if the workbook holds
+    content that cannot be processed (SR-11).
+    """
+    package = ExcelPackage(data)
+    counts = _neutralise_package(package.units(), detector, book)
     return NeutralisedFile(package.to_bytes(), dict(counts), detector.participant_pattern_defined)

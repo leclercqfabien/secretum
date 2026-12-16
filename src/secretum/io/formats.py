@@ -3,8 +3,7 @@
 """File format identification (FR-61).
 
 A file is accepted only if its extension is supported in this release and its
-content agrees with the extension. Excel files are recognised so that the refusal
-can say they are not available yet.
+content agrees with the extension.
 """
 
 import zipfile
@@ -31,7 +30,7 @@ _EXTENSIONS = {
     ".xlsx": FileFormat.XLSX,
 }
 
-AVAILABLE = frozenset({FileFormat.TEXT, FileFormat.MARKDOWN, FileFormat.CSV, FileFormat.DOCX})
+AVAILABLE = frozenset(FileFormat)
 """Formats that this build can process."""
 
 _BINARY_SIGNATURES = (b"PK\x03\x04", b"%PDF", b"\xd0\xcf\x11\xe0", b"{\\rtf", b"\x89PNG")
