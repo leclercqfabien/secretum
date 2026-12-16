@@ -1,0 +1,27 @@
+# Restore
+
+`restore` puts the original values back into a text returned from outside, with the mapping table of the run that produced the neutralised file. It is a human-only operation (SR-06, SR-07): the command will ask for macOS authentication, and no agent can run it. In this pre-alpha build the restore engine is in place but the `restore` command is not yet available.
+
+## What is restored (FR-23)
+
+Only a code written exactly as in the mapping table, for example `{SITE_01}`, is replaced by its original value. A denylist code is restored to the term of its denylist line.
+
+Everything else that looks like a code is reported, and left as it is in the restored text. Secretum never guesses:
+
+| Anomaly | Example | Meaning |
+| --- | --- | --- |
+| altered | `{SITE_2}`, `{Site_01}`, `{ SITE_03 }`, `{CENTRE_04}`, `INVESTIGATOR_01}` | The model changed a code of the run: number of digits, case, spaces, translated category, missing brace. The report gives the likely code. |
+| unknown | `{SITE_07}` | A well-formed code that is not in the mapping table. |
+| missing | `{INVESTIGATOR_02}` | A code of the neutralised file that is absent from the returned text, even in an altered form. |
+
+Correct altered codes by hand in the restored file, using the report.
+
+## Restore report (FR-27)
+
+The report gives the run ID, the number of codes restored per category and the list of anomalies. It names codes only, never an original value. An empty section says so ("None.", "No anomalies found.").
+
+## Formats and destination (FR-26, SR-13)
+
+In this build, text and Markdown files (`.txt`, `.md`) in UTF-8 can be restored; the byte order mark, if any, and every line ending are kept exactly as they were. A returned file in another encoding is refused and nothing is written. Word and Excel files will follow with their readers. The restored file is written to the `restored/` sub-folder of the sources folder, named `<returned name>.restored-<run ID>.<ext>`, with mode 0600; any folder Secretum creates for it has mode 0700. It is never written to the outputs folder: the folder is recognised by its identity on disk, not only by its name, so another spelling of the same folder or a link to it is refused too, before any folder is created. The file is written whole or not at all, and an existing restored file is never overwritten.
+
+Before restoring, Secretum checks that the mapping table has not changed since the run (SR-01).
