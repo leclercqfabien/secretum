@@ -29,7 +29,7 @@ Only a version with a signed tag and an approved validation summary report is a 
 
 ### Fixed
 
-- Normalisation of list terms is idempotent: a character that folds to a space (U+00B8) joins the run of spaces, and compatibility forms are folded before the case (FR-06, anomaly #8).
+- Normalisation of list terms is idempotent: a character that folds to a space (U+00B8) joins the run of spaces, compatibility forms are folded before the case, and apostrophes and hyphens produced by the decomposition (U+0149, U+207B, U+2033) are mapped too (FR-06, anomaly #8).
 
 ## [0.0.1] - 2026-12-16
 

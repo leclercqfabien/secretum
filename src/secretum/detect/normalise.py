@@ -25,14 +25,16 @@ LINE_BREAKS = frozenset("\n\r  \u000b\u000c\u0085")
 
 
 def _fold(char: str) -> str:
-    if char in _APOSTROPHES:
-        return "'"
-    if char in _HYPHENS:
-        return "-"
     # Compatibility forms first (for example U+1D56C folds to "A"), then the case,
-    # then again, so that folding a folded character changes nothing (anomaly #8).
+    # then again; apostrophes and hyphens are mapped after the decomposition, which
+    # can produce them (U+0149, U+207B): folding a folded character changes nothing
+    # (anomaly #8).
     decomposed = unicodedata.normalize("NFKD", unicodedata.normalize("NFKD", char).casefold())
-    return "".join(c for c in decomposed if not unicodedata.combining(c))
+    return "".join(
+        "'" if c in _APOSTROPHES else "-" if c in _HYPHENS else c
+        for c in decomposed
+        if not unicodedata.combining(c)
+    )
 
 
 @dataclass(frozen=True)
