@@ -1,0 +1,204 @@
+# SPDX-License-Identifier: EUPL-1.2
+# Copyright (c) Fabien Leclercq
+"""Neutralisation of a file's text units (FR-20, FR-25, FR-54, FR-55, FR-62).
+
+A format reader turns a file into text units; each unit is detected and replaced
+with the run's :class:`CodeBook`, so a value has the same code in every part of the
+file and in the file name. The writer puts the new texts back in place.
+
+In batch 1 every detection is accepted; the review file comes in batch 2.
+"""
+
+import re
+from collections import Counter
+from collections.abc import Iterable, Sequence
+from dataclasses import dataclass
+from pathlib import PurePath
+
+from secretum.detect.matching import Detection, apply_allowlist
+from secretum.detect.patterns import CLINICAL_ACRONYMS, detect_initials_cell
+from secretum.detect.pipeline import DetectionResult, Detector, resolve_overlaps
+from secretum.io.csvfile import CsvTable, parse_csv
+from secretum.io.textfile import EncodedText, decode, encode
+from secretum.replace.engine import SourceHasCodes, contains_code_like, replace_text
+from secretum.replace.mapping import CodeBook
+
+__all__ = [
+    "NeutralisedFile",
+    "TextUnit",
+    "neutralise_csv",
+    "neutralise_name",
+    "neutralise_text",
+    "neutralise_units",
+]
+
+_INITIALS_HEADER = re.compile(r"(?<![a-z])(?:initiales|initials)(?![a-z])", re.IGNORECASE)
+
+
+@dataclass(frozen=True)
+class TextUnit:
+    """A piece of text of a file: its part, its text and, in a table, its column header.
+
+    *beside_participant* marks a table cell next to a cell holding a participant
+    number, where initials are looked for as in an initials column (FR-69).
+    """
+
+    part: str
+    text: str
+    column: str | None = None
+    beside_participant: bool = False
+
+
+@dataclass(frozen=True)
+class NeutralisedFile:
+    """Transformed bytes and counts per (category, method), without any value."""
+
+    data: bytes
+    counts: dict[tuple[str, str], int]
+    participant_pattern_defined: bool
+
+
+class _Cache:
+    """Detection results per distinct text: tables repeat values a lot."""
+
+    def __init__(self, detector: Detector) -> None:
+        self.detector = detector
+        self.results: dict[str, DetectionResult] = {}
+
+    def detect(self, text: str) -> DetectionResult:
+        result = self.results.get(text)
+        if result is None:
+            result = self.detector.detect(text)
+            self.results[text] = result
+        return result
+
+
+def _detections(unit: TextUnit, cache: _Cache) -> tuple[Detection, ...]:
+    if not unit.text.strip():
+        return ()
+    detections = cache.detect(unit.text).detections
+    initials_column = unit.column is not None and _INITIALS_HEADER.search(unit.column)
+    if initials_column or unit.beside_participant:
+        # The allowlist applies to these detections too (FR-05): NA, ND, NR...
+        found = detect_initials_cell(unit.text)
+        if not initials_column:  # beside a participant number only: skip acronyms
+            found = [
+                d
+                for d in found
+                if unit.text[d.start : d.end].replace(".", "").replace("-", "")
+                not in CLINICAL_ACRONYMS
+            ]
+        extra = apply_allowlist(unit.text, found, cache.detector.allowlist).kept
+        if extra:
+            detections, _ = resolve_overlaps([*detections, *extra], unit.text)
+    return detections
+
+
+def _has_participant(text: str, cache: _Cache) -> bool:
+    if not text.strip():
+        return False
+    return any(d.category == "PATIENT" for d in cache.detect(text).detections)
+
+
+def neutralise_units(
+    units: Sequence[TextUnit], detector: Detector, book: CodeBook
+) -> tuple[list[str], Counter[tuple[str, str]]]:
+    """New text of each unit, and counts per (category, method).
+
+    Stops before any replacement if a unit already holds code-like strings (FR-25).
+    """
+    _refuse_codes(unit.text for unit in units)
+    return _neutralise_units(units, _Cache(detector), book)
+
+
+def _refuse_codes(texts: Iterable[str]) -> None:
+    """FR-25: stop before any replacement if the source already holds code-like strings."""
+    if any(contains_code_like(text) for text in texts):
+        raise SourceHasCodes()
+
+
+def _neutralise_units(
+    units: Sequence[TextUnit], cache: _Cache, book: CodeBook
+) -> tuple[list[str], Counter[tuple[str, str]]]:
+    counts: Counter[tuple[str, str]] = Counter()
+    texts: list[str] = []
+    for unit in units:
+        detections = _detections(unit, cache)
+        counts.update((d.category, d.method) for d in detections)
+        texts.append(replace_text(unit.text, detections, book) if detections else unit.text)
+    return texts, counts
+
+
+def neutralise_name(name: str, detector: Detector, book: CodeBook) -> str:
+    """The file name with its stem neutralised like the content (FR-62).
+
+    Underscores, and dots between words, often join words in file names; they are
+    read as spaces for detection and kept outside the replaced values. Hyphens are
+    kept as they are: study and site names hold them (VLM-2817-202, Saint-Aurèle).
+    """
+    path = PurePath(name)
+    if path.name != name:
+        raise ValueError("expected a bare file name")
+    stem = path.stem
+    if contains_code_like(stem):
+        raise SourceHasCodes()
+    # Two views of the same length, so positions stay valid in the stem: underscores
+    # read as spaces, and underscores and dots read as spaces (Dr.Marie.Blanc). The
+    # first keeps dotted dates and numbers whole; overlaps are resolved as usual.
+    spaced = stem.replace("_", " ")
+    dotted = spaced.replace(".", " ")
+    found = [*detector.detect(spaced).detections]
+    from_dotted: set[Detection] = set()
+    if dotted != spaced:
+        from_dotted = set(detector.detect(dotted).detections) - set(found)
+        found += from_dotted
+    kept, _ = resolve_overlaps(found, spaced)
+    detections = sorted(kept, key=lambda d: d.start)
+    pieces: list[str] = []
+    position = 0
+    for detection in detections:
+        pieces.append(stem[position : detection.start])
+        view = dotted if detection in from_dotted else spaced
+        pieces.append(book.code_for(view[detection.start : detection.end], detection.category))
+        position = detection.end
+    pieces.append(stem[position:])
+    return "".join(pieces) + path.suffix
+
+
+def neutralise_text(data: bytes, detector: Detector, book: CodeBook) -> NeutralisedFile:
+    """A text or Markdown file: one unit, encoding and line endings kept (FR-55)."""
+    encoded = decode(data)
+    (text,), counts = neutralise_units([TextUnit("text", encoded.text)], detector, book)
+    return NeutralisedFile(
+        encode(text, encoded), dict(counts), detector.participant_pattern_defined
+    )
+
+
+def neutralise_csv(data: bytes, detector: Detector, book: CodeBook) -> NeutralisedFile:
+    """A CSV file: each field is a unit; encoding, delimiter and quoting kept (FR-54)."""
+    encoded: EncodedText = decode(data)
+    table: CsvTable = parse_csv(encoded.text)
+    _refuse_codes(field.value for field in table.fields)
+    header = table.header()
+    cache = _Cache(detector)
+    # Cells holding a participant number, by (row, column): initials are looked for
+    # in the cells on either side of them (FR-69), whatever their header says.
+    participants = {
+        (field.row, field.column)
+        for field in table.fields
+        if field.row > 0 and _has_participant(field.value, cache)
+    }
+    units = [
+        TextUnit(
+            "cells",
+            field.value,
+            header[field.column] if field.row > 0 and field.column < len(header) else None,
+            (field.row, field.column - 1) in participants
+            or (field.row, field.column + 1) in participants,
+        )
+        for field in table.fields
+    ]
+    texts, counts = _neutralise_units(units, cache, book)
+    return NeutralisedFile(
+        encode(table.rebuild(texts), encoded), dict(counts), detector.participant_pattern_defined
+    )
