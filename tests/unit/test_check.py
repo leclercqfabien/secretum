@@ -12,7 +12,8 @@ import pytest
 from secretum import check as check_module
 from secretum.check import check_file, fold, render_check
 from secretum.detect.lists import combine, parse_allowlist, parse_denylist
-from secretum.detect.pipeline import Detector
+from secretum.detect.matching import Detection
+from secretum.detect.pipeline import DetectionResult, Detector
 from secretum.io.formats import FileFormat, identify
 from secretum.neutralise import (
     neutralise_csv,
@@ -194,6 +195,39 @@ def test_detection_next_to_a_code_is_kept_when_data_remains() -> None:
     dr = text.index("Dr")
     assert check_module._only_codes(text, dr, len(text) - 1, codes)  # a title only
     assert not check_module._only_codes(text, 0, 6, codes)  # touches no code
+    titled = "Pr {INVESTIGATOR_03}"
+    assert check_module._only_codes(titled, 0, 2, check_module._code_spans(titled))
+
+
+class _FirstWordDetector:
+    """Reports the first word of each text as a person: a NER false positive."""
+
+    def detect(self, text: str) -> DetectionResult:
+        end = text.find(" ")
+        found = (Detection(0, end, "PERSON", "presidio:PERSON"),) if end > 0 else ()
+        return DetectionResult(found, (), (), ())
+
+
+@pytest.mark.req("FR-41")
+@pytest.mark.parametrize(
+    ("text", "passed"),
+    [
+        ("Pr {INVESTIGATOR_03} a signé.", True),
+        ("Dr. {INVESTIGATOR_03} a signé.", True),
+        ("Jean {INVESTIGATOR_03} a signé.", False),
+        ("Pr Martin a signé.", False),
+    ],
+)
+def test_lone_title_before_a_code_does_not_fail_the_check(text: str, passed: bool) -> None:
+    # Decision of 16/12/2026: a title alone, then a code, is not data.
+    result = check_file(
+        text.encode(),
+        "x.txt",
+        FileFormat.TEXT,
+        DENYLIST,
+        _FirstWordDetector(),  # type: ignore[arg-type]
+    )
+    assert result.passed is passed, render_check(result)
 
 
 @pytest.mark.req("FR-41")

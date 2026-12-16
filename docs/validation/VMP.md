@@ -105,7 +105,7 @@ Only the fictitious STUDY-99 test set is used in the repository (TR-06, TR-10). 
 | Deliverable | File | Status on 16/12/2026 |
 | --- | --- | --- |
 | User requirements | Requirements specification v0.4 (French), outside the repository | Draft |
-| Software requirements specification | `SRS.md` | Draft v0.5.5 |
+| Software requirements specification | `SRS.md` | Draft v0.5.7 |
 | Validation master plan | `VMP.md` (this document) | Draft v0.3 |
 | Risk assessment | `risk-assessment.md` | Draft v0.2 |
 | Traceability matrix | `traceability.csv`, checked by `tests/unit/test_traceability.py` | In use |

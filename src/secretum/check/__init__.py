@@ -192,10 +192,17 @@ def _code_spans(text: str) -> list[tuple[int, int]]:
 
 
 def _only_codes(text: str, start: int, end: int, codes: list[tuple[int, int]]) -> bool:
-    """True if the span touches a code and holds nothing but codes, titles and punctuation."""
+    """True if the span holds nothing but codes, titles and punctuation, next to a code.
+
+    The span either touches a code, or is made of titles alone followed, after spaces
+    or a full stop, by a code ("Pr {INVESTIGATOR_03}": decision of 16/12/2026, FR-41).
+    """
     inside = [(max(s, start), min(e, end)) for s, e in codes if s < end and start < e]
     if not inside:
-        return False
+        following = len(text[end:]) - len(text[end:].lstrip(" .\u00a0\t"))
+        next_code = any(s == end + following for s, _ in codes)
+        span = text[start:end]
+        return next_code and bool(span.strip()) and _AROUND_CODE.fullmatch(span) is not None
     pieces: list[str] = []
     position = start
     for s, e in sorted(inside):
