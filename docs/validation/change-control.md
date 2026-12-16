@@ -62,7 +62,7 @@ The signed tag is created by Fabien Leclercq with his own key; the AI developmen
 ## 6. Release
 
 1. Freeze: no other change is merged on the release branch.
-2. Update `CHANGELOG.md` and the version in `pyproject.toml`.
+2. Update `CHANGELOG.md`, and the version in both `pyproject.toml` and `src/secretum/__init__.py` (`tests/unit/test_version.py` checks that they match).
 3. Run the full automated suite on Linux and macOS, and the test set replay; store the dated report in `test-reports/`.
 4. Execute IQ and OQ on the reference workstation (major and minor releases).
 5. Build the package (`uv build`) and record the SHA-256 of each file in the test report.
