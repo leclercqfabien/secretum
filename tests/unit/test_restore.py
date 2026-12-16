@@ -8,8 +8,10 @@ from pathlib import Path
 
 import pytest
 
+import secretum.restore
 from secretum.restore import (
     Anomaly,
+    UnsupportedEncoding,
     UnsupportedFormat,
     codes_in,
     restore_report,
@@ -55,6 +57,8 @@ def test_study99_anomalies() -> None:
         ("{ÉTUDE_0001}", "altered", "{STUDY_0001}"),
         ("{PERSON_0001}", "unknown", None),
         ("{SITE_9}", "unknown", "{SITE_09}"),
+        ("SITE_09}", "unknown", "{SITE_09}"),
+        ("{SITE_09", "unknown", "{SITE_09}"),
     ],
 )
 def test_altered_and_unknown_codes_are_reported_and_kept(
@@ -136,3 +140,66 @@ def test_formats_not_yet_supported(tmp_path: Path) -> None:
     returned.write_bytes(b"PK")
     with pytest.raises(UnsupportedFormat):
         restore_text_file(returned, tmp_path / "out.docx", MAPPING, set(), tmp_path / "o")
+
+
+@pytest.mark.req("FR-26")
+def test_encoding_and_line_endings_are_kept(tmp_path: Path) -> None:
+    returned = tmp_path / "returned.txt"
+    returned.write_bytes(b"\xef\xbb\xbf{SITE_01}\r\nline\nend\r")
+    destination = tmp_path / "restored" / "out.txt"
+    restore_text_file(returned, destination, MAPPING, set(), tmp_path / "Sorties-IA")
+    assert destination.read_bytes() == (
+        b"\xef\xbb\xbf" + b"Clinique des Tilleuls" + b"\r\nline\nend\r"
+    )
+
+
+@pytest.mark.req("FR-26")
+def test_text_that_is_not_utf8_is_refused(tmp_path: Path) -> None:
+    returned = tmp_path / "returned.txt"
+    returned.write_bytes("{SITE_01} \u00e9t\u00e9".encode("cp1252"))
+    destination = tmp_path / "restored" / "out.txt"
+    with pytest.raises(UnsupportedEncoding):
+        restore_text_file(returned, destination, MAPPING, set(), tmp_path / "Sorties-IA")
+    assert not destination.parent.exists()
+
+
+@pytest.mark.req("FR-26")
+def test_missing_folders_are_private(tmp_path: Path) -> None:
+    returned = tmp_path / "returned.txt"
+    returned.write_text("{SITE_01}", encoding="utf-8")
+    destination = tmp_path / "Confidentiel" / "restored" / "out.txt"
+    restore_text_file(returned, destination, MAPPING, set(), tmp_path / "Sorties-IA")
+    for folder in (destination.parent, destination.parent.parent):
+        assert folder.stat().st_mode & 0o777 == 0o700
+
+
+@pytest.mark.req("FR-26")
+def test_a_failed_write_leaves_no_file(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    returned = tmp_path / "returned.txt"
+    returned.write_text("{SITE_01}", encoding="utf-8")
+    destination = tmp_path / "restored" / "out.txt"
+
+    def broken_link(*args: object, **kwargs: object) -> None:
+        raise OSError("disk full")
+
+    monkeypatch.setattr(secretum.restore.os, "link", broken_link)
+    with pytest.raises(OSError, match="disk full"):
+        restore_text_file(returned, destination, MAPPING, set(), tmp_path / "Sorties-IA")
+    assert list(destination.parent.iterdir()) == []
+
+
+@pytest.mark.req("SR-13")
+def test_outputs_folder_is_recognised_by_identity(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A spelling the path comparison misses (case, normalisation, firmlink) is caught."""
+    returned = tmp_path / "returned.txt"
+    returned.write_text("{SITE_01}", encoding="utf-8")
+    outputs = tmp_path / "Sorties-IA"
+    (outputs / "sub").mkdir(parents=True)
+    alias = tmp_path / "alias"
+    alias.symlink_to(outputs)
+    monkeypatch.setattr(Path, "resolve", lambda self, strict=False: self)
+    with pytest.raises(ValueError, match="SR-13"):
+        restore_text_file(returned, alias / "sub" / "out.txt", MAPPING, set(), outputs)
+    assert list((outputs / "sub").iterdir()) == []
