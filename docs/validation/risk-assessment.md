@@ -3,7 +3,7 @@
 | Item | Value |
 | --- | --- |
 | Document | `docs/validation/risk-assessment.md` |
-| Version | 0.5, draft for review |
+| Version | 0.6, draft for review |
 | Date | 16 December 2026 |
 | Author | Fabien Leclercq, with Claude (AI development tool) |
 | Status | Not approved. To be approved together with the VMP |
@@ -54,7 +54,7 @@ The priority sets the depth of verification (VMP section 3.1). The requirements 
 | ID | Failure | Effect | S | P | Class | D | Priority | Controls |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | R-30 | The AI development tool misreads a requirement, and writes code, tests and ground truth that agree with each other (common mode) | A defect passes every test | H | M | 1 | L | High | VMP 6.2: independent acceptance tests, independent review, mutation testing, human review of the ground truth |
-| R-31 | A change is merged without effective human review | Defect or rule breach in the released code | H | M | 1 | L | High | Pull request template, human review record, CI required (VMP 9) |
+| R-31 | A change is merged without effective human review | Defect or rule breach in the released code | H | M | 1 | L | High | Pull request template, human review record, CI required (VMP 9). *Residual risk: the draft merge commit message already reads `Human review: approved` and can be pasted without reading the diff. Mitigations: the `Reviewed:` line is left empty for the reviewer to state what he actually read; the independent review is posted on the pull request before the human review; the draft is withdrawn while a review has an open blocking finding; DEV-2026-003 follows the records.* |
 | R-32 | A behaviour change is made without updating the SRS, tests, traceability matrix and user guide together | Validation package no longer describes the tool | M | M | 2 | M | Medium | `CLAUDE.md`; `test_traceability.py`; pull request checklist |
 | R-33 | A test or threshold is relaxed to pass | Defect accepted without decision | H | L | 2 | L | High | SRS section 7; deviation procedure; review of test changes in each pull request |
 | R-34 | Real study data is committed to the repository | Confidential data published | H | L | 2 | M | Medium | TR-06; `CLAUDE.md` rule 1; check before publication |
@@ -117,3 +117,4 @@ This assessment is reviewed when the SRS changes, after any deviation that revea
 | 0.3 | 16 December 2026 | Section 4.1: `runner.py` (R-01, R-02, R-22) added, from batch 1 (`neutralise.py` was added with task 6) |
 | 0.4 | 16 December 2026 | External review (Gemini) of PR #23: the two `runner.py` rows of section 4.1 merged into one (R-01, R-02, R-03, R-08, R-14, R-22); R-12: FR-46 (justification typed at the terminal, kept in the run folder); R-14: override justification added |
 | 0.5 | 16 December 2026 | R-37: the macOS CI job runs on demand on the release commit and on release tags, no longer on every push to `main` (DEV-2026-004) |
+| 0.6 | 16 December 2026 | R-31: residual risk of a pre-written approval in the draft merge commit message, and its mitigations (change-control 0.5) |
