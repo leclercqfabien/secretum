@@ -22,6 +22,6 @@ The report gives the run ID, the number of codes restored per category and the l
 
 ## Formats and destination (FR-26, SR-13)
 
-In this build, text and Markdown files (`.txt`, `.md`) can be restored; their line endings are kept. Word and Excel files will follow with their readers. The restored file is written to the `restored/` sub-folder of the sources folder, named `<returned name>.restored-<run ID>.<ext>`, with mode 0600, and never to the outputs folder. An existing restored file is never overwritten.
+In this build, text and Markdown files (`.txt`, `.md`) in UTF-8 or Windows-1252 can be restored; the encoding, the byte order mark, if any, and every line ending are kept exactly as they were. A returned file whose encoding cannot be determined, or whose restored values cannot be written in its encoding, is refused and nothing is written. Word and Excel files will follow with their readers. The restored file is written to the `restored/` sub-folder of the sources folder, named `<returned name>.restored-<run ID>.<ext>`, with mode 0600; any folder Secretum creates for it has mode 0700. It is never written to the outputs folder: the folder is recognised by its identity on disk, not only by its name, so another spelling of the same folder or a link to it is refused too. The file is written whole or not at all, and an existing restored file is never overwritten.
 
 Before restoring, Secretum checks that the mapping table has not changed since the run (SR-01).

@@ -25,6 +25,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Literal
 
+from secretum.io.textfile import decode, encode
 from secretum.replace.codes import CATEGORIES, TWO_DIGIT_CATEGORIES, code_category
 
 __all__ = [
@@ -182,7 +183,7 @@ def restore_text(
             accounted.add(likely)
         elif _VALID.fullmatch(found) and code_category(found):
             anomalies.append(Anomaly("unknown", "code not in the mapping table", found))
-        elif match["a_cat"] is not None and likely is not None:
+        elif likely is not None and match["d_cat"] is None:
             anomalies.append(
                 Anomaly("unknown", "code-like text not in the mapping table", found, likely)
             )
@@ -240,6 +241,58 @@ def restored_path(sources: Path, returned_name: str, run_id: str) -> Path:
     return sources / "restored" / f"{stem}.restored-{run_id}{suffix}"
 
 
+def _identity(stat: os.stat_result) -> tuple[int, int]:
+    return stat.st_dev, stat.st_ino
+
+
+def _inside(dir_fd: int, outputs: tuple[int, int]) -> bool:
+    """Whether the opened directory is *outputs* or lies below it.
+
+    The check walks the real parent chain of the open directory (``..``), so case-
+    or normalisation-insensitive names, firmlinks and symbolic links cannot hide it.
+    """
+    current = os.dup(dir_fd)
+    try:
+        while True:
+            here = _identity(os.fstat(current))
+            if here == outputs:
+                return True
+            parent = os.open("..", os.O_RDONLY | os.O_DIRECTORY, dir_fd=current)
+            os.close(current)
+            current = parent
+            if _identity(os.fstat(current)) == here:  # reached the root
+                return False
+    finally:
+        os.close(current)
+
+
+def _make_private_dirs(directory: Path) -> None:
+    """Create *directory* and any missing parent, each with mode 0700."""
+    missing: list[Path] = []
+    for candidate in (directory, *directory.parents):
+        if candidate.exists():
+            break
+        missing.append(candidate)
+    for candidate in reversed(missing):
+        candidate.mkdir(mode=0o700, exist_ok=True)
+
+
+def _write_new(dir_fd: int, name: str, data: bytes) -> None:
+    """Write *name* in the open directory, all or nothing; never replace a file."""
+    temporary = f".{name}.{os.getpid()}.partial"
+    flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW
+    fd = os.open(temporary, flags, 0o600, dir_fd=dir_fd)
+    try:
+        with os.fdopen(fd, "wb") as handle:
+            handle.write(data)
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.link(temporary, name, src_dir_fd=dir_fd, dst_dir_fd=dir_fd, follow_symlinks=False)
+    finally:
+        os.unlink(temporary, dir_fd=dir_fd)
+    os.fsync(dir_fd)
+
+
 def restore_text_file(
     returned: Path,
     destination: Path,
@@ -249,20 +302,26 @@ def restore_text_file(
 ) -> RestoreResult:
     """Restore a text or Markdown file (FR-26); other formats come with their readers.
 
-    The destination shall not be inside the outputs folder (SR-13).
+    The encoding (UTF-8 with or without BOM, or Windows-1252) and every line ending are kept as they
+    were in the returned file. The destination shall not be inside the outputs folder
+    (SR-13); the file is written whole or not at all, and never replaces a file.
     """
     if returned.suffix.lower() not in TEXT_SUFFIXES:
         raise UnsupportedFormat("this file format cannot be restored in this release")
+    message = "a restored file is never written to the outputs folder (SR-13)"
     resolved_out = outputs.resolve(strict=False)
     resolved_dest = destination.resolve(strict=False)
     if resolved_dest == resolved_out or resolved_out in resolved_dest.parents:
-        raise ValueError("a restored file is never written to the outputs folder (SR-13)")
-    raw = returned.read_bytes()
-    text = raw.decode("utf-8-sig")
-    newline = "\r\n" if b"\r\n" in raw else "\n"
-    result = restore_text(text.replace("\r\n", "\n"), mapping, neutralised_codes)
-    destination.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
-    fd = os.open(destination, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
-    with os.fdopen(fd, "w", encoding="utf-8", newline=newline) as handle:
-        handle.write(result.text)
+        raise ValueError(message)
+    encoded = decode(returned.read_bytes())
+    result = restore_text(encoded.text, mapping, neutralised_codes)
+    data = encode(result.text, encoded)
+    _make_private_dirs(destination.parent)
+    dir_fd = os.open(destination.parent, os.O_RDONLY | os.O_DIRECTORY)
+    try:
+        if outputs.exists() and _inside(dir_fd, _identity(os.stat(outputs))):
+            raise ValueError(message)
+        _write_new(dir_fd, destination.name, data)
+    finally:
+        os.close(dir_fd)
     return result
