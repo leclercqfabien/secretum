@@ -29,6 +29,7 @@ Only a version with a signed tag and an approved validation summary report is a 
 - Human review record: the merge commit message, in a fixed form drafted by the author with the decision left open (change-control.md 0.4, section 3; VMP 0.5, section 9.2; DEV-2026-003).
 - Continuous integration: the macOS job runs on release tags and on demand only, until a macOS runner is available to the repository (DEV-2026-004); VMP section 5 lists DEV-2026-004 as open.
 - Continuous integration: `runner.py` joins the modules held at 100 % branch coverage; error paths of the run steps tested; an outputs path that is not a folder is reported as not writable (SR-11, VMP 7.2).
+- OSA test set: ground truth corrected after an independent cross-check (text box values counted twice, two tracked-change authors missing); body reader of its test fixed; detection report addendum.
 - Version control: this changelog, a single version number set in `pyproject.toml` and checked by `tests/unit/test_version.py`, release rules (change-control.md, sections 5 and 6).
 
 ### Fixed
