@@ -48,14 +48,17 @@ _INITIALS_HEADER = re.compile(r"(?<![a-z])(?:initiales|initials)(?![a-z])", re.I
 class TextUnit:
     """A piece of text of a file: its part, its text and, in a table, its column header.
 
-    *beside_participant* marks a table cell next to a cell holding a participant
-    number, where initials are looked for as in an initials column (FR-69).
+    *label* is the text of the first cell of the row in a two-column Word table
+    that may be a key/value table (``Initiales | MB``). *beside_participant* marks
+    a table cell next to a cell holding a participant number, where initials are
+    looked for as in an initials column (FR-69).
     """
 
     part: str
     text: str
     column: str | None = None
     beside_participant: bool = False
+    label: str | None = None
 
 
 @dataclass(frozen=True)
@@ -87,8 +90,10 @@ def _detections(unit: TextUnit, cache: _Cache) -> tuple[Detection, ...]:
         return ()
     detections = cache.detect(unit.text).detections
     initials_column = (
-        unit.column is not None
-        and _INITIALS_HEADER.search(unit.column) is not None
+        any(
+            header is not None and _INITIALS_HEADER.search(header) is not None
+            for header in (unit.column, unit.label)
+        )
         and _INITIALS_HEADER.search(unit.text) is None  # a label cell, not a value
     )
     if initials_column or unit.beside_participant:
@@ -241,7 +246,7 @@ def neutralise_docx(data: bytes, detector: Detector, book: CodeBook) -> Neutrali
     """
     package = WordPackage(data)
     word_units = package.units()
-    units = [TextUnit(unit.part, unit.text, unit.column) for unit in word_units]
+    units = [TextUnit(unit.part, unit.text, unit.column, label=unit.label) for unit in word_units]
     plans, counts = plan_units(units, detector, book)
     for unit, plan in zip(word_units, plans, strict=True):
         if plan:

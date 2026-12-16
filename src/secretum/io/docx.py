@@ -153,6 +153,7 @@ class WordUnit:
     text: str
     apply: Callable[[Sequence[Span]], None] = field(repr=False)
     column: str | None = None
+    label: str | None = None
 
 
 @dataclass
@@ -380,6 +381,16 @@ class WordPackage:
                 rels.dirty = True
                 if target in self._data:
                     self._removed.add(target)
+                self._drop_override(target)
+
+    def _drop_override(self, target: str) -> None:
+        """Keep the content types in step with the package: no entry for a removed part."""
+        types = self._part("[Content_Types].xml")
+        name = "/" + posixpath.normpath(target).lstrip("/")
+        for override in list(types.tree.getroot().iter(f"{{{CT}}}Override")):
+            if override.get("PartName", "").lower() == name.lower():
+                _remove_keeping_tail(override)
+                types.dirty = True
 
     def _story_parts(self) -> Iterator[tuple[str, str]]:
         prefix = "application/vnd.openxmlformats-officedocument.wordprocessingml."
@@ -494,7 +505,8 @@ def _paragraph_units(part: _Part, label: str) -> list[WordUnit]:
             else:
                 unit_label = "textbox" if in_textbox else label
             column = column_header(paragraph) if view == "current" else None
-            unit = WordUnit(unit_label, text, _segment_writer(part, segments), column)
+            row_label = cell_label(paragraph) if view == "current" else None
+            unit = WordUnit(unit_label, text, _segment_writer(part, segments), column, row_label)
             units.append(path_view(unit) if unit_label == "field" else unit)
     return units
 
@@ -579,8 +591,37 @@ def column_header(paragraph: etree._Element) -> str | None:
         return None  # key/value table: the first column holds labels
     for header_position, header_cell in theirs:
         if header_position == position:
-            return "".join(t.text or "" for t in header_cell.iter(f"{{{W}}}t"))
+            return _cell_text(header_cell)
     return None
+
+
+def cell_label(paragraph: etree._Element) -> str | None:
+    """In a two-column table without a marked header row, the label beside a value.
+
+    Such a table may be a key/value table (``Initiales | MB``): the text of the
+    first cell of the row is then the label of the second (FR-69). The first row
+    counts too, since nothing marks it as a header. None in any other table, and
+    for a cell of the first column.
+    """
+    cell = next(paragraph.iterancestors(f"{{{W}}}tc"), None)
+    row = next(cell.iterancestors(f"{{{W}}}tr"), None) if cell is not None else None
+    table = next(row.iterancestors(f"{{{W}}}tbl"), None) if row is not None else None
+    if cell is None or row is None or table is None:
+        return None
+    rows = _table_rows(table)
+    if any(r.find(f"{{{W}}}trPr/{{{W}}}tblHeader") is not None for r in rows):
+        return None
+    mine = _grid_positions(row)
+    if mine is None or len(mine) != 2 or mine[1][1] is not cell or mine[0][0] != 0:
+        return None
+    return _cell_text(mine[0][1])
+
+
+def _cell_text(cell: etree._Element) -> str:
+    """Text of a cell, its paragraphs separated by a space ("Patient Initials")."""
+    return " ".join(
+        "".join(t.text or "" for t in p.iter(f"{{{W}}}t")) for p in cell.iter(f"{{{W}}}p")
+    ).strip()
 
 
 def _walk(
