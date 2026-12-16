@@ -177,3 +177,36 @@ def test_possible_rpps_is_reported_without_failing() -> None:
     assert result.passed
     assert result.features["possible RPPS numbers, not replaced"] == 1
     assert number not in render_check(result)
+
+
+@pytest.mark.req("FR-41")
+def test_detection_next_to_a_code_is_kept_when_data_remains() -> None:
+    text = "Vu par Jean {INVESTIGATOR_01} et Dr {INVESTIGATOR_02}."
+    codes = check_module._code_spans(text)
+    jean = text.index("Jean")
+    first = text.index("}") + 1
+    assert not check_module._only_codes(text, jean, first, codes)  # "Jean" is data
+    dr = text.index("Dr")
+    assert check_module._only_codes(text, dr, len(text) - 1, codes)  # a title only
+    assert not check_module._only_codes(text, 0, 6, codes)  # touches no code
+
+
+@pytest.mark.req("FR-41")
+def test_denylist_term_at_the_end_of_a_block_is_found() -> None:
+    content = (
+        "<w:p><w:r><w:t>Vel</w:t></w:r><w:r><w:t>morance Pharma</w:t></w:r></w:p>"
+        "<w:p><w:r><w:t>Dr Martin</w:t></w:r></w:p>"
+    )
+    data = _package({"[Content_Types].xml": "<Types/>", "word/document.xml": content})
+    strings = list(check_module._strings(data, FileFormat.DOCX))
+    hits = check_module._denylist_hits(strings, "file.docx", DENYLIST)
+    assert [h.category for h in hits] == ["SPONSOR"]
+
+
+@pytest.mark.req("FR-45")
+def test_hidden_features_follow_values_and_prefixes() -> None:
+    patterns = check_module._FEATURE_PATTERNS
+    assert not patterns["hidden text"].search(b'<w:vanish w:val="0"/>')
+    assert not patterns["hidden text"].search(b'<w:vanish w:val="false"/>')
+    assert patterns["hidden text"].search(b"<w:vanish/>")
+    assert patterns["hidden sheets"].search(b'<x:sheet name="a" state="hidden"/>')

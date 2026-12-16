@@ -345,7 +345,6 @@ def main(
         EncodingError,
     ) as refusal:  # their messages quote no value
         result = CommandResult(ExitStatus.REFUSED, str(refusal) + "; nothing was exported")
-        result = CommandResult(ExitStatus.REFUSED, str(refusal))
     except netguard.NetworkBlockedError as blocked:
         result = CommandResult(ExitStatus.NETWORK_BLOCKED, str(blocked))
     except KeyboardInterrupt:
