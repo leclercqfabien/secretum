@@ -10,14 +10,14 @@ In batch 1 every detection is accepted; the review file comes in batch 2.
 """
 
 from collections import Counter
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from pathlib import PurePath
 
 from secretum.detect.columns import is_initials_header, is_name_header
 from secretum.detect.matching import Detection, apply_allowlist
 from secretum.detect.patterns import CLINICAL_ACRONYMS, detect_initials_cell, detect_name_cell
-from secretum.detect.pipeline import DetectionResult, Detector, resolve_overlaps
+from secretum.detect.pipeline import DetectionResult, Detector, resolve_overlaps, yields_to_term
 from secretum.io.csvfile import CsvTable, parse_csv
 from secretum.io.docx import WordPackage
 from secretum.io.ooxml import Unit
@@ -87,9 +87,9 @@ def _detections(unit: TextUnit, cache: _Cache) -> tuple[Detection, ...]:
     if not unit.text.strip():
         return ()
     detections = cache.detect(unit.text).detections
-    initials_column = is_initials_header(unit.column)
+    found: list[Detection] = []
+    initials_column = is_initials_header(unit.column) and not is_initials_header(unit.text)
     if initials_column or unit.beside_participant:
-        # The allowlist applies to these detections too (FR-05): NA, ND, NR...
         found = detect_initials_cell(unit.text)
         if not initials_column:  # beside a participant number only: skip acronyms
             found = [
@@ -98,11 +98,18 @@ def _detections(unit: TextUnit, cache: _Cache) -> tuple[Detection, ...]:
                 if unit.text[d.start : d.end].replace(".", "").replace("-", "")
                 not in CLINICAL_ACRONYMS
             ]
-        extra = apply_allowlist(unit.text, found, cache.detector.allowlist).kept
-        if extra:
-            detections, _ = resolve_overlaps([*detections, *extra], unit.text)
-    elif is_name_header(unit.column):
-        detections, _ = resolve_overlaps([*detections, *detect_name_cell(unit.text)], unit.text)
+    elif is_name_header(unit.column) and not is_name_header(unit.text):  # not a label
+        found = detect_name_cell(unit.text)
+    if not found:
+        return detections
+    # Column detections follow the same rules as the others: the allowlist applies
+    # (FR-05), and a denylist term with only courtesy titles around it keeps its
+    # denylist code (FR-70).
+    found = list(apply_allowlist(unit.text, found, cache.detector.allowlist).kept)
+    terms = [d for d in detections if d.from_denylist]
+    found = [d for d in found if not yields_to_term(unit.text, d.start, d.end, terms)]
+    if found:
+        detections, _ = resolve_overlaps([*detections, *found], unit.text)
     return detections
 
 
@@ -119,10 +126,14 @@ def plan_units(
 
     Stops before any replacement if a unit already holds code-like strings (FR-25).
     """
-    if any(contains_code_like(unit.text) for unit in units):
+    _refuse_codes(unit.text for unit in units)
+    return _plan_units(units, _Cache(detector), book)
+
+
+def _refuse_codes(texts: Iterable[str]) -> None:
+    """FR-25: stop before any replacement if the source already holds code-like strings."""
+    if any(contains_code_like(text) for text in texts):
         raise SourceHasCodes()
-    cache = _Cache(detector)
-    return _plan_units(units, cache, book)
 
 
 def _plan_units(
@@ -152,8 +163,9 @@ def neutralise_units(
 def neutralise_name(name: str, detector: Detector, book: CodeBook) -> str:
     """The file name with its stem neutralised like the content (FR-62).
 
-    Underscores often join words in file names; they are read as spaces for
-    detection and kept outside the replaced values.
+    Underscores, and dots between words, often join words in file names; they are
+    read as spaces for detection and kept outside the replaced values. Hyphens are
+    kept as they are: study and site names hold them (VLM-2817-202, Saint-Aurèle).
     """
     path = PurePath(name)
     if path.name != name:
@@ -161,13 +173,24 @@ def neutralise_name(name: str, detector: Detector, book: CodeBook) -> str:
     stem = path.stem
     if contains_code_like(stem):
         raise SourceHasCodes()
-    spaced = stem.replace("_", " ")  # same length: positions stay valid in the stem
-    detections = sorted(detector.detect(spaced).detections, key=lambda d: d.start)
+    # Two views of the same length, so positions stay valid in the stem: underscores
+    # read as spaces, and underscores and dots read as spaces (Dr.Marie.Blanc). The
+    # first keeps dotted dates and numbers whole; overlaps are resolved as usual.
+    spaced = stem.replace("_", " ")
+    dotted = spaced.replace(".", " ")
+    found = [*detector.detect(spaced).detections]
+    from_dotted: set[Detection] = set()
+    if dotted != spaced:
+        from_dotted = set(detector.detect(dotted).detections) - set(found)
+        found += from_dotted
+    kept, _ = resolve_overlaps(found, spaced)
+    detections = sorted(kept, key=lambda d: d.start)
     pieces: list[str] = []
     position = 0
     for detection in detections:
         pieces.append(stem[position : detection.start])
-        pieces.append(book.code_for(spaced[detection.start : detection.end], detection.category))
+        view = dotted if detection in from_dotted else spaced
+        pieces.append(book.code_for(view[detection.start : detection.end], detection.category))
         position = detection.end
     pieces.append(stem[position:])
     return "".join(pieces) + path.suffix
@@ -186,8 +209,7 @@ def neutralise_csv(data: bytes, detector: Detector, book: CodeBook) -> Neutralis
     """A CSV file: each field is a unit; encoding, delimiter and quoting kept (FR-54)."""
     encoded: EncodedText = decode(data)
     table: CsvTable = parse_csv(encoded.text)
-    if any(contains_code_like(field.value) for field in table.fields):
-        raise SourceHasCodes()
+    _refuse_codes(field.value for field in table.fields)
     header = table.header()
     cache = _Cache(detector)
     # Cells holding a participant number, by (row, column): initials are looked for

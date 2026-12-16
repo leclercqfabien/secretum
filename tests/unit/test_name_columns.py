@@ -18,7 +18,9 @@ from tests.support.study99 import FIXTURE_ROOT, load_all
 @pytest.mark.req("FR-71")
 @pytest.mark.parametrize(
     "header", ["NOM", "Nom", "PRENOM", "Prénom", "prénoms", "Nom de naissance", "Nom d'usage",
-               "Last name", "FIRST NAME", "Surname", "Nom :"],
+               "Last name", "FIRST NAME", "Surname", "Nom :", "Nom et prénom", "NOM Prénom",
+               "NOM_PRENOM", "Nom du patient", "Patient name", "Investigator name",
+               "Nom / Prénom"],
 )  # fmt: skip
 def test_name_headers(header: str) -> None:
     assert is_name_header(header)
@@ -26,7 +28,18 @@ def test_name_headers(header: str) -> None:
 
 @pytest.mark.req("FR-71")
 @pytest.mark.parametrize(
-    "header", ["Nom du centre", "Nom de l'étude", "Site name", "SUBJID", "Initiales", "", None]
+    "header",
+    [
+        "Nom du centre",
+        "Nom de l'étude",
+        "Site name",
+        "Nom du produit",
+        "File name",
+        "SUBJID",
+        "Initiales",
+        "",
+        None,
+    ],
 )
 def test_other_headers(header: str | None) -> None:
     assert not is_name_header(header)
@@ -49,6 +62,9 @@ def test_initials_headers() -> None:
         ("202-01-001", None),
         ("{PERSON_0001}", None),
         ("a@b.example", None),
+        ("N/A", None),
+        ("Inconnu", None),
+        ("OUI", None),
     ],
 )
 def test_name_cell(value: str, span: str | None) -> None:
@@ -77,3 +93,33 @@ def test_listing_names_are_replaced_without_ner(name: str) -> None:
     output = decode(result.data).text
     for value in names:
         assert value not in output.split(","), value
+
+
+def _lists(allow: bytes = b"") -> tuple[Detector, CodeBook]:
+    from secretum.detect.lists import parse_allowlist, parse_denylist
+
+    lists = FIXTURE_ROOT / "lists"
+    denylist, allowlist, _ = combine(
+        [parse_denylist((lists / "denylist.txt").read_bytes(), "STUDY-99/denylist.txt")],
+        [parse_allowlist(allow, "STUDY-99/allowlist.txt")],
+    )
+    return Detector(denylist, allowlist, participant_pattern="202-NN-NNN"), CodeBook(denylist)
+
+
+@pytest.mark.req("FR-70")
+@pytest.mark.req("FR-71")
+def test_denylist_code_wins_in_a_name_column() -> None:
+    detector, book = _lists()
+    data = "Nom;Rôle\nDr Sofiane Belkadi;investigateur\nDUPONT;patient\n".encode()
+    text = neutralise_csv(data, detector, book).data.decode()
+    assert text.splitlines()[1] == "Dr {INVESTIGATOR_04};investigateur"
+    assert text.splitlines()[2].startswith("{PERSON_")
+
+
+@pytest.mark.req("FR-05")
+@pytest.mark.req("FR-71")
+def test_allowlist_applies_in_a_name_column() -> None:
+    detector, book = _lists(b"NYHA\n")
+    data = b"Name,Score\nNYHA,2\nMARTIN,3\n"
+    text = neutralise_csv(data, detector, book).data.decode()
+    assert "NYHA,2" in text and "MARTIN" not in text

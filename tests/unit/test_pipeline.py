@@ -55,7 +55,7 @@ def test_equal_length_denylist_wins() -> None:
     detector = Detector(DENYLIST, ALLOWLIST, ner=FakeNer(("Velmorance Pharma", "PERSON")))
     result = detector.detect(text)
     assert [(d.category, d.method) for d in result.detections] == [("SPONSOR", "denylist")]
-    assert [d.method for d in result.overlapped] == ["presidio:PERSON"]
+    assert [d.method for d in result.overlapped + result.yielded] == ["presidio:PERSON"]
 
 
 @pytest.mark.req("FR-70")
@@ -119,7 +119,17 @@ def test_a_title_does_not_take_the_denylist_code_away(text: str) -> None:
     assert [(d.category, d.code) for d in result.detections] == [
         ("INVESTIGATOR", "{INVESTIGATOR_04}")
     ]
-    assert [d.method for d in result.overlapped] == ["presidio:PERSON"]
+    assert [d.method for d in result.yielded] == ["presidio:PERSON"]
+    assert not result.overlapped  # set aside for a title, not a conflict
+
+
+@pytest.mark.req("FR-70")
+def test_a_letter_after_the_term_is_not_a_title() -> None:
+    text = "Sofiane Belkadi M"
+    detector = Detector(DENYLIST, ALLOWLIST, ner=FakeNer((text, "PERSON")))
+    result = detector.detect(text)
+    assert not result.yielded
+    assert [(d.start, d.end) for d in result.detections] == [(0, len(text))]
 
 
 @pytest.mark.req("FR-70")

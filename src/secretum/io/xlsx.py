@@ -19,6 +19,7 @@ Messages never quote a value of the workbook.
 """
 
 import datetime as dt
+import posixpath
 import re
 from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass, field
@@ -48,6 +49,8 @@ R = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
 X14 = "http://schemas.microsoft.com/office/spreadsheetml/2009/9/main"
 TC = "http://schemas.microsoft.com/office/spreadsheetml/2018/threadedcomments"
 A = "http://schemas.openxmlformats.org/drawingml/2006/main"
+XM = "http://schemas.microsoft.com/office/excel/2006/main"
+XDR = "http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing"
 
 _PREFIX = "application/vnd.openxmlformats-officedocument.spreadsheetml."
 _WORKBOOK_TYPES = {"sheet.main+xml", "template.main+xml"}
@@ -106,7 +109,14 @@ _HEADER_FOOTER = {
     "evenFooter": "footer",
     "firstFooter": "footer",
 }
-_FORMULA_TAGS = {f"{{{S}}}f", f"{{{S}}}formula", f"{{{S}}}formula1", f"{{{S}}}formula2"}
+_FORMULA_TAGS = {
+    f"{{{S}}}f",
+    f"{{{S}}}formula",
+    f"{{{S}}}formula1",
+    f"{{{S}}}formula2",
+    f"{{{XM}}}f",  # x14 extensions: conditional formats, data validation, sparklines
+}
+_FILTER_ATTRIBUTES = {"filter": "val", "customFilter": "val"}
 _VALIDATION_ATTRIBUTES = ("prompt", "promptTitle", "error", "errorTitle")
 
 
@@ -256,13 +266,21 @@ class ExcelPackage:
             folder = self._workbook.rsplit("/", 1)[0]
             for relationship in self._package.part(rels_name).root.iter(f"{{{PR}}}Relationship"):
                 target = relationship.get("Target", "")
-                path = target.lstrip("/") if target.startswith("/") else f"{folder}/{target}"
+                if target.startswith("/"):
+                    path = target.lstrip("/")
+                else:
+                    path = posixpath.normpath(posixpath.join(folder, target))
                 targets[relationship.get("Id", "")] = path
         sheets = []
         root = self._package.part(self._workbook).root
         for sheet in root.iter(f"{{{S}}}sheet"):
             path = targets.get(sheet.get(f"{{{R}}}id", ""), "")
+            if path not in self._package.data:
+                raise UnsupportedContent("a sheet of the workbook cannot be found (SR-11)")
             sheets.append((path, sheet))
+        listed = {path for path, _ in sheets}
+        if any(name not in listed for name in self._parts_of_type("spreadsheetml.worksheet+xml")):
+            raise UnsupportedContent("the workbook holds a sheet that it does not list (SR-11)")
         return sheets
 
     # ------------------------------------------------------------------- units
@@ -284,8 +302,8 @@ class ExcelPackage:
             units.extend(self._identifier_unit(workbook, defined, "name", "defined-names"))
             units.extend(self._formula_units(workbook, defined, None, "defined-names"))
         for path, _ in self._worksheets():
-            if path in package.data:
-                units.extend(self._sheet_units(package.part(path), shared_texts))
+            units.extend(self._sheet_units(package.part(path), shared_texts))
+        units.extend(_units_of(workbook, f"{{{S}}}fileSharing", "userName", "comment-author"))
         for name in package.data:
             if name in package.removed:
                 continue
@@ -298,7 +316,9 @@ class ExcelPackage:
             elif content_type.endswith("threadedcomments+xml"):
                 part = package.part(name)
                 for text in part.root.iter(f"{{{TC}}}text"):
-                    units.extend(text_unit(part, "comments", text))
+                    units.extend(
+                        _mention_safe(unit, text) for unit in text_unit(part, "comments", text)
+                    )
             elif content_type.endswith("person+xml"):
                 part = package.part(name)
                 for person in part.root.iter(f"{{{TC}}}person"):
@@ -306,17 +326,28 @@ class ExcelPackage:
                     units.extend(attribute_unit(part, "comment-author", person, "userId"))
             elif content_type == _PREFIX + "table+xml":
                 units.extend(self._table_units(package.part(name)))
+            elif content_type.endswith("drawing+xml") and name.startswith("xl/drawings/"):
+                part = package.part(name)
+                for element in part.root.iter(f"{{{XDR}}}cNvPr"):
+                    for attribute in ("name", "descr", "title"):
+                        units.extend(attribute_unit(part, "alt-text", element, attribute))
         return units
 
     def _sheet_name_unit(self, part: Part, sheet: etree._Element) -> list[Unit]:
+        """The sheet name. A name that would be invalid once replaced stops the run;
+        the transformed workbook is then never written."""
         old = sheet.get("name", "")
 
         def apply(spans: Sequence[Span]) -> None:
             new = splice(old, spans)
-            if len(new) > 31 or _SHEET_NAME_FORBIDDEN.search(new):
+            if len(new) > 31:
                 raise UnsupportedContent(
                     "a sheet name would be longer than 31 characters once replaced; "
                     "shorten the sheet name and run again (SR-11)"
+                )
+            if _SHEET_NAME_FORBIDDEN.search(new):
+                raise UnsupportedContent(
+                    "a sheet name would hold a character that Excel forbids once replaced (SR-11)"
                 )
             sheet.set("name", new)
             self._sheet_renames[old] = new
@@ -378,7 +409,7 @@ class ExcelPackage:
                             Unit("cells", text, _to_inline_writer(part, cell, text), header)
                         )
             elif cell_type in ("str", "d") and value is not None and value.text:
-                if cell_type == "str" and formula is not None:
+                if formula is not None:  # cached result: the formula stays
                     units.extend(_unit_with_column(text_unit(part, "formulas", value), header))
                 else:
                     units.append(
@@ -403,6 +434,9 @@ class ExcelPackage:
         for validation in root.iter(f"{{{S}}}dataValidation", f"{{{X14}}}dataValidation"):
             for attribute in _VALIDATION_ATTRIBUTES:
                 units.extend(attribute_unit(part, "cells", validation, attribute))
+        units.extend(_filter_units(part))
+        for rule in root.iter(f"{{{S}}}cfRule", f"{{{X14}}}cfRule"):
+            units.extend(attribute_unit(part, "cells", rule, "text"))
         return units
 
     def _formula_location(self, part: Part, link: etree._Element) -> list[Unit]:
@@ -437,6 +471,11 @@ class ExcelPackage:
                 part.dirty = True
 
             units.append(Unit("cells", old, apply))
+            units.extend(attribute_unit(part, "cells", column, "totalsRowLabel"))
+            for tag in ("calculatedColumnFormula", "totalsRowFormula"):
+                for element in column.iterfind(f"{{{S}}}{tag}"):
+                    units.extend(self._formula_units(part, element, None, "formulas"))
+        units.extend(_filter_units(part))
         return units
 
     # ----------------------------------------------------------------- writing
@@ -451,9 +490,9 @@ class ExcelPackage:
             for index, token in enumerate(formula_tokens(original)):
                 replacement: str | None = None
                 if token.kind == "string" and index in formula.literal_spans:
-                    replacement = splice(token.value, formula.literal_spans[index]).replace(
-                        '"', '""'
-                    )
+                    # The token is the raw text between the quotes (inner quotes still
+                    # doubled); codes hold no quote, so nothing is escaped again.
+                    replacement = splice(token.value, formula.literal_spans[index])
                 elif token.kind == "sheet" and token.value.casefold() in sheets:
                     replacement = _quote_sheet(sheets[token.value.casefold()])
                 elif token.kind == "name" and token.value.casefold() in self._name_renames:
@@ -463,13 +502,13 @@ class ExcelPackage:
                     pieces.append(replacement)
                     position = token.end
                     changed = True
-            if not changed:
-                continue
             if self._column_renamed and "[" in original:
                 raise UnsupportedContent(
                     "a table column used in formulas would be renamed; "
                     "Secretum cannot rewrite structured references (SR-11)"
                 )
+            if not changed:
+                continue
             pieces.append(original[position:])
             text = "".join(pieces)
             if formula.attribute is None:
@@ -478,9 +517,37 @@ class ExcelPackage:
                 formula.element.set(formula.attribute, text)
             formula.part.dirty = True
 
+    def _clear_unused_shared_strings(self) -> None:
+        """A shared string that no cell uses any more keeps no text (rule 4).
+
+        A cell whose value was replaced is written as an inline string; the shared
+        string it used may then be used by no cell, and is emptied.
+        """
+        shared = self._parts_of_type("spreadsheetml.sharedStrings+xml")
+        if not shared:
+            return
+        used: set[int] = set()
+        for path, _ in self._worksheets():
+            for cell in self._package.part(path).root.iter(f"{{{S}}}c"):
+                value = cell.find(f"{{{S}}}v")
+                if cell.get("t") == "s" and value is not None and value.text:
+                    used.add(int(value.text))
+        part = self._package.part(shared[0])
+        for index, item in enumerate(part.root.iterfind(f"{{{S}}}si")):
+            if index in used:
+                continue
+            for element, text, _ in _rich_items(item):
+                if text:
+                    element.text = ""
+                    part.dirty = True
+            for phonetic in item.iterfind(f"{{{S}}}rPh"):
+                item.remove(phonetic)
+                part.dirty = True
+
     def to_bytes(self) -> bytes:
         """The package with changed parts rewritten and the others copied unchanged."""
         self._rewrite_formulas()
+        self._clear_unused_shared_strings()
         return self._package.to_bytes()
 
 
@@ -555,7 +622,12 @@ def _to_inline_writer(
             if child.tag in (f"{{{S}}}v", f"{{{S}}}is", f"{{{S}}}f"):
                 remove_keeping_tail(child)
         cell.set("t", "inlineStr")
-        inline = etree.SubElement(cell, f"{{{S}}}is")
+        inline = etree.Element(f"{{{S}}}is")
+        extension = cell.find(f"{{{S}}}extLst")
+        if extension is not None:
+            extension.addprevious(inline)  # schema order: f, v, is, extLst
+        else:
+            cell.append(inline)
         element = etree.SubElement(inline, f"{{{S}}}t")
         element.text = splice(text, spans)
         element.set("{http://www.w3.org/XML/1998/namespace}space", "preserve")
@@ -606,3 +678,35 @@ def _comment_units(part: Part) -> list[Unit]:
     for text in part.root.iter(f"{{{S}}}text"):
         units.extend(_rich_units(part, text, "comments"))
     return units
+
+
+def _filter_units(part: Part) -> list[Unit]:
+    """Values of AutoFilter criteria, which Excel keeps in the sheet or table."""
+    units: list[Unit] = []
+    for local, attribute in _FILTER_ATTRIBUTES.items():
+        for element in part.root.iter(f"{{{S}}}{local}"):
+            units.extend(attribute_unit(part, "cells", element, attribute))
+    return units
+
+
+def _units_of(part: Part, tag: str, attribute: str, label: str) -> list[Unit]:
+    units: list[Unit] = []
+    for element in part.root.iter(tag):
+        units.extend(attribute_unit(part, label, element, attribute))
+    return units
+
+
+def _mention_safe(unit: Unit, text: etree._Element) -> Unit:
+    """A threaded comment's mentions give positions in its text; once the text is
+    replaced they would point at the wrong characters, so they are removed (the
+    mentioned person stays in the person list, itself replaced)."""
+    apply_text = unit.apply
+
+    def apply(spans: Sequence[Span]) -> None:
+        apply_text(spans)
+        comment = text.getparent()
+        if comment is not None:
+            for mentions in comment.iterfind(f"{{{TC}}}mentions"):
+                comment.remove(mentions)
+
+    return Unit(unit.part, unit.text, apply, unit.column)

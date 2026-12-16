@@ -413,17 +413,25 @@ def detect_initials_cell(value: str) -> list[Detection]:
     return [Detection(match.start("i"), match.end("i"), "INITIALS", "pattern:initials-column")]
 
 
+NULL_MARKERS = frozenset(
+    "n/a na nd nr nc ns inconnu inconnue unknown oui non yes no neant néant aucun aucune"
+    " none nil null - -- ? x".split()
+)
 _NAME_CELL = re.compile(r"\s*(?P<n>[^\W\d_][^\d@{}<>|;]{0,79}?)\s*")
 
 
 def detect_name_cell(value: str) -> list[Detection]:
     """The whole value of a cell whose column holds person names (FR-71).
 
-    Only a value of letters, spaces and name punctuation is taken: a cell with a
-    digit, an e-mail address or a code is left to the other detectors.
+    Only a value of letters, spaces and name punctuation, at most 80 characters, is
+    taken: a longer cell, or one with a digit, an e-mail address or a code, is left
+    to the other detectors. Markers of a missing value (``N/A``, ``Inconnu``,
+    ``Oui``…) are not names.
     """
     match = _NAME_CELL.fullmatch(value)
     if match is None or not any(c.isalpha() for c in match["n"]):
+        return []
+    if match["n"].casefold().replace(".", "") in NULL_MARKERS:
         return []
     return [Detection(match.start("n"), match.end("n"), "PERSON", "pattern:name-column")]
 

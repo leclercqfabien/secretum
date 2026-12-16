@@ -11,7 +11,6 @@ In batch 1, every detection is accepted; the review file comes in batch 2.
 
 import hashlib
 import os
-import secrets
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import date
@@ -34,6 +33,7 @@ from secretum.neutralise import (
 from secretum.replace.mapping import CodeBook, save_mapping
 from secretum.report import REPORT, ReviewCounts, RunReport, component_versions, render_run_report
 from secretum.runs import RunInfo, create_run, output_name, write_run_info
+from secretum.storage import write_new_bytes
 
 __all__ = ["CheckOutcome", "RunOutcome", "check_path", "neutralise_path"]
 
@@ -77,17 +77,14 @@ def _write_new(path: Path, data: bytes) -> None:
 
 
 def _export(data: bytes, outputs: Path, name: str) -> None:
-    """Write *name* in the outputs folder, all or nothing."""
+    """Write *name* in the outputs folder, all or nothing; never replace a file."""
     outputs.mkdir(parents=True, exist_ok=True)
-    target = outputs / name
-    if target.exists():
-        raise EnvironmentRefused("a file of the same name already exists in the outputs folder")
-    temporary = outputs / f".secretum-{secrets.token_hex(8)}.part"
     try:
-        _write_new(temporary, data)
-        os.link(temporary, target)  # fails if the target appeared meanwhile
-    finally:
-        temporary.unlink(missing_ok=True)
+        write_new_bytes(outputs, name, data)
+    except FileExistsError:
+        raise EnvironmentRefused(
+            "a file of the same name already exists in the outputs folder"
+        ) from None
 
 
 def neutralise_path(

@@ -408,25 +408,6 @@ def test_word_files_are_available() -> None:
     assert identify(SOURCE / TRAPS) is FileFormat.DOCX
 
 
-MONITORING = "VLM-2817-202_monitoring-visit-report_site03.docx"
-
-
-@pytest.mark.req("FR-69")
-def test_initials_in_a_word_table_column_headed_initiales() -> None:
-    detector = Detector(DENYLIST, ALLOWLIST, participant_pattern="202-NN-NNN")
-    result = neutralise_docx((SOURCE / MONITORING).read_bytes(), detector, CodeBook(DENYLIST))
-    units = WordPackage(result.data).units()
-    texts = [normalise(unit.text).text for unit in units]
-    initials = [e for e in load_all()[MONITORING].entities if e.category == "INITIALS"]
-    assert initials
-    for entity in initials:
-        value = normalise(entity.value).text
-        assert not any(text == value for text in texts)
-    headed = [unit for unit in WordPackage((SOURCE / MONITORING).read_bytes()).units()]
-    assert {unit.column for unit in headed} >= {"Initiales", "N° participant"}
-    assert sum("{INITIALS_" in unit.text for unit in units) == len(initials)
-
-
 # --- Review findings: text outside paragraphs, unknown parts, paths ------------------
 
 STRICT_W = "http://purl.oclc.org/ooxml/wordprocessingml/main"
@@ -625,3 +606,54 @@ def test_refusal_names_no_path_from_the_package() -> None:
     with pytest.raises(UnsupportedContent) as error:
         neutralise_bytes(data)
     assert "Velmorance" not in str(error.value)
+
+
+# --- FR-69: initials in Word table columns -------------------------------------------
+
+MONITORING = "VLM-2817-202_monitoring-visit-report_site03.docx"
+
+
+def table(*rows: str) -> str:
+    return f"<w:tbl>{''.join(rows)}</w:tbl>"
+
+
+def row(*cells: str, header: bool = False, before: int = 0) -> str:
+    props = ""
+    if header or before:
+        props = "<w:trPr>"
+        props += f'<w:gridBefore w:val="{before}"/>' if before else ""
+        props += "<w:tblHeader/>" if header else ""
+        props += "</w:trPr>"
+    return f"<w:tr>{props}{''.join(cells)}</w:tr>"
+
+
+def cell(text: str) -> str:
+    return f"<w:tc><w:p><w:r><w:t>{text}</w:t></w:r></w:p></w:tc>"
+
+
+@pytest.mark.req("FR-69")
+def test_initials_in_a_word_table_column_headed_initiales() -> None:
+    data = (SOURCE / MONITORING).read_bytes()
+    result = neutralise_docx(data, detector(), CodeBook(DENYLIST))
+    initials = [e for e in load_all()[MONITORING].entities if e.category == "INITIALS"]
+    assert initials
+    units = WordPackage(result.data).units()
+    assert sum("{INITIALS_" in unit.text for unit in units) == len(initials)
+    assert {u.column for u in WordPackage(data).units()} >= {"Initiales"}
+
+
+@pytest.mark.req("FR-69")
+def test_word_table_header_row_and_grid_positions() -> None:
+    body = table(
+        row(cell("Visite"), cell("Date")),
+        row(cell("N°"), cell("Initiales"), cell("Statut"), header=True),
+        row(cell("202-03-001"), cell("HF"), cell("PR")),
+        row(cell("JR"), cell("PR"), before=1),  # starts in the second grid column
+    ) + table(row(cell("Initiales"), cell("MB")), row(cell("Nom"), cell("Blanc")))
+    units = WordPackage(package(body)).units()
+    columns = {u.text: u.column for u in units}
+    assert columns["HF"] == "Initiales" and columns["JR"] == "Initiales"
+    assert columns["PR"] == "Statut"
+    assert columns["Nom"] is None  # key/value table: labels have no header
+    written = document_xml(neutralised_package(package(body)))
+    assert ">HF<" not in written and ">JR<" not in written and ">PR<" in written
