@@ -4,6 +4,7 @@
 
 import re
 import tomllib
+from datetime import date
 
 import secretum
 from tests.conftest import REPO_ROOT
@@ -34,6 +35,9 @@ def test_changelog_has_a_dated_section_for_the_version() -> None:
     # The Unreleased heading stays, empty if need be, after a release (section 6, step 2).
     assert "## [Unreleased]" in changelog
     heading = re.compile(
-        rf"^## \[{re.escape(_project_version())}\] - \d{{4}}-\d{{2}}-\d{{2}}$", re.M
+        rf"^## \[{re.escape(_project_version())}\] - (\d{{4}}-\d{{2}}-\d{{2}})$", re.M
     )
-    assert heading.search(changelog)
+    match = heading.search(changelog)
+    assert match
+    assert changelog.index("## [Unreleased]") < match.start()
+    date.fromisoformat(match.group(1))

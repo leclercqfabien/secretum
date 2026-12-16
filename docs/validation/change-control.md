@@ -62,7 +62,7 @@ The signed tag is created by Fabien Leclercq with his own key; the AI developmen
 ## 6. Release
 
 1. Freeze: no other change is merged on the release branch.
-2. Update `CHANGELOG.md` (move the "Unreleased" lines to a dated section for the version, keep an empty "Unreleased" heading) and the version in `pyproject.toml` (`tests/unit/test_version.py` checks both).
+2. Update `CHANGELOG.md` (move the "Unreleased" lines to a dated section for the version, keep an empty "Unreleased" heading), update the version in `pyproject.toml`, and run `uv sync` so that the installed package metadata, which `secretum.__version__` reads, carries the new version (`tests/unit/test_version.py` checks both).
 3. Run the full automated suite on Linux and macOS, and the test set replay; store the dated report in `test-reports/`.
 4. Execute IQ and OQ on the reference workstation (major and minor releases).
 5. Build the package (`uv build`) and record the SHA-256 of each file in the test report.
