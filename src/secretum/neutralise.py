@@ -49,14 +49,17 @@ __all__ = [
 class TextUnit:
     """A piece of text of a file: its part, its text and, in a table, its column header.
 
-    *beside_participant* marks a table cell next to a cell holding a participant
-    number, where initials are looked for as in an initials column (FR-69).
+    *label* is the text of the first cell of the row in a two-column Word table
+    that may be a key/value table (``Initiales | MB``). *beside_participant* marks
+    a table cell next to a cell holding a participant number, where initials are
+    looked for as in an initials column (FR-69).
     """
 
     part: str
     text: str
     column: str | None = None
     beside_participant: bool = False
+    label: str | None = None
 
 
 @dataclass(frozen=True)
@@ -88,7 +91,9 @@ def _detections(unit: TextUnit, cache: _Cache) -> tuple[Detection, ...]:
         return ()
     detections = cache.detect(unit.text).detections
     found: list[Detection] = []
-    initials_column = is_initials_header(unit.column) and not is_initials_header(unit.text)
+    initials_column = (
+        is_initials_header(unit.column) or is_initials_header(unit.label)
+    ) and not is_initials_header(unit.text)
     if initials_column or unit.beside_participant:
         found = detect_initials_cell(unit.text)
         if not initials_column:  # beside a participant number only: skip acronyms
@@ -242,7 +247,9 @@ def neutralise_csv(data: bytes, detector: Detector, book: CodeBook) -> Neutralis
 def _neutralise_package(
     package_units: list[Unit], detector: Detector, book: CodeBook
 ) -> Counter[tuple[str, str]]:
-    units = [TextUnit(unit.part, unit.text, unit.column) for unit in package_units]
+    units = [
+        TextUnit(unit.part, unit.text, unit.column, label=unit.label) for unit in package_units
+    ]
     plans, counts = plan_units(units, detector, book)
     for unit, plan in zip(package_units, plans, strict=True):
         if plan:

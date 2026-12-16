@@ -97,6 +97,7 @@ class Unit:
     text: str
     apply: Callable[[Sequence[Span]], None] = field(repr=False)
     column: str | None = None
+    label: str | None = None
 
 
 def _parser() -> etree.XMLParser:
@@ -306,6 +307,18 @@ class Package:
                 rels.dirty = True
                 if target in self.data:
                     self.removed.add(target)
+                self._drop_override(target)
+
+    def _drop_override(self, target: str) -> None:
+        """Keep the content types in step with the package: no entry for a removed part."""
+        if "[Content_Types].xml" not in self.data:
+            return
+        types = self.part("[Content_Types].xml")
+        name = "/" + posixpath.normpath(target).lstrip("/")
+        for override in list(types.root.iter(f"{{{CT}}}Override")):
+            if override.get("PartName", "").lower() == name.lower():
+                remove_keeping_tail(override)
+                types.dirty = True
 
     def common_units(self, name: str) -> list[Unit] | None:
         """Units of the parts that Word and Excel share, or None for another part."""
@@ -544,11 +557,11 @@ def path_view(unit: Unit) -> Unit:
         spaced = _underscores_as_spaces(unit.text)  # same length: positions stay valid
         if spaced == unit.text:
             return unit
-        return Unit(unit.part, spaced, unit.apply, unit.column)
+        return Unit(unit.part, spaced, unit.apply, unit.column, unit.label)
     text, starts = decoded
     apply_raw = unit.apply
 
     def apply(spans: Sequence[Span]) -> None:
         apply_raw([(starts[start], starts[end], code) for start, end, code in spans])
 
-    return Unit(unit.part, _underscores_as_spaces(text), apply, unit.column)
+    return Unit(unit.part, _underscores_as_spaces(text), apply, unit.column, unit.label)

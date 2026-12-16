@@ -266,6 +266,25 @@ def test_thumbnail_is_removed() -> None:
 
 
 @pytest.mark.req("FR-50")
+def test_thumbnail_content_type_override_is_removed() -> None:
+    source = zipfile.ZipFile(SOURCE / TRAPS)
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as target:
+        for info in source.infolist():
+            data = source.read(info)
+            if info.filename == "[Content_Types].xml":
+                data = data.replace(
+                    b"</Types>",
+                    b'<Override PartName="/docProps/thumbnail.jpeg"'
+                    b' ContentType="image/jpeg"/></Types>',
+                )
+            target.writestr(info, data)
+    result = neutralise_docx(buffer.getvalue(), detector(), CodeBook(DENYLIST))
+    archive = zipfile.ZipFile(io.BytesIO(result.data))
+    assert b"thumbnail" not in archive.read("[Content_Types].xml")
+
+
+@pytest.mark.req("FR-50")
 @pytest.mark.parametrize("file", WORD_FILES)
 def test_study99_word_files(file: str) -> None:
     truth = load_all()[file]
@@ -657,3 +676,28 @@ def test_word_table_header_row_and_grid_positions() -> None:
     assert columns["Nom"] is None  # key/value table: labels have no header
     written = document_xml(neutralised_package(package(body)))
     assert ">HF<" not in written and ">JR<" not in written and ">PR<" in written
+
+
+@pytest.mark.req("FR-69")
+def test_key_value_word_table_uses_the_label_of_the_row() -> None:
+    body = table(row(cell("Nom"), cell("Blanc")), row(cell("Initiales"), cell("MB")))
+    units = {u.text: u for u in WordPackage(package(body)).units()}
+    assert units["MB"].label == "Initiales" and units["Blanc"].label == "Nom"
+    assert units["Nom"].label is None
+    written = document_xml(neutralised_package(package(body)))
+    assert ">MB<" not in written and ">Initiales<" in written
+
+
+@pytest.mark.req("FR-69")
+def test_header_cell_paragraphs_are_separated() -> None:
+    paragraphs = "".join(
+        f"<w:p><w:r><w:t>{word}</w:t></w:r></w:p>" for word in ("Patient", "Initials")
+    )
+    header = f"<w:tc>{paragraphs}</w:tc>"
+    body = table(
+        row(cell("Visit"), header, cell("Status")), row(cell("V1"), cell("HF"), cell("PR"))
+    )
+    units = {u.text: u for u in WordPackage(package(body)).units()}
+    assert units["HF"].column == "Patient Initials"
+    written = document_xml(neutralised_package(package(body)))
+    assert ">HF<" not in written
