@@ -9,14 +9,14 @@ file and in the file name. The writer puts the new texts back in place.
 In batch 1 every detection is accepted; the review file comes in batch 2.
 """
 
-import re
 from collections import Counter
 from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import PurePath
 
+from secretum.detect.columns import is_initials_header, is_name_header
 from secretum.detect.matching import Detection
-from secretum.detect.patterns import detect_initials_cell
+from secretum.detect.patterns import detect_initials_cell, detect_name_cell
 from secretum.detect.pipeline import DetectionResult, Detector, resolve_overlaps
 from secretum.io.csvfile import CsvTable, parse_csv
 from secretum.io.docx import WordPackage
@@ -43,8 +43,6 @@ __all__ = [
     "neutralise_xlsx",
     "plan_units",
 ]
-
-_INITIALS_HEADER = re.compile(r"initiales?|initials?", re.IGNORECASE)
 
 
 @dataclass(frozen=True)
@@ -84,8 +82,10 @@ def _detections(unit: TextUnit, cache: _Cache) -> tuple[Detection, ...]:
     if not unit.text.strip():
         return ()
     detections = cache.detect(unit.text).detections
-    if unit.column is not None and _INITIALS_HEADER.search(unit.column):
-        detections, _ = resolve_overlaps([*detections, *detect_initials_cell(unit.text)])
+    if is_initials_header(unit.column):
+        detections, _ = resolve_overlaps([*detections, *detect_initials_cell(unit.text)], unit.text)
+    elif is_name_header(unit.column):
+        detections, _ = resolve_overlaps([*detections, *detect_name_cell(unit.text)], unit.text)
     return detections
 
 

@@ -218,9 +218,10 @@ These constraints apply to every requirement.
 | ID | Requirement | Release | Source | Verif. |
 | --- | --- | --- | --- | --- |
 | FR-67 | The study configuration shall define the pattern of participant numbers (for example `202-NN-NNN`). Secretum shall detect every string that matches this pattern and replace it by a `{PATIENT_nnnn}` code. A study without a defined pattern shall be reported in the run report. | v1.0 | Test set STUDY-99, decision of 16/12/2026 | T |
-| FR-68 | Secretum shall detect, as `ID` values: SIREN and SIRET numbers (Luhn key checked), IBAN numbers (ISO 13616 key checked, with or without spaces) and RPPS numbers (11 digits, Luhn key checked, or preceded by "RPPS"). | v1.0 | Test set STUDY-99, decision of 16/12/2026 | T |
+| FR-68 | Secretum shall detect, as `ID` values: SIREN and SIRET numbers (Luhn key checked), IBAN numbers (ISO 13616 key checked, with or without spaces) and RPPS numbers (11 digits) only when the word "RPPS" is near them on the same line (decision of 16/12/2026: an unlabelled 11-digit number is not taken as an RPPS). | v1.0 | Test set STUDY-99, decision of 16/12/2026 | T |
 | FR-69 | Secretum shall detect participant initials (two or three capital letters, with optional dots or hyphen) when they are in a table column whose header contains "initiales" or "initials", or next to a detected participant number. They are replaced by `{INITIALS_nnnn}` codes. | v1.0 | Test set STUDY-99, decision of 16/12/2026 | T |
-| FR-70 | When two detections overlap (for example an e-mail address that contains a denylist term), Secretum shall replace the longest span by a single code; at equal length, the denylist detection wins. The check (FR-41) shall then find no denylist term in the result. | v1.0 | Test set STUDY-99, decision of 16/12/2026 | T |
+| FR-70 | When two detections overlap (for example an e-mail address that contains a denylist term), Secretum shall replace the longest span by a single code; at equal length, the denylist detection wins. Exception: when a named-entity span differs from a denylist term only by a courtesy title (Dr, Pr, M., Mme…), the denylist detection wins, so that the term keeps its denylist code (decision of 16/12/2026, DEV-2026-002). The check (FR-41) shall then find no denylist term in the result. | v1.0 | Test set STUDY-99, decision of 16/12/2026 | T |
+| FR-71 | Secretum shall detect as a person name (`PERSON`) the whole value of a table cell (CSV, Excel, Word table) whose column header is a surname or first-name label (for example `NOM`, `Prénom`, `Nom de naissance`, `Last name`), when the value holds letters and no digit. A header that only contains such a word (`Nom du centre`) is not a name column. | v1.0 | First STUDY-99 measurement, decision of 16/12/2026 (DEV-2026-001) | T |
 
 ## 4. Technical requirements
 
@@ -288,7 +289,7 @@ HTTP API on `127.0.0.1:11434`. Used only by `propose`.
 ## 7. Verification
 
 - Each v1.0 requirement shall be verified by the method given in its table, through the test protocols of `docs/validation/test-protocols/`.
-- The acceptance criteria are set in `VMP.md`. As decided on 16 December 2026, they are: 100 % for denylist terms, known-format identifiers, exact restore and the alert on deliberately altered codes; for names and dates in free text, before human review, at least 90 % in v1.0 and at least 95 % in v1.1; after human review, 100 %. These thresholds are confirmed or adjusted after the first measurement in batch 1, before approval of the VMP. "Free text" means documents (Word, Excel, text, Markdown); names and dates in structured listings (CSV cells) are measured separately, for information, until the per-column rules of v1.1 (decision of 16 December 2026 after the first measurement, DEV-2026-001).
+- The acceptance criteria are set in `VMP.md`. As decided on 16 December 2026, they are: 100 % for denylist terms, known-format identifiers, exact restore and the alert on deliberately altered codes; for names and dates in free text, before human review, at least 90 % in v1.0 and at least 95 % in v1.1; after human review, 100 %. These thresholds are confirmed or adjusted after the first measurement in batch 1, before approval of the VMP. Names and dates in structured listings (CSV cells) are reported separately from those in documents (Word, Excel, text, Markdown), and the same threshold applies to both (decision of 16 December 2026 after the first measurement, DEV-2026-001; name columns detected by FR-71).
 - A test shall never be relaxed to pass. A deviation shall be recorded in `docs/validation/deviations/`.
 
 ## 8. Decisions on the open questions (16 December 2026)
@@ -313,7 +314,7 @@ The French source left these points open. Fabien Leclercq decided them on 16 Dec
 - The EF, ET and ES identifiers become FR, TR and SR, keeping their numbers where possible. Appendix C gives the correspondence.
 - EF-21: the code syntax is fixed (FR-21, Q7).
 - EF-44: applying the review decisions is added to the human-only operations (Q3).
-- New requirements, created to make the source testable or to close gaps: FR-07, FR-08, FR-16, FR-17, FR-25 to FR-27, FR-36, FR-45 to FR-49, FR-52, FR-61 to FR-70, TR-07 to TR-11, SR-07 and SR-10 to SR-13.
+- New requirements, created to make the source testable or to close gaps: FR-07, FR-08, FR-16, FR-17, FR-25 to FR-27, FR-36, FR-45 to FR-49, FR-52, FR-61 to FR-71, TR-07 to TR-11, SR-07 and SR-10 to SR-13.
 - The format table of section 3.5 becomes FR-50 to FR-62. FR-56 (per-column rules) is placed in v1.1 (Q1).
 - ES-01: mapping tables and date keys are no longer encrypted by Secretum (decision of 16 December 2026). They have the same status as the lists: FileVault and folder permissions. Rule 4 of `CLAUDE.md` must be aligned.
 - ES-03 is split into SR-04 (no original value) and SR-05 (review file).
@@ -356,6 +357,7 @@ Unnumbered forms (`{SPONSOR}`) are allowed only in a denylist, when the study ha
   STUDY-99/
     denylist.txt
     allowlist.txt
+    study.toml         study settings, such as the participant number pattern (FR-67)
     proposals/
     history/
     runs/
@@ -396,5 +398,5 @@ Unnumbered forms (`{SPONSOR}`) are allowed only in a denylist, when the study ha
 | 0.3 | 16 December 2026 | Q1 to Q10 decided (section 8); review application becomes human-only (FR-40, SR-06, SR-07, section 6.1) |
 | 0.4 | 16 December 2026 | SR-14 added: optional encryption of mapping tables as a later, unplanned feature |
 | 0.5 | 16 December 2026 | FR-67 to FR-70 added after the STUDY-99 test set: participant numbers, SIREN/SIRET/IBAN/RPPS, initials, overlapping detections; INITIALS category |
-| 0.5.1 | 16 December 2026 | Appendix B: `run-numbers/` and `run.json` added (editorial, no requirement changed) |
-| 0.5.2 | 16 December 2026 | Section 7: the free-text criterion applies to documents; CSV listings measured for information until v1.1 (DEV-2026-001) |
+| 0.5.1 | 16 December 2026 | Appendix B: `run-numbers/`, `run.json` and `study.toml` added; FR-68: an RPPS number is detected only with the word "RPPS" nearby (decision of 16/12/2026) |
+| 0.5.2 | 16 December 2026 | After the first STUDY-99 measurement: FR-71 added (name columns), FR-70 exception for courtesy titles, section 7 reports listings and documents separately with the same threshold (DEV-2026-001, DEV-2026-002) |
