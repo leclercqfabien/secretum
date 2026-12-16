@@ -30,7 +30,7 @@ from dataclasses import dataclass
 
 from secretum.check.denylist import find_terms, fold
 from secretum.detect.lists import Denylist
-from secretum.detect.pipeline import Detector
+from secretum.detect.pipeline import TITLE_ARTICLES, TITLE_WORDS, Detector
 from secretum.io.csvfile import parse_csv
 from secretum.io.docx import WordPackage
 from secretum.io.formats import FileFormat
@@ -49,9 +49,10 @@ _BLOCK_TAG = re.compile(
     r"</(?:[\w]+:)?(?:p|tc|tr|si|c|row|is|comment|t)>|<(?:[\w]+:)?(?:br|cr|tab)\b[^>]*/?>"
 )
 # What may stand next to a code in a detection without being data: courtesy titles,
-# spaces and punctuation (``Dr {INVESTIGATOR_01}``).
+# with an article between them (``M. le Dr``), spaces and punctuation
+# (``Dr {INVESTIGATOR_01}``). Same titles as detection (FR-70).
 _AROUND_CODE = re.compile(
-    r"(?:\b(?:dr|pr|docteur|professeur|m|mme|mlle|mr|mrs|ms|monsieur|madame)\b|[\W_])*",
+    rf"(?:\b(?:{'|'.join((*TITLE_WORDS, *TITLE_ARTICLES))})\b|[\W_])*",
     re.IGNORECASE,
 )
 _FEATURE_PATTERNS = {
@@ -199,10 +200,11 @@ def _only_codes(text: str, start: int, end: int, codes: list[tuple[int, int]]) -
     """
     inside = [(max(s, start), min(e, end)) for s, e in codes if s < end and start < e]
     if not inside:
-        following = len(text[end:]) - len(text[end:].lstrip(" .\u00a0\t"))
+        following = len(text[end:]) - len(text[end:].lstrip(" .\u00a0\u202f\t"))
         next_code = any(s == end + following for s, _ in codes)
         span = text[start:end]
-        return next_code and bool(span.strip()) and _AROUND_CODE.fullmatch(span) is not None
+        has_letter = any(char.isalpha() for char in span)
+        return next_code and has_letter and _AROUND_CODE.fullmatch(span) is not None
     pieces: list[str] = []
     position = start
     for s, e in sorted(inside):

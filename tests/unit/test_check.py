@@ -203,7 +203,7 @@ class _FirstWordDetector:
     """Reports the first word of each text as a person: a NER false positive."""
 
     def detect(self, text: str) -> DetectionResult:
-        end = text.find(" ")
+        end = next((i for i, char in enumerate(text) if char.isspace()), -1)
         found = (Detection(0, end, "PERSON", "presidio:PERSON"),) if end > 0 else ()
         return DetectionResult(found, (), (), ())
 
@@ -214,6 +214,10 @@ class _FirstWordDetector:
     [
         ("Pr {INVESTIGATOR_03} a signé.", True),
         ("Dr. {INVESTIGATOR_03} a signé.", True),
+        ("Prof. {INVESTIGATOR_03} a signé.", True),
+        ("Mademoiselle {INVESTIGATOR_03} a signé.", True),
+        ("Pr\u202f{INVESTIGATOR_03} a signé.", True),
+        ("Pr\n{INVESTIGATOR_03} a signé.", False),  # a title ending another block
         ("Jean {INVESTIGATOR_03} a signé.", False),
         ("Pr Martin a signé.", False),
     ],
