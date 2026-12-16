@@ -1,0 +1,44 @@
+# Review file (FR-40)
+
+Before replacement, Secretum lists what it proposes to replace in a review file, `runs/<run ID>/review.xlsx` in the study folder of the data root. You open it in Numbers or Excel, write your decisions, save it, then apply them with `secretum neutralise --run <run ID>`, a human-only operation confirmed by Touch ID or your session password (SR-06, SR-07).
+
+> In this build, the review file module is in place, but `neutralise --study` still replaces every detection at once. The two-step flow (create the review file, then apply it) arrives with Touch ID in batch 2, task 3.
+
+## Review sheet
+
+One row per proposed code, in order of first appearance:
+
+| Column | Content |
+| --- | --- |
+| ID | Row number given by Secretum; do not change it |
+| Category | `PERSON`, `SITE`, `DATE`… (Appendix A of the SRS); do not change it |
+| Methods | How the value was found: `denylist`, `pattern:<name>`, `presidio:<entity>` |
+| Proposed code | The code that will replace the value; do not change it |
+| Value | The original value |
+| Occurrences | How many times the value is replaced in the file |
+| Context | About 40 characters on each side of the first occurrence, the value in brackets |
+| Decision | `accept`, `reject`, or empty |
+
+- An empty decision means **accepted**: by default, everything proposed is replaced (decision Q4).
+- `reject` keeps the value in clear text everywhere in the file. Reject only what you are sure is not confidential and not personal data (for example a medical eponym taken for a name).
+- Denylist matches show `accept (denylist)`: they are listed for information and cannot be rejected. To stop replacing a denylist term, change the denylist (see [lists](lists.md)).
+
+## Add sheet
+
+To replace a value that Secretum missed, add a row with the term and its category (for example `Hôpital Saint-Aurèle` and `SITE`). The term is then replaced wherever it appears in the file. A term has 1 to 200 characters and no `{`, `}`, tab or line break.
+
+## What stops the run
+
+Secretum reads the file strictly. The run stops, and nothing is replaced or exported, if:
+
+- the file cannot be read (damaged, saved in another format);
+- the Review sheet or its columns were renamed, or the Add sheet's columns were changed;
+- a row was deleted, duplicated or added, or its ID, category, methods, code, value or number of occurrences was changed (only the Decision column is yours to fill);
+- a decision is not `accept`, `reject` or empty, or a denylist match is rejected;
+- an added term is empty, too long or holds a code character, its category is unknown, or it was already added on another row (whatever its case or category).
+
+The message names the sheet and row, never a value of the file.
+
+## Confidentiality
+
+The review file holds original values. It is created only in the run folder, with mode 0600, never in the outputs folder (SR-05), and it is deleted with the run's mapping table by `secretum purge` (FR-24). Values are written as text, unchanged: a value that starts with `=`, `+`, `-` or `@` never becomes a formula, and can be copied as it is. The outputs folder is recognised by its identity, not its name, so a run folder placed inside it is refused too. An error message gives the real row number in the spreadsheet, never a value.

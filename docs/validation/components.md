@@ -13,6 +13,8 @@ List of the components of Secretum, with their version and licence (TR-05, CLAUD
 | spaCy | 3.8.21 | MIT | Natural language processing |
 | fr_core_news_md | 3.8.0 | LGPL-LR | French spaCy model, used unmodified; installed once from the explosion/spacy-models release, pinned with its hash in `uv.lock` (SR-08 (b), SR-09) |
 | lxml | 6.2.1 | BSD-3-Clause (bundles libxml2 and libxslt, MIT) | XML parsing and writing of Word parts (FR-50 to FR-52), with entity resolution, DTD loading and network access disabled |
+| openpyxl | 3.1.5 | MIT | Writing and reading the review file `review.xlsx` (FR-40); parses through defusedxml |
+| defusedxml | 0.7.1 | PSF-2.0 | Protection of openpyxl's XML parsing against entity expansion and external entities |
 | tldextract | 5.4.0 | BSD-3-Clause | Required by Presidio's e-mail recogniser. Secretum uses the public suffix list bundled in the package and disables its download (SR-08) |
 
 No component under AGPL. The light mode installs neither PyTorch, nor eds-pseudo, nor any Hugging Face component (FR-04).
@@ -34,6 +36,8 @@ Direct and indirect, as installed from `uv.lock` on 16 December 2026:
 | cloudpathlib | 0.26.0 | MIT |
 | confection | 1.3.4 | MIT |
 | cymem | 2.0.16 | MIT |
+| defusedxml | 0.7.1 | PSF-2.0 |
+| et-xmlfile | 2.0.0 | MIT |
 | filelock | 4.6.1 | MIT |
 | fr_core_news_md | 3.8.0 | LGPL-LR |
 | h11 | 0.16.0 | MIT |
@@ -47,6 +51,7 @@ Direct and indirect, as installed from `uv.lock` on 16 December 2026:
 | mdurl | 0.1.2 | MIT |
 | murmurhash | 1.0.16 | MIT |
 | numpy | 2.4.6 | BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0 |
+| openpyxl | 3.1.5 | MIT |
 | phonenumbers | 9.0.45 | Apache-2.0 |
 | preshed | 3.0.13 | MIT |
 | presidio_analyzer | 2.2.366 | MIT |
@@ -99,6 +104,7 @@ These components are not distributed with Secretum and are not loaded at run tim
 | ruff | 0.17.7 | MIT | Linter and formatter |
 | mypy | 2.4.1 | MIT | Static type checker (`--strict`) |
 | lxml-stubs | 0.5.1 | Apache-2.0 | Type annotations of lxml for mypy |
+| types-openpyxl | 3.1.5.20261216 | Apache-2.0 | Type annotations of openpyxl for mypy |
 | hatchling | build only | MIT | Build back end |
 | uv | 0.11 or later | MIT or Apache-2.0 | Environment and lock file |
 | hypothesis | 6.177.0 | MPL-2.0 | Property-based tests (VMP section 6.2) |
