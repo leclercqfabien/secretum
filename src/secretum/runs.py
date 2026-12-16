@@ -21,28 +21,20 @@ from pathlib import Path, PurePath
 from secretum import __version__
 from secretum.config import DataRootLayout
 from secretum.environment import EnvironmentRefused, ensure_private_dir
+from secretum.storage import atomic_write_bytes, sync_dir
 
 __all__ = [
     "RunInfo",
+    "RunInfoError",
     "create_run",
     "next_run_id",
     "output_name",
     "read_run_info",
-    "sync_dir",
     "write_run_info",
 ]
 
 _RUN_ID = re.compile(r"(\d{4}-\d{2}-\d{2})_R(\d{4})")
 RUN_INFO = "run.json"
-
-
-def sync_dir(path: Path) -> None:
-    """Flush a folder's entries to disk, so that a rename survives a power loss."""
-    fd = os.open(path, os.O_RDONLY)
-    try:
-        os.fsync(fd)
-    finally:
-        os.close(fd)
 
 
 RESERVED = "run-numbers"
@@ -70,7 +62,9 @@ def next_run_id(layout: DataRootLayout, today: date) -> str:
     """The next run ID not used nor reserved so far (it may still be taken meanwhile)."""
     number = max(_existing_numbers(layout), default=0) + 1
     if number > 9999:
-        raise EnvironmentRefused("no run number left; archive or purge old runs")
+        raise EnvironmentRefused(
+            "no run number left in this data root; archive it and start a new data root"
+        )
     return f"{today.isoformat()}_R{number:04d}"
 
 
@@ -92,6 +86,7 @@ def _reserve(layout: DataRootLayout, run_id: str) -> bool:
         handle.write(run_id + "\n")
         handle.flush()
         os.fsync(handle.fileno())
+    sync_dir(reserved)
     return True
 
 
@@ -135,19 +130,35 @@ class RunInfo:
     secretum_version: str = __version__
 
 
+class RunInfoError(Exception):
+    """``run.json`` is missing, unreadable or malformed. The message holds no content."""
+
+
 def write_run_info(run_dir: Path, info: RunInfo) -> None:
-    """Write ``run.json`` (mode 0600)."""
-    path = run_dir / RUN_INFO
+    """Write ``run.json`` (mode 0600), whole or not at all."""
     data = json.dumps(asdict(info), indent=2, sort_keys=True) + "\n"
-    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-    with os.fdopen(fd, "w", encoding="utf-8") as handle:
-        handle.write(data)
-        handle.flush()
-        os.fsync(handle.fileno())
-    sync_dir(run_dir)
+    atomic_write_bytes(run_dir / RUN_INFO, data.encode("utf-8"))
+
+
+_TEXT_FIELDS = ("run_id", "study", "source_sha256", "mapping_sha256", "secretum_version")
 
 
 def read_run_info(run_dir: Path) -> RunInfo:
-    """Read ``run.json``."""
-    data = json.loads((run_dir / RUN_INFO).read_text(encoding="utf-8"))
+    """Read ``run.json``, refusing a file that is not exactly a run record."""
+    try:
+        data = json.loads((run_dir / RUN_INFO).read_bytes().decode("utf-8"))
+    except OSError:
+        raise RunInfoError("the run information is missing or unreadable") from None
+    except (UnicodeDecodeError, json.JSONDecodeError):
+        raise RunInfoError("the run information is malformed") from None
+    versions = data.get("list_versions") if isinstance(data, dict) else None
+    if (
+        not isinstance(data, dict)
+        or set(data) != {*_TEXT_FIELDS, "list_versions"}
+        or not all(isinstance(data[name], str) for name in _TEXT_FIELDS)
+        or not isinstance(versions, dict)
+        or not all(isinstance(k, str) and isinstance(v, str) for k, v in versions.items())
+        or not _RUN_ID.fullmatch(data["run_id"])
+    ):
+        raise RunInfoError("the run information is malformed")
     return RunInfo(**data)
