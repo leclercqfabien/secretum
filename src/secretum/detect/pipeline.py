@@ -34,7 +34,13 @@ __all__ = [
 
 
 class NerBackend(Protocol):
-    """Named entity recognition (Presidio in v1.0)."""
+    """Named entity recognition (Presidio in v1.0).
+
+    *model_version* names the model in use, for the run report (FR-42); empty
+    when it is not known.
+    """
+
+    model_version: str
 
     def detect(self, text: str) -> list[Detection]: ...
 

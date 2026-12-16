@@ -16,7 +16,7 @@ from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
 
-from secretum.check import CheckResult, check_file, render_check
+from secretum.check import CheckResult, check_file
 from secretum.config import Config, DataRootLayout, load_study_config
 from secretum.detect.pipeline import Detector, NerBackend
 from secretum.environment import EnvironmentRefused
@@ -31,12 +31,11 @@ from secretum.neutralise import (
     neutralise_xlsx,
 )
 from secretum.replace.mapping import CodeBook, save_mapping
+from secretum.report import REPORT, ReviewCounts, RunReport, component_versions, render_run_report
 from secretum.runs import RunInfo, create_run, output_name, write_run_info
 from secretum.storage import write_new_bytes
 
 __all__ = ["CheckOutcome", "RunOutcome", "check_path", "neutralise_path"]
-
-CHECK_SUMMARY = "check.txt"
 
 _NEUTRALISERS: dict[FileFormat, Callable[[bytes, Detector, CodeBook], NeutralisedFile]] = {
     FileFormat.TEXT: neutralise_text,
@@ -79,12 +78,18 @@ def _write_new(path: Path, data: bytes) -> None:
 
 def _export(data: bytes, outputs: Path, name: str) -> None:
     """Write *name* in the outputs folder, all or nothing; never replace a file."""
-    outputs.mkdir(parents=True, exist_ok=True)
     try:
+        outputs.mkdir(parents=True, exist_ok=True)
         write_new_bytes(outputs, name, data)
     except FileExistsError:
         raise EnvironmentRefused(
-            "a file of the same name already exists in the outputs folder"
+            "a file of the same name already exists in the outputs folder; nothing was"
+            " exported, the transformed file and the report stay in the run folder"
+        ) from None
+    except OSError:
+        raise EnvironmentRefused(
+            "the outputs folder cannot be written; nothing was exported, the transformed"
+            " file and the report stay in the run folder"
         ) from None
 
 
@@ -112,6 +117,7 @@ def neutralise_path(
     neutralised = _NEUTRALISERS[file_format](data, detector, book)
     name = neutralise_name(source.name, detector, book)
 
+    source_sha256 = hashlib.sha256(data).hexdigest()
     run_id, run_dir = create_run(layout, study, today)
     out_name = output_name(name, run_id)
     mapping_sha256 = save_mapping(book.table(run_id, study), run_dir / "mapping.json")
@@ -120,7 +126,7 @@ def neutralise_path(
         RunInfo(
             run_id,
             study,
-            hashlib.sha256(data).hexdigest(),
+            source_sha256,
             mapping_sha256,
             lists.versions,
         ),
@@ -130,12 +136,26 @@ def neutralise_path(
 
     # The run ID added to the name is not data: the name is checked without it.
     result = check_file(neutralised.data, name, file_format, lists.denylist, detector)
-    _write_new(run_dir / CHECK_SUMMARY, (render_check(result) + "\n").encode())
-    if not result.passed:
-        return RunOutcome(run_id, result, exported=False)
-    _export(neutralised.data, config.outputs, out_name)
-    transformed.unlink()
-    return RunOutcome(run_id, result, exported=True)
+    # The report is written before the export (FR-42): a run never leaves a file in
+    # the outputs folder without its report. It records the check's decision; if
+    # the export then fails, the transformed file stays in the run folder.
+    report = RunReport(
+        run_id=run_id,
+        source_sha256=source_sha256,
+        mapping_sha256=mapping_sha256,
+        versions=component_versions(None if ner is None else ner.model_version or "unknown"),
+        list_versions=lists.versions,
+        replacements=neutralised.counts,
+        review=ReviewCounts(accepted=sum(neutralised.counts.values())),
+        check=result,
+        export_allowed=result.passed,
+        participant_pattern_defined=neutralised.participant_pattern_defined,
+    )
+    _write_new(run_dir / REPORT, render_run_report(report).encode("utf-8"))
+    if result.passed:
+        _export(neutralised.data, config.outputs, out_name)
+        transformed.unlink()
+    return RunOutcome(run_id, result, exported=result.passed)
 
 
 def check_path(

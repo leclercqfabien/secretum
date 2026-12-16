@@ -75,7 +75,7 @@ def test_neutralise_checks_then_exports(name: str, home: Path) -> None:
     assert exported.name.endswith(f".{folder.name}{Path(name).suffix}")
     assert exported.stat().st_mode & 0o777 == 0o600
     # FR-47: the transformed file is no longer in the run folder after the export.
-    assert sorted(p.name for p in folder.iterdir()) == ["check.txt", "mapping.json", "run.json"]
+    assert sorted(p.name for p in folder.iterdir()) == ["mapping.json", "report.md", "run.json"]
     assert "Velmorance" not in str(summary) + err
     # U4 on the exported file passes; on the source it fails.
     assert run(["check", "--study", "STUDY-99", str(exported)], home)[0] == ExitStatus.OK
@@ -95,7 +95,10 @@ def test_failed_check_blocks_the_export(home: Path, monkeypatch: pytest.MonkeyPa
     assert "nothing was exported" in str(summary["message"])
     assert outputs(home) == []
     names = [p.name for p in run_folder(home).iterdir()]
-    assert any(n.endswith(".txt") and n != "check.txt" for n in names)
+    assert any(n.endswith(".txt") for n in names)
+    assert "report.md" in names
+    report = (run_folder(home) / "report.md").read_text(encoding="utf-8")
+    assert "Check: FAILED" in report and "blocked by the check" in report
 
 
 @pytest.mark.req("SR-11")

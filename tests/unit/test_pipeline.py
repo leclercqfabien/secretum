@@ -24,6 +24,7 @@ class FakeNer:
 
     def __init__(self, *items: tuple[str, str]) -> None:
         self.items = items
+        self.model_version = "fake"
 
     def detect(self, text: str) -> list[Detection]:
         found = []

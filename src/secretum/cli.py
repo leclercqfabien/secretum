@@ -34,6 +34,7 @@ from secretum.io.ooxml import UnsupportedContent
 from secretum.io.textfile import EncodingError
 from secretum.notice import notice_text, select_language
 from secretum.replace.engine import SourceHasCodes
+from secretum.runlog import append_entry
 from secretum.runner import check_path, neutralise_path
 
 __all__ = ["CommandResult", "build_parser", "entry", "main"]
@@ -45,6 +46,7 @@ class CommandResult:
 
     status: ExitStatus
     message: str
+    run_id: str | None = None
 
 
 class _Parser(argparse.ArgumentParser):
@@ -235,11 +237,13 @@ def _neutralise(args: argparse.Namespace, context: Context) -> CommandResult:
         return CommandResult(
             ExitStatus.OK,
             f"run {outcome.run_id}: check passed; file exported to the outputs folder",
+            outcome.run_id,
         )
     return CommandResult(
         ExitStatus.FINDINGS,
         f"run {outcome.run_id}: check failed ({_check_summary(outcome.check)}); "
         "nothing was exported, the file stays in the run folder",
+        outcome.run_id,
     )
 
 
@@ -277,9 +281,11 @@ def _run(
     home: Path,
     host: Host | None,
     out: TextIO,
+    prepared: list[DataRootLayout],
 ) -> CommandResult:
     config = load_config(environ, home)
     layout = prepare(config, host if host is not None else current_host(home))
+    prepared.append(layout)
     context = Context(config, layout, _presidio, date.today(), out)
     return HANDLERS[args.command](args, context)
 
@@ -332,8 +338,9 @@ def main(
         return int(ExitStatus.USAGE)
 
     violations_before = netguard.violation_count()
+    prepared: list[DataRootLayout] = []
     try:
-        result = _run(args, environ, home, host, out)
+        result = _run(args, environ, home, host, out, prepared)
     except (
         ConfigError,
         EnvironmentRefused,
@@ -357,8 +364,39 @@ def main(
     if netguard.violation_count() > violations_before:
         # A component may have caught the error: the attempt still fails the command.
         result = CommandResult(ExitStatus.NETWORK_BLOCKED, str(netguard.NetworkBlockedError()))
+    if prepared:  # refusals before the data root is checked cannot be logged there
+        result = _log(prepared[0], args.command, result)
     _emit(result, args.command, args.json, out, err)
     return int(result.status)
+
+
+def _log(layout: DataRootLayout, command: str, result: CommandResult) -> CommandResult:
+    """Record the operation in the log (FR-43); a log that cannot be written fails it.
+
+    The log holds the fixed description of the exit status, never the command's
+    message, which may name a kind of content found in a file (SR-04). If the log
+    cannot be written, a failed command keeps its status; a command that succeeded
+    ends with status 6, and the message says that its work was done.
+    """
+    try:
+        append_entry(
+            layout.logs,
+            command,
+            result.status.name.lower(),
+            DESCRIPTIONS[result.status],
+            result.run_id,
+        )
+    except (OSError, EnvironmentRefused):
+        if result.status is ExitStatus.OK:
+            return CommandResult(
+                ExitStatus.INTERNAL_ERROR,
+                f"{result.message}; the work was done but the log cannot be written",
+                result.run_id,
+            )
+        return CommandResult(
+            result.status, f"{result.message}; the log cannot be written", result.run_id
+        )
+    return result
 
 
 def entry() -> None:
