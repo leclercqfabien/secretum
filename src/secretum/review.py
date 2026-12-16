@@ -22,9 +22,13 @@ import io
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from secretum.codes import CATEGORIES
-from secretum.storage import write_new_bytes
+from secretum.storage import InsideForbiddenFolder, write_new_bytes
+
+if TYPE_CHECKING:
+    from openpyxl.worksheet.worksheet import Worksheet
 
 __all__ = [
     "REVIEW_NAME",
@@ -147,13 +151,12 @@ def review_items(occurrences: Iterable[Occurrence]) -> list[ReviewItem]:
     return items
 
 
-def _safe_cell(text: str) -> str:
-    """A value never becomes a formula in a spreadsheet application."""
-    return "'" + text if text[:1] in ("=", "+", "-", "@") else text
+def write_review(run_dir: Path, items: Sequence[ReviewItem], *, outputs: Path) -> Path:
+    """Write ``review.xlsx`` in the run folder *run_dir* (mode 0600, never replaced).
 
-
-def write_review(run_dir: Path, items: Sequence[ReviewItem]) -> Path:
-    """Write ``review.xlsx`` in the run folder *run_dir* (mode 0600, never replaced)."""
+    The review file holds original values: it is refused in *outputs*, checked by
+    the identity of the folder actually written to, not by its name (SR-05).
+    """
     if run_dir.parent.name != "runs":
         raise ReviewError("the review file is written only in a run folder (SR-05)")
     from openpyxl import Workbook
@@ -173,12 +176,16 @@ def write_review(run_dir: Path, items: Sequence[ReviewItem]) -> Path:
                 item.category,
                 ", ".join(item.methods),
                 item.code,
-                _safe_cell(item.value),
+                item.value,
                 item.occurrences,
-                _safe_cell(item.context),
+                item.context,
                 "accept (denylist)" if item.locked else "",
             ]
         )
+        # A value is always text, never a formula, without altering it (FR-40).
+        for cell in sheet[sheet.max_row]:
+            if isinstance(cell.value, str):
+                cell.data_type = "s"
     for cell in sheet[1]:
         cell.font = Font(bold=True)
     sheet.freeze_panes = "A2"
@@ -194,7 +201,11 @@ def write_review(run_dir: Path, items: Sequence[ReviewItem]) -> Path:
         cell.font = Font(bold=True)
     buffer = io.BytesIO()
     workbook.save(buffer)
-    write_new_bytes(run_dir, REVIEW_NAME, buffer.getvalue())
+    try:
+        write_new_bytes(run_dir, REVIEW_NAME, buffer.getvalue(), forbidden=outputs)
+    except InsideForbiddenFolder:
+        message = "the review file is never written in the outputs folder (SR-05)"
+        raise ReviewError(message) from None
     return run_dir / REVIEW_NAME
 
 
@@ -211,38 +222,39 @@ def read_review(path: Path, items: Sequence[ReviewItem]) -> ReviewDecisions:
     try:
         from openpyxl import load_workbook
 
-        workbook = load_workbook(path, read_only=True, data_only=True)
-    except Exception:  # noqa: BLE001 - any failure to read stops the run, quoting nothing
-        raise ReviewError("the review file cannot be read") from None
-    try:
+        # Not read_only: that mode trusts the sheet's <dimension> tag, which some
+        # applications leave out, and could then drop rows.
+        workbook = load_workbook(path, data_only=True)
         if REVIEW_SHEET not in workbook.sheetnames:
             raise ReviewError("the review file has no Review sheet")
-        rows = [
-            tuple(_text(v) for v in row)
-            for row in workbook[REVIEW_SHEET].iter_rows(values_only=True)
-            if any(_text(v) for v in row)
-        ]
-        add_rows = (
-            [
-                tuple(_text(v) for v in row)
-                for row in workbook[ADD_SHEET].iter_rows(values_only=True)
-                if any(_text(v) for v in row)
-            ]
-            if ADD_SHEET in workbook.sheetnames
-            else []
-        )
-    finally:
-        workbook.close()
+        rows = _rows(workbook[REVIEW_SHEET])
+        add_rows = _rows(workbook[ADD_SHEET]) if ADD_SHEET in workbook.sheetnames else []
+    except ReviewError:
+        raise
+    except Exception:  # noqa: BLE001 - any failure to read stops the run, quoting nothing
+        raise ReviewError("the review file cannot be read") from None
     return ReviewDecisions(_rejected(rows, items), _additions(add_rows))
 
 
-def _rejected(rows: list[tuple[str, ...]], items: Sequence[ReviewItem]) -> frozenset[str]:
-    if not rows or rows[0][: len(HEADERS)] != HEADERS:
+Row = tuple[int, tuple[str, ...]]
+"""A non-blank row: its number in the spreadsheet, and its cells as text."""
+
+
+def _rows(sheet: "Worksheet") -> list[Row]:
+    return [
+        (number, cells)
+        for number, row in enumerate(sheet.iter_rows(values_only=True), start=1)
+        if any(cells := tuple(_text(v) for v in row))
+    ]
+
+
+def _rejected(rows: list[Row], items: Sequence[ReviewItem]) -> frozenset[str]:
+    if not rows or rows[0][1][: len(HEADERS)] != HEADERS:
         raise ReviewError("the columns of the Review sheet were changed")
     by_id = {str(item.item_id): item for item in items}
     seen: set[str] = set()
     rejected: set[str] = set()
-    for number, row in enumerate(rows[1:], start=2):
+    for number, row in rows[1:]:
         cells = (row + ("",) * len(HEADERS))[: len(HEADERS)]
         item = by_id.get(cells[0])
         if item is None or cells[0] in seen:
@@ -264,13 +276,13 @@ def _rejected(rows: list[tuple[str, ...]], items: Sequence[ReviewItem]) -> froze
     return frozenset(rejected)
 
 
-def _additions(rows: list[tuple[str, ...]]) -> tuple[Addition, ...]:
+def _additions(rows: list[Row]) -> tuple[Addition, ...]:
     if not rows:
         return ()
-    if rows[0][: len(ADD_HEADERS)] != ADD_HEADERS:
+    if rows[0][1][: len(ADD_HEADERS)] != ADD_HEADERS:
         raise ReviewError("the columns of the Add sheet were changed")
     found: list[Addition] = []
-    for number, row in enumerate(rows[1:], start=2):
+    for number, row in rows[1:]:
         term, category = (*row, "", "")[:2]
         category = category.upper()
         if not term or len(term) > MAX_TERM:

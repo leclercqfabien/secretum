@@ -2,6 +2,7 @@
 # Copyright (c) Fabien Leclercq
 """Review file of a run: writing and reading back the decisions (FR-40, SR-05)."""
 
+import zipfile
 from pathlib import Path
 
 import pytest
@@ -32,6 +33,10 @@ OCCURRENCES = [
     _occurrence("Lyon", "LOCATION", "presidio:LOCATION", "{LOCATION_0001}"),
     _occurrence("Lyon", "LOCATION", "presidio:LOCATION", "{LOCATION_0001}", "Lyon, le 3 mars"),
 ]
+
+
+# An outputs folder that does not exist: the review file is never written there.
+OUTPUTS = Path("/nonexistent/secretum-outputs")
 
 
 @pytest.fixture
@@ -74,7 +79,7 @@ def test_items_group_occurrences_by_code() -> None:
 @pytest.mark.req("SR-05")
 def test_write_and_read_back_decisions(run_dir: Path) -> None:
     items = review_items(OCCURRENCES)
-    path = write_review(run_dir, items)
+    path = write_review(run_dir, items, outputs=OUTPUTS)
     assert path == run_dir / REVIEW_NAME
     assert path.stat().st_mode & 0o777 == 0o600
     # No decision: everything is accepted (decision Q4).
@@ -88,22 +93,22 @@ def test_write_and_read_back_decisions(run_dir: Path) -> None:
 @pytest.mark.req("SR-05")
 def test_review_file_is_written_only_in_a_run_folder(tmp_path: Path) -> None:
     with pytest.raises(ReviewError):
-        write_review(tmp_path, review_items(OCCURRENCES))
+        write_review(tmp_path, review_items(OCCURRENCES), outputs=OUTPUTS)
     assert not (tmp_path / REVIEW_NAME).exists()
 
 
 @pytest.mark.req("FR-40")
 def test_review_file_is_never_replaced(run_dir: Path) -> None:
     items = review_items(OCCURRENCES)
-    write_review(run_dir, items)
+    write_review(run_dir, items, outputs=OUTPUTS)
     with pytest.raises(FileExistsError):
-        write_review(run_dir, items)
+        write_review(run_dir, items, outputs=OUTPUTS)
 
 
 @pytest.mark.req("FR-40")
 def test_denylist_match_cannot_be_rejected(run_dir: Path) -> None:
     items = review_items(OCCURRENCES)
-    path = write_review(run_dir, items)
+    path = write_review(run_dir, items, outputs=OUTPUTS)
     _decide(path, {3: "reject"})
     with pytest.raises(ReviewError, match="denylist") as error:
         read_review(path, items)
@@ -123,7 +128,7 @@ def test_denylist_match_cannot_be_rejected(run_dir: Path) -> None:
 )
 def test_invalid_review_file_stops_the_run(run_dir: Path, change: dict[str, object]) -> None:
     items = review_items(OCCURRENCES)
-    path = write_review(run_dir, items)
+    path = write_review(run_dir, items, outputs=OUTPUTS)
     workbook = load_workbook(path)
     sheet = workbook["Review"]
     if "decision" in change:
@@ -156,16 +161,55 @@ def test_unreadable_review_file_stops_the_run(run_dir: Path) -> None:
 )
 def test_invalid_additions_stop_the_run(run_dir: Path, term: str, category: str) -> None:
     items = review_items(OCCURRENCES)
-    path = write_review(run_dir, items)
+    path = write_review(run_dir, items, outputs=OUTPUTS)
     _decide(path, {}, ((term, category),))
     with pytest.raises(ReviewError, match="Add sheet"):
         read_review(path, items)
 
 
-@pytest.mark.req("SR-04")
-def test_values_never_become_formulas(run_dir: Path) -> None:
-    text = "=HYPERLINK(1) and more"
-    items = review_items([_occurrence("=HYPERLINK(1)", "TERM", "denylist", "{TERM_0001}", text)])
-    path = write_review(run_dir, items)
+@pytest.mark.req("FR-40")
+@pytest.mark.parametrize("value", ["=HYPERLINK(1)", "+33639981234", "-12", "@home"])
+def test_values_never_become_formulas(run_dir: Path, value: str) -> None:
+    text = f"{value} and more"
+    items = review_items([_occurrence(value, "TERM", "denylist", "{TERM_0001}", text)])
+    path = write_review(run_dir, items, outputs=OUTPUTS)
     cell = load_workbook(path)["Review"]["E2"]
-    assert cell.data_type == "s" and not str(cell.value).startswith("=")
+    # Written as text, not altered: it can be copied into the Add sheet as it is.
+    assert cell.data_type == "s" and cell.value == value
+
+
+@pytest.mark.req("SR-05")
+def test_review_file_is_never_written_in_the_outputs_folder(tmp_path: Path) -> None:
+    outputs = tmp_path / "outputs"
+    run = outputs / "runs" / "2027-01-12_R0001"  # a run folder name, inside the outputs
+    run.mkdir(parents=True)
+    with pytest.raises(ReviewError, match="outputs"):
+        write_review(run, review_items(OCCURRENCES), outputs=outputs)
+    assert not (run / REVIEW_NAME).exists()
+
+
+@pytest.mark.req("FR-40")
+@pytest.mark.req("SR-11")
+def test_corrupt_sheet_stops_the_run_with_a_fixed_message(run_dir: Path) -> None:
+    items = review_items(OCCURRENCES)
+    path = write_review(run_dir, items, outputs=OUTPUTS)
+    with zipfile.ZipFile(path) as source:
+        parts = {name: source.read(name) for name in source.namelist()}
+    parts["xl/worksheets/sheet1.xml"] = b"<worksheet><sheetData><row"
+    with zipfile.ZipFile(path, "w") as broken:
+        for name, data in parts.items():
+            broken.writestr(name, data)
+    with pytest.raises(ReviewError, match="cannot be read"):
+        read_review(path, items)
+
+
+@pytest.mark.req("FR-40")
+def test_error_names_the_real_spreadsheet_row(run_dir: Path) -> None:
+    items = review_items(OCCURRENCES)
+    path = write_review(run_dir, items, outputs=OUTPUTS)
+    workbook = load_workbook(path)
+    workbook["Review"].insert_rows(2)  # a blank row above the items
+    workbook["Review"]["H4"] = "peut-être"  # item 2, now on row 4
+    workbook.save(path)
+    with pytest.raises(ReviewError, match="row 4:"):
+        read_review(path, items)

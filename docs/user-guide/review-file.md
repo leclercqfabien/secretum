@@ -41,4 +41,4 @@ The message names the sheet and row, never a value of the file.
 
 ## Confidentiality
 
-The review file holds original values. It is created only in the run folder, with mode 0600, never in the outputs folder (SR-05), and it is deleted with the run's mapping table by `secretum purge` (FR-24). Values are written as text: a value that starts with `=` never becomes a formula.
+The review file holds original values. It is created only in the run folder, with mode 0600, never in the outputs folder (SR-05), and it is deleted with the run's mapping table by `secretum purge` (FR-24). Values are written as text, unchanged: a value that starts with `=`, `+`, `-` or `@` never becomes a formula, and can be copied as it is. The outputs folder is recognised by its identity, not its name, so a run folder placed inside it is refused too. An error message gives the real row number in the spreadsheet, never a value.
