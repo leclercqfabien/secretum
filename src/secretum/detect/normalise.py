@@ -3,7 +3,8 @@
 """Text normalisation for list matching (FR-06), with a map back to the original.
 
 The normalised text folds: letter case; accents; non-breaking, narrow non-breaking
-and other spaces, tabs and line breaks (any run becomes one space); soft hyphens
+and other spaces, tabs and line breaks, and characters that fold to a space
+(any run becomes one space); soft hyphens
 and zero-width characters (removed); typographic apostrophes (to ``'``) and
 hyphens (to ``-``). A line break right after a hyphen is removed, so that a term
 split at a hyphen over two lines still matches.
@@ -28,7 +29,9 @@ def _fold(char: str) -> str:
         return "'"
     if char in _HYPHENS:
         return "-"
-    decomposed = unicodedata.normalize("NFKD", char.casefold())
+    # Compatibility forms first (for example U+1D56C folds to "A"), then the case,
+    # then again, so that folding a folded character changes nothing (anomaly #8).
+    decomposed = unicodedata.normalize("NFKD", unicodedata.normalize("NFKD", char).casefold())
     return "".join(c for c in decomposed if not unicodedata.combining(c))
 
 
@@ -53,19 +56,22 @@ def normalise(text: str) -> NormalisedText:
     for index, char in enumerate(text):
         if char in REMOVED:
             continue
-        if char.isspace():
-            if pending_space is None:
-                pending_space = index
-            pending_break = pending_break or char in LINE_BREAKS
-            continue
-        if pending_space is not None:
-            after_hyphen = bool(out) and out[-1] == "-" and pending_break
-            if out and not after_hyphen:
-                out.append(" ")
-                origin.append(pending_space)
-            pending_space = None
-            pending_break = False
-        for folded in _fold(char):
+        # A character may fold to a space (for example the spacing cedilla U+00B8):
+        # that space joins the run of spaces around it, so that normalising twice
+        # changes nothing (anomaly #8).
+        for folded in char if char.isspace() else _fold(char):
+            if folded.isspace():
+                if pending_space is None:
+                    pending_space = index
+                pending_break = pending_break or char in LINE_BREAKS
+                continue
+            if pending_space is not None:
+                after_hyphen = bool(out) and out[-1] == "-" and pending_break
+                if out and not after_hyphen:
+                    out.append(" ")
+                    origin.append(pending_space)
+                pending_space = None
+                pending_break = False
             out.append(folded)
             origin.append(index)
     return NormalisedText("".join(out), tuple(origin))

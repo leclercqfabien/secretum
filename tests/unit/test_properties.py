@@ -113,7 +113,6 @@ def test_normalised_positions_map_back_into_the_source(text: str) -> None:
 
 
 @pytest.mark.req("FR-06")
-@pytest.mark.xfail(strict=True, reason="anomaly #8: a folded character can leave two spaces")
 @given(st.text(max_size=200))
 @example("0 \u00b80")
 def test_normalise_term_is_idempotent(text: str) -> None:

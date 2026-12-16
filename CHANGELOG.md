@@ -27,6 +27,10 @@ Only a version with a signed tag and an approved validation summary report is a 
 - `purge --run`: deletes the files of a run that hold original values, human-only (FR-24, SR-10).
 - Version control: this changelog, a single version number set in `pyproject.toml` and checked by `tests/unit/test_version.py`, release rules (change-control.md, sections 5 and 6).
 
+### Fixed
+
+- Normalisation of list terms is idempotent: a character that folds to a space (U+00B8) joins the run of spaces, and compatibility forms are folded before the case (FR-06, anomaly #8).
+
 ## [0.0.1] - 2026-12-16
 
 ### Added
