@@ -218,7 +218,7 @@ These constraints apply to every requirement.
 | ID | Requirement | Release | Source | Verif. |
 | --- | --- | --- | --- | --- |
 | FR-67 | The study configuration shall define the pattern of participant numbers (for example `202-NN-NNN`). Secretum shall detect every string that matches this pattern and replace it by a `{PATIENT_nnnn}` code. A study without a defined pattern shall be reported in the run report. | v1.0 | Test set STUDY-99, decision of 16/12/2026 | T |
-| FR-68 | Secretum shall detect, as `ID` values: SIREN and SIRET numbers (Luhn key checked), IBAN numbers (ISO 13616 key checked, with or without spaces) and RPPS numbers (11 digits, Luhn key checked, or preceded by "RPPS"). | v1.0 | Test set STUDY-99, decision of 16/12/2026 | T |
+| FR-68 | Secretum shall detect, as `ID` values: SIREN and SIRET numbers (Luhn key checked), IBAN numbers (ISO 13616 key checked, with or without spaces) and RPPS numbers (11 digits) only when the word "RPPS" is near them on the same line (decision of 16/12/2026: an unlabelled 11-digit number is not taken as an RPPS). | v1.0 | Test set STUDY-99, decision of 16/12/2026 | T |
 | FR-69 | Secretum shall detect participant initials (two or three capital letters, with optional dots or hyphen) when they are in a table column whose header contains "initiales" or "initials", or next to a detected participant number. They are replaced by `{INITIALS_nnnn}` codes. | v1.0 | Test set STUDY-99, decision of 16/12/2026 | T |
 | FR-70 | When two detections overlap (for example an e-mail address that contains a denylist term), Secretum shall replace the longest span by a single code; at equal length, the denylist detection wins. The check (FR-41) shall then find no denylist term in the result. | v1.0 | Test set STUDY-99, decision of 16/12/2026 | T |
 
@@ -356,6 +356,7 @@ Unnumbered forms (`{SPONSOR}`) are allowed only in a denylist, when the study ha
   STUDY-99/
     denylist.txt
     allowlist.txt
+    study.toml         study settings, such as the participant number pattern (FR-67)
     proposals/
     history/
     runs/
@@ -396,4 +397,4 @@ Unnumbered forms (`{SPONSOR}`) are allowed only in a denylist, when the study ha
 | 0.3 | 16 December 2026 | Q1 to Q10 decided (section 8); review application becomes human-only (FR-40, SR-06, SR-07, section 6.1) |
 | 0.4 | 16 December 2026 | SR-14 added: optional encryption of mapping tables as a later, unplanned feature |
 | 0.5 | 16 December 2026 | FR-67 to FR-70 added after the STUDY-99 test set: participant numbers, SIREN/SIRET/IBAN/RPPS, initials, overlapping detections; INITIALS category |
-| 0.5.1 | 16 December 2026 | Appendix B: `run-numbers/` and `run.json` added (editorial, no requirement changed) |
+| 0.5.1 | 16 December 2026 | Appendix B: `run-numbers/`, `run.json` and `study.toml` added; FR-68: an RPPS number is detected only with the word "RPPS" nearby (decision of 16/12/2026) |
