@@ -19,17 +19,26 @@ from secretum.detect.matching import Detection, apply_allowlist
 from secretum.detect.patterns import CLINICAL_ACRONYMS, detect_initials_cell
 from secretum.detect.pipeline import DetectionResult, Detector, resolve_overlaps
 from secretum.io.csvfile import CsvTable, parse_csv
+from secretum.io.docx import WordPackage
 from secretum.io.textfile import EncodedText, decode, encode
-from secretum.replace.engine import SourceHasCodes, contains_code_like, replace_text
+from secretum.replace.engine import (
+    Replacement,
+    SourceHasCodes,
+    apply_replacements,
+    contains_code_like,
+    plan_replacements,
+)
 from secretum.replace.mapping import CodeBook
 
 __all__ = [
     "NeutralisedFile",
     "TextUnit",
     "neutralise_csv",
+    "neutralise_docx",
     "neutralise_name",
     "neutralise_text",
     "neutralise_units",
+    "plan_units",
 ]
 
 _INITIALS_HEADER = re.compile(r"(?<![a-z])(?:initiales|initials)(?![a-z])", re.IGNORECASE)
@@ -39,14 +48,17 @@ _INITIALS_HEADER = re.compile(r"(?<![a-z])(?:initiales|initials)(?![a-z])", re.I
 class TextUnit:
     """A piece of text of a file: its part, its text and, in a table, its column header.
 
-    *beside_participant* marks a table cell next to a cell holding a participant
-    number, where initials are looked for as in an initials column (FR-69).
+    *label* is the text of the first cell of the row in a two-column Word table
+    that may be a key/value table (``Initiales | MB``). *beside_participant* marks
+    a table cell next to a cell holding a participant number, where initials are
+    looked for as in an initials column (FR-69).
     """
 
     part: str
     text: str
     column: str | None = None
     beside_participant: bool = False
+    label: str | None = None
 
 
 @dataclass(frozen=True)
@@ -77,7 +89,13 @@ def _detections(unit: TextUnit, cache: _Cache) -> tuple[Detection, ...]:
     if not unit.text.strip():
         return ()
     detections = cache.detect(unit.text).detections
-    initials_column = unit.column is not None and _INITIALS_HEADER.search(unit.column)
+    initials_column = (
+        any(
+            header is not None and _INITIALS_HEADER.search(header) is not None
+            for header in (unit.column, unit.label)
+        )
+        and _INITIALS_HEADER.search(unit.text) is None  # a label cell, not a value
+    )
     if initials_column or unit.beside_participant:
         # The allowlist applies to these detections too (FR-05): NA, ND, NR...
         found = detect_initials_cell(unit.text)
@@ -100,15 +118,15 @@ def _has_participant(text: str, cache: _Cache) -> bool:
     return any(d.category == "PATIENT" for d in cache.detect(text).detections)
 
 
-def neutralise_units(
+def plan_units(
     units: Sequence[TextUnit], detector: Detector, book: CodeBook
-) -> tuple[list[str], Counter[tuple[str, str]]]:
-    """New text of each unit, and counts per (category, method).
+) -> tuple[list[list[Replacement]], Counter[tuple[str, str]]]:
+    """The replacements of each unit, and counts per (category, method).
 
     Stops before any replacement if a unit already holds code-like strings (FR-25).
     """
     _refuse_codes(unit.text for unit in units)
-    return _neutralise_units(units, _Cache(detector), book)
+    return _plan_units(units, _Cache(detector), book)
 
 
 def _refuse_codes(texts: Iterable[str]) -> None:
@@ -117,15 +135,27 @@ def _refuse_codes(texts: Iterable[str]) -> None:
         raise SourceHasCodes()
 
 
-def _neutralise_units(
+def _plan_units(
     units: Sequence[TextUnit], cache: _Cache, book: CodeBook
-) -> tuple[list[str], Counter[tuple[str, str]]]:
+) -> tuple[list[list[Replacement]], Counter[tuple[str, str]]]:
     counts: Counter[tuple[str, str]] = Counter()
-    texts: list[str] = []
+    plans: list[list[Replacement]] = []
     for unit in units:
         detections = _detections(unit, cache)
         counts.update((d.category, d.method) for d in detections)
-        texts.append(replace_text(unit.text, detections, book) if detections else unit.text)
+        plans.append(plan_replacements(unit.text, detections, book) if detections else [])
+    return plans, counts
+
+
+def neutralise_units(
+    units: Sequence[TextUnit], detector: Detector, book: CodeBook
+) -> tuple[list[str], Counter[tuple[str, str]]]:
+    """New text of each unit, and counts per (category, method) (see :func:`plan_units`)."""
+    plans, counts = plan_units(units, detector, book)
+    texts = [
+        apply_replacements(unit.text, plan) if plan else unit.text
+        for unit, plan in zip(units, plans, strict=True)
+    ]
     return texts, counts
 
 
@@ -198,7 +228,27 @@ def neutralise_csv(data: bytes, detector: Detector, book: CodeBook) -> Neutralis
         )
         for field in table.fields
     ]
-    texts, counts = _neutralise_units(units, cache, book)
+    plans, counts = _plan_units(units, cache, book)
+    texts = [
+        apply_replacements(unit.text, plan) if plan else unit.text
+        for unit, plan in zip(units, plans, strict=True)
+    ]
     return NeutralisedFile(
         encode(table.rebuild(texts), encoded), dict(counts), detector.participant_pattern_defined
     )
+
+
+def neutralise_docx(data: bytes, detector: Detector, book: CodeBook) -> NeutralisedFile:
+    """A Word file: every part of FR-50, replacements spread over runs (FR-51).
+
+    Raises :class:`secretum.io.docx.UnsupportedContent` before any replacement if
+    the file holds content that cannot be processed (FR-52).
+    """
+    package = WordPackage(data)
+    word_units = package.units()
+    units = [TextUnit(unit.part, unit.text, unit.column, label=unit.label) for unit in word_units]
+    plans, counts = plan_units(units, detector, book)
+    for unit, plan in zip(word_units, plans, strict=True):
+        if plan:
+            unit.apply([(r.start, r.end, r.code) for r in plan])
+    return NeutralisedFile(package.to_bytes(), dict(counts), detector.participant_pattern_defined)

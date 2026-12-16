@@ -5,7 +5,7 @@
 | Text | `.txt` | Available |
 | Markdown | `.md`, `.markdown` | Available |
 | CSV | `.csv` | Available |
-| Word | `.docx` | Recognised, not yet available (batch 1, task 7) |
+| Word | `.docx` | Available |
 | Excel | `.xlsx` | Recognised, not yet available (batch 1, task 8) |
 
 Any other file is refused, and so is a file whose content does not match its extension, for example a Word file renamed `.txt` or a PDF renamed `.csv` (FR-61). The message never repeats the file name.
@@ -20,6 +20,25 @@ The whole text is processed. The encoding and the line endings (Windows CRLF or 
 - **Delimiter.** Comma, semicolon or tab, read from the first line. If the first line does not settle it (no delimiter, or as many commas as semicolons), the file is refused.
 - **Quoting and layout.** Secretum does not rewrite the file with a CSV library. It replaces values in place: quoted fields stay quoted, unquoted fields stay unquoted (an unquoted value may hold the other delimiters, for example a comma in a semicolon-delimited file), and delimiters, line endings and untouched fields stay byte for byte. Values on several lines inside quotes are supported.
 - **Cells.** In v1.0 every cell, header included, is processed as free text (decision Q1; per-column rules come in v1.1). Initials are detected in a column whose header contains the word "initiales" or "initials", alone or joined to other words by a space or an underscore (`Patient_Initials`), but not inside a longer word (`Initialisation`) and not "initial" or "initiale", and in the cells on either side of a cell holding a participant number, whatever their header; there, common clinical acronyms are not taken as initials (FR-69). The allowlist applies to these cells too (FR-05).
+
+## Word (FR-50, FR-51, FR-52)
+
+**What is processed.** The main text and tables, headers and footers, footnotes and endnotes, text boxes, comments and their authors, tracked insertions and deletions and their authors, the display text and the target of hyperlinks (for example a `mailto:` address), field instructions and field results, the alternative text and names of images and shapes, document variables, custom XML data, watermark text, smart tag properties, the items, title and tag of content controls (drop-down lists, combo boxes), the default value, list entries, help and status text of legacy form fields, style names and aliases, the copies of hyperlink targets kept in the document properties, and the core, extended and custom document properties (title, author, last modified by, company, manager…), wherever the package stores them. A value gets the same code in every part of the document.
+
+**How text is replaced.** Word often splits one word into several pieces with different formatting, spell-check marks or revision marks. Secretum rebuilds the text of each paragraph from these pieces, detects on the rebuilt text, and writes the code into the first piece of the value, which keeps its formatting; the rest of the value is removed from the following pieces. A line break or tab inside a replaced value is removed. Paragraphs, styles, numbering, tables, images and every part without a replaced value are left exactly as they were.
+
+**Special cases.**
+
+- A comment's initials are replaced by the same code as its author when the author is replaced.
+- The thumbnail picture of the first page that some files carry (`docProps/thumbnail`) is removed, with its relationship and content type entry, because it may show the original text. Word does not need it.
+- Link targets, field instructions, template and image names are read with `%20`-style encoding decoded and with underscores read as spaces (except inside e-mail addresses), so `Velmorance%20Pharma` or `Velmorance_Pharma_SOP.dotx` is found; the code is written in place of the encoded text.
+- Tables: initials are detected in the cells of a column headed "Initiales" or "Initials" (FR-69). The header row is the row marked "Repeat as header row", or else the first row; cells are matched by grid column, merged and skipped cells counted. In a two-column table without a marked header row, the first column is also read as labels (key/value layout): a value beside "Initiales" is checked for initials, in any row. A header cell of several paragraphs is read with a space between them ("Patient Initials"). When the layout cannot be determined, the cell is read as free text.
+- Style identifiers (the internal names that other parts refer to) are kept, so that references stay valid; only the names shown in Word's Styles pane are replaced.
+- Pictures are kept as they are: text inside a picture (a scanned signature, a screenshot) is not read in v1.0. Check pictures before sending.
+
+**Content that stops the run (FR-52).** The run stops, before anything is written, if the document contains an embedded object (for example an Excel table pasted as an object), a chart, a SmartArt graphic, ink, an embedded font, an ActiveX control, macros or imported content (alternative format chunk). The message names the kind of content, never a value. Remove that content from a copy of the document (or paste it as plain text or as a picture) and run again.
+
+**Files Secretum refuses.** Password-protected files, damaged packages, files with a document type declaration inside a part, files saved as Strict Open XML, and files whose main document, header, footer, notes or comments part is not recognised as Word text (so that no text can be left unprocessed). Save such a file again in Word as a Word document (.docx). Refusal messages name a kind of content, never a path from inside the file.
 
 ## File name (FR-62)
 
