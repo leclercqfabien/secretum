@@ -22,6 +22,7 @@ Secretum shows this notice at every launch, on the standard error, in French whe
 | Finder Quick Action | Right click on a file in the Finder | To be written |
 | Use by an agent | AnythingLLM agent skills | To be written |
 | [Denylists and allowlists](lists.md) | Format, matching, validation, versions and history | Available |
+| [Supported files](formats.md) | Formats, encodings, CSV handling, file names | Available |
 | [Detection](detection.md) | What is detected and how, participant pattern, overlaps, limitations | Available |
 | [Codes, mapping tables and runs](codes-and-runs.md) | Code syntax and numbering, run IDs, mapping tables | Available |
 | [Restore](restore.md) | What is restored, anomalies, report, formats | Available (engine) |
