@@ -113,7 +113,7 @@ Only the fictitious STUDY-99 test set is used in the repository (TR-06, TR-10). 
 | Change control and release procedure | `change-control.md` | Draft v0.4 |
 | Test protocols | `test-protocols/` | Templates |
 | Test reports and test set replays | `test-reports/` | Template; development reports (detection measurements, mutation baseline) |
-| Deviations | `deviations/` | Template; DEV-2026-001 and 002 closed, DEV-2026-003 open |
+| Deviations | `deviations/` | Template; DEV-2026-001 and 002 closed, DEV-2026-003 and 004 open |
 | Review records | `reviews/` (ground truth); merge commit messages on `main` (pull requests) | Ground truth: not yet reviewed; pull requests: from #3 |
 | Validation summary report | `test-reports/VSR-<version>.md` | At release |
 | User guide | `docs/user-guide/` | In progress |
