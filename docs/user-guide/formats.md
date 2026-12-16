@@ -16,10 +16,10 @@ The whole text is processed. The encoding and the line endings (Windows CRLF or 
 
 ## CSV (FR-54)
 
-- **Encoding.** UTF-8, with or without byte order mark, and Windows-1252 (the usual encoding of CSV exports from Excel on Windows). A file in another encoding (UTF-16, Mac Roman…) or with unexpected control characters is refused: save it as UTF-8 first.
+- **Encoding.** UTF-8, with or without byte order mark, and Windows-1252 (the usual encoding of CSV exports from Excel on Windows). A file in another encoding (UTF-16, Mac Roman…) or with unexpected control characters is refused: save it as UTF-8 first. Valid UTF-8 is accepted whatever characters it holds, except control characters other than tab, line breaks and form feed. A file that is not UTF-8 is read as Windows-1252 only if it holds none of the characters that Mac Roman accented letters turn into (`Ž`, `™`, `ˆ`, `ƒ`…); a Mac Roman file whose only accented letters are rarer ones (`ë`, `î`, `ï`) may still be read as Windows-1252, so save Mac files as UTF-8.
 - **Delimiter.** Comma, semicolon or tab, read from the first line. If the first line does not settle it (no delimiter, or as many commas as semicolons), the file is refused.
-- **Quoting and layout.** Secretum does not rewrite the file with a CSV library. It replaces values in place: quoted fields stay quoted, unquoted fields stay unquoted, and delimiters, line endings and untouched fields stay byte for byte. Values on several lines inside quotes are supported.
-- **Cells.** In v1.0 every cell, header included, is processed as free text (decision Q1; per-column rules come in v1.1). Initials are detected in a column whose header contains "initiales" or "initials" (FR-69).
+- **Quoting and layout.** Secretum does not rewrite the file with a CSV library. It replaces values in place: quoted fields stay quoted, unquoted fields stay unquoted (an unquoted value may hold the other delimiters, for example a comma in a semicolon-delimited file), and delimiters, line endings and untouched fields stay byte for byte. Values on several lines inside quotes are supported.
+- **Cells.** In v1.0 every cell, header included, is processed as free text (decision Q1; per-column rules come in v1.1). Initials are detected in a column whose header contains the word "initiales" or "initials" (not "initial" or "initiale"), and in the cells on either side of a cell holding a participant number, whatever their header; there, common clinical acronyms are not taken as initials (FR-69). The allowlist applies to these cells too (FR-05).
 
 ## File name (FR-62)
 

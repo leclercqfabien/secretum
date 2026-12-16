@@ -15,7 +15,6 @@ reported and left as it is, never corrected by guess (FR-23):
 The restore report names codes only, never an original value (FR-27).
 """
 
-import os
 import re
 import unicodedata
 from collections import Counter
@@ -25,13 +24,17 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Literal
 
+from secretum.io.csvfile import CsvError, parse_csv
+from secretum.io.textfile import decode, encode
 from secretum.replace.codes import CATEGORIES, TWO_DIGIT_CATEGORIES, code_category
+from secretum.storage import InsideForbiddenFolder, is_inside, make_private_dirs, write_new_bytes
 
 __all__ = [
     "Anomaly",
     "RestoreResult",
     "UnsupportedFormat",
     "codes_in",
+    "restore_csv",
     "restore_report",
     "restore_text",
     "restore_text_file",
@@ -182,7 +185,7 @@ def restore_text(
             accounted.add(likely)
         elif _VALID.fullmatch(found) and code_category(found):
             anomalies.append(Anomaly("unknown", "code not in the mapping table", found))
-        elif match["a_cat"] is not None and likely is not None:
+        elif likely is not None and match["d_cat"] is None:
             anomalies.append(
                 Anomaly("unknown", "code-like text not in the mapping table", found, likely)
             )
@@ -212,12 +215,18 @@ def restore_report(result: RestoreResult, run_id: str, now: datetime | None = No
         "",
         "## Codes restored per category",
         "",
-        "| Category | Count |",
-        "| --- | --- |",
-        *(f"| {cat} | {count} |" for cat, count in result.restored_by_category().items()),
-        "",
-        "## Anomalies",
-        "",
+    ]
+    by_category = result.restored_by_category()
+    if by_category:
+        lines += ["| Category | Count |", "| --- | --- |"]
+        lines += [f"| {cat} | {count} |" for cat, count in by_category.items()]
+    else:
+        lines.append("None.")
+    lines += ["", "## Anomalies", ""]
+    if not result.anomalies:
+        lines.append("No anomalies found.")
+        return "\n".join(lines) + "\n"
+    lines += [
         "Altered codes are left as they are in the restored text; correct them by hand.",
         "",
         "| Kind | Found | Likely code | Code | Reason |",
@@ -231,6 +240,38 @@ def restore_report(result: RestoreResult, run_id: str, now: datetime | None = No
 
 
 TEXT_SUFFIXES = frozenset({".txt", ".md", ".markdown"})
+CSV_SUFFIXES = frozenset({".csv"})
+
+
+def restore_csv(
+    returned: str, mapping: Mapping[str, str], neutralised_codes: Collection[str]
+) -> RestoreResult:
+    """Restore a CSV text field by field (FR-26).
+
+    Each field is restored on its own, so a restored value never spills into the
+    next field; a value that now holds the delimiter, a quote or a line break is
+    written quoted. Delimiter, quoting of other fields and line endings are kept.
+    """
+    table = parse_csv(returned)
+    restored: Counter[str] = Counter()
+    anomalies: list[Anomaly] = []
+    values: list[str] = []
+    for cell in table.fields:
+        result = restore_text(cell.value, mapping, ())
+        values.append(result.text)
+        restored.update(result.restored)
+        anomalies.extend(result.anomalies)
+    accounted = set(restored) | {a.likely_code for a in anomalies if a.kind == "altered"}
+    for code in sorted(set(neutralised_codes) - accounted):
+        anomalies.append(
+            Anomaly(
+                "missing",
+                "present in the neutralised file, absent from the returned text",
+                code=code,
+            )
+        )
+    text = table.rebuild(values, quote_if_needed=True)
+    return RestoreResult(text, dict(sorted(restored.items())), tuple(anomalies))
 
 
 def restored_path(sources: Path, returned_name: str, run_id: str) -> Path:
@@ -247,22 +288,35 @@ def restore_text_file(
     neutralised_codes: Collection[str],
     outputs: Path,
 ) -> RestoreResult:
-    """Restore a text or Markdown file (FR-26); other formats come with their readers.
+    """Restore a text, Markdown or CSV file (FR-26); other formats come with their readers.
 
-    The destination shall not be inside the outputs folder (SR-13).
+    The encoding (UTF-8 with or without BOM, or Windows-1252) and every line ending are kept as they
+    were in the returned file. The destination shall not be inside the outputs folder
+    (SR-13); the file is written whole or not at all, and never replaces a file.
     """
-    if returned.suffix.lower() not in TEXT_SUFFIXES:
+    suffix = returned.suffix.lower()
+    if suffix not in TEXT_SUFFIXES | CSV_SUFFIXES:
         raise UnsupportedFormat("this file format cannot be restored in this release")
+    message = "a restored file is never written to the outputs folder (SR-13)"
     resolved_out = outputs.resolve(strict=False)
     resolved_dest = destination.resolve(strict=False)
     if resolved_dest == resolved_out or resolved_out in resolved_dest.parents:
-        raise ValueError("a restored file is never written to the outputs folder (SR-13)")
-    raw = returned.read_bytes()
-    text = raw.decode("utf-8-sig")
-    newline = "\r\n" if b"\r\n" in raw else "\n"
-    result = restore_text(text.replace("\r\n", "\n"), mapping, neutralised_codes)
-    destination.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
-    fd = os.open(destination, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
-    with os.fdopen(fd, "w", encoding="utf-8", newline=newline) as handle:
-        handle.write(result.text)
+        raise ValueError(message)
+    encoded = decode(returned.read_bytes())
+    if suffix in CSV_SUFFIXES:
+        try:
+            result = restore_csv(encoded.text, mapping, neutralised_codes)
+        except CsvError as error:
+            raise UnsupportedFormat(f"the returned CSV file cannot be read: {error}") from None
+    else:
+        result = restore_text(encoded.text, mapping, neutralised_codes)
+    data = encode(result.text, encoded)
+    existing = next(p for p in (destination.parent, *destination.parents) if p.exists())
+    if is_inside(existing, outputs):  # before any folder is created
+        raise ValueError(message)
+    make_private_dirs(destination.parent)
+    try:  # checked again on the folder actually written to
+        write_new_bytes(destination.parent, destination.name, data, forbidden=outputs)
+    except InsideForbiddenFolder:
+        raise ValueError(message) from None
     return result

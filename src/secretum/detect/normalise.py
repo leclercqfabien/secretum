@@ -15,12 +15,12 @@ it comes from, so that a match can be located in the original text.
 import unicodedata
 from dataclasses import dataclass
 
-__all__ = ["NormalisedText", "normalise", "normalise_term"]
+__all__ = ["LINE_BREAKS", "REMOVED", "NormalisedText", "normalise", "normalise_term"]
 
-_REMOVED = frozenset("­​‌‍⁠﻿")
+REMOVED = frozenset("­​‌‍⁠﻿")
 _APOSTROPHES = frozenset("’‘ʼ′´`")
 _HYPHENS = frozenset("‐‑‒–−﹣－")
-_LINE_BREAKS = frozenset("\n\r  \u000b\u000c\u0085")
+LINE_BREAKS = frozenset("\n\r  \u000b\u000c\u0085")
 
 
 def _fold(char: str) -> str:
@@ -51,12 +51,12 @@ def normalise(text: str) -> NormalisedText:
     pending_space: int | None = None  # index of the first space of a run
     pending_break = False
     for index, char in enumerate(text):
-        if char in _REMOVED:
+        if char in REMOVED:
             continue
         if char.isspace():
             if pending_space is None:
                 pending_space = index
-            pending_break = pending_break or char in _LINE_BREAKS
+            pending_break = pending_break or char in LINE_BREAKS
             continue
         if pending_space is not None:
             after_hyphen = bool(out) and out[-1] == "-" and pending_break

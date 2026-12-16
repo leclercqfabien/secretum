@@ -33,11 +33,18 @@ class CsvField:
     row: int
     column: int
 
-    def raw(self, value: str) -> str:
-        """Raw text of this field holding *value*, quoted like the original."""
+    def raw(self, value: str, delimiter: str, *, quote_if_needed: bool = False) -> str:
+        """Raw text of this field holding *value*, quoted like the original.
+
+        An unquoted field stays unquoted; a value that would then hold a quote, a
+        line break or the file's own *delimiter* is refused, or quoted when
+        *quote_if_needed* (restore writes values that may need quoting).
+        """
         if self.quoted:
             return '"' + value.replace('"', '""') + '"'
-        if any(c in value for c in '"\r\n,;\t'):
+        if any(c in value for c in ('"', "\r", "\n", delimiter)):
+            if quote_if_needed:
+                return '"' + value.replace('"', '""') + '"'
             raise CsvError("a replacement would change the structure of the file")
         return value
 
@@ -53,7 +60,7 @@ class CsvTable:
     def header(self) -> list[str]:
         return [f.value for f in self.fields if f.row == 0]
 
-    def rebuild(self, values: Sequence[str]) -> str:
+    def rebuild(self, values: Sequence[str], *, quote_if_needed: bool = False) -> str:
         """Text with each field's value replaced by *values* (same order as fields)."""
         if len(values) != len(self.fields):
             raise ValueError("one value per field is expected")
@@ -62,7 +69,9 @@ class CsvTable:
         for field, value in zip(self.fields, values, strict=True):
             pieces.append(self.text[position : field.start])
             pieces.append(
-                self.text[field.start : field.end] if value == field.value else field.raw(value)
+                self.text[field.start : field.end]
+                if value == field.value
+                else field.raw(value, self.delimiter, quote_if_needed=quote_if_needed)
             )
             position = field.end
         pieces.append(self.text[position:])

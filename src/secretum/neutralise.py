@@ -15,8 +15,8 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import PurePath
 
-from secretum.detect.matching import Detection
-from secretum.detect.patterns import detect_initials_cell
+from secretum.detect.matching import Detection, apply_allowlist
+from secretum.detect.patterns import CLINICAL_ACRONYMS, detect_initials_cell
 from secretum.detect.pipeline import DetectionResult, Detector, resolve_overlaps
 from secretum.io.csvfile import CsvTable, parse_csv
 from secretum.io.textfile import EncodedText, decode, encode
@@ -32,16 +32,21 @@ __all__ = [
     "neutralise_units",
 ]
 
-_INITIALS_HEADER = re.compile(r"initiales?|initials?", re.IGNORECASE)
+_INITIALS_HEADER = re.compile(r"initiales|initials", re.IGNORECASE)
 
 
 @dataclass(frozen=True)
 class TextUnit:
-    """A piece of text of a file: its part, its text and, in a table, its column header."""
+    """A piece of text of a file: its part, its text and, in a table, its column header.
+
+    *beside_participant* marks a table cell next to a cell holding a participant
+    number, where initials are looked for as in an initials column (FR-69).
+    """
 
     part: str
     text: str
     column: str | None = None
+    beside_participant: bool = False
 
 
 @dataclass(frozen=True)
@@ -72,9 +77,27 @@ def _detections(unit: TextUnit, cache: _Cache) -> tuple[Detection, ...]:
     if not unit.text.strip():
         return ()
     detections = cache.detect(unit.text).detections
-    if unit.column is not None and _INITIALS_HEADER.search(unit.column):
-        detections, _ = resolve_overlaps([*detections, *detect_initials_cell(unit.text)])
+    initials_column = unit.column is not None and _INITIALS_HEADER.search(unit.column)
+    if initials_column or unit.beside_participant:
+        # The allowlist applies to these detections too (FR-05): NA, ND, NR...
+        found = detect_initials_cell(unit.text)
+        if not initials_column:  # beside a participant number only: skip acronyms
+            found = [
+                d
+                for d in found
+                if unit.text[d.start : d.end].replace(".", "").replace("-", "")
+                not in CLINICAL_ACRONYMS
+            ]
+        extra = apply_allowlist(unit.text, found, cache.detector.allowlist).kept
+        if extra:
+            detections, _ = resolve_overlaps([*detections, *extra], unit.text)
     return detections
+
+
+def _has_participant(text: str, cache: _Cache) -> bool:
+    if not text.strip():
+        return False
+    return any(d.category == "PATIENT" for d in cache.detect(text).detections)
 
 
 def neutralise_units(
@@ -87,6 +110,12 @@ def neutralise_units(
     if any(contains_code_like(unit.text) for unit in units):
         raise SourceHasCodes()
     cache = _Cache(detector)
+    return _neutralise_units(units, cache, book)
+
+
+def _neutralise_units(
+    units: Sequence[TextUnit], cache: _Cache, book: CodeBook
+) -> tuple[list[str], Counter[tuple[str, str]]]:
     counts: Counter[tuple[str, str]] = Counter()
     texts: list[str] = []
     for unit in units:
@@ -133,16 +162,28 @@ def neutralise_csv(data: bytes, detector: Detector, book: CodeBook) -> Neutralis
     """A CSV file: each field is a unit; encoding, delimiter and quoting kept (FR-54)."""
     encoded: EncodedText = decode(data)
     table: CsvTable = parse_csv(encoded.text)
+    if any(contains_code_like(field.value) for field in table.fields):
+        raise SourceHasCodes()
     header = table.header()
+    cache = _Cache(detector)
+    # Cells holding a participant number, by (row, column): initials are looked for
+    # in the cells on either side of them (FR-69), whatever their header says.
+    participants = {
+        (field.row, field.column)
+        for field in table.fields
+        if field.row > 0 and _has_participant(field.value, cache)
+    }
     units = [
         TextUnit(
             "cells",
             field.value,
             header[field.column] if field.row > 0 and field.column < len(header) else None,
+            (field.row, field.column - 1) in participants
+            or (field.row, field.column + 1) in participants,
         )
         for field in table.fields
     ]
-    texts, counts = neutralise_units(units, detector, book)
+    texts, counts = _neutralise_units(units, cache, book)
     return NeutralisedFile(
         encode(table.rebuild(texts), encoded), dict(counts), detector.participant_pattern_defined
     )

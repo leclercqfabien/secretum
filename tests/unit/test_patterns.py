@@ -15,6 +15,7 @@ from secretum.detect.patterns import (
     detect_participants,
     detect_patterns,
     detect_phones,
+    detect_possible_rpps,
     detect_postcodes,
     iban_is_valid,
     luhn_is_valid,
@@ -49,6 +50,14 @@ def values(detections: list, text: str) -> list[str]:  # type: ignore[type-arg]
         ("on 12 January 2027", "12 January 2027"),
         ("in March 2028", "March 2028"),
         ("le 12 sept. 2027", "12 sept. 2027"),
+        ("on 04/16/2027", "04/16/2027"),
+        ("on JANUARY 12, 2027", "JANUARY 12, 2027"),
+        ("visit 12-JAN-2027", "12-JAN-2027"),
+        ("visit 12JAN2027", "12JAN2027"),
+        ("visit 12 JAN 2027", "12 JAN 2027"),
+        ("visite 05-févr-2027", "05-févr-2027"),
+        ("le 2027/01/12", "2027/01/12"),
+        ("12 rue du 8 Mai 1945", "8 Mai 1945"),
     ],
 )
 def test_dates(text: str, expected: str) -> None:
@@ -61,7 +70,7 @@ def test_dates(text: str, expected: str) -> None:
     [
         "version 1.2.3",
         "32/01/2027",
-        "12/13/2027",
+        "13/13/2027",
         "tel 06.39.98.20.11",
         "le 3 mai.",
         "planète mars",
@@ -97,6 +106,8 @@ def test_emails(text: str, expected: str) -> None:
         ("+33 (0)5 36 49 21 08", "+33 (0)5 36 49 21 08"),
         ("0033 6 39 98 55 03", "0033 6 39 98 55 03"),
         ("Geneva +41 22 123 45 67.", "+41 22 123 45 67"),
+        ("Genève 0041 22 123 45 67.", "0041 22 123 45 67"),
+        ("London 0044 20 7946 0958", "0044 20 7946 0958"),
     ],
 )
 def test_phones(text: str, expected: str) -> None:
@@ -211,6 +222,10 @@ def test_invalid_participant_pattern(pattern: str) -> None:
         ("Participant 202-03-001, initiales HF.", ["HF"]),
         ("JR - 202-04-002", ["JR"]),
         ("202-03-001 inclus. Le patient du centre de Lyon a vu le Dr", []),
+        ("202-03-001 : statut final : RANDOMISE", []),
+        ("EIG du participant 202-03-001", []),
+        ("Participant 202-03-001 (ECG normal)", []),
+        ("202-03-001 : RAS", []),
     ],
 )
 def test_initials_near_a_participant(text: str, expected: list[str]) -> None:
@@ -235,3 +250,69 @@ def test_detections_record_category_method_and_position() -> None:
         assert detection.method.startswith("pattern:")
         assert detection.category in {"EMAIL", "PHONE", "DATE"}
         assert 0 <= detection.start < detection.end <= len(text)
+
+
+@pytest.mark.req("FR-01")
+@pytest.mark.req("FR-68")
+@pytest.mark.parametrize("space", ["\u00a0", "\u202f"])
+def test_identifiers_grouped_with_no_break_spaces(space: str) -> None:
+    nir = space.join(["2", "52", "07", "44", "999", "123", "36"])
+    assert nir_is_valid(nir.replace(space, ""))
+    assert values(detect_nir(f"NIR {nir}"), f"NIR {nir}") == [nir]
+    siret = space.join(["834", "567", "890", "00019"])
+    if luhn_is_valid(siret.replace(space, "")):
+        assert values(detect_ids(f"SIRET {siret}"), f"SIRET {siret}") == [siret]
+    iban = space.join(["FR76", "3000", "6000", "0112", "3456", "7890", "189"])
+    assert values(detect_ids(f"IBAN {iban}"), f"IBAN {iban}") == [iban]
+    assert values(detect_postcodes(f"75011{space}Paris"), f"75011{space}Paris") == ["75011"]
+
+
+@pytest.mark.req("FR-68")
+@pytest.mark.parametrize(
+    ("text", "iban"),
+    [
+        ("IBAN BE68 5390 0754 7034 BIC GEBABEBB", "BE68 5390 0754 7034"),
+        ("IBAN ES91 2100 0418 4502 0005 1332 EUR", "ES91 2100 0418 4502 0005 1332"),
+    ],
+)
+def test_iban_followed_by_a_word(text: str, iban: str) -> None:
+    assert iban_is_valid(iban)
+    assert values(detect_ids(text), text) == [iban]
+
+
+def _with_luhn_key(body: str) -> str:
+    return next(body + str(k) for k in range(10) if luhn_is_valid(body + str(k)))
+
+
+@pytest.mark.req("FR-68")
+@pytest.mark.parametrize(
+    ("text", "found"),
+    [
+        ("RPPS 10003456789", True),
+        ("n° RPPS : 10003456789", True),
+        ("10003456789 (RPPS)", True),
+        ("Dr X, RPPS n° 100 034 567 89", True),
+        ("lot 10003456789", False),
+        ("RPPS du centre.\n10003456789", False),
+        ("RPPS : voir annexe, lot de production numéro 10003456789", False),
+    ],
+)
+def test_rpps_only_with_the_word_rpps_nearby(text: str, found: bool) -> None:
+    assert bool(detect_ids(text)) is found
+
+
+@pytest.mark.req("FR-67")
+@pytest.mark.parametrize("text", ["ECG_202-03-001.pdf", "S202-03-001", "visite202-03-001"])
+def test_participant_number_next_to_letters(text: str) -> None:
+    found = detect_participants(text, participant_regex("202-NN-NNN"))
+    assert values(found, text) == ["202-03-001"]
+
+
+@pytest.mark.req("FR-68")
+def test_possible_rpps_is_signalled_not_detected() -> None:
+    rpps = _with_luhn_key("1000345678")
+    other = _with_luhn_key("3456789012")
+    text = f"praticien {rpps}, lot {other}\nRPPS {rpps}"
+    assert values(detect_possible_rpps(text), text) == [rpps]
+    assert all(d.method == "pattern:rpps-possible" for d in detect_possible_rpps(text))
+    assert values(detect_ids(f"praticien {rpps}"), f"praticien {rpps}") == []
