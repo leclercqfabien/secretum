@@ -288,13 +288,6 @@ def test_supported_formats(name: str, expected: FileFormat) -> None:
 
 
 @pytest.mark.req("FR-61")
-def test_excel_is_recognised_but_not_yet_available() -> None:
-    with pytest.raises(UnsupportedFile, match="not available"):
-        identify(SOURCE / "site-list.xlsx")
-    assert identify(SOURCE / "site-list.xlsx", frozenset(FileFormat)) is FileFormat.XLSX
-
-
-@pytest.mark.req("FR-61")
 @pytest.mark.parametrize(
     ("name", "content"),
     [

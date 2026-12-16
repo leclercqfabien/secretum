@@ -6,7 +6,7 @@
 | Markdown | `.md`, `.markdown` | Available |
 | CSV | `.csv` | Available |
 | Word | `.docx` | Available |
-| Excel | `.xlsx` | Recognised, not yet available (batch 1, task 8) |
+| Excel | `.xlsx` | Available |
 
 Any other file is refused, and so is a file whose content does not match its extension, for example a Word file renamed `.txt` or a PDF renamed `.csv` (FR-61). The message never repeats the file name.
 
@@ -39,6 +39,25 @@ The whole text is processed. The encoding and the line endings (Windows CRLF or 
 **Content that stops the run (FR-52).** The run stops, before anything is written, if the document contains an embedded object (for example an Excel table pasted as an object), a chart, a SmartArt graphic, ink, an embedded font, an ActiveX control, macros or imported content (alternative format chunk). The message names the kind of content, never a value. Remove that content from a copy of the document (or paste it as plain text or as a picture) and run again.
 
 **Files Secretum refuses.** Password-protected files, damaged packages, files with a document type declaration inside a part, files saved as Strict Open XML, and files whose main document, header, footer, notes or comments part is not recognised as Word text (so that no text can be left unprocessed). Save such a file again in Word as a Word document (.docx). Refusal messages name a kind of content, never a path from inside the file.
+
+## Excel (FR-53)
+
+**What is processed.** Every cell value, in visible and hidden sheets, rows and columns; the text inside formulas (for example `CONCATENATE("Étude ","VLM-2817-202")`) and the last calculated result of text formulas; sheet names; defined names; comments, threaded comments and their authors; headers and footers; hyperlinks (display text and tooltip); data validation messages; AutoFilter criteria; conditional formatting text and formulas (x14 extensions included); table column names, total row labels, calculated column and total row formulas; image names and descriptions; the user name of the file-sharing settings; and the core, extended and custom document properties. In v1.0 every cell is processed as free text (decision Q1). Initials are detected in a column whose first-row header contains the word "initiales" or "initials" (FR-69). A shared string that no cell uses any more once values are replaced is emptied, so the original never stays in the workbook.
+
+**What is kept.** Cell styles, number formats, column widths, hidden and visible states, formulas and every part without a replaced value.
+
+**Special cases.**
+
+- **Dates stored as numbers.** A cell whose number format shows a date (for example `dd/mm/yyyy`) is read as the date it shows (`18/01/2027`). When it is replaced, the cell holds the code as text and keeps its style. Durations and times (`[h]:mm`) are not dates. A date calculated by a formula is kept, because Excel recalculates it.
+- **Other numbers** are read as they are stored; a number that is replaced (for example a telephone number stored as a number) becomes text.
+- **Sheet names and defined names.** When a sheet is renamed, every formula, defined name and hyperlink that refers to it is rewritten. Defined names and table names cannot contain braces: they take the code without its braces, for example `Liste_Velmorance` becomes `Liste_SPONSOR`. Underscores in names are read as spaces for detection.
+- A sheet name cannot be longer than 31 characters or hold `[ ] : * ? / \`. If a replaced name would break these rules, the run stops and nothing is written; shorten the sheet name and run again.
+- Mentions in threaded comments are removed when the comment text is replaced (their positions would no longer match); the mentioned person stays in the comment's list of people.
+- Every sheet listed by the workbook must be found, and every sheet part must be listed; otherwise the run stops (fail safe).
+- Formatting codes of headers and footers (`&C`, `&"Arial,Bold"`, `&12`) are kept and do not hide the values next to them.
+- The thumbnail picture is removed, as for Word.
+
+**Content that stops the run (SR-11).** Pivot tables and their caches, charts and chart sheets, links to other workbooks, data connections and query tables, embedded objects, slicers and timelines, data models, rich data types, form and ActiveX controls, macros, and text inside drawing shapes. The message names the kind of content, never a value. Remove that content from a copy of the workbook (for example by pasting a pivot table as values) and run again. A table column name that would be renamed stops the run whenever any formula of the workbook uses a structured reference (`Tableau1[...]`), because Secretum cannot rewrite structured references yet.
 
 ## File name (FR-62)
 
