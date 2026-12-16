@@ -90,19 +90,31 @@ These components are not distributed with Secretum and are not loaded at run tim
 | lxml-stubs | 0.5.1 | Apache-2.0 | Type annotations of lxml for mypy |
 | hatchling | build only | MIT | Build back end |
 | uv | 0.11 or later | MIT or Apache-2.0 | Environment and lock file |
+| hypothesis | 6.177.0 | MPL-2.0 | Property-based tests (VMP section 6.2) |
+| mutmut | 3.10.0 | BSD-3-Clause | Mutation testing of the high-priority modules (VMP section 7.2) |
+| pytest-cov | 7.1.0 | MIT | Branch coverage measurement (VMP section 7.2) |
 
 Indirect development dependencies, pinned in `uv.lock`:
 
 | Component | Version | Licence | Required by |
 | --- | --- | --- | --- |
 | ast_serialize | 0.13.1 | MIT | mypy |
+| coverage | 7.18.0 | Apache-2.0 | pytest-cov, mutmut |
 | iniconfig | 2.3.1 | MIT | pytest |
+| libcst | 1.9.0 | MIT (some files PSF-2.0) | mutmut |
 | librt | 0.17.0 | MIT | mypy |
+| linkify-it-py | 2.2.1 | MIT | textual |
+| mdit-py-plugins | 0.7.0 | MIT | textual |
 | mypy_extensions | 1.2.0 | MIT | mypy |
 | packaging | 26.4 | Apache-2.0 OR BSD-2-Clause | pytest |
 | pathspec | 1.1.1 | MPL-2.0 | mypy |
+| platformdirs | 4.15.1 | MIT | textual |
 | pluggy | 1.7.0 | MIT | pytest |
 | Pygments | 2.21.0 | BSD-2-Clause | pytest |
+| pyyaml-ft | 8.0.0 | MIT | libcst |
+| setproctitle | 1.3.8 | BSD-3-Clause | mutmut |
+| sortedcontainers | 2.4.0 | Apache-2.0 | hypothesis |
+| textual | 8.2.8 | MIT | mutmut |
 | typing_extensions | 4.16.0 | PSF-2.0 | mypy |
 
-*MPL-2.0 (pathspec) is a file-level copyleft licence, compatible with EUPL-1.2; pathspec is used by mypy during development only and is not distributed with Secretum.*
+*MPL-2.0 (pathspec, hypothesis) is a file-level copyleft licence, compatible with EUPL-1.2; these packages are used during development only and are not distributed with Secretum.*
