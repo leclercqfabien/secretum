@@ -35,4 +35,15 @@
 ## Reviews
 
 - **Independent review:** <link to the comment of the separate review session, or to the archived `External review (<reviewer>)` comment>
-- **Human review:** recorded by Fabien Leclercq as a comment starting with `Human review:` (change-control.md, section 3). Only Fabien Leclercq merges.
+- **Human review:** recorded by Fabien Leclercq in the merge commit message (change-control.md, section 3, step 6). Only Fabien Leclercq merges, with "Create a merge commit".
+
+## Merge commit message
+
+<!-- Draft for the human reviewer. The author fills in the class and the independent review; the decision stays open. The reviewer chooses the decision, checks the rest and pastes it into the merge dialog. -->
+
+```
+Human review: <approved | changes requested>
+Change class: <major | minor | editorial>
+Reviewed: complete diff + <independent review: link>
+Remarks: none
+```

@@ -3,7 +3,7 @@
 | Item | Value |
 | --- | --- |
 | Document | `docs/validation/VMP.md` |
-| Version | 0.4, draft for review |
+| Version | 0.5, draft for review |
 | Date | 16 December 2026 |
 | Author | Fabien Leclercq, with Claude (AI development tool, section 6) |
 | Status | Not approved. To be approved together with the SRS |
@@ -106,15 +106,15 @@ Only the fictitious STUDY-99 test set is used in the repository (TR-06, TR-10). 
 | --- | --- | --- |
 | User requirements | Requirements specification v0.4 (French), outside the repository | Draft |
 | Software requirements specification | `SRS.md` | Draft v0.6.7 |
-| Validation master plan | `VMP.md` (this document) | Draft v0.4 |
-| Risk assessment | `risk-assessment.md` | Draft v0.3 |
+| Validation master plan | `VMP.md` (this document) | Draft v0.5 |
+| Risk assessment | `risk-assessment.md` | Draft v0.5 |
 | Traceability matrix | `traceability.csv`, checked by `tests/unit/test_traceability.py` | In use |
 | Component list | `components.md` | In use |
-| Change control and release procedure | `change-control.md` | Draft v0.3 |
+| Change control and release procedure | `change-control.md` | Draft v0.4 |
 | Test protocols | `test-protocols/` | Templates |
-| Test reports and test set replays | `test-reports/` | Templates |
-| Deviations | `deviations/` | Template |
-| Review records | `reviews/` | Template |
+| Test reports and test set replays | `test-reports/` | Template; development reports (detection measurements, mutation baseline) |
+| Deviations | `deviations/` | Template; DEV-2026-001 and 002 closed, DEV-2026-003 and 004 open |
+| Review records | `reviews/` (ground truth); merge commit messages on `main` (pull requests) | Ground truth: not yet reviewed; pull requests: from #3 |
 | Validation summary report | `test-reports/VSR-<version>.md` | At release |
 | User guide | `docs/user-guide/` | In progress |
 
@@ -139,7 +139,7 @@ Most of the code, tests and documents of Secretum are written by an AI developme
 
 ### 6.3 Attributability on GitHub
 
-The AI tool acts on GitHub through Fabien Leclercq's own account. GitHub therefore shows the same account for actions of the tool and actions of the person, and the author of a pull request cannot approve it. Attribution relies on: the footer on everything the tool posts; the rule that the tool never merges or approves; and the human review record, which only the person writes (section 9.2). This limitation is accepted for v1.0. A separate GitHub identity for the tool would remove it.
+The AI tool acts on GitHub through Fabien Leclercq's own account. GitHub therefore shows the same account for actions of the tool and actions of the person, and the author of a pull request cannot approve it. Attribution relies on: the footer on everything the tool posts; the rule that the tool never merges or approves; and the human review record, the merge commit message, whose decision only the person writes (section 9.2). This limitation is accepted for v1.0. A separate GitHub identity for the tool would remove it.
 
 ### 6.4 Segregation of duties
 
@@ -169,7 +169,7 @@ The 90 % threshold for v1.0 was confirmed by Fabien Leclercq on 16 December 2026
 
 | Criterion | Threshold |
 | --- | --- |
-| Automated tests | All pass, on Python 3.12 and 3.13, on Linux and on macOS |
+| Automated tests | All pass, on Python 3.12 and 3.13, on Linux (CI, every pull request and every push to `main`) and on macOS (CI job run on demand on the release commit, `change-control.md` section 6, step 3; and OQ on the reference workstation) |
 | Static checks | `ruff check`, `ruff format --check` and `mypy --strict` pass |
 | Branch coverage, whole package | ≥ 90 % |
 | Branch coverage, high-priority modules (`risk-assessment.md`, section 4.1) | 100 %, or each uncovered branch justified in the test report |
@@ -203,7 +203,7 @@ The PQ is performed by each user organisation in its own environment, on documen
 Summarised here; detailed in `change-control.md`.
 
 - Every change goes through a pull request that follows the template in `.github/pull_request_template.md`: requirements affected, risk impact, requalification needed.
-- **9.2 Human review record.** Before merging, Fabien Leclercq writes a pull request comment that starts with `Human review:`, states what was reviewed and the decision. Only Fabien Leclercq merges.
+- **9.2 Human review record.** Fabien Leclercq records his review in the merge commit message: it starts with `Human review: approved`, gives the change class and states what was reviewed (`change-control.md`, section 3, step 6). The author may prepare a draft with the decision left open; only Fabien Leclercq writes the decision, and only he merges.
 - Behaviour changes update together the SRS, the tests, the traceability matrix and the user guide (`CLAUDE.md`).
 - Versions are numbered as described in `change-control.md`; every release is a signed, annotated git tag, with its test report and the SHA-256 of the built package.
 - Components and models are pinned (SR-09); a change of version triggers the test set replay (TR-11).
@@ -229,3 +229,4 @@ Summarised here; detailed in `change-control.md`.
 | 0.2 | 16 December 2026 | Section 7.1: free-text threshold confirmed after the first measurement, scope limited to documents; structured listings measured separately |
 | 0.3 | 16 December 2026 | External review (Gemini): section 5 versions corrected; section 6.2, control 5, and section 7.2 accept an archived external review as the independent review |
 | 0.4 | 16 December 2026 | Section 7.1 aligned with SRS 0.5.4 section 7: the 90 % threshold also applies to structured listings, reported separately (DEV-2026-001 closed by correction, FR-71) |
+| 0.5 | 16 December 2026 | Sections 6.3 and 9.2: the human review record is the merge commit message (DEV-2026-003); section 5 statuses brought up to date; section 7: where the macOS test run comes from (DEV-2026-004) |

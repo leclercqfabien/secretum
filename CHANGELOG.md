@@ -26,6 +26,8 @@ Only a version with a signed tag and an approved validation summary report is a 
 - Two-step `neutralise` with the review file, human-only gate (interactive terminal, typed run ID, Touch ID or session password), check override with a recorded justification, exit status 7 (FR-40, FR-41, FR-46 to FR-48, SR-06, SR-07).
 - `purge --run`: deletes the files of a run that hold original values, human-only (FR-24, SR-10).
 - Human-only gate: no run ID typed any more, the operation and its effects are shown before Touch ID; the justification of an override is kept in `override.txt` in the run folder (deleted by purge), it is typed at the terminal, never on the command line (`--justification` is refused); the report and the log record its SHA-256 only; the override is refused if the run report is missing or damaged (FR-24, FR-43, FR-46, SR-04, SR-06).
+- Human review record: the merge commit message, in a fixed form drafted by the author with the decision left open (change-control.md 0.4, section 3; VMP 0.5, section 9.2; DEV-2026-003).
+- Continuous integration: the macOS job runs on release tags and on demand only, until a macOS runner is available to the repository (DEV-2026-004); VMP section 5 lists DEV-2026-004 as open.
 - Continuous integration: `runner.py` joins the modules held at 100 % branch coverage; error paths of the run steps tested; an outputs path that is not a folder is reported as not writable (SR-11, VMP 7.2).
 - Lists: a denylist code used on several lines is refused at validation. **Incompatible change:** denylists that accepted a code on several lines (variants written as separate lines, or the same line in the common and the study list) are now refused; write the variants on the line of the term; SRS 0.6.7 records the decisions of 16/12/2026 on bibliographic references (v1.1), other cloud services (v3.0), a packaged macOS application (v4.0) and a Windows port (v5.0) (FR-16, FR-73, TR-13, TR-14, SR-15).
 - Version control: this changelog, a single version number set in `pyproject.toml` and checked by `tests/unit/test_version.py`, release rules (change-control.md, sections 5 and 6).
@@ -33,6 +35,7 @@ Only a version with a signed tag and an approved validation summary report is a 
 ### Fixed
 
 - Allowlist: a name found by Presidio that overlaps an allowlisted term is cut, so that the allowlisted term stays in clear text and the rest of the name is still replaced (FR-05, anomaly #20).
+- Normalisation of list terms is idempotent: a character that folds to a space (U+00B8) joins the run of spaces, compatibility forms are folded before the case, and apostrophes and hyphens produced by the decomposition (U+0149, U+207B, U+2033) are mapped too (FR-06, anomaly #8).
 
 ## [0.0.1] - 2026-12-16
 
