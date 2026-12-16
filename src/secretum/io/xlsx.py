@@ -121,11 +121,17 @@ _VALIDATION_ATTRIBUTES = ("prompt", "promptTitle", "error", "errorTitle")
 
 
 def is_date_format(code: str) -> bool:
-    """True if an Excel number format code displays a date."""
-    stripped = re.sub(r'"[^"]*"|\[[^\]]*\]|\\.|_.|\*.', "", code).lower()
+    """True if an Excel number format code displays a date.
+
+    Elapsed times in brackets (``[h]:mm``, ``[mm]:ss``) are durations, not dates;
+    other bracketed codes (locale, colour, condition) are ignored.
+    """
+    lowered = code.lower()
+    duration = re.search(r"\[(?:h+|m+|s+)\]", re.sub(r'"[^"]*"', "", lowered)) is not None
+    stripped = re.sub(r'"[^"]*"|\[[^\]]*\]|\\.|_.|\*.', "", lowered)
     if "general" in stripped:
         return False
-    has_time = "h" in stripped or "s" in stripped
+    has_time = duration or "h" in stripped or "s" in stripped
     return "d" in stripped or "y" in stripped or ("m" in stripped and not has_time)
 
 
@@ -531,7 +537,12 @@ class ExcelPackage:
             for cell in self._package.part(path).root.iter(f"{{{S}}}c"):
                 value = cell.find(f"{{{S}}}v")
                 if cell.get("t") == "s" and value is not None and value.text:
-                    used.add(int(value.text))
+                    try:
+                        used.add(int(value.text))
+                    except ValueError:
+                        raise UnsupportedContent(
+                            "a cell refers to a shared string that does not exist (SR-11)"
+                        ) from None
         part = self._package.part(shared[0])
         for index, item in enumerate(part.root.iterfind(f"{{{S}}}si")):
             if index in used:
@@ -653,7 +664,9 @@ def _render_date(serial: float, date1904: bool) -> str | None:
     return moment.strftime("%d/%m/%Y %H:%M")
 
 
-_HEADER_FOOTER_CODE = re.compile(r'&(?:"[^"]*"|\d+|[A-Za-z])')
+# Codes of Excel headers and footers: font ("&\"Arial,Bold\""), size ("&12"),
+# colour ("&KFF0000" or theme "&K01+000") and one-letter codes ("&C", "&P").
+_HEADER_FOOTER_CODE = re.compile(r'&(?:"[^"]*"|K(?:[0-9A-Fa-f]{6}|\d{2}[+-]\d{3})|\d+|[A-Za-z])')
 
 
 def _header_footer_unit(part: Part, label: str, element: etree._Element) -> list[Unit]:
