@@ -1,0 +1,140 @@
+# SPDX-License-Identifier: EUPL-1.2
+# Copyright (c) Fabien Leclercq
+"""Detection pipeline without the language model (FR-05, FR-08, FR-70)."""
+
+import pytest
+
+from secretum.detect.lists import combine, parse_allowlist, parse_denylist
+from secretum.detect.matching import Detection
+from secretum.detect.patterns import luhn_is_valid
+from secretum.detect.pipeline import Detector, resolve_overlaps
+from secretum.replace.engine import replace_text
+from secretum.replace.mapping import CodeBook
+from tests.support.study99 import FIXTURE_ROOT
+
+LISTS = FIXTURE_ROOT / "lists"
+DENYLIST, ALLOWLIST, _ = combine(
+    [parse_denylist((LISTS / "denylist.txt").read_bytes(), "STUDY-99/denylist.txt")],
+    [parse_allowlist((LISTS / "allowlist.txt").read_bytes(), "STUDY-99/allowlist.txt")],
+)
+
+
+class FakeNer:
+    """Stands in for Presidio: returns fixed spans."""
+
+    def __init__(self, *items: tuple[str, str]) -> None:
+        self.items = items
+
+    def detect(self, text: str) -> list[Detection]:
+        found = []
+        for value, category in self.items:
+            start = text.find(value)
+            while start != -1:
+                found.append(Detection(start, start + len(value), category, f"presidio:{category}"))
+                start = text.find(value, start + 1)
+        return found
+
+
+@pytest.mark.req("FR-70")
+def test_email_containing_a_denylist_term_is_one_email() -> None:
+    text = "Écrire à e.strasser@velmorance.example (Velmorance)."
+    detector = Detector(DENYLIST, ALLOWLIST)
+    result = detector.detect(text)
+    assert [(text[d.start : d.end], d.category) for d in result.detections] == [
+        ("e.strasser@velmorance.example", "EMAIL"),
+        ("Velmorance", "SPONSOR"),
+    ]
+    replaced = replace_text(text, result.detections, CodeBook(DENYLIST))
+    assert replaced == "Écrire à {EMAIL_0001} ({SPONSOR})."
+    assert "velmorance" not in replaced.lower()
+
+
+@pytest.mark.req("FR-70")
+def test_equal_length_denylist_wins() -> None:
+    text = "Le promoteur Velmorance Pharma."
+    detector = Detector(DENYLIST, ALLOWLIST, ner=FakeNer(("Velmorance Pharma", "PERSON")))
+    result = detector.detect(text)
+    assert [(d.category, d.method) for d in result.detections] == [("SPONSOR", "denylist")]
+    assert [d.method for d in result.overlapped] == ["presidio:PERSON"]
+
+
+@pytest.mark.req("FR-70")
+def test_longest_span_wins() -> None:
+    text = "Centre cardiologique du Val-Fleuri"
+    detector = Detector(DENYLIST, ALLOWLIST, ner=FakeNer(("Val-Fleuri", "LOCATION")))
+    (detection,) = detector.detect(text).detections
+    assert (detection.start, detection.end, detection.category) == (0, len(text), "SITE")
+
+
+@pytest.mark.req("FR-70")
+def test_resolution_order_is_stable() -> None:
+    a = Detection(0, 5, "PERSON", "presidio:PERSON")
+    b = Detection(2, 7, "LOCATION", "presidio:LOCATION")
+    c = Detection(6, 9, "DATE", "pattern:x")
+    for ordering in ([a, b, c], [c, b, a], [b, a, c]):
+        kept, dropped = resolve_overlaps(ordering)
+        assert kept == (a, c)
+        assert dropped == (b,)
+
+
+@pytest.mark.req("FR-05")
+def test_allowlist_applies_to_ner_not_to_denylist() -> None:
+    text = "Le signe de Babinski est absent ; le Dr Babinski n'est pas venu."
+    detector = Detector(DENYLIST, ALLOWLIST, ner=FakeNer(("Babinski", "PERSON")))
+    result = detector.detect(text)
+    assert [text[d.start : d.end] for d in result.detections] == ["Babinski"]
+    assert result.detections[0].start == text.rindex("Babinski")
+    assert len(result.excluded_by_allowlist) == 1
+
+
+@pytest.mark.req("FR-67")
+def test_participant_pattern_is_reported_when_missing() -> None:
+    assert not Detector(DENYLIST, ALLOWLIST).participant_pattern_defined
+    detector = Detector(DENYLIST, ALLOWLIST, participant_pattern="202-NN-NNN")
+    assert detector.participant_pattern_defined
+    text = "Participant 202-03-001 (ML)"
+    assert [text[d.start : d.end] for d in detector.detect(text).detections] == [
+        "202-03-001",
+        "ML",
+    ]
+
+
+@pytest.mark.req("FR-08")
+def test_same_input_same_result() -> None:
+    text = (FIXTURE_ROOT / "source" / "ae-narrative.txt").read_text(encoding="utf-8")
+    detector = Detector(DENYLIST, ALLOWLIST, participant_pattern="202-NN-NNN")
+    first = detector.detect(text)
+    for _ in range(3):
+        assert Detector(DENYLIST, ALLOWLIST, participant_pattern="202-NN-NNN").detect(text) == first
+
+
+@pytest.mark.req("FR-70")
+def test_partial_overlap_leaves_no_fragment() -> None:
+    text = "3 place Saint Pierre Centre hospitalier Val-Fleuri"
+    a = Detection(0, len("3 place Saint Pierre Centre"), "ADDRESS", "pattern:address")
+    b = Detection(len("3 place Saint Pierre "), len(text), "SITE", "denylist", "{SITE_03}")
+    kept, dropped = resolve_overlaps([a, b], text)
+    assert [(text[d.start : d.end], d.category) for d in kept] == [
+        ("3 place Saint Pierre", "ADDRESS"),
+        ("Centre hospitalier Val-Fleuri", "SITE"),
+    ]
+    assert kept[0].method == "pattern:address:remainder"
+    assert dropped == (a,)
+
+
+@pytest.mark.req("FR-70")
+def test_contained_detection_leaves_no_remainder() -> None:
+    text = "e.strasser@velmorance.example"
+    a = Detection(0, len(text), "EMAIL", "pattern:email")
+    b = Detection(11, 21, "SPONSOR", "denylist", "{SPONSOR}")
+    kept, _ = resolve_overlaps([a, b], text)
+    assert kept == (a,)
+
+
+@pytest.mark.req("FR-68")
+def test_possible_rpps_is_a_signal() -> None:
+    key = next(str(k) for k in range(10) if luhn_is_valid(f"1000345678{k}"))
+    text = f"praticien 1000345678{key}"
+    result = Detector(DENYLIST, ALLOWLIST).detect(text)
+    assert result.detections == ()
+    assert [d.method for d in result.signals] == ["pattern:rpps-possible"]

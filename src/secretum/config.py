@@ -22,7 +22,9 @@ __all__ = [
     "Config",
     "ConfigError",
     "DataRootLayout",
+    "StudyConfig",
     "load_config",
+    "load_study_config",
 ]
 
 DEFAULT_DATA_ROOT = "~/IA/Secretum"
@@ -136,6 +138,9 @@ class DataRootLayout:
     def history(self, study_id: str | None = None) -> Path:
         return (self.common if study_id is None else self.study(study_id)) / "history"
 
+    def study_config(self, study_id: str) -> Path:
+        return self.study(study_id) / "study.toml"
+
     def proposals(self, study_id: str) -> Path:
         return self.study(study_id) / "proposals"
 
@@ -146,3 +151,38 @@ class DataRootLayout:
         if not _RUN_ID.fullmatch(run_id):
             raise ConfigError("invalid run identifier")
         return self.runs(study_id) / run_id
+
+
+@dataclass(frozen=True)
+class StudyConfig:
+    """Settings of one study, from ``<STUDY>/study.toml``."""
+
+    participant_pattern: str | None = None
+    """Pattern of participant numbers (FR-67): ``N`` digit, ``A`` capital letter, other
+    characters literal, for example ``202-NN-NNN``. None when the study defines none."""
+
+
+_PARTICIPANT_PATTERN = re.compile(r"[A-Z0-9 ./_-]{1,64}")
+
+
+def load_study_config(layout: DataRootLayout, study_id: str) -> StudyConfig:
+    """Read ``<STUDY>/study.toml``; a missing file gives the defaults."""
+    path = layout.study_config(study_id)
+    try:
+        with path.open("rb") as handle:
+            data = tomllib.load(handle)
+    except FileNotFoundError:
+        return StudyConfig()
+    except (OSError, tomllib.TOMLDecodeError):
+        raise ConfigError("the study configuration file cannot be read") from None
+    unknown = sorted(set(data) - {"participant_pattern"})
+    if unknown:
+        raise ConfigError("the study configuration has unknown keys: " + ", ".join(unknown))
+    pattern = data.get("participant_pattern")
+    if pattern is not None and (
+        not isinstance(pattern, str)
+        or not _PARTICIPANT_PATTERN.fullmatch(pattern)
+        or "N" not in pattern
+    ):
+        raise ConfigError("the participant pattern of the study configuration is invalid")
+    return StudyConfig(participant_pattern=pattern)
