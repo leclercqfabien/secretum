@@ -24,10 +24,4 @@ For the restore case, the folder `tests/fixtures/study99/source/restore/` (`mapp
 
 | Ground truth version (git commit of `expected/`) | Files reviewed | Findings | Decision | Reviewer | Date |
 | --- | --- | --- | --- | --- | --- |
-| PR33|2026-12-16_mutation-baseline.md
-2026-12-16_osa-protocol-detection.md
-2026-12-16_study99-detection-replay.md
-2026-12-16_study99-detection.md
-DEV-2026-001.md
-DEV-2026-002.md
-study99-ground-truth-review.md |NA |Approved |Fabien | 2026-12-16|
+| cf1155a | STUDY-99: all 11 files of `expected/` against `source/`, and `restore-returned.json`; OSA: `osa/expected/protocol-osa.docx.json` | Nothing missing. Two OSA errors found by the author's cross-check and corrected by #33 before this review (text box counted twice, two tracked-change authors) | Approved | Fabien Leclercq | 2026-12-16 |
