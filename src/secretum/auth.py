@@ -22,11 +22,37 @@ from typing import TextIO
 
 from secretum.host import Host
 
-__all__ = ["HumanConfirmationRefused", "confirm_human"]
+__all__ = ["HumanConfirmationRefused", "ask_human", "confirm_human", "require_terminal"]
 
 
 class HumanConfirmationRefused(Exception):
     """The operation was not confirmed by a person. The message quotes no value."""
+
+
+def require_terminal(operation: str, stdin: TextIO) -> None:
+    """Refuse *operation* unless the standard input is an interactive terminal (SR-07)."""
+    try:
+        interactive = stdin.isatty()
+    except (AttributeError, OSError, ValueError):
+        interactive = False
+    if not interactive:
+        raise HumanConfirmationRefused(
+            f"{operation} is a human-only operation: it needs an interactive terminal and "
+            "is never available to an agent or a script (SR-07)"
+        )
+
+
+def ask_human(operation: str, question: str, *, stdin: TextIO, prompt: TextIO) -> str:
+    """Ask *question* on the interactive terminal and return the line typed.
+
+    Text that may hold values (the justification of an override, FR-46) is read
+    here rather than from the command line, so that it never reaches the shell
+    history or the process list.
+    """
+    require_terminal(operation, stdin)
+    prompt.write(question)
+    prompt.flush()
+    return stdin.readline().rstrip("\r\n")
 
 
 def confirm_human(
@@ -44,15 +70,7 @@ def confirm_human(
     names of Secretum's own files or text typed by the user, never a value read
     from a document.
     """
-    try:
-        interactive = stdin.isatty()
-    except (AttributeError, OSError, ValueError):
-        interactive = False
-    if not interactive:
-        raise HumanConfirmationRefused(
-            f"{operation} is a human-only operation: it needs an interactive terminal and "
-            "is never available to an agent or a script (SR-07)"
-        )
+    require_terminal(operation, stdin)
     lines = [f"Secretum is about to {operation} for run {run_id}.", *details]
     prompt.write("\n".join(lines) + "\nConfirm with Touch ID or your session password.\n")
     prompt.flush()

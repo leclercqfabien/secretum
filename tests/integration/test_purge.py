@@ -58,9 +58,9 @@ def test_purge_of_a_run_waiting_for_review_or_override(
     assert purge(run_id, home)[0] == ExitStatus.OK
     assert sorted(p.name for p in folder.iterdir()) == ["report.md", "run.json", "state.json"]
     status, _, _ = run(
-        ["check", "--override", run_id, "--justification", "A justification long enough."],
+        ["check", "--override", run_id],
         home,
-        Terminal(run_id + "\n"),
+        Terminal("A justification long enough.\n"),
     )
     assert status == ExitStatus.REFUSED
     assert outputs(home) == []
@@ -127,9 +127,9 @@ def test_purge_deletes_the_override_justification(
 ) -> None:
     run_id = _failed_run(home, monkeypatch)
     status, _, err = run(
-        ["check", "--override", run_id, "--justification", "Checked by hand, see notes."],
+        ["check", "--override", run_id],
         home,
-        Terminal(run_id + "\n"),
+        Terminal("Checked by hand, see notes.\n"),
     )
     assert status == ExitStatus.OK, err
     folder = run_folder(home)

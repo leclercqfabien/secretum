@@ -13,6 +13,7 @@ from openpyxl import load_workbook
 
 from secretum import runner
 from secretum.check import CheckResult, Finding
+from secretum.cli import main
 from secretum.environment import EnvironmentRefused
 from secretum.exitcodes import ExitStatus
 from secretum.runlog import read_entries
@@ -163,9 +164,9 @@ def _override(
     stdin: io.StringIO | None = None,
 ) -> tuple[int, dict[str, object], str]:
     return run(
-        ["check", "--override", run_id, "--justification", justification],
+        ["check", "--override", run_id],
         home,
-        Terminal(run_id + "\n") if stdin is None else stdin,
+        Terminal(justification + "\n") if stdin is None else stdin,
     )
 
 
@@ -206,8 +207,11 @@ def test_justification_length_is_checked(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     run_id = _failed_run(home, monkeypatch)
-    for justification in ("too short", "x" * 501):
-        assert _override(run_id, justification, home)[0] == ExitStatus.REFUSED
+    host = FakeHost()
+    for justification in ("too short", "x" * 501, ""):
+        status, _, _ = run(["check", "--override", run_id], home, Terminal(justification), host)
+        assert status == ExitStatus.REFUSED
+    assert host.reasons == []  # no Touch ID asked for a justification refused anyway
     assert outputs(home) == []
     assert not (run_folder(home) / "override.txt").exists()
 
@@ -239,8 +243,57 @@ def test_override_needs_a_person(home: Path, monkeypatch: pytest.MonkeyPatch) ->
     status, _, _ = _override(run_id, "A justification long enough.", home, io.StringIO(run_id))
     assert status == ExitStatus.NOT_CONFIRMED
     assert outputs(home) == []
-    status, _, _ = run(["check", "--override", run_id], home, Terminal(run_id + "\n"))
-    assert status == ExitStatus.USAGE
+    assert not (run_folder(home) / "override.txt").exists()
+
+
+@pytest.mark.req("FR-46")
+@pytest.mark.req("SR-04")
+def test_justification_is_never_taken_from_the_command_line(
+    home: Path,  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    run_id = _failed_run(home, monkeypatch)
+    status, summary, _ = run(
+        ["check", "--override", run_id, "--justification", "Checked with Velmorance Pharma."],
+        home,
+        Terminal("A justification long enough.\n"),
+    )
+    assert status == ExitStatus.USAGE and "shell history" in str(summary["message"])
+    assert "Velmorance" not in str(summary)
+    assert outputs(home) == []
+
+
+@pytest.mark.req("SR-06")
+@pytest.mark.req("FR-46")
+def test_justification_is_shown_before_authentication(
+    home: Path,  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    run_id = _failed_run(home, monkeypatch)
+    err = io.StringIO()
+    shown: list[str] = []
+
+    class WatchingHost(FakeHost):
+        def authenticate_user(self, reason: str) -> bool:
+            shown.append(err.getvalue())
+            return False
+
+    status = main(
+        ["check", "--override", run_id, "--json"],
+        environ={"LANG": "en_GB.UTF-8"},
+        home=home,
+        host=WatchingHost(),
+        stdout=io.StringIO(),
+        stderr=err,
+        stdin=Terminal("Common word taken for a name.\n"),
+    )
+    assert status == ExitStatus.NOT_CONFIRMED
+    (before,) = shown
+    assert "Justification for overriding the check" in before
+    assert f"override the failed check for run {run_id}" in before
+    assert "- Justification: Common word taken for a name." in before
+    assert outputs(home) == []
+    assert not (run_folder(home) / "override.txt").exists()
 
 
 @pytest.mark.req("FR-46")

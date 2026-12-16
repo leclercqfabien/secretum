@@ -21,7 +21,7 @@ from pathlib import Path
 from typing import NoReturn, TextIO
 
 from secretum import __version__, netguard
-from secretum.auth import HumanConfirmationRefused, confirm_human
+from secretum.auth import HumanConfirmationRefused, ask_human, confirm_human
 from secretum.check import CheckResult, render_check
 from secretum.config import Config, ConfigError, DataRootLayout, load_config
 from secretum.detect.lists import ListError
@@ -38,6 +38,8 @@ from secretum.replace.engine import SourceHasCodes
 from secretum.review import ReviewError
 from secretum.runlog import append_entry, system_user
 from secretum.runner import (
+    MAX_JUSTIFICATION,
+    MIN_JUSTIFICATION,
     apply_review,
     check_path,
     find_run,
@@ -58,8 +60,8 @@ class CommandResult:
     message: str
     run_id: str | None = None
     log_note: str | None = None
-    """Added to the log entry: the justification of an override (FR-46), already
-    checked to hold no value. Every other message stays out of the log."""
+    """Added to the log entry: the SHA-256 of an override's justification (FR-46),
+    never its text. Every other message stays out of the log."""
 
 
 class _Parser(argparse.ArgumentParser):
@@ -176,10 +178,14 @@ def build_parser() -> _Parser:
     check.add_argument(
         "--override",
         metavar="RUN_ID",
-        help="override the failed check of this run, with a written justification." + _HUMAN_ONLY,
+        help="override the failed check of this run; Secretum asks for a written justification"
+        " at the terminal." + _HUMAN_ONLY,
     )
     check.add_argument(
-        "--justification", metavar="TEXT", help="written justification required by --override"
+        "--justification",
+        metavar="TEXT",
+        help="refused: a justification may hold values and is never given on the command line"
+        " (shell history); type it when --override asks for it",
     )
 
     restore = _subparser(
@@ -224,6 +230,14 @@ class Context:
         An unknown run is refused first: Touch ID is never asked for nothing.
         """
         find_run(self.layout, run_id)
+        self.authenticate(operation, run_id, details)
+
+    def ask(self, operation: str, question: str) -> str:
+        """Read a line typed by the user at the interactive terminal (SR-07)."""
+        return ask_human(operation, question, stdin=self.stdin, prompt=self.prompt)
+
+    def authenticate(self, operation: str, run_id: str, details: Sequence[str]) -> None:
+        """Show *details*, then ask for macOS authentication (SR-06)."""
         confirm_human(
             operation, run_id, details, stdin=self.stdin, prompt=self.prompt, host=self.host
         )
@@ -314,18 +328,38 @@ def _check(args: argparse.Namespace, context: Context) -> CommandResult:
 def _override(args: argparse.Namespace, context: Context) -> CommandResult:
     if args.study is not None or args.file is not None or args.run is not None:
         return CommandResult(ExitStatus.USAGE, "check --override takes no --study, --run or FILE")
-    if not args.justification or not args.justification.strip():
-        return CommandResult(ExitStatus.USAGE, "check --override needs --justification")
-    context.confirm(
-        "override the failed check",
+    if args.justification is not None:
+        return CommandResult(
+            ExitStatus.USAGE,
+            "the justification is never given on the command line (it would stay in the shell"
+            " history): run 'secretum check --override RUN_ID' and type it when asked",
+        )
+    operation = "override the failed check"
+    find_run(context.layout, args.override)
+    justification = " ".join(
+        context.ask(
+            operation,
+            f"Justification for overriding the check of run {args.override}"
+            f" ({MIN_JUSTIFICATION} to {MAX_JUSTIFICATION} characters, kept in the run folder"
+            " only):\n> ",
+        ).split()
+    )
+    if not MIN_JUSTIFICATION <= len(justification) <= MAX_JUSTIFICATION:
+        return CommandResult(
+            ExitStatus.REFUSED,
+            f"the justification must have {MIN_JUSTIFICATION} to {MAX_JUSTIFICATION} characters",
+            args.override,
+        )
+    context.authenticate(
+        operation,
         args.override,
         [
             "- The transformed file is exported to the outputs folder although its check failed.",
-            f"- Justification: {' '.join(args.justification.split())}",
+            f"- Justification: {justification}",
         ],
     )
     digest = override_check(
-        args.override, args.justification, system_user(), context.config, context.layout
+        args.override, justification, system_user(), context.config, context.layout
     )
     return CommandResult(
         ExitStatus.OK,

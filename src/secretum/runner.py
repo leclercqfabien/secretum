@@ -460,6 +460,7 @@ def check_path(
     return CheckOutcome(check_file(data, path.name, file_format, lists.denylist, detector))
 
 
+MIN_JUSTIFICATION = 10
 MAX_JUSTIFICATION = 500
 OVERRIDE_FILE = "override.txt"
 """Justification of an override, kept in the run folder only (FR-46, SR-04)."""
@@ -487,9 +488,9 @@ def override_check(
     Returns the SHA-256 of the justification as recorded.
     """
     text = " ".join(justification.split())
-    if not 10 <= len(text) <= MAX_JUSTIFICATION:
+    if not MIN_JUSTIFICATION <= len(text) <= MAX_JUSTIFICATION:
         raise EnvironmentRefused(
-            f"the justification must have 10 to {MAX_JUSTIFICATION} characters"
+            f"the justification must have {MIN_JUSTIFICATION} to {MAX_JUSTIFICATION} characters"
         )
     _, run_dir = find_run(layout, run_id)
     state = _read_state(run_dir)
