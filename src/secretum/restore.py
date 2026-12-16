@@ -24,9 +24,9 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Literal
 
+from secretum.codes import CATEGORIES, TWO_DIGIT_CATEGORIES, code_category
 from secretum.io.csvfile import CsvError, parse_csv
 from secretum.io.textfile import decode, encode
-from secretum.replace.codes import CATEGORIES, TWO_DIGIT_CATEGORIES, code_category
 from secretum.storage import InsideForbiddenFolder, is_inside, make_private_dirs, write_new_bytes
 
 __all__ = [

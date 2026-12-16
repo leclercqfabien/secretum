@@ -82,7 +82,7 @@ This table is the only list of high-priority modules. The VMP (sections 3.1 and 
 | `replace/` | R-09 | Written |
 | `neutralise.py` (text units, file names, initials cells, CSV rows) | R-01 (FR-62), R-02 (FR-69), R-05, R-09, R-22 (FR-25, FR-54) | Batch 1, task 6 |
 | `restore.py` | R-09, R-10 | Written |
-| `check/` (including `check/denylist.py`) | R-01 to R-06 | Batch 1, task 9 |
+| `check/` (`__init__.py`, `denylist.py`) | R-01 to R-06 | Written |
 | `runs.py` (run folders, output file names) | R-01 (FR-62), R-12, R-14 (mode 0700) | Batch 1 |
 | `config.py`: study configuration (`load_study_config`, participant pattern) | R-02 (FR-67) | Batch 1 |
 | `auth.py`, and the human-only gate of `cli.py` | R-08 | To be written |

@@ -1,0 +1,278 @@
+# SPDX-License-Identifier: EUPL-1.2
+# Copyright (c) Fabien Leclercq
+"""Independent check of a file before it leaves the controlled environment.
+
+FR-41: after replacement, the transformed file is checked by (a) a new detection
+on its text and (b) a search for every denylist term in its text, in the raw XML
+of every part, in every other member of the package, and in its file name. Any
+denylist term or any new detection fails the check, and a failed check blocks the
+export (FR-47, SR-11).
+
+FR-45: the same check applies to any supported file (use case U4), and also
+reports codes left in the file, document properties that may hold personal data,
+comments, tracked changes, hidden text and hidden sheets, rows or columns.
+
+The denylist search (:mod:`secretum.check.denylist`) is written independently
+of the replacement and detection code (decision Q11): a fault in one cannot hide
+itself in the other. The package never imports ``secretum.replace``.
+Results hold categories, methods and part
+names, never a value of the file.
+"""
+
+import html
+import io
+import re
+import urllib.parse
+import zipfile
+from collections import Counter
+from collections.abc import Iterable, Iterator
+from dataclasses import dataclass
+
+from secretum.check.denylist import find_terms, fold
+from secretum.detect.lists import Denylist
+from secretum.detect.pipeline import Detector
+from secretum.io.csvfile import parse_csv
+from secretum.io.docx import WordPackage
+from secretum.io.formats import FileFormat
+from secretum.io.textfile import decode
+from secretum.io.xlsx import ExcelPackage
+
+__all__ = ["CheckResult", "Finding", "check_file", "fold", "render_check"]
+
+_CODE = re.compile(r"\{[A-Z]+(?:_[0-9]+)?\}")
+_TAG = re.compile(r"<[^>]*>")
+_ATTRIBUTE = re.compile(r"""=\s*(?:"([^"]*)"|'([^']*)')""")
+# Tags that end a block of text (paragraph, cell, row, break, tab, shared string):
+# replaced by a line break in the tag-stripped view, so that the text of two blocks
+# never glues together (``Velmorance PharmaDr Martin``).
+_BLOCK_TAG = re.compile(
+    r"</(?:[\w]+:)?(?:p|tc|tr|si|c|row|is|comment|t)>|<(?:[\w]+:)?(?:br|cr|tab)\b[^>]*/?>"
+)
+# What may stand next to a code in a detection without being data: courtesy titles,
+# spaces and punctuation (``Dr {INVESTIGATOR_01}``).
+_AROUND_CODE = re.compile(
+    r"(?:\b(?:dr|pr|docteur|professeur|m|mme|mlle|mr|mrs|ms|monsieur|madame)\b|[\W_])*",
+    re.IGNORECASE,
+)
+_FEATURE_PATTERNS = {
+    "comments": re.compile(rb"<(?:w:comment|comment|threadedComment)[\s>]"),
+    "tracked changes": re.compile(rb"<w:(?:ins|del|moveFrom|moveTo)[\s>]"),
+    # w:vanish is on unless its value is 0, false or off.
+    "hidden text": re.compile(
+        rb"<w:(?:vanish|specVanish)(?![^>]*\bw:val=([\"'])(?:0|false|off)\1)[\s/>]"
+    ),
+    # Attribute values may be in double or single quotes.
+    "hidden sheets": re.compile(rb"<(?:\w+:)?sheet\b[^>]*\bstate=([\"'])(?:hidden|veryHidden)\1"),
+    "hidden rows": re.compile(rb"<(?:\w+:)?row\b[^>]*\bhidden=([\"'])(?:1|true)\1"),
+    "hidden columns": re.compile(rb"<(?:\w+:)?col\b[^>]*\bhidden=([\"'])(?:1|true)\1"),
+}
+_PERSONAL_PROPERTIES = {
+    "author property": re.compile(r"<dc:creator\b[^>]*>(.*?)</dc:creator>", re.S),
+    "last modified by property": re.compile(
+        r"<cp:lastModifiedBy\b[^>]*>(.*?)</cp:lastModifiedBy>", re.S
+    ),
+    "company property": re.compile(r"<Company\b[^>]*>(.*?)</Company>", re.S),
+    "manager property": re.compile(r"<Manager\b[^>]*>(.*?)</Manager>", re.S),
+}
+
+
+@dataclass(frozen=True)
+class Finding:
+    """A blocking element: what was found and where, never the value."""
+
+    kind: str  # "denylist" or "detection"
+    category: str
+    where: str
+    method: str
+
+
+@dataclass(frozen=True)
+class CheckResult:
+    denylist_hits: tuple[Finding, ...]
+    detections: tuple[Finding, ...]
+    residual_codes: int
+    features: dict[str, int]
+
+    @property
+    def passed(self) -> bool:
+        return not self.denylist_hits and not self.detections
+
+
+# ---------------------------------------------------------------- strings
+
+
+def _decode_any(data: bytes) -> str:
+    for encoding in ("utf-8-sig", "cp1252"):
+        try:
+            return data.decode(encoding)
+        except UnicodeDecodeError:
+            continue
+    return data.decode("latin-1")
+
+
+def _member_strings(name: str, data: bytes) -> Iterator[str]:
+    """Raw text, text without tags (runs joined) and attribute values of a member."""
+    raw = _decode_any(data)
+    yield raw
+    yield html.unescape(raw)
+    decoded = urllib.parse.unquote(html.unescape(raw), errors="replace")
+    if decoded != html.unescape(raw):
+        yield decoded  # link targets and fields written with %20-style encoding
+    if name.endswith((".xml", ".rels", ".vml")):
+        yield html.unescape(_TAG.sub("", raw))  # runs of a paragraph joined
+        yield html.unescape(_TAG.sub("", _BLOCK_TAG.sub("\n", raw)))  # blocks kept apart
+        yield "\n".join(
+            html.unescape(match.group(1) or match.group(2) or "")
+            for match in _ATTRIBUTE.finditer(raw)
+        )
+    else:
+        yield data.decode("utf-16-le", errors="ignore")
+
+
+def _strings(data: bytes, file_format: FileFormat) -> Iterator[tuple[str, str]]:
+    """(part name, string) pairs to search, for every part of the file."""
+    if file_format in (FileFormat.DOCX, FileFormat.XLSX):
+        with zipfile.ZipFile(io.BytesIO(data)) as archive:
+            for info in archive.infolist():
+                member = archive.read(info)
+                for text in _member_strings(info.filename, member):
+                    yield info.filename, text
+    else:
+        yield "text", _decode_any(data)
+
+
+def _units(data: bytes, file_format: FileFormat) -> Iterator[tuple[str, str]]:
+    """(part, text) units for detection, read by the format readers."""
+    if file_format is FileFormat.DOCX:
+        for unit in WordPackage(data).units():
+            yield unit.part, unit.text
+    elif file_format is FileFormat.XLSX:
+        for unit in ExcelPackage(data).units():
+            yield unit.part, unit.text
+    elif file_format is FileFormat.CSV:
+        for field in parse_csv(decode(data).text).fields:
+            yield "cells", field.value
+    else:
+        yield "text", decode(data).text
+
+
+def _features(data: bytes, file_format: FileFormat) -> dict[str, int]:
+    features: Counter[str] = Counter()
+    if file_format not in (FileFormat.DOCX, FileFormat.XLSX):
+        return {}
+    with zipfile.ZipFile(io.BytesIO(data)) as archive:
+        for info in archive.infolist():
+            member = archive.read(info)
+            if info.filename.startswith("docProps/"):
+                text = _decode_any(member)
+                for label, pattern in _PERSONAL_PROPERTIES.items():
+                    for match in pattern.finditer(text):
+                        value = _CODE.sub("", html.unescape(match.group(1))).strip()
+                        if value:
+                            features[label] += 1
+            for label, feature in _FEATURE_PATTERNS.items():
+                features[label] += len(feature.findall(member))
+    return {label: count for label, count in sorted(features.items()) if count}
+
+
+# ---------------------------------------------------------------- check
+
+
+def _denylist_hits(
+    strings: Iterable[tuple[str, str]], file_name: str, denylist: Denylist
+) -> list[Finding]:
+    terms = [(form, entry.category) for entry in denylist.entries for form in entry.forms]
+    found = find_terms([("file name", file_name), *strings], terms)
+    hits = {Finding("denylist", category, where, "denylist") for where, category in found}
+    return sorted(hits, key=lambda f: (f.where, f.category))
+
+
+def _code_spans(text: str) -> list[tuple[int, int]]:
+    return [(match.start(), match.end()) for match in _CODE.finditer(text)]
+
+
+def _only_codes(text: str, start: int, end: int, codes: list[tuple[int, int]]) -> bool:
+    """True if the span touches a code and holds nothing but codes, titles and punctuation."""
+    inside = [(max(s, start), min(e, end)) for s, e in codes if s < end and start < e]
+    if not inside:
+        return False
+    pieces: list[str] = []
+    position = start
+    for s, e in sorted(inside):
+        pieces.append(text[position:s])
+        position = e
+    pieces.append(text[position:end])
+    rest = " ".join(pieces)
+    return _AROUND_CODE.fullmatch(rest) is not None
+
+
+def _name_for_detection(file_name: str) -> str:
+    """The stem of a file name, underscores read as spaces, as for neutralisation."""
+    stem = file_name.rsplit(".", 1)[0] if "." in file_name else file_name
+    return stem.replace("_", " ")
+
+
+def check_file(
+    data: bytes,
+    file_name: str,
+    file_format: FileFormat,
+    denylist: Denylist,
+    detector: Detector,
+) -> CheckResult:
+    """Check *data* (FR-41, FR-45). Raises the format readers' errors if unreadable."""
+    strings = list(_strings(data, file_format))
+    hits = _denylist_hits(strings, file_name, denylist)
+    detections: set[Finding] = set()
+    seen: dict[str, tuple[tuple[tuple[str, str], ...], int]] = {}
+    signals = 0
+    content_units = list(_units(data, file_format))
+    units = [*content_units, ("file name", _name_for_detection(file_name))]
+    for part, text in units:
+        if not text.strip():
+            continue
+        cached = seen.get(text)
+        if cached is None:
+            codes = _code_spans(text)
+            result = detector.detect(text)
+            # A detection that touches a code is kept unless, once the codes are taken
+            # out, only titles, spaces or punctuation remain (fail safe).
+            cached = (
+                tuple(
+                    (d.category, d.method)
+                    for d in result.detections
+                    if not _only_codes(text, d.start, d.end, codes)
+                ),
+                len(result.signals),
+            )
+            seen[text] = cached
+        found, signalled = cached
+        signals += signalled
+        for category, method in found:
+            detections.add(Finding("detection", category, part, method))
+    features = _features(data, file_format)
+    if signals:
+        # Possible RPPS numbers: reported for a check by hand, never blocking (FR-68).
+        features["possible RPPS numbers, not replaced"] = signals
+    residual = sum(len(_CODE.findall(text)) for _, text in content_units)
+    return CheckResult(
+        tuple(hits),
+        tuple(sorted(detections, key=lambda f: (f.where, f.category, f.method))),
+        residual,
+        features,
+    )
+
+
+def render_check(result: CheckResult) -> str:
+    """A plain-text summary of the check, without any value of the file."""
+    lines = [f"Check: {'passed' if result.passed else 'FAILED'}"]
+    if result.denylist_hits:
+        lines.append("Denylist terms found:")
+        lines += [f"  - {f.category} in {f.where}" for f in result.denylist_hits]
+    if result.detections:
+        lines.append("Detections:")
+        lines += [f"  - {f.category} ({f.method}) in {f.where}" for f in result.detections]
+    lines.append(f"Codes in the file: {result.residual_codes}")
+    if result.features:
+        lines.append("To review before sending:")
+        lines += [f"  - {label}: {count}" for label, count in result.features.items()]
+    return "\n".join(lines)
