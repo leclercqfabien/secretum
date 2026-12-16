@@ -65,10 +65,27 @@ allow-direct-references = true
 # into the test report of each release. netguard.py is left out: mutmut's trampoline
 # cannot run inside the audit hook that it would mutate; it is covered at 100 % of
 # branches by direct tests of the hook instead.
+# The modules of risk-assessment.md section 4.1 that exist on this branch; add a module
+# here when it is written (check/, auth.py, runlog.py, report.py, runner.py).
 source_paths = [
+    "src/secretum/config.py",
     "src/secretum/detect/",
+    "src/secretum/environment.py",
+    "src/secretum/host/",
+    "src/secretum/io/",
+    "src/secretum/liststore.py",
+    "src/secretum/neutralise.py",
     "src/secretum/replace/",
     "src/secretum/restore.py",
+    "src/secretum/runs.py",
 ]
-also_copy = ["src/", "docs/", "tests/", "README.md"]
+# Root files read by tests (components, versions, model hash) are copied too.
+also_copy = [
+    "src/",
+    "docs/",
+    "tests/",
+    "README.md",
+    "pyproject.toml",
+    "uv.lock",
+]
 pytest_add_cli_args = ["-q", "-p", "no:cacheprovider"]
