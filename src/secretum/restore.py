@@ -15,7 +15,6 @@ reported and left as it is, never corrected by guess (FR-23):
 The restore report names codes only, never an original value (FR-27).
 """
 
-import os
 import re
 import unicodedata
 from collections import Counter
@@ -27,6 +26,7 @@ from typing import Literal
 
 from secretum.io.textfile import decode, encode
 from secretum.replace.codes import CATEGORIES, TWO_DIGIT_CATEGORIES, code_category
+from secretum.storage import InsideForbiddenFolder, is_inside, make_private_dirs, write_new_bytes
 
 __all__ = [
     "Anomaly",
@@ -213,12 +213,18 @@ def restore_report(result: RestoreResult, run_id: str, now: datetime | None = No
         "",
         "## Codes restored per category",
         "",
-        "| Category | Count |",
-        "| --- | --- |",
-        *(f"| {cat} | {count} |" for cat, count in result.restored_by_category().items()),
-        "",
-        "## Anomalies",
-        "",
+    ]
+    by_category = result.restored_by_category()
+    if by_category:
+        lines += ["| Category | Count |", "| --- | --- |"]
+        lines += [f"| {cat} | {count} |" for cat, count in by_category.items()]
+    else:
+        lines.append("None.")
+    lines += ["", "## Anomalies", ""]
+    if not result.anomalies:
+        lines.append("No anomalies found.")
+        return "\n".join(lines) + "\n"
+    lines += [
         "Altered codes are left as they are in the restored text; correct them by hand.",
         "",
         "| Kind | Found | Likely code | Code | Reason |",
@@ -239,58 +245,6 @@ def restored_path(sources: Path, returned_name: str, run_id: str) -> Path:
     name = Path(returned_name).name
     stem, suffix = Path(name).stem, Path(name).suffix
     return sources / "restored" / f"{stem}.restored-{run_id}{suffix}"
-
-
-def _identity(stat: os.stat_result) -> tuple[int, int]:
-    return stat.st_dev, stat.st_ino
-
-
-def _inside(dir_fd: int, outputs: tuple[int, int]) -> bool:
-    """Whether the opened directory is *outputs* or lies below it.
-
-    The check walks the real parent chain of the open directory (``..``), so case-
-    or normalisation-insensitive names, firmlinks and symbolic links cannot hide it.
-    """
-    current = os.dup(dir_fd)
-    try:
-        while True:
-            here = _identity(os.fstat(current))
-            if here == outputs:
-                return True
-            parent = os.open("..", os.O_RDONLY | os.O_DIRECTORY, dir_fd=current)
-            os.close(current)
-            current = parent
-            if _identity(os.fstat(current)) == here:  # reached the root
-                return False
-    finally:
-        os.close(current)
-
-
-def _make_private_dirs(directory: Path) -> None:
-    """Create *directory* and any missing parent, each with mode 0700."""
-    missing: list[Path] = []
-    for candidate in (directory, *directory.parents):
-        if candidate.exists():
-            break
-        missing.append(candidate)
-    for candidate in reversed(missing):
-        candidate.mkdir(mode=0o700, exist_ok=True)
-
-
-def _write_new(dir_fd: int, name: str, data: bytes) -> None:
-    """Write *name* in the open directory, all or nothing; never replace a file."""
-    temporary = f".{name}.{os.getpid()}.partial"
-    flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW
-    fd = os.open(temporary, flags, 0o600, dir_fd=dir_fd)
-    try:
-        with os.fdopen(fd, "wb") as handle:
-            handle.write(data)
-            handle.flush()
-            os.fsync(handle.fileno())
-        os.link(temporary, name, src_dir_fd=dir_fd, dst_dir_fd=dir_fd, follow_symlinks=False)
-    finally:
-        os.unlink(temporary, dir_fd=dir_fd)
-    os.fsync(dir_fd)
 
 
 def restore_text_file(
@@ -316,12 +270,12 @@ def restore_text_file(
     encoded = decode(returned.read_bytes())
     result = restore_text(encoded.text, mapping, neutralised_codes)
     data = encode(result.text, encoded)
-    _make_private_dirs(destination.parent)
-    dir_fd = os.open(destination.parent, os.O_RDONLY | os.O_DIRECTORY)
-    try:
-        if outputs.exists() and _inside(dir_fd, _identity(os.stat(outputs))):
-            raise ValueError(message)
-        _write_new(dir_fd, destination.name, data)
-    finally:
-        os.close(dir_fd)
+    existing = next(p for p in (destination.parent, *destination.parents) if p.exists())
+    if is_inside(existing, outputs):  # before any folder is created
+        raise ValueError(message)
+    make_private_dirs(destination.parent)
+    try:  # checked again on the folder actually written to
+        write_new_bytes(destination.parent, destination.name, data, forbidden=outputs)
+    except InsideForbiddenFolder:
+        raise ValueError(message) from None
     return result
