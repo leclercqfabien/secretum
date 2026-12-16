@@ -406,3 +406,203 @@ def test_unsupported_elements_stop_the_run(element: str) -> None:
 @pytest.mark.req("FR-61")
 def test_word_files_are_available() -> None:
     assert identify(SOURCE / TRAPS) is FileFormat.DOCX
+
+
+# --- Review findings: text outside paragraphs, unknown parts, paths ------------------
+
+STRICT_W = "http://purl.oclc.org/ooxml/wordprocessingml/main"
+HEADER_REL = REL.format(kind="header", target="header1.xml")
+
+
+def document_xml(archive: zipfile.ZipFile, name: str = "word/document.xml") -> str:
+    return archive.read(name).decode()
+
+
+def neutralised_package(data: bytes) -> zipfile.ZipFile:
+    return zipfile.ZipFile(io.BytesIO(neutralise_bytes(data)))
+
+
+@pytest.mark.req("FR-50")
+def test_strict_open_xml_is_refused() -> None:
+    data = package("<w:p><w:r><w:t>Velmorance Pharma</w:t></w:r></w:p>")
+    strict = io.BytesIO()
+    with zipfile.ZipFile(io.BytesIO(data)) as source, zipfile.ZipFile(strict, "w") as target:
+        for info in source.infolist():
+            content = source.read(info)
+            if info.filename == "word/document.xml":
+                content = content.replace(W_NS.encode(), STRICT_W.encode())
+            target.writestr(info.filename, content)
+    with pytest.raises(UnsupportedContent, match="Strict"):
+        neutralise_bytes(strict.getvalue())
+
+
+@pytest.mark.req("FR-50")
+def test_unrecognised_main_document_or_header_is_refused() -> None:
+    no_type = io.BytesIO()
+    with zipfile.ZipFile(io.BytesIO(package("<w:p/>")), "r") as source:
+        with zipfile.ZipFile(no_type, "w") as target:
+            for info in source.infolist():
+                content = source.read(info)
+                if info.filename == "[Content_Types].xml":
+                    content = content.replace(b"document.main+xml", b"unknown+xml")
+                target.writestr(info.filename, content)
+    with pytest.raises(UnsupportedContent, match="not recognised"):
+        neutralise_bytes(no_type.getvalue())
+    header = f'<w:hdr xmlns:w="{W_NS}"><w:p><w:r><w:t>Velmorance Pharma</w:t></w:r></w:p></w:hdr>'
+    data = package(
+        "<w:p/>", document_rels=HEADER_REL, members={"word/header1.xml": header.encode()}
+    )
+    with pytest.raises(UnsupportedContent, match="not recognised") as error:
+        neutralise_bytes(data)
+    assert "Velmorance" not in str(error.value)
+
+
+@pytest.mark.req("FR-50")
+def test_watermark_smart_tags_content_controls_and_form_fields() -> None:
+    header = (
+        f'<w:hdr xmlns:w="{W_NS}" xmlns:v="urn:schemas-microsoft-com:vml"><w:p><w:r><w:pict>'
+        '<v:shape><v:textpath string="CONFIDENTIEL Velmorance Pharma"/></v:shape>'
+        "</w:pict></w:r></w:p></w:hdr>"
+    )
+    body = (
+        '<w:p><w:smartTag w:uri="urn:x" w:element="PersonName"><w:smartTagPr>'
+        '<w:attr w:name="ProductID" w:val="Marie Blanc"/></w:smartTagPr>'
+        "<w:r><w:t>M. B.</w:t></w:r></w:smartTag></w:p>"
+        '<w:sdt><w:sdtPr><w:alias w:val="Site Clinique des Tilleuls"/>'
+        '<w:tag w:val="Hugo Lemarchal"/><w:dropDownList>'
+        '<w:listItem w:displayText="Hôpital Saint-Aurèle" w:value="Polyclinique de la Brède"/>'
+        "</w:dropDownList></w:sdtPr><w:sdtContent><w:p/></w:sdtContent></w:sdt>"
+        '<w:p><w:r><w:fldChar w:fldCharType="begin"><w:ffData><w:name w:val="Site"/>'
+        '<w:helpText w:type="text" w:val="Velmorance Pharma"/>'
+        '<w:statusText w:type="text" w:val="tirvoplatide"/>'
+        '<w:textInput><w:default w:val="Mathieu Grandval"/></w:textInput>'
+        '<w:ddList><w:listEntry w:val="Agathe Ronsard"/></w:ddList>'
+        "</w:ffData></w:fldChar></w:r></w:p>"
+    )
+    content_types = (
+        '<Override PartName="/word/header1.xml" ContentType="application/vnd.openxmlformats-'
+        'officedocument.wordprocessingml.header+xml"/>'
+    )
+    archive = neutralised_package(
+        package(
+            body,
+            extra_types=content_types,
+            document_rels=HEADER_REL,
+            members={"word/header1.xml": header.encode()},
+        )
+    )
+    text = document_xml(archive) + document_xml(archive, "word/header1.xml")
+    for value in (
+        "Velmorance",
+        "Marie Blanc",
+        "Tilleuls",
+        "Lemarchal",
+        "Saint-Aurèle",
+        "Brède",
+        "tirvoplatide",
+        "Grandval",
+        "Ronsard",
+    ):
+        assert value not in text
+    assert 'w:name w:val="Site"' in text  # bookmark names are not text
+
+
+@pytest.mark.req("FR-50")
+def test_encoded_and_underscored_link_targets() -> None:
+    targets = (
+        "https://x.test/sites/Velmorance%20Pharma/Clinique%20des%20Tilleuls.docx",
+        "file:///C:/H%C3%B4pital%20Saint-Aur%C3%A8le/VLM-2817-202_logo.png",
+        "file:///C:/Velmorance_Pharma_SOP_Template.dotx",
+    )
+    rels = "".join(
+        f'<Relationship Id="rId{n}" Type="http://schemas.openxmlformats.org/officeDocument/'
+        f'2006/relationships/hyperlink" Target="{t}" TargetMode="External"/>'
+        for n, t in enumerate(targets, 10)
+    )
+    field = (
+        '<w:p><w:r><w:instrText xml:space="preserve"> HYPERLINK "https://x.test/'
+        'Velmorance%20Pharma/a" </w:instrText></w:r></w:p>'
+    )
+    archive = neutralised_package(package(field, document_rels=rels))
+    written = document_xml(archive, "word/_rels/document.xml.rels") + document_xml(archive)
+    assert "Velmorance" not in written and "Tilleuls" not in written
+    assert "H%C3%B4pital" not in written and "VLM-2817-202" not in written
+    assert "https://x.test/sites/{SPONSOR}/{SITE_01}.docx" in written
+    assert "file:///C:/{SITE_02}/{STUDY_0001}_logo.png" in written
+    assert "file:///C:/{SPONSOR}_SOP_Template.dotx" in written
+
+
+@pytest.mark.req("FR-50")
+def test_hyperlink_copies_in_app_properties_and_style_names() -> None:
+    app = (
+        '<Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/'
+        'extended-properties" xmlns:vt="http://schemas.openxmlformats.org/officeDocument/'
+        '2006/docPropsVTypes"><HLinks><vt:vector size="1" baseType="variant"><vt:variant>'
+        "<vt:lpwstr>https://x.test/Velmorance%20Pharma/</vt:lpwstr></vt:variant></vt:vector>"
+        "</HLinks></Properties>"
+    )
+    styles = (
+        f'<w:styles xmlns:w="{W_NS}"><w:style w:type="paragraph" w:styleId="VelmoH1">'
+        '<w:name w:val="Velmorance Heading 1"/><w:aliases w:val="Titre tirvoplatide"/>'
+        "</w:style></w:styles>"
+    )
+    types = (
+        '<Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-'
+        'officedocument.wordprocessingml.styles+xml"/>'
+    )
+    archive = neutralised_package(
+        package(
+            "<w:p/>",
+            extra_types=types,
+            members={"docProps/app.xml": app.encode(), "word/styles.xml": styles.encode()},
+        )
+    )
+    assert "Velmorance" not in document_xml(archive, "docProps/app.xml")
+    written_styles = document_xml(archive, "word/styles.xml")
+    assert "tirvoplatide" not in written_styles and "Velmorance Heading" not in written_styles
+    assert 'w:styleId="VelmoH1"' in written_styles  # ids are kept so references hold
+
+
+@pytest.mark.req("FR-50")
+def test_properties_found_through_the_package_relationships() -> None:
+    core_name = "package/services/metadata/core-properties/abc.psmdcp"
+    core = (
+        '<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/'
+        'metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/">'
+        "<dc:creator>Marie Blanc</dc:creator><dc:title>Velmorance Pharma</dc:title>"
+        "</cp:coreProperties>"
+    )
+    root_rel = (
+        '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/'
+        f'relationships/metadata/core-properties" Target="/{core_name}"/>'
+    )
+    types = (
+        '<Default Extension="psmdcp" '
+        'ContentType="application/vnd.openxmlformats-package.core-properties+xml"/>'
+    )
+    archive = neutralised_package(
+        package(
+            "<w:p/>",
+            extra_types=types,
+            extra_root_rels=root_rel,
+            members={core_name: core.encode()},
+        )
+    )
+    written = document_xml(archive, core_name)
+    assert "Marie Blanc" not in written and "Velmorance" not in written
+
+
+@pytest.mark.req("FR-52")
+def test_refusal_names_no_path_from_the_package() -> None:
+    types = (
+        '<Override PartName="/word/Velmorance Pharma/oleObject1.bin" '
+        'ContentType="application/vnd.openxmlformats-officedocument.oleObject"/>'
+    )
+    data = package(
+        "<w:p/>",
+        extra_types=types,
+        members={"word/Velmorance Pharma/oleObject1.bin": b"\xd0\xcf"},
+    )
+    with pytest.raises(UnsupportedContent) as error:
+        neutralise_bytes(data)
+    assert "Velmorance" not in str(error.value)

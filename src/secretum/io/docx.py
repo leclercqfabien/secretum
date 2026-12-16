@@ -18,6 +18,7 @@ Messages never quote a value of the document.
 
 import io
 import posixpath
+import re
 import zipfile
 from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass, field
@@ -42,6 +43,25 @@ DCTERMS = "http://purl.org/dc/terms/"
 EP = "http://schemas.openxmlformats.org/officeDocument/2006/extended-properties"
 CUSTOM = "http://schemas.openxmlformats.org/officeDocument/2006/custom-properties"
 VT = "http://schemas.openxmlformats.org/officeDocument/2006/docPropsVTypes"
+
+STRICT = "http://purl.oclc.org/ooxml/"
+"""Namespaces of Strict Open XML start with this; such files are refused."""
+REL_TYPES = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/"
+_PROPERTY_RELATIONSHIPS = {
+    "http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties": "core",
+    REL_TYPES + "extended-properties": "app",
+    REL_TYPES + "custom-properties": "custom",
+}
+_STORY_RELATIONSHIPS = {
+    "officeDocument",
+    "header",
+    "footer",
+    "footnotes",
+    "endnotes",
+    "comments",
+    "glossaryDocument",
+}
+"""Relationships whose target must be a recognised story part."""
 
 MAX_MEMBERS = 10_000
 MAX_UNCOMPRESSED = 512 * 1024 * 1024
@@ -106,6 +126,13 @@ _VIRTUAL = {
 }
 _DELETED = {f"{{{W}}}del", f"{{{W}}}moveFrom"}
 _SKIPPED = {f"{{{W}}}pPr", f"{{{W}}}rPr", f"{{{W}}}txbxContent", f"{{{W}}}p"}
+_STYLE_PARTS = {"styles+xml", "stylesWithEffects+xml"}
+_SDT_ATTRIBUTES = {
+    "listItem": ("displayText", "value"),
+    "alias": ("val",),
+    "tag": ("val",),
+}
+_FORM_FIELD_ATTRIBUTES = {"default", "listEntry", "helpText", "statusText"}
 _DRAWING_NAMES = {"docPr", "cNvPr"}
 _DRAWING_ATTRIBUTES = ("name", "descr", "title")
 
@@ -180,9 +207,7 @@ class _Part:
         try:
             self.tree = etree.parse(io.BytesIO(data), _parser())
         except etree.XMLSyntaxError:
-            raise UnsupportedContent(
-                f"a part of the Word file is not well-formed XML ({posixpath.dirname(name)})"
-            ) from None
+            raise UnsupportedContent("a part of the Word file is not well-formed XML") from None
         doctype: str = getattr(self.tree.docinfo, "doctype", "")
         if doctype:
             raise UnsupportedContent("a part of the Word file declares a document type")
@@ -226,6 +251,8 @@ class WordPackage:
         self._removed: set[str] = set()
         self._content_types = self._read_content_types()
         self._refuse_unsupported()
+        self._check_stories()
+        self._properties = self._property_parts()
         self._drop_thumbnail()
 
     # ----------------------------------------------------------------- reading
@@ -267,14 +294,13 @@ class WordPackage:
             kind_by_type = _REFUSED_CONTENT_TYPES.get(content_type)
             if kind_by_type is not None or name.lower().endswith("vbaproject.bin"):
                 kind = kind_by_type or "macros"
-                raise UnsupportedContent(_refusal(kind, posixpath.dirname(name) or "package"))
+                raise UnsupportedContent(_refusal(kind, "package"))
         for rels in self._relationship_parts():
             for relationship in self._part(rels).tree.getroot().iter(f"{{{PR}}}Relationship"):
                 kind_name = relationship.get("Type", "").rsplit("/", 1)[-1]
                 refused = _REFUSED_RELATIONSHIPS.get(kind_name)
                 if refused is not None:
-                    source = posixpath.dirname(posixpath.dirname(rels)) or "package"
-                    raise UnsupportedContent(_refusal(refused, source))
+                    raise UnsupportedContent(_refusal(refused, "package"))
         for name, label in self._story_parts():
             root = self._part(name).tree.getroot()
             for tag, kind in (
@@ -284,6 +310,62 @@ class WordPackage:
             ):
                 if next(root.iter(tag), None) is not None:
                     raise UnsupportedContent(_refusal(kind, label))
+
+    def _relationships(self) -> Iterator[tuple[str, etree._Element, str]]:
+        """(relationships part, relationship, resolved internal target)."""
+        for rels in self._relationship_parts():
+            source_folder = posixpath.dirname(posixpath.dirname(rels))
+            for relationship in self._part(rels).tree.getroot().iter(f"{{{PR}}}Relationship"):
+                if relationship.get("TargetMode") == "External":
+                    continue
+                target = relationship.get("Target", "")
+                if target.startswith("/"):
+                    resolved = target.lstrip("/")
+                else:
+                    resolved = posixpath.normpath(posixpath.join(source_folder, target))
+                yield rels, relationship, resolved
+
+    def _check_stories(self) -> None:
+        """Refuse a package whose text would not all be found (fail safe).
+
+        The main document and every header, footer, footnotes, endnotes, comments
+        or glossary part shall be a recognised WordprocessingML story; Strict Open
+        XML (other namespaces) is refused.
+        """
+        stories = dict(self._story_parts())
+        main_found = False
+        for rels in self._relationship_parts():
+            for relationship in self._part(rels).tree.getroot().iter(f"{{{PR}}}Relationship"):
+                if relationship.get("Type", "").startswith(STRICT):
+                    raise UnsupportedContent(_STRICT_MESSAGE)
+        for rels, relationship, target in self._relationships():
+            kind = relationship.get("Type", "").rsplit("/", 1)[-1]
+            if kind not in _STORY_RELATIONSHIPS:
+                continue
+            if kind == "officeDocument" and rels == "_rels/.rels":
+                main_found = True
+            if target in self._data and target not in stories:
+                raise UnsupportedContent(_UNKNOWN_STORY_MESSAGE)
+        if not main_found:
+            raise UnsupportedContent("the Word package has no main document")
+        for name in stories:
+            namespace = etree.QName(self._part(name).tree.getroot()).namespace or ""
+            if namespace.startswith(STRICT):
+                raise UnsupportedContent(_STRICT_MESSAGE)
+            if namespace != W:
+                raise UnsupportedContent(
+                    "a part of the Word file that holds text is not recognised"
+                )
+
+    def _property_parts(self) -> dict[str, str]:
+        """Property parts found through the package relationships, and the usual names."""
+        found = {"docProps/core.xml": "core", "docProps/app.xml": "app"}
+        found["docProps/custom.xml"] = "custom"
+        for rels, relationship, target in self._relationships():
+            kind = _PROPERTY_RELATIONSHIPS.get(relationship.get("Type", ""))
+            if kind is not None and rels == "_rels/.rels" and target in self._data:
+                found[target] = kind
+        return {name: kind for name, kind in found.items() if name in self._data}
 
     def _drop_thumbnail(self) -> None:
         """The thumbnail is a picture of the first page: it is removed, not kept."""
@@ -321,12 +403,14 @@ class WordPackage:
                 units.extend(_attribute_units(part))
             elif name.endswith(".rels"):
                 units.extend(_relationship_units(self._part(name)))
-            elif name == "docProps/core.xml":
+            elif self._properties.get(name) == "core":
                 units.extend(_core_units(self._part(name)))
-            elif name == "docProps/app.xml":
+            elif self._properties.get(name) == "app":
                 units.extend(_app_units(self._part(name)))
-            elif name == "docProps/custom.xml":
+            elif self._properties.get(name) == "custom":
                 units.extend(_custom_units(self._part(name)))
+            elif self._style_part(name):
+                units.extend(_style_units(self._part(name)))
             elif name.startswith("word/") and name.endswith(".xml") and "people" in name:
                 units.extend(_attribute_units(self._part(name)))
             elif name == "word/settings.xml":
@@ -338,6 +422,11 @@ class WordPackage:
             ):
                 units.extend(_leaf_text_units(self._part(name), "custom-xml"))
         return units
+
+    def _style_part(self, name: str) -> bool:
+        prefix = "application/vnd.openxmlformats-officedocument.wordprocessingml."
+        content_type = self._content_types.get(name, "")
+        return content_type.startswith(prefix) and content_type[len(prefix) :] in _STYLE_PARTS
 
     # ----------------------------------------------------------------- writing
 
@@ -356,6 +445,16 @@ class WordPackage:
                 copy.create_system = info.create_system
                 archive.writestr(copy, data if data is not None else self._data[info.filename])
         return output.getvalue()
+
+
+_UNKNOWN_STORY_MESSAGE = (
+    "a part of the Word file that holds text is not recognised, so it could not be "
+    "neutralised; save the file again in Word as a Word document (.docx) and run again"
+)
+_STRICT_MESSAGE = (
+    "the Word file is saved as Strict Open XML, which Secretum cannot process; "
+    "save it again in Word as a Word document (.docx) and run again"
+)
 
 
 def _refusal(kind: str, where: str) -> str:
@@ -393,7 +492,8 @@ def _paragraph_units(part: _Part, label: str) -> list[WordUnit]:
                 unit_label = "field"
             else:
                 unit_label = "textbox" if in_textbox else label
-            units.append(WordUnit(unit_label, text, _segment_writer(part, segments)))
+            unit = WordUnit(unit_label, text, _segment_writer(part, segments))
+            units.append(path_view(unit) if unit_label == "field" else unit)
     return units
 
 
@@ -498,12 +598,31 @@ def _attribute_units(part: _Part) -> list[WordUnit]:
             units += _attribute_unit(part, "revision-author", element, f"{{{W15}}}userId")
         if local in _DRAWING_NAMES:
             for name in _DRAWING_ATTRIBUTES:
-                units += _attribute_unit(part, "alt-text", element, name)
+                found = _attribute_unit(part, "alt-text", element, name)
+                units += [path_view(u) for u in found] if name == "name" else found
         if namespace == V:
             units += _attribute_unit(part, "alt-text", element, "alt")
             units += _attribute_unit(part, "alt-text", element, f"{{{O}}}title")
+            if local == "textpath":  # watermark text
+                units += _attribute_unit(part, "watermark", element, "string")
+        if namespace == W and local == "attr":  # smart tag property (name, address...)
+            units += _attribute_unit(part, "smart-tag", element, f"{{{W}}}val")
+        if namespace == W and local in _SDT_ATTRIBUTES:
+            parent = element.getparent()
+            in_sdt = parent is not None and etree.QName(parent).localname in (
+                "sdtPr",
+                "dropDownList",
+                "comboBox",
+            )
+            if in_sdt:
+                for name in _SDT_ATTRIBUTES[local]:
+                    units += _attribute_unit(part, "content-control", element, f"{{{W}}}{name}")
+        if namespace == W and local in _FORM_FIELD_ATTRIBUTES:
+            if any(etree.QName(a).localname == "ffData" for a in element.iterancestors()):
+                units += _attribute_unit(part, "form-field", element, f"{{{W}}}val")
         if namespace == W and local == "fldSimple":
-            units += _attribute_unit(part, "field", element, f"{{{W}}}instr")
+            found = _attribute_unit(part, "field", element, f"{{{W}}}instr")
+            units += [path_view(u) for u in found]
         if namespace == W and local == "hyperlink":
             units += _attribute_unit(part, "hyperlink", element, f"{{{W}}}tooltip")
     return units
@@ -514,7 +633,8 @@ def _relationship_units(part: _Part) -> list[WordUnit]:
     units: list[WordUnit] = []
     for relationship in part.tree.getroot().iter(f"{{{PR}}}Relationship"):
         if relationship.get("TargetMode") == "External":
-            units += _attribute_unit(part, "hyperlink-target", relationship, "Target")
+            found = _attribute_unit(part, "hyperlink-target", relationship, "Target")
+            units += [path_view(u) for u in found]
     return units
 
 
@@ -557,10 +677,15 @@ def _app_units(part: _Part) -> list[WordUnit]:
     root = part.tree.getroot()
     for element in root:
         if isinstance(element.tag, str) and etree.QName(element).localname in _APP_TEXT:
-            units += _text_unit(part, "properties", element)
+            found = _text_unit(part, "properties", element)
+            path_like = etree.QName(element).localname in ("HyperlinkBase", "Template")
+            units += [path_view(u) for u in found] if path_like else found
     for titles in root.iter(f"{{{EP}}}TitlesOfParts"):
         for element in titles.iter(*_VT_STRINGS):
             units += _text_unit(part, "properties", element)
+    for links in root.iter(f"{{{EP}}}HLinks"):  # copies of the hyperlink targets
+        for element in links.iter(*_VT_STRINGS):
+            units += [path_view(u) for u in _text_unit(part, "properties", element)]
     return units
 
 
@@ -577,3 +702,89 @@ def _leaf_text_units(part: _Part, label: str) -> list[WordUnit]:
         if isinstance(element.tag, str):
             units += _text_unit(part, label, element)
     return units
+
+
+def _style_units(part: _Part) -> list[WordUnit]:
+    """Style names and aliases (shown in Word's Styles pane); style ids are kept."""
+    units: list[WordUnit] = []
+    for style in part.tree.getroot().iter(f"{{{W}}}style"):
+        for tag in ("name", "aliases"):
+            for element in style.iterfind(f"{{{W}}}{tag}"):
+                units += _attribute_unit(part, "styles", element, f"{{{W}}}val")
+    return units
+
+
+# ---------------------------------------------------------------- path-like text
+
+_PERCENT = re.compile(r"(?:%[0-9A-Fa-f]{2})+")
+_EMAIL_LIKE = re.compile(r"[\w.+-]*@[\w.-]+")
+
+
+def _underscores_as_spaces(text: str) -> str:
+    """Underscores read as spaces, except inside e-mail addresses (same length)."""
+    kept = [(m.start(), m.end()) for m in _EMAIL_LIKE.finditer(text)]
+    chars = list(text)
+    for index, char in enumerate(chars):
+        if char == "_" and not any(start <= index < end for start, end in kept):
+            chars[index] = " "
+    return "".join(chars)
+
+
+def _percent_decoded(raw: str) -> tuple[str, list[int]] | None:
+    """*raw* with %XX sequences decoded as UTF-8, and the raw start of each character.
+
+    The list has one more entry, ``len(raw)``. None when nothing is encoded or the
+    bytes are not UTF-8 (the text is then used as it is).
+    """
+    pieces: list[str] = []
+    starts: list[int] = []
+    position = 0
+    for match in _PERCENT.finditer(raw):
+        for offset in range(position, match.start()):
+            pieces.append(raw[offset])
+            starts.append(offset)
+        encoded = bytes.fromhex(match.group(0).replace("%", ""))
+        try:
+            decoded = encoded.decode("utf-8")
+        except UnicodeDecodeError:
+            return None
+        offset = match.start()
+        for char in decoded:
+            pieces.append(char)
+            starts.append(offset)
+            offset += 3 * len(char.encode("utf-8"))
+        position = match.end()
+    if not starts or position == 0:
+        return None
+    for offset in range(position, len(raw)):
+        pieces.append(raw[offset])
+        starts.append(offset)
+    starts.append(len(raw))
+    return "".join(pieces), starts
+
+
+def path_view(unit: WordUnit) -> WordUnit:
+    """A unit of path-like text (link targets, field codes, template and drawing names).
+
+    Detection sees the text percent-decoded (``%20`` read as a space, ``%C3%A9``
+    as ``é``) and with underscores read as spaces, as for file names (FR-62),
+    except inside e-mail addresses;
+    replacements are mapped back onto the stored text.
+    """
+    decoded = _percent_decoded(unit.text)
+    if decoded is None:
+        text, starts = unit.text, None
+    else:
+        text, starts = decoded
+    spaced = _underscores_as_spaces(text)  # same length: positions stay valid
+    if starts is None:
+        if spaced == unit.text:
+            return unit
+        return WordUnit(unit.part, spaced, unit.apply)
+    mapping = starts
+    apply_raw = unit.apply
+
+    def apply(spans: Sequence[Span]) -> None:
+        apply_raw([(mapping[start], mapping[end], code) for start, end, code in spans])
+
+    return WordUnit(unit.part, spaced, apply)
