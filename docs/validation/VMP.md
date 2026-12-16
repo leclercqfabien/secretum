@@ -107,7 +107,7 @@ Only the fictitious STUDY-99 test set is used in the repository (TR-06, TR-10). 
 | User requirements | Requirements specification v0.4 (French), outside the repository | Draft |
 | Software requirements specification | `SRS.md` | Draft v0.6.7 |
 | Validation master plan | `VMP.md` (this document) | Draft v0.6 |
-| Risk assessment | `risk-assessment.md` | Draft v0.5 |
+| Risk assessment | `risk-assessment.md` | Draft v0.6 |
 | Traceability matrix | `traceability.csv`, checked by `tests/unit/test_traceability.py` | In use |
 | Component list | `components.md` | In use |
 | Change control and release procedure | `change-control.md` | Draft v0.5 |
@@ -124,7 +124,7 @@ Design is recorded in the code, its docstrings and the pull requests. A separate
 
 ### 6.1 Principle
 
-Most of the code, tests and documents of Secretum are written by an AI development tool (Claude, Anthropic), under the direction of one person who is also the only human reviewer. The tool is a **development tool**, like a compiler or a code generator: it has no approval authority. The main risk is a **common-mode error**: the same tool writes the code, its tests and the test oracle, so that a misunderstanding of a requirement passes all the tests (risk R-18).
+Most of the code, tests and documents of Secretum are written by an AI development tool (Claude, Anthropic), under the direction of one person who is also the only human reviewer. The tool is a **development tool**, like a compiler or a code generator: it has no approval authority. The main risk is a **common-mode error**: the same tool writes the code, its tests and the test oracle, so that a misunderstanding of a requirement passes all the tests (risk R-30).
 
 ### 6.2 Controls
 
@@ -230,4 +230,4 @@ Summarised here; detailed in `change-control.md`.
 | 0.3 | 16 December 2026 | External review (Gemini): section 5 versions corrected; section 6.2, control 5, and section 7.2 accept an archived external review as the independent review |
 | 0.4 | 16 December 2026 | Section 7.1 aligned with SRS 0.5.4 section 7: the 90 % threshold also applies to structured listings, reported separately (DEV-2026-001 closed by correction, FR-71) |
 | 0.5 | 16 December 2026 | Sections 6.3 and 9.2: the human review record is the merge commit message (DEV-2026-003); section 5 statuses brought up to date; section 7: where the macOS test run comes from (DEV-2026-004) |
-| 0.6 | 16 December 2026 | Section 9.2: the draft merge commit message already reads `Human review: approved` (change-control 0.5) |
+| 0.6 | 16 December 2026 | Section 9.2: the draft merge commit message already reads `Human review: approved` (change-control 0.5); section 6.1: the common-mode risk is R-30 (was wrongly R-18) |

@@ -39,11 +39,12 @@
 
 ## Merge commit message
 
-<!-- Draft for the human reviewer. The author fills in the class and the independent review. The reviewer checks it and pastes it into the merge dialog; to refuse, do not merge and comment "Human review: changes requested" instead. -->
+<!-- Draft for the human reviewer. The author fills in the class and the independent review link, and leaves "Reviewed:" empty; withdraw the draft while a review has an open blocking finding. The reviewer checks it and pastes it into the merge dialog; to refuse, do not merge and comment "Human review: changes requested" instead. -->
 
 ```
 Human review: approved
 Change class: <major | minor | editorial>
-Reviewed: complete diff + <independent review: link>
+Independent review: <link>
+Reviewed: 
 Remarks: none
 ```
