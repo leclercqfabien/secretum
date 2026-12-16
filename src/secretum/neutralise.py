@@ -1,0 +1,148 @@
+# SPDX-License-Identifier: EUPL-1.2
+# Copyright (c) Fabien Leclercq
+"""Neutralisation of a file's text units (FR-20, FR-25, FR-54, FR-55, FR-62).
+
+A format reader turns a file into text units; each unit is detected and replaced
+with the run's :class:`CodeBook`, so a value has the same code in every part of the
+file and in the file name. The writer puts the new texts back in place.
+
+In batch 1 every detection is accepted; the review file comes in batch 2.
+"""
+
+import re
+from collections import Counter
+from collections.abc import Sequence
+from dataclasses import dataclass
+from pathlib import PurePath
+
+from secretum.detect.matching import Detection
+from secretum.detect.patterns import detect_initials_cell
+from secretum.detect.pipeline import DetectionResult, Detector, resolve_overlaps
+from secretum.io.csvfile import CsvTable, parse_csv
+from secretum.io.textfile import EncodedText, decode, encode
+from secretum.replace.engine import SourceHasCodes, contains_code_like, replace_text
+from secretum.replace.mapping import CodeBook
+
+__all__ = [
+    "NeutralisedFile",
+    "TextUnit",
+    "neutralise_csv",
+    "neutralise_name",
+    "neutralise_text",
+    "neutralise_units",
+]
+
+_INITIALS_HEADER = re.compile(r"initiales?|initials?", re.IGNORECASE)
+
+
+@dataclass(frozen=True)
+class TextUnit:
+    """A piece of text of a file: its part, its text and, in a table, its column header."""
+
+    part: str
+    text: str
+    column: str | None = None
+
+
+@dataclass(frozen=True)
+class NeutralisedFile:
+    """Transformed bytes and counts per (category, method), without any value."""
+
+    data: bytes
+    counts: dict[tuple[str, str], int]
+    participant_pattern_defined: bool
+
+
+class _Cache:
+    """Detection results per distinct text: tables repeat values a lot."""
+
+    def __init__(self, detector: Detector) -> None:
+        self.detector = detector
+        self.results: dict[str, DetectionResult] = {}
+
+    def detect(self, text: str) -> DetectionResult:
+        result = self.results.get(text)
+        if result is None:
+            result = self.detector.detect(text)
+            self.results[text] = result
+        return result
+
+
+def _detections(unit: TextUnit, cache: _Cache) -> tuple[Detection, ...]:
+    if not unit.text.strip():
+        return ()
+    detections = cache.detect(unit.text).detections
+    if unit.column is not None and _INITIALS_HEADER.search(unit.column):
+        detections, _ = resolve_overlaps([*detections, *detect_initials_cell(unit.text)])
+    return detections
+
+
+def neutralise_units(
+    units: Sequence[TextUnit], detector: Detector, book: CodeBook
+) -> tuple[list[str], Counter[tuple[str, str]]]:
+    """New text of each unit, and counts per (category, method).
+
+    Stops before any replacement if a unit already holds code-like strings (FR-25).
+    """
+    if any(contains_code_like(unit.text) for unit in units):
+        raise SourceHasCodes()
+    cache = _Cache(detector)
+    counts: Counter[tuple[str, str]] = Counter()
+    texts: list[str] = []
+    for unit in units:
+        detections = _detections(unit, cache)
+        counts.update((d.category, d.method) for d in detections)
+        texts.append(replace_text(unit.text, detections, book) if detections else unit.text)
+    return texts, counts
+
+
+def neutralise_name(name: str, detector: Detector, book: CodeBook) -> str:
+    """The file name with its stem neutralised like the content (FR-62).
+
+    Underscores often join words in file names; they are read as spaces for
+    detection and kept outside the replaced values.
+    """
+    path = PurePath(name)
+    if path.name != name:
+        raise ValueError("expected a bare file name")
+    stem = path.stem
+    if contains_code_like(stem):
+        raise SourceHasCodes()
+    spaced = stem.replace("_", " ")  # same length: positions stay valid in the stem
+    detections = sorted(detector.detect(spaced).detections, key=lambda d: d.start)
+    pieces: list[str] = []
+    position = 0
+    for detection in detections:
+        pieces.append(stem[position : detection.start])
+        pieces.append(book.code_for(spaced[detection.start : detection.end], detection.category))
+        position = detection.end
+    pieces.append(stem[position:])
+    return "".join(pieces) + path.suffix
+
+
+def neutralise_text(data: bytes, detector: Detector, book: CodeBook) -> NeutralisedFile:
+    """A text or Markdown file: one unit, encoding and line endings kept (FR-55)."""
+    encoded = decode(data)
+    (text,), counts = neutralise_units([TextUnit("text", encoded.text)], detector, book)
+    return NeutralisedFile(
+        encode(text, encoded), dict(counts), detector.participant_pattern_defined
+    )
+
+
+def neutralise_csv(data: bytes, detector: Detector, book: CodeBook) -> NeutralisedFile:
+    """A CSV file: each field is a unit; encoding, delimiter and quoting kept (FR-54)."""
+    encoded: EncodedText = decode(data)
+    table: CsvTable = parse_csv(encoded.text)
+    header = table.header()
+    units = [
+        TextUnit(
+            "cells",
+            field.value,
+            header[field.column] if field.row > 0 and field.column < len(header) else None,
+        )
+        for field in table.fields
+    ]
+    texts, counts = neutralise_units(units, detector, book)
+    return NeutralisedFile(
+        encode(table.rebuild(texts), encoded), dict(counts), detector.participant_pattern_defined
+    )
