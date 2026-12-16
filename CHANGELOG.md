@@ -12,12 +12,13 @@ Only a version with a signed tag and an approved validation summary report is a 
 
 - Foundation: `secretum` command line, notice of use (FR-63), run-time network block (SR-08), FileVault and folder checks (SR-02, SR-03), configuration (TR-08), continuous integration (TR-07).
 - Denylists and allowlists: format, validation, tolerant matching, versions and history (FR-03, FR-05, FR-06, FR-10, FR-11, FR-16, FR-17).
-- Validation package: SRS, traceability matrix, component list, Validation Master Plan, risk assessment, change control and release procedure, templates for deviations, test protocols, test reports and reviews.
+- Validation package: SRS, traceability matrix, component list, Validation Master Plan, risk assessment (high-priority modules include `runner.py`), change control and release procedure, templates for deviations, test protocols, test reports and reviews.
 - Codes, mapping tables and runs: code syntax and allocation, run IDs and folders, transformed file names, refusal of sources that hold code-like strings (FR-20 to FR-22, FR-25, FR-49, FR-62, SR-01).
 - Restore: codes back to their values, report of unknown, altered and missing codes, restored file outside the outputs folder (FR-23, FR-26, FR-27, SR-13).
 - Detection, offline: denylist, patterns, Presidio with the French spaCy model, structured identifiers, initials and name columns, overlapping detections (FR-01 to FR-04, FR-07, FR-08, FR-67 to FR-71).
 - Formats: text, Markdown, CSV, Word and Excel, read and written with their layout (FR-50 to FR-55, FR-61).
 - Independent check, `neutralise` and `check` commands, run report and log (FR-41 to FR-43, FR-45, FR-47).
+- Test set: a second fictitious study (OSA protocol, `tests/fixtures/study99/osa/`) with its ground truth and detection report.
 - Version control: this changelog, a single version number set in `pyproject.toml` and checked by `tests/unit/test_version.py`, release rules (change-control.md, sections 5 and 6).
 
 ## [0.0.1] - 2026-12-16
