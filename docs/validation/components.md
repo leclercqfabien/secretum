@@ -4,11 +4,77 @@ List of the components of Secretum, with their version and licence (TR-05, CLAUD
 
 ## Run time
 
-Secretum v0.0.1 uses only the Python standard library at run time.
+### Direct components
 
 | Component | Version | Licence | Use |
 | --- | --- | --- | --- |
 | Python | 3.12 or later | PSF-2.0 | Interpreter |
+| presidio-analyzer | 2.2.366 | MIT | Named entity recognition framework (FR-01, FR-04) |
+| spaCy | 3.8.21 | MIT | Natural language processing |
+| fr_core_news_md | 3.8.0 | LGPL-LR | French spaCy model, used unmodified; installed once from the explosion/spacy-models release, pinned with its hash in `uv.lock` (SR-08 (b), SR-09) |
+| tldextract | 5.4.0 | BSD-3-Clause | Required by Presidio's e-mail recogniser. Secretum uses the public suffix list bundled in the package and disables its download (SR-08) |
+
+No component under AGPL. The light mode installs neither PyTorch, nor eds-pseudo, nor any Hugging Face component (FR-04).
+
+### All run-time packages
+
+Direct and indirect, as installed from `uv.lock` on 16 December 2026:
+
+| Component | Version | Licence |
+| --- | --- | --- |
+| annotated-doc | 0.0.7 | MIT |
+| annotated-types | 0.8.0 | MIT |
+| anyio | 4.16.0 | MIT |
+| blis | 1.3.4 | BSD |
+| catalogue | 2.0.10 | MIT |
+| certifi | 2026.11.20 | MPL-2.0 |
+| charset-normalizer | 3.5.3 | MIT |
+| click | 8.5.1 | BSD-3-Clause |
+| cloudpathlib | 0.26.0 | MIT |
+| confection | 1.3.4 | MIT |
+| cymem | 2.0.16 | MIT |
+| filelock | 4.6.1 | MIT |
+| fr_core_news_md | 3.8.0 | LGPL-LR |
+| h11 | 0.16.0 | MIT |
+| httpcore2 | 2.18.1 | BSD-3-Clause |
+| httpx2 | 2.18.1 | BSD-3-Clause |
+| idna | 3.22 | BSD-3-Clause |
+| Jinja2 | 3.1.6 | BSD |
+| markdown-it-py | 4.3.0 | MIT |
+| MarkupSafe | 3.0.4 | BSD-3-Clause |
+| mdurl | 0.1.2 | MIT |
+| murmurhash | 1.0.16 | MIT |
+| numpy | 2.4.6 | BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0 |
+| phonenumbers | 9.0.45 | Apache-2.0 |
+| preshed | 3.0.13 | MIT |
+| presidio_analyzer | 2.2.366 | MIT |
+| pydantic | 2.14.4 | MIT |
+| pydantic_core | 2.50.5 | MIT |
+| PyYAML | 6.0.5 | MIT |
+| regex | 2026.12.10 | Apache-2.0 AND CNRI-Python |
+| requests | 2.34.2 | Apache-2.0 |
+| requests-file | 3.0.1 | Apache-2.0 |
+| rich | 15.0.0 | MIT |
+| setuptools | 84.2.1 | MIT |
+| shellingham | 1.5.4 | ISC |
+| smart_open | 10.0.5 | MIT |
+| spacy | 3.8.21 | MIT |
+| spacy-legacy | 3.0.12 | MIT |
+| spacy-loggers | 1.0.5 | MIT |
+| srsly | 2.5.6 | MIT |
+| thinc | 10.0.0 | MIT |
+| tldextract | 5.4.0 | BSD-3-Clause |
+| tqdm | 4.70.2 | MPL-2.0 AND MIT |
+| truststore | 0.10.5 | MIT |
+| typer | 0.29.3 | MIT |
+| typing-inspection | 0.4.5 | MIT |
+| typing_extensions | 4.16.0 | PSF-2.0 |
+| urllib3 | 2.8.1 | MIT |
+| wasabi | 1.1.3 | MIT |
+| weasel | 1.1.0 | MIT |
+| wrapt | 2.5.2 | BSD-2-Clause |
+
+*Copyleft licences in this list: LGPL-LR (spaCy model, linguistic resources, used unmodified) and MPL-2.0 (certifi, tqdm; file-level copyleft). Both are compatible with publication under EUPL-1.2, which lists the LGPL and the MPL among its compatible licences.*
 
 ## Development and validation only
 

@@ -1,12 +1,12 @@
 requirement_id,release,source,verification_method,test_ids,status
-FR-01,v1.0 (a); v1.1 (b),EF-01,T,,not tested
-FR-02,v1.0,EF-02,T,,not tested
-FR-03,v1.0,EF-03,T,tests/unit/test_matching.py::test_every_denylist_occurrence_in_study99_text,automated tests written (partial)
-FR-04,v1.0,EF-04,"T, I",,not tested
-FR-05,v1.0,EF-05,T,tests/unit/test_lists.py::test_term_in_both_lists_is_a_warning;tests/unit/test_matching.py::test_allowlist_excludes_pattern_and_presidio_detections;tests/unit/test_matching.py::test_denylist_detection_is_kept_inside_an_allowlisted_term,automated tests written
+FR-01,v1.0 (a); v1.1 (b),EF-01,T,tests/integration/test_presidio.py::test_names_and_places_offline;tests/integration/test_presidio.py::test_ner_spans_stay_within_one_line;tests/unit/test_patterns.py::test_addresses;tests/unit/test_patterns.py::test_emails;tests/unit/test_patterns.py::test_nir_with_key;tests/unit/test_patterns.py::test_not_phones;tests/unit/test_patterns.py::test_phones;tests/unit/test_patterns.py::test_postcodes,automated tests written (partial)
+FR-02,v1.0,EF-02,T,tests/unit/test_patterns.py::test_dates;tests/unit/test_patterns.py::test_not_dates,automated tests written (partial)
+FR-03,v1.0,EF-03,T,tests/integration/test_presidio.py::test_study99_narrative;tests/unit/test_matching.py::test_every_denylist_occurrence_in_study99_text,automated tests written (partial)
+FR-04,v1.0,EF-04,"T, I",tests/integration/test_presidio.py::test_light_mode_has_no_pytorch_or_eds_pseudo;tests/integration/test_presidio.py::test_study99_narrative,automated tests written (partial)
+FR-05,v1.0,EF-05,T,tests/unit/test_lists.py::test_term_in_both_lists_is_a_warning;tests/unit/test_matching.py::test_allowlist_excludes_pattern_and_presidio_detections;tests/unit/test_matching.py::test_denylist_detection_is_kept_inside_an_allowlisted_term;tests/unit/test_pipeline.py::test_allowlist_applies_to_ner_not_to_denylist,automated tests written
 FR-06,v1.0,EF-06,T,tests/unit/test_matching.py::test_every_denylist_occurrence_in_study99_text;tests/unit/test_matching.py::test_longest_form_wins;tests/unit/test_matching.py::test_positions_map_back_to_the_original;tests/unit/test_matching.py::test_tolerant_matching;tests/unit/test_matching.py::test_typographic_apostrophe;tests/unit/test_matching.py::test_word_boundaries,automated tests written
-FR-07,v1.0,EF-40,T,,not tested
-FR-08,v1.0,"§2, replayability",T,,not tested
+FR-07,v1.0,EF-40,T,tests/unit/test_patterns.py::test_detections_record_category_method_and_position,automated tests written
+FR-08,v1.0,"§2, replayability",T,tests/integration/test_presidio.py::test_study99_narrative;tests/unit/test_pipeline.py::test_same_input_same_result,automated tests written (partial)
 FR-09,v1.1,EF-02,T,,not tested
 FR-10,v1.0,EF-10,T,tests/unit/test_lists.py::test_allowlist_line_holds_the_term_only;tests/unit/test_lists.py::test_format_details;tests/unit/test_lists.py::test_study99_lists_are_valid;tests/unit/test_liststore.py::test_load_records_every_list_version;tests/unit/test_liststore.py::test_study_denylist_is_required,automated tests written
 FR-11,v1.0,EF-11,T,tests/unit/test_liststore.py::test_hand_edit_is_recorded_with_previous_version;tests/unit/test_liststore.py::test_history_folder_open_to_others_is_refused;tests/unit/test_liststore.py::test_load_records_every_list_version;tests/unit/test_liststore.py::test_reloading_the_same_version_adds_nothing;tests/unit/test_liststore.py::test_save_list_keeps_the_previous_version,automated tests written
@@ -77,14 +77,14 @@ SR-04,v1.0,"ES-03, CLAUDE.md",T,tests/unit/test_cli.py::test_messages_never_echo
 SR-05,v1.0,ES-03,T,,not tested
 SR-06,v1.0,ES-04,"T, D",,not tested
 SR-07,v1.0,"EF-44, CLAUDE.md",T,,not tested
-SR-08,v1.0,"ET-02, CLAUDE.md","T, D",tests/unit/test_cli.py::test_swallowed_network_attempt_still_fails_the_command;tests/unit/test_netguard.py::test_bind_on_all_interfaces_is_blocked;tests/unit/test_netguard.py::test_block_is_installed;tests/unit/test_netguard.py::test_connect_to_remote_ipv4_is_blocked;tests/unit/test_netguard.py::test_connect_to_remote_ipv6_is_blocked;tests/unit/test_netguard.py::test_datagram_to_remote_is_blocked;tests/unit/test_netguard.py::test_installed_command_blocks_and_cannot_be_disarmed;tests/unit/test_netguard.py::test_loopback_connection_is_allowed;tests/unit/test_netguard.py::test_loopback_recognition;tests/unit/test_netguard.py::test_proxies_are_disabled;tests/unit/test_netguard.py::test_resolution_and_high_level_calls_are_blocked;tests/unit/test_netguard.py::test_unix_socket_is_allowed;tests/unit/test_netguard.py::test_urlopen_is_blocked,automated tests written (partial)
+SR-08,v1.0,"ET-02, CLAUDE.md","T, D",tests/integration/test_presidio.py::test_names_and_places_offline;tests/integration/test_presidio.py::test_public_suffix_list_is_never_downloaded;tests/unit/test_cli.py::test_swallowed_network_attempt_still_fails_the_command;tests/unit/test_netguard.py::test_bind_on_all_interfaces_is_blocked;tests/unit/test_netguard.py::test_block_is_installed;tests/unit/test_netguard.py::test_connect_to_remote_ipv4_is_blocked;tests/unit/test_netguard.py::test_connect_to_remote_ipv6_is_blocked;tests/unit/test_netguard.py::test_datagram_to_remote_is_blocked;tests/unit/test_netguard.py::test_installed_command_blocks_and_cannot_be_disarmed;tests/unit/test_netguard.py::test_loopback_connection_is_allowed;tests/unit/test_netguard.py::test_loopback_recognition;tests/unit/test_netguard.py::test_proxies_are_disabled;tests/unit/test_netguard.py::test_resolution_and_high_level_calls_are_blocked;tests/unit/test_netguard.py::test_unix_socket_is_allowed;tests/unit/test_netguard.py::test_urlopen_is_blocked,automated tests written (partial)
 SR-09,v1.0,ES-05,"I, T",,not tested
 SR-10,v1.0,EF-24,"T, I",,not tested
 SR-11,v1.0,CLAUDE.md,T,tests/unit/test_cli.py::test_unexpected_error_is_reported_without_its_text,automated tests written (partial)
 SR-12,v1.0,EF-12,T,,not tested
 SR-13,v1.0,ES-02,T,tests/unit/test_restore.py::test_restore_never_writes_to_the_outputs_folder,automated tests written (partial)
 SR-14,"Later, not planned",Former ES-01,T,,not tested
-FR-67,v1.0,Test set STUDY-99,T,,not tested
-FR-68,v1.0,Test set STUDY-99,T,,not tested
-FR-69,v1.0,Test set STUDY-99,T,,not tested
-FR-70,v1.0,Test set STUDY-99,T,,not tested
+FR-67,v1.0,Test set STUDY-99,T,tests/unit/test_patterns.py::test_invalid_participant_pattern;tests/unit/test_patterns.py::test_participant_numbers;tests/unit/test_pipeline.py::test_participant_pattern_is_reported_when_missing,automated tests written
+FR-68,v1.0,Test set STUDY-99,T,tests/unit/test_patterns.py::test_identifiers_with_keys;tests/unit/test_patterns.py::test_identifiers_with_wrong_keys;tests/unit/test_patterns.py::test_key_algorithms,automated tests written
+FR-69,v1.0,Test set STUDY-99,T,tests/unit/test_patterns.py::test_initials_in_a_column;tests/unit/test_patterns.py::test_initials_near_a_participant,automated tests written (partial)
+FR-70,v1.0,Test set STUDY-99,T,tests/unit/test_pipeline.py::test_email_containing_a_denylist_term_is_one_email;tests/unit/test_pipeline.py::test_equal_length_denylist_wins;tests/unit/test_pipeline.py::test_longest_span_wins;tests/unit/test_pipeline.py::test_resolution_order_is_stable,automated tests written

@@ -1,0 +1,323 @@
+# SPDX-License-Identifier: EUPL-1.2
+# Copyright (c) Fabien Leclercq
+"""Regular-expression detectors for identifiers of known format (FR-01, FR-02, FR-67 to FR-69).
+
+Every detector is a pure function ``text -> list[Detection]``. The method of each
+detection is ``pattern:<name>`` (FR-07). Identifiers with a check key (NIR, SIREN,
+SIRET, IBAN, RPPS) are kept only when the key is valid.
+"""
+
+import re
+from collections.abc import Callable, Iterable
+
+from secretum.detect.matching import Detection
+
+__all__ = [
+    "PATTERN_DETECTORS",
+    "detect_addresses",
+    "detect_dates",
+    "detect_emails",
+    "detect_ids",
+    "detect_initials_cell",
+    "detect_initials_near",
+    "detect_nir",
+    "detect_participants",
+    "detect_patterns",
+    "detect_phones",
+    "detect_postcodes",
+    "iban_is_valid",
+    "luhn_is_valid",
+    "nir_is_valid",
+    "participant_regex",
+]
+
+Detector = Callable[[str], list[Detection]]
+
+
+def _detections(
+    matches: Iterable[re.Match[str]], category: str, name: str, group: int | str = 0
+) -> list[Detection]:
+    return [Detection(m.start(group), m.end(group), category, f"pattern:{name}") for m in matches]
+
+
+# --- E-mail ---------------------------------------------------------------------------
+
+_EMAIL = re.compile(
+    r"(?<![\w.+-])[A-Za-z0-9][A-Za-z0-9._%+-]*@[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?"
+    r"(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?)*\.[A-Za-z]{2,}(?![\w-])"
+)
+
+
+def detect_emails(text: str) -> list[Detection]:
+    """E-mail addresses."""
+    return _detections(_EMAIL.finditer(text), "EMAIL", "email")
+
+
+# --- Telephone ------------------------------------------------------------------------
+
+_SEP = r"[ .\-\u00a0\u202f]?"
+_PHONE_FR = re.compile(
+    rf"(?<![\w+])(?:(?:\+|00)33{_SEP}(?:\(0\){_SEP})?|0)[1-9](?:{_SEP}\d{{2}}){{4}}(?!\d)"
+)
+_PHONE_INTL = re.compile(r"(?<![\w+])\+(?!33)[1-9]\d{0,2}(?:[ .\-]?\(?\d{1,4}\)?){2,6}(?!\d)")
+
+
+def detect_phones(text: str) -> list[Detection]:
+    """French telephone numbers (national and +33) and international numbers."""
+    found = _detections(_PHONE_FR.finditer(text), "PHONE", "phone-fr")
+    for match in _PHONE_INTL.finditer(text):
+        digits = sum(c.isdigit() for c in match.group(0))
+        if 8 <= digits <= 15:
+            found.append(Detection(match.start(), match.end(), "PHONE", "pattern:phone-intl"))
+    return found
+
+
+# --- NIR (French social security number) ----------------------------------------------
+
+_NIR = re.compile(
+    r"(?<![\w])[12][ ]?\d{2}[ ]?\d{2}[ ]?(?:\d{2}|2[AaBb])[ ]?\d{3}[ ]?\d{3}[ ]?\d{2}(?![\w])"
+)
+
+
+def nir_is_valid(value: str) -> bool:
+    """Check the NIR key: 97 - (13 first digits mod 97), Corsica 2A and 2B handled."""
+    compact = value.replace(" ", "").upper()
+    if len(compact) != 15:
+        return False
+    body, key = compact[:13], compact[13:]
+    if body[5:7] == "2A":
+        number = int(body.replace("2A", "19", 1)) - 1_000_000
+    elif body[5:7] == "2B":
+        number = int(body.replace("2B", "18", 1)) - 2_000_000
+    elif body.isdigit():
+        number = int(body)
+    else:
+        return False
+    return key.isdigit() and 97 - number % 97 == int(key)
+
+
+def detect_nir(text: str) -> list[Detection]:
+    """French social security numbers with a valid key (FR-01)."""
+    return _detections((m for m in _NIR.finditer(text) if nir_is_valid(m.group(0))), "NIR", "nir")
+
+
+# --- Identifiers with keys (FR-68) -----------------------------------------------------
+
+
+def luhn_is_valid(digits: str) -> bool:
+    """Luhn check (SIREN, SIRET, RPPS)."""
+    if not digits.isdigit():
+        return False
+    total = 0
+    for index, char in enumerate(reversed(digits)):
+        value = int(char)
+        if index % 2 == 1:
+            value *= 2
+            if value > 9:
+                value -= 9
+        total += value
+    return total % 10 == 0
+
+
+def iban_is_valid(value: str) -> bool:
+    """ISO 13616 check: the rearranged number modulo 97 is 1."""
+    compact = value.replace(" ", "").upper()
+    if not re.fullmatch(r"[A-Z]{2}\d{2}[A-Z0-9]{11,30}", compact):
+        return False
+    rearranged = compact[4:] + compact[:4]
+    number = "".join(str(int(c, 36)) for c in rearranged)
+    return int(number) % 97 == 1
+
+
+_SIRET = re.compile(r"(?<![\w])\d{3}[ ]?\d{3}[ ]?\d{3}[ ]?\d{5}(?![\w])")
+_SIREN = re.compile(r"(?<![\w])\d{3}[ ]?\d{3}[ ]?\d{3}(?![\w]|[ ]?\d)")
+_RPPS = re.compile(r"(?<![\w])\d{11}(?![\w])")
+_RPPS_LABELLED = re.compile(r"(?i:\bRPPS)\s*(?:n[°o]\s*)?:?\s*(?P<id>\d{11})(?![\w])")
+_IBAN = re.compile(r"(?<![\w])[A-Z]{2}\d{2}(?:[ ]?[A-Z0-9]{4}){2,7}(?:[ ]?[A-Z0-9]{1,3})?(?![\w])")
+
+
+def detect_ids(text: str) -> list[Detection]:
+    """SIREN, SIRET, IBAN and RPPS numbers with a valid key (FR-68)."""
+    found: list[Detection] = []
+    for match in _SIRET.finditer(text):
+        if luhn_is_valid(match.group(0).replace(" ", "")):
+            found.append(Detection(match.start(), match.end(), "ID", "pattern:siret"))
+    for match in _SIREN.finditer(text):
+        if luhn_is_valid(match.group(0).replace(" ", "")):
+            found.append(Detection(match.start(), match.end(), "ID", "pattern:siren"))
+    for match in _IBAN.finditer(text):
+        if iban_is_valid(match.group(0)):
+            found.append(Detection(match.start(), match.end(), "ID", "pattern:iban"))
+    for match in _RPPS_LABELLED.finditer(text):
+        found.append(Detection(match.start("id"), match.end("id"), "ID", "pattern:rpps"))
+    for match in _RPPS.finditer(text):
+        if luhn_is_valid(match.group(0)):
+            found.append(Detection(match.start(), match.end(), "ID", "pattern:rpps"))
+    return found
+
+
+# --- Postcodes and addresses -------------------------------------------------------------
+
+_UPPER = "A-ZÀÂÄÇÉÈÊËÎÏÔÖÙÛÜŸ"
+_POSTCODE = re.compile(
+    rf"(?<![\w-])(?:0[1-9]|[1-8]\d|9[0-8])\d{{3}}(?![\w-])(?=[ \u00a0]+[{_UPPER}])"
+    r"|(?i:\b(?:CP|code postal)\s*:?\s*)(?P<labelled>\d{5})(?!\d)"
+)
+
+
+def detect_postcodes(text: str) -> list[Detection]:
+    """French postcodes followed by a town name, or labelled as a postcode (FR-01)."""
+    found: list[Detection] = []
+    for match in _POSTCODE.finditer(text):
+        group = "labelled" if match.group("labelled") else 0
+        found.append(
+            Detection(match.start(group), match.end(group), "POSTCODE", "pattern:postcode")
+        )
+    return found
+
+
+_STREET_TYPES = (
+    "rue|avenue|av\\.|boulevard|bd|impasse|allée|allee|chemin|place|route|quai|cours|square|"
+    "voie|passage|cité|cite|résidence|residence|lotissement|rond-point|sentier|faubourg|"
+    "esplanade|parvis|promenade|hameau|lieu-dit"
+)
+_ADDRESS = re.compile(
+    rf"(?<![\w])\d{{1,4}}(?:[ ]?(?:bis|ter|[A-D]))?,?[ \u00a0]+(?i:{_STREET_TYPES})[ \u00a0]+"
+    r"(?:(?i:de la|de l'|de l’|du|des|de|d'|d’|la|le|les|l'|l’)[ \u00a0]*)?"
+    rf"[{_UPPER}0-9][\w'’\-]*"
+    rf"(?:[ \u00a0]+(?:(?i:de|du|des|la|le|les)[ \u00a0]+)?[{_UPPER}][\w'’\-]*)*"
+)
+
+
+def detect_addresses(text: str) -> list[Detection]:
+    """Street addresses: number, street type and name (FR-01)."""
+    return _detections(_ADDRESS.finditer(text), "ADDRESS", "address")
+
+
+# --- Dates (FR-02) ---------------------------------------------------------------------
+
+_FR_MONTHS = (
+    "janvier|février|fevrier|mars|avril|mai|juin|juillet|août|aout|septembre|octobre|"
+    "novembre|décembre|decembre|janv\\.|févr\\.|fevr\\.|avr\\.|juil\\.|sept\\.|oct\\.|"
+    "nov\\.|déc\\.|dec\\."
+)
+_EN_MONTHS = (
+    "January|February|March|April|May|June|July|August|September|October|November|December|"
+    "Jan\\.|Feb\\.|Mar\\.|Apr\\.|Jun\\.|Jul\\.|Aug\\.|Sep\\.|Sept\\.|Oct\\.|Nov\\.|Dec\\."
+)
+_FR_DAYS = "lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche"
+_EN_DAYS = "Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday"
+_FR_NUMBER_WORD = (
+    "zéro|un|une|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|onze|douze|treize|quatorze|"
+    "quinze|seize|vingts?|trente|quarante|cinquante|soixante|cents?|mille|mil|et|premier"
+)
+_FR_NUMBER = rf"(?:{_FR_NUMBER_WORD})(?:[ \-](?:{_FR_NUMBER_WORD}))*"
+_FR_YEAR_WORDS = rf"(?:(?:{_FR_NUMBER_WORD})[ \-])*(?:mille|mil)(?:[ \-](?:{_FR_NUMBER_WORD}))*"
+_DAY = r"(?:[12]\d|3[01]|0?[1-9])(?:er)?"
+_SP = r"[ \u00a0\u202f]+"
+
+_DATE_WORDS_FR = re.compile(
+    rf"(?<![\w])(?i:(?:(?:{_FR_DAYS}){_SP})?"
+    rf"(?:(?:{_DAY}|{_FR_NUMBER})(?:{_SP}(?:au|à|a|-){_SP}(?:{_DAY}|{_FR_NUMBER}))?{_SP})?"
+    rf"(?:{_FR_MONTHS}){_SP}(?:\d{{4}}|{_FR_YEAR_WORDS}))(?![\w])"
+)
+_DATE_WORDS_EN = re.compile(
+    rf"(?<![\w])(?:(?:{_EN_DAYS}),?{_SP})?"
+    rf"(?:(?:{_EN_MONTHS}){_SP}\d{{1,2}}(?:st|nd|rd|th)?,?{_SP}\d{{4}}"
+    rf"|\d{{1,2}}(?:st|nd|rd|th)?{_SP}(?:of{_SP})?(?:{_EN_MONTHS}),?{_SP}\d{{4}}"
+    rf"|(?:{_EN_MONTHS}){_SP}\d{{4}})(?![\w])"
+)
+_DATE_NUMERIC = re.compile(
+    r"(?<![\d./-])(?P<d>\d{1,2})(?P<s>[/.\-])(?P<m>\d{1,2})(?P=s)(?P<y>\d{4}|\d{2})(?![\d]|[./-]\d)"
+)
+_DATE_ISO = re.compile(r"(?<![\d./-])(?P<y>\d{4})-(?P<m>\d{2})-(?P<d>\d{2})(?![\d]|[./-]\d)")
+_DATE_MONTH_YEAR = re.compile(
+    r"(?<![\d./-])(?P<m>0[1-9]|1[0-2])/(?P<y>(?:19|20)\d{2})(?![\d]|[./-]\d)"
+)
+
+
+def _valid_day_month(day: str, month: str) -> bool:
+    return 1 <= int(day) <= 31 and 1 <= int(month) <= 12
+
+
+def detect_dates(text: str) -> list[Detection]:
+    """Numeric dates, partial dates and dates in words, in French and English (FR-02)."""
+    found = _detections(_DATE_WORDS_FR.finditer(text), "DATE", "date-words-fr")
+    found += _detections(_DATE_WORDS_EN.finditer(text), "DATE", "date-words-en")
+    for match in _DATE_NUMERIC.finditer(text):
+        if _valid_day_month(match["d"], match["m"]):
+            found.append(Detection(match.start(), match.end(), "DATE", "pattern:date-numeric"))
+    for match in _DATE_ISO.finditer(text):
+        if _valid_day_month(match["d"], match["m"]):
+            found.append(Detection(match.start(), match.end(), "DATE", "pattern:date-iso"))
+    found += _detections(_DATE_MONTH_YEAR.finditer(text), "DATE", "date-month-year")
+    return found
+
+
+# --- Participants and initials (FR-67, FR-69) ------------------------------------------
+
+
+def participant_regex(pattern: str) -> re.Pattern[str]:
+    """Regex for a study participant pattern: ``N`` is a digit, ``A`` a capital letter,
+    any other character is literal (for example ``202-NN-NNN``)."""
+    if not pattern or len(pattern) > 64:
+        raise ValueError("invalid participant pattern")
+    parts = [r"\d" if c == "N" else "[A-Z]" if c == "A" else re.escape(c) for c in pattern]
+    return re.compile(rf"(?<![\w-]){''.join(parts)}(?![\w-])")
+
+
+def detect_participants(text: str, pattern: re.Pattern[str]) -> list[Detection]:
+    """Participant numbers following the study pattern (FR-67)."""
+    return _detections(pattern.finditer(text), "PATIENT", "participant")
+
+
+_INITIALS = r"[A-Z](?:\.[A-Z]){1,2}\.?|[A-Z](?:-?[A-Z]){1,2}"
+_INITIALS_CELL = re.compile(rf"\s*(?P<i>{_INITIALS})\s*")
+_NEAR = 20
+
+
+def detect_initials_near(text: str, participants: Iterable[Detection]) -> list[Detection]:
+    """Initials within a short distance of a participant number, on the same line (FR-69)."""
+    found: list[Detection] = []
+    pattern = re.compile(rf"(?<![\w.\-])(?:{_INITIALS})(?![\w])")
+    for participant in participants:
+        line_start = text.rfind("\n", 0, participant.start) + 1
+        line_end = text.find("\n", participant.end)
+        line_end = len(text) if line_end == -1 else line_end
+        low = max(line_start, participant.start - _NEAR)
+        high = min(line_end, participant.end + _NEAR)
+        for match in pattern.finditer(text, low, high):
+            if match.end() <= participant.start or match.start() >= participant.end:
+                found.append(
+                    Detection(match.start(), match.end(), "INITIALS", "pattern:initials-near")
+                )
+    return found
+
+
+def detect_initials_cell(value: str) -> list[Detection]:
+    """Initials in a table cell whose column is headed "initiales" or "initials" (FR-69)."""
+    match = _INITIALS_CELL.fullmatch(value)
+    if match is None:
+        return []
+    return [Detection(match.start("i"), match.end("i"), "INITIALS", "pattern:initials-column")]
+
+
+PATTERN_DETECTORS: tuple[Detector, ...] = (
+    detect_emails,
+    detect_phones,
+    detect_nir,
+    detect_ids,
+    detect_postcodes,
+    detect_addresses,
+    detect_dates,
+)
+
+
+def detect_patterns(text: str, participant: re.Pattern[str] | None = None) -> list[Detection]:
+    """Every pattern detection in *text*, overlaps included (resolved later, FR-70)."""
+    found = [d for detector in PATTERN_DETECTORS for d in detector(text)]
+    if participant is not None:
+        participants = detect_participants(text, participant)
+        found += participants
+        found += detect_initials_near(text, participants)
+    return found

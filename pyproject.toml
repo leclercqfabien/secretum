@@ -7,7 +7,11 @@ license = "EUPL-1.2"
 license-files = ["LICENSE"]
 authors = [{ name = "Fabien Leclercq" }]
 requires-python = ">=3.12"
-dependencies = []
+dependencies = [
+    "fr-core-news-md",
+    "presidio-analyzer==2.2.366",
+    "spacy==3.8.21",
+]
 
 [project.scripts]
 secretum = "secretum.cli:entry"
@@ -42,3 +46,6 @@ files = ["src"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 markers = ["req(id): links a test to a requirement in docs/validation/SRS.md"]
+
+[tool.uv.sources]
+fr-core-news-md = { url = "https://github.com/explosion/spacy-models/releases/download/fr_core_news_md-3.8.0/fr_core_news_md-3.8.0-py3-none-any.whl" }
