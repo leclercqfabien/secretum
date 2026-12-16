@@ -41,15 +41,28 @@ __all__ = ["CheckResult", "Finding", "check_file", "fold", "render_check"]
 _CODE = re.compile(r"\{[A-Z]+(?:_[0-9]+)?\}")
 _TAG = re.compile(r"<[^>]*>")
 _ATTRIBUTE = re.compile(r"""=\s*(?:"([^"]*)"|'([^']*)')""")
-_DASHES = {"‐", "‑", "‒", "–", "—", "−", "﹣", "－"}
-_APOSTROPHES = {"‘", "’", "ʼ", "´", "`", "′"}
+# Tags that end a block of text (paragraph, cell, row, break, tab, shared string):
+# replaced by a line break in the tag-stripped view, so that the text of two blocks
+# never glues together (``Velmorance PharmaDr Martin``).
+_BLOCK_TAG = re.compile(
+    r"</(?:[\w]+:)?(?:p|tc|tr|si|c|row|is|comment|t)>|<(?:[\w]+:)?(?:br|cr|tab)\b[^>]*/?>"
+)
+# What may stand next to a code in a detection without being data: courtesy titles,
+# spaces and punctuation (``Dr {INVESTIGATOR_01}``).
+_AROUND_CODE = re.compile(
+    r"(?:\b(?:dr|pr|docteur|professeur|m|mme|mlle|mr|mrs|ms|monsieur|madame)\b|[\W_])*",
+    re.IGNORECASE,
+)
 _FEATURE_PATTERNS = {
     "comments": re.compile(rb"<(?:w:comment|comment|threadedComment)[\s>]"),
     "tracked changes": re.compile(rb"<w:(?:ins|del|moveFrom|moveTo)[\s>]"),
-    "hidden text": re.compile(rb"<w:(?:vanish|specVanish)[\s/>]"),
-    "hidden sheets": re.compile(rb"<sheet\b[^>]*\bstate=\"(?:hidden|veryHidden)\""),
-    "hidden rows": re.compile(rb"<row\b[^>]*\bhidden=\"(?:1|true)\""),
-    "hidden columns": re.compile(rb"<col\b[^>]*\bhidden=\"(?:1|true)\""),
+    # w:vanish is on unless its value is 0, false or off.
+    "hidden text": re.compile(
+        rb"<w:(?:vanish|specVanish)(?![^>]*\bw:val=\"(?:0|false|off)\")[\s/>]"
+    ),
+    "hidden sheets": re.compile(rb"<(?:\w+:)?sheet\b[^>]*\bstate=\"(?:hidden|veryHidden)\""),
+    "hidden rows": re.compile(rb"<(?:\w+:)?row\b[^>]*\bhidden=\"(?:1|true)\""),
+    "hidden columns": re.compile(rb"<(?:\w+:)?col\b[^>]*\bhidden=\"(?:1|true)\""),
 }
 _PERSONAL_PROPERTIES = {
     "author property": re.compile(r"<dc:creator\b[^>]*>(.*?)</dc:creator>", re.S),
@@ -101,7 +114,8 @@ def _member_strings(name: str, data: bytes) -> Iterator[str]:
     yield raw
     yield html.unescape(raw)
     if name.endswith((".xml", ".rels", ".vml")):
-        yield html.unescape(_TAG.sub("", raw))
+        yield html.unescape(_TAG.sub("", raw))  # runs of a paragraph joined
+        yield html.unescape(_TAG.sub("", _BLOCK_TAG.sub("\n", raw)))  # blocks kept apart
         yield "\n".join(
             html.unescape(match.group(1) or match.group(2) or "")
             for match in _ATTRIBUTE.finditer(raw)
@@ -172,6 +186,21 @@ def _code_spans(text: str) -> list[tuple[int, int]]:
     return [(match.start(), match.end()) for match in _CODE.finditer(text)]
 
 
+def _only_codes(text: str, start: int, end: int, codes: list[tuple[int, int]]) -> bool:
+    """True if the span touches a code and holds nothing but codes, titles and punctuation."""
+    inside = [(max(s, start), min(e, end)) for s, e in codes if s < end and start < e]
+    if not inside:
+        return False
+    pieces: list[str] = []
+    position = start
+    for s, e in sorted(inside):
+        pieces.append(text[position:s])
+        position = e
+    pieces.append(text[position:end])
+    rest = " ".join(pieces)
+    return _AROUND_CODE.fullmatch(rest) is not None
+
+
 def _name_for_detection(file_name: str) -> str:
     """The stem of a file name, underscores read as spaces, as for neutralisation."""
     stem = file_name.rsplit(".", 1)[0] if "." in file_name else file_name
@@ -199,12 +228,13 @@ def check_file(
         if cached is None:
             codes = _code_spans(text)
             result = detector.detect(text)
-            # A detection that touches a code is about Secretum's own output, not data.
+            # A detection that touches a code is kept unless, once the codes are taken
+            # out, only titles, spaces or punctuation remain (fail safe).
             cached = (
                 tuple(
                     (d.category, d.method)
                     for d in result.detections
-                    if not any(d.start < end and start < d.end for start, end in codes)
+                    if not _only_codes(text, d.start, d.end, codes)
                 ),
                 len(result.signals),
             )

@@ -16,7 +16,7 @@ import unicodedata
 
 __all__ = ["is_initials_header", "is_name_header"]
 
-_INITIALS = re.compile(r"initiales|initials", re.IGNORECASE)
+_INITIALS = re.compile(r"(?<![a-z])(?:initiales|initials)(?![a-z])", re.IGNORECASE)
 _NAME = re.compile(
     r"(?:nom|prenom|nom de famille|nom de naissance|nom d'usage|nom de jeune fille"
     r"|nom marital|name|surname|last name|first name|given name|family name|forename)s?",

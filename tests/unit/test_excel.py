@@ -114,10 +114,11 @@ def workbook(
     extra_types: str = "",
     extra_rels: str = "",
     members: dict[str, str | bytes] | None = None,
+    book_extra: str = "",
 ) -> bytes:
     workbook_xml = (
         f'<workbook xmlns="{S_NS}" xmlns:r="http://schemas.openxmlformats.org/'
-        'officeDocument/2006/relationships"><sheets>'
+        f'officeDocument/2006/relationships">{book_extra}<sheets>'
         f'<sheet name="{sheet_name}" sheetId="1" r:id="rId1"/></sheets>'
         f"{defined_names}</workbook>"
     )
@@ -204,6 +205,8 @@ def test_initials_column_with_shared_strings() -> None:
     root = read(neutralise_bytes(workbook(cells, shared=shared)), "xl/worksheets/sheet1.xml")
     assert root.findtext(".//s:c[@r='A2']/s:is/s:t", namespaces=NS) == "{INITIALS_0001}"
     assert root.findtext(".//s:c[@r='A1']/s:v", namespaces=NS) == "0"
+    with zipfile.ZipFile(io.BytesIO(neutralise_bytes(workbook(cells, shared=shared)))) as out:
+        assert b"MDB" not in out.read("xl/sharedStrings.xml")  # no cell uses it any more
 
 
 # --- Formulas, sheet names and defined names --------------------------------------------
@@ -413,3 +416,154 @@ def test_output_opens_in_an_office_suite(tmp_path: Path) -> None:
 @pytest.mark.req("FR-61")
 def test_excel_files_are_available() -> None:
     assert identify(SOURCE / SITE_LIST) is FileFormat.XLSX
+
+
+# --- Review findings ---------------------------------------------------------------------
+
+TABLE_TYPE = (
+    '<Override PartName="/xl/tables/table1.xml" ContentType="application/vnd.openxmlformats-'
+    'officedocument.spreadsheetml.table+xml"/>'
+)
+
+
+def table_xml(columns: str, extra: str = "") -> str:
+    return (
+        f'<table xmlns="{S_NS}" id="1" name="Tableau1" displayName="Tableau1" ref="A1:B3">'
+        f'{extra}<tableColumns count="2">{columns}</tableColumns></table>'
+    )
+
+
+@pytest.mark.req("SR-11")
+@pytest.mark.parametrize(
+    ("rels", "members"),
+    [
+        (WORKBOOK_RELS.replace("worksheets/sheet1.xml", "../xl/worksheets/sheet1.xml"), {}),
+        (WORKBOOK_RELS.replace('Id="rId1"', 'Id="rId7"'), {}),
+    ],
+    ids=["dot-dot-target", "missing-id"],
+)
+def test_sheets_are_found_or_the_run_stops(rels: str, members: dict[str, str]) -> None:
+    data = workbook('<row r="1"><c r="A1" t="inlineStr">' + inline("Velmorance") + "</c></row>")
+    output = io.BytesIO()
+    with zipfile.ZipFile(io.BytesIO(data)) as source, zipfile.ZipFile(output, "w") as target:
+        for info in source.infolist():
+            content = source.read(info)
+            if info.filename == "xl/_rels/workbook.xml.rels":
+                content = rels.format(extra="").encode()
+            target.writestr(info.filename, content)
+    if "../xl" in rels:
+        out = neutralise_bytes(output.getvalue())
+        assert b"Velmorance" not in out and b"Velmorance" not in _sheet(out)
+    else:
+        with pytest.raises(UnsupportedContent, match="cannot be found"):
+            neutralise_bytes(output.getvalue())
+
+
+def _sheet(data: bytes) -> bytes:
+    with zipfile.ZipFile(io.BytesIO(data)) as archive:
+        return archive.read("xl/worksheets/sheet1.xml")
+
+
+@pytest.mark.req("SR-11")
+def test_unlisted_worksheet_stops_the_run() -> None:
+    extra = (
+        '<Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/vnd.'
+        'openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'
+    )
+    data = workbook(
+        "",
+        extra_types=extra,
+        members={"xl/worksheets/sheet2.xml": f'<worksheet xmlns="{S_NS}"><sheetData/></worksheet>'},
+    )
+    with pytest.raises(UnsupportedContent, match="does not list"):
+        neutralise_bytes(data)
+
+
+@pytest.mark.req("SR-11")
+def test_renamed_table_column_in_any_formula_stops_the_run() -> None:
+    columns = '<tableColumn id="1" name="Site"/><tableColumn id="2" name="Velmorance Pharma"/>'
+    cells = '<row r="5"><c r="A5"><f>SUM(Tableau1[Velmorance Pharma])</f><v>1</v></c></row>'
+    data = workbook(
+        cells,
+        extra_types=TABLE_TYPE,
+        members={"xl/tables/table1.xml": table_xml(columns)},
+    )
+    with pytest.raises(UnsupportedContent, match="structured references"):
+        neutralise_bytes(data)
+    calculated = (
+        '<tableColumn id="1" name="Site"><calculatedColumnFormula>[@Site]&amp;"Velmorance"'
+        '</calculatedColumnFormula></tableColumn><tableColumn id="2" name="Velmorance Pharma"/>'
+    )
+    data = workbook(
+        "", extra_types=TABLE_TYPE, members={"xl/tables/table1.xml": table_xml(calculated)}
+    )
+    with pytest.raises(UnsupportedContent, match="structured references"):
+        neutralise_bytes(data)
+
+
+@pytest.mark.req("FR-53")
+def test_doubled_quotes_in_formula_literals_are_kept() -> None:
+    cells = '<row r="1"><c r="A1"><f>IF(B1="Velmorance ""x""",1,0)</f><v>0</v></c></row>'
+    sheet = read(neutralise_bytes(workbook(cells)), "xl/worksheets/sheet1.xml")
+    assert sheet.findtext(".//s:f", namespaces=NS) == 'IF(B1="{SPONSOR} ""x""",1,0)'
+
+
+@pytest.mark.req("FR-53")
+def test_filters_rules_drawings_sharing_and_table_labels() -> None:
+    sheet_extra = (
+        '<autoFilter ref="A1:B3"><filterColumn colId="0"><filters>'
+        '<filter val="Clinique des Tilleuls"/></filters></filterColumn>'
+        '<filterColumn colId="1"><customFilters><customFilter val="*Velmorance*"/>'
+        "</customFilters></filterColumn></autoFilter>"
+        '<conditionalFormatting sqref="A1:A9"><cfRule type="containsText" priority="1" '
+        'text="Marie Blanc"><formula>NOT(ISERROR(SEARCH("Marie Blanc",A1)))</formula>'
+        "</cfRule></conditionalFormatting>"
+        '<extLst><ext uri="x"><x14:conditionalFormattings xmlns:x14="http://schemas.microsoft.'
+        'com/office/spreadsheetml/2009/9/main" xmlns:xm="http://schemas.microsoft.com/office/'
+        'excel/2006/main"><x14:conditionalFormatting><x14:cfRule type="expression" priority="2">'
+        '<xm:f>A1="tirvoplatide"</xm:f></x14:cfRule></x14:conditionalFormatting>'
+        "</x14:conditionalFormattings></ext></extLst>"
+    )
+    drawing = (
+        '<xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/'
+        'spreadsheetDrawing"><xdr:twoCellAnchor><xdr:pic><xdr:nvPicPr>'
+        '<xdr:cNvPr id="2" name="Logo Velmorance Pharma" descr="Hugo Lemarchal"/>'
+        "</xdr:nvPicPr></xdr:pic></xdr:twoCellAnchor></xdr:wsDr>"
+    )
+    types = TABLE_TYPE + (
+        '<Override PartName="/xl/drawings/drawing1.xml" ContentType="application/vnd.'
+        'openxmlformats-officedocument.drawing+xml"/>'
+    )
+    columns = (
+        '<tableColumn id="1" name="Site" totalsRowLabel="Total Velmorance Pharma"/>'
+        '<tableColumn id="2" name="N"/>'
+    )
+    data = workbook(
+        "",
+        sheet_extra=sheet_extra,
+        extra_types=types,
+        members={
+            "xl/tables/table1.xml": table_xml(columns),
+            "xl/drawings/drawing1.xml": drawing,
+        },
+        book_extra='<fileSharing userName="Agathe Ronsard"/>',
+    )
+    out = neutralise_bytes(data)
+    with zipfile.ZipFile(io.BytesIO(out)) as archive:
+        everything = b"".join(archive.read(n) for n in archive.namelist())
+    for value in (b"Tilleuls", b"Velmorance", b"Marie Blanc", b"tirvoplatide", b"Lemarchal"):
+        assert value not in everything
+    assert b"Ronsard" not in everything
+
+
+@pytest.mark.req("FR-61")
+def test_available_formats_are_listed_one_by_one() -> None:
+    from secretum.io.formats import AVAILABLE, FileFormat
+
+    assert AVAILABLE == {
+        FileFormat.TEXT,
+        FileFormat.MARKDOWN,
+        FileFormat.CSV,
+        FileFormat.DOCX,
+        FileFormat.XLSX,
+    }

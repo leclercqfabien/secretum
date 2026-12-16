@@ -13,6 +13,7 @@ folder makes a new or renamed entry survive a power loss. Elsewhere the flush of
 the folder is skipped; the file itself is always flushed.
 """
 
+import errno
 import os
 import tempfile
 from pathlib import Path
@@ -110,6 +111,26 @@ def make_private_dirs(directory: Path) -> None:
         candidate.mkdir(mode=0o700, exist_ok=True)
 
 
+_NO_HARD_LINKS = {errno.EPERM, errno.ENOTSUP, errno.EOPNOTSUPP, errno.EXDEV, errno.EMLINK}
+
+
+def _write_exclusive(dir_fd: int, name: str, data: bytes) -> None:
+    """Fallback without hard links: create the final name exclusively and write it.
+
+    Not atomic: if writing fails, the partial file is removed before the error goes on.
+    """
+    flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW
+    fd = os.open(name, flags, 0o600, dir_fd=dir_fd)
+    try:
+        with os.fdopen(fd, "wb") as handle:
+            handle.write(data)
+            handle.flush()
+            os.fsync(handle.fileno())
+    except BaseException:
+        os.unlink(name, dir_fd=dir_fd)
+        raise
+
+
 def write_new_bytes(
     directory: Path, name: str, data: bytes, *, forbidden: Path | None = None
 ) -> None:
@@ -145,7 +166,14 @@ def write_new_bytes(
                 handle.write(data)
                 handle.flush()
                 os.fsync(handle.fileno())
-            os.link(temporary, name, src_dir_fd=dir_fd, dst_dir_fd=dir_fd, follow_symlinks=False)
+            try:
+                os.link(
+                    temporary, name, src_dir_fd=dir_fd, dst_dir_fd=dir_fd, follow_symlinks=False
+                )
+            except OSError as error:
+                if error.errno not in _NO_HARD_LINKS:
+                    raise
+                _write_exclusive(dir_fd, name, data)  # e.g. exFAT or a network share
         finally:
             os.unlink(temporary, dir_fd=dir_fd)
         os.fsync(dir_fd)
