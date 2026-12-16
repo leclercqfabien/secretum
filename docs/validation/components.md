@@ -76,6 +76,17 @@ Direct and indirect, as installed from `uv.lock` on 16 December 2026:
 
 *Copyleft licences in this list: LGPL-LR (spaCy model, linguistic resources, used unmodified) and MPL-2.0 (certifi, tqdm; file-level copyleft). Both are compatible with publication under EUPL-1.2, which lists the LGPL and the MPL among its compatible licences.*
 
+### Locked for other platforms only
+
+`uv.lock` also pins these packages for platforms other than macOS. They are not installed on the reference workstation.
+
+| Component | Version | Licence | Platform |
+| --- | --- | --- | --- |
+| colorama | 0.4.6 | BSD-3-Clause | Windows (`sys_platform == 'win32'`) |
+| httpx2-jsfetch | 1.0 | BSD-3-Clause | WebAssembly (`sys_platform == 'emscripten'`) |
+
+`tests/unit/test_components.py` checks that every package of `uv.lock` is listed in this file with its locked version.
+
 ## Development and validation only
 
 These components are not distributed with Secretum and are not loaded at run time.
@@ -90,6 +101,7 @@ These components are not distributed with Secretum and are not loaded at run tim
 | hypothesis | 6.177.0 | MPL-2.0 | Property-based tests (VMP section 6.2) |
 | mutmut | 3.10.0 | BSD-3-Clause | Mutation testing of the high-priority modules (VMP section 7.2) |
 | pytest-cov | 7.1.0 | MIT | Branch coverage measurement (VMP section 7.2) |
+| pip-audit | 2.10.1 | Apache-2.0 | Known-vulnerability audit of the locked packages, run in CI with `uvx` (SR-09) |
 
 Indirect development dependencies, pinned in `uv.lock`:
 
