@@ -48,7 +48,7 @@ jobs:
         # list when it does, and never leaves it (VMP section 7.2).
         run: >-
           uv run coverage report --fail-under=100 --show-missing
-          --include="src/secretum/netguard.py,src/secretum/restore.py,src/secretum/replace/codes.py,src/secretum/detect/normalise.py,src/secretum/detect/pipeline.py"
+          --include="src/secretum/netguard.py,src/secretum/restore.py,src/secretum/replace/codes.py,src/secretum/detect/normalise.py,src/secretum/detect/pipeline.py,src/secretum/runner.py"
 
   audit:
     runs-on: ubuntu-latest
