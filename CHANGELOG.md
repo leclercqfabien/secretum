@@ -26,6 +26,8 @@ Only a version with a signed tag and an approved validation summary report is a 
 - Two-step `neutralise` with the review file, human-only gate (interactive terminal, typed run ID, Touch ID or session password), check override with a recorded justification, exit status 7 (FR-40, FR-41, FR-46 to FR-48, SR-06, SR-07).
 - `purge --run`: deletes the files of a run that hold original values, human-only (FR-24, SR-10).
 - Human-only gate: no run ID typed any more, the operation and its effects are shown before Touch ID; the justification of an override is kept in `override.txt` in the run folder (deleted by purge), it is typed at the terminal, never on the command line (`--justification` is refused); the report and the log record its SHA-256 only; the override is refused if the run report is missing or damaged (FR-24, FR-43, FR-46, SR-04, SR-06).
+- Human review record: the merge commit message, in a fixed form drafted by the author with the decision left open (change-control.md 0.4, section 3; VMP 0.5, section 9.2; DEV-2026-003).
+- Continuous integration: the macOS job runs on release tags and on demand only, until a macOS runner is available to the repository (DEV-2026-004).
 - Version control: this changelog, a single version number set in `pyproject.toml` and checked by `tests/unit/test_version.py`, release rules (change-control.md, sections 5 and 6).
 
 ## [0.0.1] - 2026-12-16

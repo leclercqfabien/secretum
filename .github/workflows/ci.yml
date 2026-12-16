@@ -8,8 +8,9 @@
 # - checks: lint, format, strict typing, tests with branch coverage, on Linux.
 # - audit: known vulnerabilities in the locked packages (SR-09).
 # - macos: the same tests on macOS, where FileVault, folder permissions and user
-#   presence run for real (TR-01, risk R-37). macOS minutes are expensive on a
-#   private repository, so this job runs on main, on release tags and on demand.
+#   presence run for real (TR-01, risk R-37). No macOS runner has picked up the
+#   job on main so far (DEV-2026-004), so it runs on release tags and on demand
+#   (workflow_dispatch) only. A release tag cannot pass without it.
 name: CI
 
 on:
@@ -70,7 +71,7 @@ jobs:
           --progress-spinner off
 
   macos:
-    if: github.event_name != 'pull_request'
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/v')
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
