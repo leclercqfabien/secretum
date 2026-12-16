@@ -52,7 +52,13 @@ def ask_human(operation: str, question: str, *, stdin: TextIO, prompt: TextIO) -
     require_terminal(operation, stdin)
     prompt.write(question)
     prompt.flush()
-    return stdin.readline().rstrip("\r\n")
+    try:
+        line = stdin.readline()
+    except (OSError, ValueError):  # terminal closed while typing
+        raise HumanConfirmationRefused(
+            f"{operation} not confirmed: the answer could not be read from the terminal"
+        ) from None
+    return line.rstrip("\r\n")
 
 
 def confirm_human(

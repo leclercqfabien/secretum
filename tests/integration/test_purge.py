@@ -37,6 +37,8 @@ def test_purge_deletes_the_files_holding_values(home: Path) -> None:  # noqa: F8
     status, summary, err = purge(run_id, home)
     assert status == ExitStatus.OK, err
     assert "Time Machine" in str(summary["message"])
+    # What is deleted is shown before Touch ID (SR-06).
+    assert f"purge the run for run {run_id}" in err and "the override justification" in err
     # Kept: records without any value, so the run and its number stay on record.
     assert sorted(p.name for p in folder.iterdir()) == ["report.md", "run.json", "state.json"]
     assert len(outputs(home)) == 1  # the exported file holds codes only and stays
