@@ -181,3 +181,12 @@ def test_presidio_span_overlapping_an_allowlisted_term_is_cut() -> None:
         (text[beck - 3 : beck + 8], "pattern:phone"),  # an overlapping pattern span stays whole
     ]
     assert result.excluded == (pichot, joined)
+
+
+@pytest.mark.req("FR-05")
+def test_presidio_span_over_two_allowlisted_terms_keeps_the_name_between() -> None:
+    allowlist = parse_allowlist(b"Beck\nBabinski\n", "S/allowlist.txt")
+    text = "Beck Morel Babinski"
+    span = Detection(0, len(text), "PERSON", "presidio:PER")
+    result = apply_allowlist(text, [span], allowlist)
+    assert [text[d.start : d.end] for d in result.kept] == ["Morel"]
