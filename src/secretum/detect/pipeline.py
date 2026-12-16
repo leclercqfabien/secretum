@@ -6,9 +6,11 @@
    entity recognition (FR-01) run on the same text.
 2. The allowlist excludes pattern and NER detections inside allowlisted terms;
    denylist detections are kept and conflicts reported (FR-05).
-3. Overlaps are resolved (FR-70): the longest span wins; at equal length, the
-   denylist wins; then the earliest start, then the method name, so that the result
-   is the same at every execution (FR-08).
+3. Overlaps are resolved (FR-70): an NER span that adds only a courtesy title
+   (Dr, Pr, M., Mme…) to a denylist term gives way to the denylist detection, so
+   that the term keeps its denylist code; otherwise the longest span wins; at
+   equal length, the denylist wins; then the earliest start, then the method
+   name, so that the result is the same at every execution (FR-08).
 """
 
 import re
@@ -20,7 +22,15 @@ from secretum.detect.lists import Allowlist, Denylist
 from secretum.detect.matching import Detection, apply_allowlist, detect_denylist
 from secretum.detect.patterns import detect_patterns, detect_possible_rpps, participant_regex
 
-__all__ = ["DetectionResult", "Detector", "NerBackend", "resolve_overlaps"]
+__all__ = [
+    "DetectionResult",
+    "Detector",
+    "NerBackend",
+    "only_titles",
+    "resolve_overlaps",
+    "yield_to_denylist",
+    "yields_to_term",
+]
 
 
 class NerBackend(Protocol):
@@ -39,6 +49,51 @@ class DetectionResult:
     overlapped: tuple[Detection, ...]
     signals: tuple[Detection, ...] = ()
     """Values to check by hand, never replaced (possible RPPS numbers, FR-68)."""
+    yielded: tuple[Detection, ...] = ()
+    """NER spans set aside because they only add a courtesy title to a denylist term."""
+
+
+_TITLES = re.compile(
+    r"\s*(?:(?:dr|pr|prof|docteur|professeur|m|mme|mlle|mr|mrs|ms|monsieur|madame"
+    r"|mademoiselle)\b\.?\s*(?:(?:le|la)\b\s*)?)*",
+    re.IGNORECASE,
+)
+
+
+def only_titles(text: str) -> bool:
+    """True if *text* is only courtesy titles (each a whole word) and spaces."""
+    return _TITLES.fullmatch(text) is not None
+
+
+def yields_to_term(text: str, start: int, end: int, terms: Sequence[Detection]) -> bool:
+    """True if ``text[start:end]`` is a denylist term with courtesy titles before it
+    and nothing after it but spaces (FR-70): the denylist code is then used."""
+    return any(
+        t.start >= start
+        and t.end <= end
+        and only_titles(text[start : t.start])
+        and not text[t.end : end].strip()
+        for t in terms
+    )
+
+
+def yield_to_denylist(
+    text: str, detections: Sequence[Detection]
+) -> tuple[list[Detection], list[Detection]]:
+    """Set aside NER spans that add only a courtesy title around a denylist term (FR-70).
+
+    Returns (kept, set aside).
+    """
+    terms = [d for d in detections if d.from_denylist]
+    kept: list[Detection] = []
+    aside: list[Detection] = []
+    for detection in detections:
+        if not detection.from_denylist and detection.method.startswith("presidio:"):
+            if yields_to_term(text, detection.start, detection.end, terms):
+                aside.append(detection)
+                continue
+        kept.append(detection)
+    return kept, aside
 
 
 def _priority(detection: Detection) -> tuple[int, int, int, str]:
@@ -128,10 +183,13 @@ class Detector:
         if self.ner is not None:
             found += self.ner.detect(text)
         allowed = apply_allowlist(text, found, self.allowlist)
-        kept, overlapped = resolve_overlaps(allowed.kept, text)
+        candidates, aside = yield_to_denylist(text, allowed.kept)
+        kept, overlapped = resolve_overlaps(candidates, text)
         signals = tuple(
             d
             for d in detect_possible_rpps(text)
             if not any(d.start < k.end and k.start < d.end for k in kept)
         )
-        return DetectionResult(kept, allowed.excluded, allowed.conflicts, overlapped, signals)
+        return DetectionResult(
+            kept, allowed.excluded, allowed.conflicts, overlapped, signals, tuple(aside)
+        )

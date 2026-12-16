@@ -55,7 +55,7 @@ def test_equal_length_denylist_wins() -> None:
     detector = Detector(DENYLIST, ALLOWLIST, ner=FakeNer(("Velmorance Pharma", "PERSON")))
     result = detector.detect(text)
     assert [(d.category, d.method) for d in result.detections] == [("SPONSOR", "denylist")]
-    assert [d.method for d in result.overlapped] == ["presidio:PERSON"]
+    assert [d.method for d in result.overlapped + result.yielded] == ["presidio:PERSON"]
 
 
 @pytest.mark.req("FR-70")
@@ -106,6 +106,44 @@ def test_same_input_same_result() -> None:
     first = detector.detect(text)
     for _ in range(3):
         assert Detector(DENYLIST, ALLOWLIST, participant_pattern="202-NN-NNN").detect(text) == first
+
+
+@pytest.mark.req("FR-70")
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Dr Sofiane Belkadi",
+        "le Pr. Sofiane Belkadi,",
+        "M. Sofiane Belkadi",
+        "M. le Dr Sofiane Belkadi",
+        "Mme la Pr Sofiane Belkadi",
+    ],
+)
+def test_a_title_does_not_take_the_denylist_code_away(text: str) -> None:
+    span = text.strip("le ,")
+    detector = Detector(DENYLIST, ALLOWLIST, ner=FakeNer((span, "PERSON")))
+    result = detector.detect(text)
+    assert [(d.category, d.code) for d in result.detections] == [
+        ("INVESTIGATOR", "{INVESTIGATOR_04}")
+    ]
+    assert [d.method for d in result.yielded] == ["presidio:PERSON"]
+    assert not result.overlapped  # set aside for a title, not a conflict
+
+
+@pytest.mark.req("FR-70")
+def test_a_letter_after_the_term_is_not_a_title() -> None:
+    text = "Sofiane Belkadi M"
+    detector = Detector(DENYLIST, ALLOWLIST, ner=FakeNer((text, "PERSON")))
+    result = detector.detect(text)
+    assert not result.yielded
+    assert [(d.start, d.end) for d in result.detections] == [(0, len(text))]
+
+
+@pytest.mark.req("FR-70")
+def test_a_longer_name_still_wins() -> None:
+    text = "Sofiane Belkadi-Morel"
+    detector = Detector(DENYLIST, ALLOWLIST, ner=FakeNer((text, "PERSON")))
+    assert [d.category for d in detector.detect(text).detections] == ["PERSON"]
 
 
 @pytest.mark.req("FR-70")
