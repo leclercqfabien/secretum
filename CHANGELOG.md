@@ -21,6 +21,7 @@ Only a version with a signed tag and an approved validation summary report is a 
 - Test set: a second fictitious study (OSA protocol, `tests/fixtures/study99/osa/`) with its ground truth and detection report.
 - Quality harness: property-based tests (Hypothesis) and mutation testing (mutmut) on the high-priority modules, continuous integration with type checking, a coverage gate, dependency audit (pip-audit), and guards on module boundaries and dependency licences (TR-05, TR-07, SR-09).
 - SRS 0.6: the independent denylist search of the check shares no code with detection (FR-41 b, Q11).
+- Review file `review.xlsx`: layout, strict reading of decisions and added terms, written only in the run folder (FR-40, SR-05).
 - Check: a courtesy title alone just before a code ("Pr {INVESTIGATOR_03}") no longer fails the check (FR-41).
 - Version control: this changelog, a single version number set in `pyproject.toml` and checked by `tests/unit/test_version.py`, release rules (change-control.md, sections 5 and 6).
 
