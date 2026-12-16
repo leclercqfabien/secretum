@@ -43,9 +43,7 @@ def test_a_value_of_the_mapping_table_fails_the_check(home: Path) -> None:  # no
     assert neutralise(home / NARRATIVE, home)[0] == ExitStatus.OK
     run_id = run_folder(home).name
     mapping = json.loads((run_folder(home) / "mapping.json").read_text(encoding="utf-8"))
-    value = next(
-        item["value"] for item in mapping["codes"].values() if item["category"] == "SITE"
-    )
+    value = next(item["value"] for item in mapping["codes"].values() if item["category"] == "SITE")
     (exported,) = outputs(home)
     exported.write_text(exported.read_text(encoding="utf-8") + f"\n{value}\n", encoding="utf-8")
     status, summary, _ = _check_run(run_id, home)
@@ -94,3 +92,43 @@ def test_check_run_refusals(home: Path) -> None:  # noqa: F811
     assert status == ExitStatus.REFUSED and "check --study" in str(summary["message"])
     status, _, _ = run(["check", "--run", run_id, "--study", "STUDY-99"], home)
     assert status == ExitStatus.USAGE
+
+
+@pytest.mark.req("FR-45")
+@pytest.mark.req("FR-24")
+def test_check_run_refuses_a_run_without_state_or_with_a_changed_table(
+    home: Path,  # noqa: F811
+) -> None:
+    assert neutralise(home / NARRATIVE, home)[0] == ExitStatus.OK
+    folder = run_folder(home)
+    run_id = folder.name
+    mapping = folder / "mapping.json"
+    original = mapping.read_bytes()
+    mapping.write_bytes(original + b" ")
+    status, summary, _ = _check_run(run_id, home)
+    assert status == ExitStatus.REFUSED
+    mapping.write_bytes(original)
+    (folder / "state.json").unlink()
+    status, summary, _ = _check_run(run_id, home)
+    assert status == ExitStatus.REFUSED and "not applied" in str(summary["message"])
+
+
+@pytest.mark.req("FR-45")
+def test_check_run_refuses_an_unreadable_file(
+    home: Path,  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    assert neutralise(home / NARRATIVE, home)[0] == ExitStatus.OK
+    run_id = run_folder(home).name
+    (exported,) = outputs(home)
+    real = Path.read_bytes
+
+    def refuse(self: Path) -> bytes:
+        if self == exported:
+            raise OSError("unreadable")
+        return real(self)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(Path, "read_bytes", refuse)
+        status, summary, _ = _check_run(run_id, home)
+    assert status == ExitStatus.REFUSED and "cannot be read" in str(summary["message"])

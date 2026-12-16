@@ -31,6 +31,7 @@ Only a version with a signed tag and an approved validation summary report is a 
 - Continuous integration: `runner.py` joins the modules held at 100 % branch coverage; error paths of the run steps tested; an outputs path that is not a folder is reported as not writable (SR-11, VMP 7.2).
 - Lists: a denylist code used on several lines is refused at validation. **Incompatible change:** denylists that accepted a code on several lines (variants written as separate lines, or the same line in the common and the study list) are now refused; write the variants on the line of the term; SRS 0.6.7 records the decisions of 16/12/2026 on bibliographic references (v1.1), other cloud services (v3.0), a packaged macOS application (v4.0) and a Windows port (v5.0) (FR-16, FR-73, TR-13, TR-14, SR-15).
 - Version control: this changelog, a single version number set in `pyproject.toml` and checked by `tests/unit/test_version.py`, release rules (change-control.md, sections 5 and 6).
+- `check --run RUN_ID`: the file of a run checked again; denylist terms and the run's mapping values fail the check, new detections are for information (FR-45). SRS TR-15: maintainability audit of the v1 code before v2.0.
 
 ### Fixed
 
