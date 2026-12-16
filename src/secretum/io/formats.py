@@ -30,8 +30,11 @@ _EXTENSIONS = {
     ".xlsx": FileFormat.XLSX,
 }
 
-AVAILABLE = frozenset(FileFormat)
-"""Formats that this build can process."""
+AVAILABLE = frozenset(
+    {FileFormat.TEXT, FileFormat.MARKDOWN, FileFormat.CSV, FileFormat.DOCX, FileFormat.XLSX}
+)
+"""Formats that this build can process, listed one by one: a new format is never
+turned on without a decision."""
 
 _BINARY_SIGNATURES = (b"PK\x03\x04", b"%PDF", b"\xd0\xcf\x11\xe0", b"{\\rtf", b"\x89PNG")
 
