@@ -179,9 +179,9 @@ def test_refusals_are_logged_with_fixed_messages(home: Path) -> None:  # noqa: F
     pdf.write_bytes(b"%PDF-1.7")
     run(["neutralise", "--study", "STUDY-99", str(pdf)], home)
     run(["neutralise", "--study", "STUDY-99", str(sources / "absent.txt")], home)
-    run(["purge", "--run", "2027-01-12_R0001"], home)
+    run(["purge", "--run", "2027-01-12_R0001"], home)  # no such run
     entries = read_entries(home / "IA/Secretum/logs")
-    assert [e.result for e in entries] == ["refused", "refused", "not_implemented"]
+    assert [e.result for e in entries] == ["refused", "refused", "refused"]
     assert {e.message for e in entries} <= set(DESCRIPTIONS.values())
     text = (home / "IA/Secretum/logs" / LOG_NAME).read_text(encoding="utf-8")
     assert "Velmorance" not in text and ".pdf" not in text and "STUDY-99" not in text

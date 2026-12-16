@@ -58,7 +58,7 @@ from secretum.review import (
     write_review,
 )
 from secretum.runs import RUN_ID, RunInfo, create_run, output_name, read_run_info, write_run_info
-from secretum.storage import atomic_write_bytes, write_new_bytes
+from secretum.storage import atomic_write_bytes, sync_dir, write_new_bytes
 
 __all__ = [
     "SOURCE_DIR",
@@ -70,6 +70,7 @@ __all__ = [
     "find_run",
     "override_check",
     "prepare_review",
+    "purge_run",
 ]
 
 SOURCE_DIR = "source"
@@ -159,7 +160,7 @@ def _propose(
 STATE = "state.json"
 """Structured state of a two-step run, the only source of truth for the next step."""
 
-_STAGES = ("review", "checked", "exported")
+_STAGES = ("review", "checked", "exported", "purged")
 
 
 @dataclass(frozen=True)
@@ -317,6 +318,8 @@ def apply_review(
     study, run_dir = find_run(layout, run_id)
     info = read_run_info(run_dir)
     state = _read_state(run_dir)
+    if state.stage == "purged":
+        raise EnvironmentRefused("this run was purged; start a new run")
     if state.stage == "checked" and state.check_passed:
         path, data = _checked_file(run_dir, run_id, state)
         _export(data, config.outputs, path.name)
@@ -500,6 +503,8 @@ def override_check(
     study, run_dir = find_run(layout, run_id)
     info = read_run_info(run_dir)
     state = _read_state(run_dir)
+    if state.stage == "purged":
+        raise EnvironmentRefused("this run was purged")
     if state.stage != "checked" or state.check_passed:
         raise EnvironmentRefused("the check of this run did not fail, or was already overridden")
     path, data = _checked_file(run_dir, run_id, state)
@@ -522,3 +527,51 @@ def override_check(
     lines = [f"- Override: {recorded}" if line == _NO_OVERRIDE else line for line in lines]
     atomic_write_bytes(report_path, ("\n".join(lines) + "\n").encode("utf-8"))
     return text
+
+
+PURGED = ("mapping.json", "date-keys.json", REVIEW_NAME)
+"""Files of a run that hold original values, deleted by ``purge`` (FR-24, SR-10)."""
+
+
+def purge_run(run_id: str, layout: DataRootLayout) -> int:
+    """Delete the files of *run_id* that hold original values (human-only, FR-24).
+
+    Deleted: the mapping table, the date keys, the review file, the copy of the
+    source and any transformed file left in the run folder (a failed check may
+    have left values in it). Kept: ``run.json``, ``report.md`` and the state,
+    which hold no value, so that the run stays on record and its number is never
+    given again. Restore is no longer possible for the run. Returns the number of
+    files deleted.
+    """
+    _, run_dir = find_run(layout, run_id)
+    try:
+        state = _read_state(run_dir)
+    except EnvironmentRefused:  # a run made before the state file existed
+        state = RunState("review", {})
+    if state.stage == "purged":
+        raise EnvironmentRefused("this run was already purged")
+    deleted = 0
+    for name in PURGED:
+        path = run_dir / name
+        if path.is_file() or path.is_symlink():
+            path.unlink()
+            deleted += 1
+    for path in _transformed(run_dir, run_id):
+        path.unlink()
+        deleted += 1
+    copy_dir = run_dir / SOURCE_DIR
+    if copy_dir.is_dir():
+        deleted += sum(1 for p in copy_dir.iterdir())
+        _remove_source_copy(run_dir)
+    sync_dir(run_dir)
+    _write_state(
+        run_dir,
+        RunState(
+            "purged",
+            state.detection,
+            state.transformed_sha256,
+            state.check_passed,
+            state.overridden,
+        ),
+    )
+    return deleted

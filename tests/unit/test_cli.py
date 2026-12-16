@@ -118,7 +118,7 @@ def test_no_command_is_a_usage_error(tmp_path: Path) -> None:
     assert status == ExitStatus.USAGE
 
 
-NOT_YET = ["propose", "restore", "purge"]
+NOT_YET = ["propose", "restore"]
 
 
 @pytest.mark.req("FR-48")
