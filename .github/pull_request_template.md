@@ -34,5 +34,5 @@
 
 ## Reviews
 
-- **Independent review:** <link to the comment of the separate review session>
+- **Independent review:** <link to the comment of the separate review session, or to the archived `External review (<reviewer>)` comment>
 - **Human review:** recorded by Fabien Leclercq as a comment starting with `Human review:` (change-control.md, section 3). Only Fabien Leclercq merges.
