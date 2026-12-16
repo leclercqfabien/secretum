@@ -24,6 +24,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Literal
 
+from secretum.io.csvfile import CsvError, parse_csv
 from secretum.io.textfile import decode, encode
 from secretum.replace.codes import CATEGORIES, TWO_DIGIT_CATEGORIES, code_category
 from secretum.storage import InsideForbiddenFolder, is_inside, make_private_dirs, write_new_bytes
@@ -33,6 +34,7 @@ __all__ = [
     "RestoreResult",
     "UnsupportedFormat",
     "codes_in",
+    "restore_csv",
     "restore_report",
     "restore_text",
     "restore_text_file",
@@ -238,6 +240,38 @@ def restore_report(result: RestoreResult, run_id: str, now: datetime | None = No
 
 
 TEXT_SUFFIXES = frozenset({".txt", ".md", ".markdown"})
+CSV_SUFFIXES = frozenset({".csv"})
+
+
+def restore_csv(
+    returned: str, mapping: Mapping[str, str], neutralised_codes: Collection[str]
+) -> RestoreResult:
+    """Restore a CSV text field by field (FR-26).
+
+    Each field is restored on its own, so a restored value never spills into the
+    next field; a value that now holds the delimiter, a quote or a line break is
+    written quoted. Delimiter, quoting of other fields and line endings are kept.
+    """
+    table = parse_csv(returned)
+    restored: Counter[str] = Counter()
+    anomalies: list[Anomaly] = []
+    values: list[str] = []
+    for cell in table.fields:
+        result = restore_text(cell.value, mapping, ())
+        values.append(result.text)
+        restored.update(result.restored)
+        anomalies.extend(result.anomalies)
+    accounted = set(restored) | {a.likely_code for a in anomalies if a.kind == "altered"}
+    for code in sorted(set(neutralised_codes) - accounted):
+        anomalies.append(
+            Anomaly(
+                "missing",
+                "present in the neutralised file, absent from the returned text",
+                code=code,
+            )
+        )
+    text = table.rebuild(values, quote_if_needed=True)
+    return RestoreResult(text, dict(sorted(restored.items())), tuple(anomalies))
 
 
 def restored_path(sources: Path, returned_name: str, run_id: str) -> Path:
@@ -254,13 +288,14 @@ def restore_text_file(
     neutralised_codes: Collection[str],
     outputs: Path,
 ) -> RestoreResult:
-    """Restore a text or Markdown file (FR-26); other formats come with their readers.
+    """Restore a text, Markdown or CSV file (FR-26); other formats come with their readers.
 
     The encoding (UTF-8 with or without BOM, or Windows-1252) and every line ending are kept as they
     were in the returned file. The destination shall not be inside the outputs folder
     (SR-13); the file is written whole or not at all, and never replaces a file.
     """
-    if returned.suffix.lower() not in TEXT_SUFFIXES:
+    suffix = returned.suffix.lower()
+    if suffix not in TEXT_SUFFIXES | CSV_SUFFIXES:
         raise UnsupportedFormat("this file format cannot be restored in this release")
     message = "a restored file is never written to the outputs folder (SR-13)"
     resolved_out = outputs.resolve(strict=False)
@@ -268,7 +303,13 @@ def restore_text_file(
     if resolved_dest == resolved_out or resolved_out in resolved_dest.parents:
         raise ValueError(message)
     encoded = decode(returned.read_bytes())
-    result = restore_text(encoded.text, mapping, neutralised_codes)
+    if suffix in CSV_SUFFIXES:
+        try:
+            result = restore_csv(encoded.text, mapping, neutralised_codes)
+        except CsvError as error:
+            raise UnsupportedFormat(f"the returned CSV file cannot be read: {error}") from None
+    else:
+        result = restore_text(encoded.text, mapping, neutralised_codes)
     data = encode(result.text, encoded)
     existing = next(p for p in (destination.parent, *destination.parents) if p.exists())
     if is_inside(existing, outputs):  # before any folder is created
