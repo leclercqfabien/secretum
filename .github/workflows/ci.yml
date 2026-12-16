@@ -55,12 +55,19 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6.8.0
+        with:
+          python-version: "3.13"
       - name: Export the locked packages
         run: uv export --frozen --format requirements-txt --no-emit-project --no-hashes > requirements-audit.txt
       - name: Known vulnerabilities (pip-audit)
-        # The French spaCy model is installed from a URL and cannot be audited by
-        # version; it is pinned by its hash in uv.lock (SR-09).
-        run: uvx pip-audit==2.10.1 -r requirements-audit.txt --disable-pip --no-deps --progress-spinner off
+        # pip-audit itself is locked in the development group. Environment markers are
+        # evaluated for Python 3.13 on Linux, the interpreter of the reference
+        # platform: the packages locked for other platforms only (components.md) are
+        # not audited. The French spaCy model is installed from a URL and cannot be
+        # audited by version; it is pinned by its hash in uv.lock (SR-09).
+        run: >-
+          uv run --frozen pip-audit -r requirements-audit.txt --disable-pip --no-deps
+          --progress-spinner off
 
   macos:
     if: github.event_name != 'pull_request'

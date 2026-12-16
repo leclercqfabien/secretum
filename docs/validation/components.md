@@ -101,29 +101,43 @@ These components are not distributed with Secretum and are not loaded at run tim
 | hypothesis | 6.177.0 | MPL-2.0 | Property-based tests (VMP section 6.2) |
 | mutmut | 3.10.0 | BSD-3-Clause | Mutation testing of the high-priority modules (VMP section 7.2) |
 | pytest-cov | 7.1.0 | MIT | Branch coverage measurement (VMP section 7.2) |
-| pip-audit | 2.10.1 | Apache-2.0 | Known-vulnerability audit of the locked packages, run in CI with `uvx` (SR-09) |
+| pip-audit | 2.10.1 | Apache-2.0 | Known-vulnerability audit of the locked packages, run in CI from the locked development environment (SR-09). It evaluates environment markers for Python 3.13 on Linux: the packages locked for other platforms only (`colorama`, `httpx2-jsfetch`, see above) are not audited |
 
 Indirect development dependencies, pinned in `uv.lock`:
 
 | Component | Version | Licence | Required by |
 | --- | --- | --- | --- |
 | ast_serialize | 0.13.1 | MIT | mypy |
+| boolean-py | 5.0 | BSD-2-Clause | pip-audit (license-expression) |
+| cachecontrol | 0.15.0 | Apache-2.0 | pip-audit |
 | coverage | 7.18.0 | Apache-2.0 | pytest-cov, mutmut |
+| cyclonedx-python-lib | 11.14.0 | Apache-2.0 | pip-audit |
+| defusedxml | 0.7.1 | PSF-2.0 | pip-audit (py-serializable) |
 | iniconfig | 2.3.1 | MIT | pytest |
 | libcst | 1.9.0 | MIT (some files PSF-2.0) | mutmut |
 | librt | 0.17.0 | MIT | mypy |
+| license-expression | 30.4.4 | Apache-2.0 | pip-audit (cyclonedx-python-lib) |
 | linkify-it-py | 2.2.1 | MIT | textual |
 | mdit-py-plugins | 0.7.0 | MIT | textual |
+| msgpack | 1.2.4 | Apache-2.0 | pip-audit (cachecontrol) |
 | mypy_extensions | 1.2.0 | MIT | mypy |
+| packageurl-python | 0.17.6 | MIT | pip-audit (cyclonedx-python-lib) |
 | packaging | 26.4 | Apache-2.0 OR BSD-2-Clause | pytest |
 | pathspec | 1.1.1 | MPL-2.0 | mypy |
+| pip | 26.3.1 | MIT | pip-audit (pip-api) |
+| pip-api | 0.0.35 | Apache-2.0 | pip-audit |
+| pip-requirements-parser | 32.0.1 | MIT | pip-audit |
 | platformdirs | 4.15.1 | MIT | textual |
 | pluggy | 1.7.0 | MIT | pytest |
+| py-serializable | 2.2.0 | Apache-2.0 | pip-audit (cyclonedx-python-lib) |
 | Pygments | 2.21.0 | BSD-2-Clause | pytest |
+| pyparsing | 3.3.4 | MIT | pip-audit (pip-requirements-parser) |
 | pyyaml-ft | 8.0.0 | MIT | libcst |
 | setproctitle | 1.3.8 | BSD-3-Clause | mutmut |
 | sortedcontainers | 2.4.0 | Apache-2.0 | hypothesis |
 | textual | 8.2.8 | MIT | mutmut |
+| tomli | 2.5.0 | MIT | pip-audit |
+| tomli-w | 1.2.0 | MIT | pip-audit |
 | typing_extensions | 4.16.0 | PSF-2.0 | mypy |
 
 *MPL-2.0 (pathspec, hypothesis) is a file-level copyleft licence, compatible with EUPL-1.2; these packages are used during development only and are not distributed with Secretum.*
