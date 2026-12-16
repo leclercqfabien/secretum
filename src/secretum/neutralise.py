@@ -73,7 +73,7 @@ def _detections(unit: TextUnit, cache: _Cache) -> tuple[Detection, ...]:
         return ()
     detections = cache.detect(unit.text).detections
     if unit.column is not None and _INITIALS_HEADER.search(unit.column):
-        detections, _ = resolve_overlaps([*detections, *detect_initials_cell(unit.text)])
+        detections, _ = resolve_overlaps([*detections, *detect_initials_cell(unit.text)], unit.text)
     return detections
 
 
