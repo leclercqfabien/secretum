@@ -209,10 +209,11 @@ def test_initials_column() -> None:
 
 
 @pytest.mark.req("FR-69")
-def test_initials_header_is_a_whole_word() -> None:
-    data = b"SUBJID,Site,Initial response\n202-01-001,01,PR\n"
+@pytest.mark.parametrize("header", ["Initial response", "Initialisation", "Subinitials"])
+def test_initials_header_is_a_whole_word(header: str) -> None:
+    data = f"SUBJID,Site,{header},Patient_Initials\n202-01-001,01,PR,AB\n".encode()
     result = neutralise_csv(data, detector(), CodeBook(DENYLIST))
-    assert result.data.decode().endswith(",01,PR\n")
+    assert result.data.decode().endswith(",01,PR,{INITIALS_0001}\n")
 
 
 @pytest.mark.req("FR-05")
@@ -262,6 +263,10 @@ def test_file_name_is_neutralised_like_the_content() -> None:
     assert neutralise_name("Velmorance_Pharma_synopsis.txt", detector(), book) == (
         "{SPONSOR}_synopsis.txt"
     )
+    assert neutralise_name("Dr.Marie.Blanc_CRV.docx", detector(), book) == (
+        "Dr.{INVESTIGATOR_01}_CRV.docx"
+    )
+    assert neutralise_name("visite_12.01.2027.txt", detector(), book).startswith("visite_{DATE_")
 
 
 # --- Formats (FR-61) ------------------------------------------------------------------
