@@ -30,6 +30,7 @@ Only a version with a signed tag and an approved validation summary report is a 
 - Continuous integration: the macOS job runs on release tags and on demand only, until a macOS runner is available to the repository (DEV-2026-004).
 - Continuous integration: `runner.py` joins the modules held at 100 % branch coverage; error paths of the run steps tested; an outputs path that is not a folder is reported as not writable (SR-11, VMP 7.2).
 - Version control: this changelog, a single version number set in `pyproject.toml` and checked by `tests/unit/test_version.py`, release rules (change-control.md, sections 5 and 6).
+- `restore --run RUN_ID FILE`: human-only command that restores a returned text, Markdown or CSV file to the `restored` folder of the sources folder, with a restore report in the run folder (FR-23, FR-26, FR-27, SR-13).
 
 ### Fixed
 
