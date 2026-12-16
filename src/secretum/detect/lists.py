@@ -151,15 +151,24 @@ def parse_allowlist(data: bytes, list_name: str) -> Allowlist:
 
 
 def _check_denylist(entries: Sequence[DenylistEntry]) -> list[ListIssue]:
-    """FR-16: one code for terms of different categories, or one term with two codes."""
+    """FR-16: one code on several lines, or one term with two codes.
+
+    A code names one value: the variants of a term go on its own line, so that
+    restore always puts back the same value for a code (decision of 16/12/2026).
+    """
     issues: list[ListIssue] = []
-    code_category_seen: dict[str, str] = {}
+    code_line: dict[str, DenylistEntry] = {}
     form_code: dict[str, tuple[str, DenylistEntry]] = {}
     for entry in entries:
-        previous = code_category_seen.setdefault(entry.code, entry.category)
-        if previous != entry.category:
+        first = code_line.setdefault(entry.code, entry)
+        if first is not entry:
             issues.append(
-                ListIssue(entry.list_name, entry.line, "code already used for another category")
+                ListIssue(
+                    entry.list_name,
+                    entry.line,
+                    f"code already used on another line ({first.list_name}, line {first.line});"
+                    " put the variants of a term on its own line",
+                )
             )
         for form in entry.forms:
             key = normalise_term(form)
