@@ -58,12 +58,42 @@ def test_encoding_round_trip(data: bytes, encoding: str, bom: bool) -> None:
         b"caf\x81",  # undefined in Windows-1252
         b"ctrl \x01 char",
         "café".encode()[:-1] + b"\x07",
+        "Hôpital Léon, Hôtel-Dieu".encode("mac_roman"),
+        "Clinique Sainte-Aurèle à Évry".encode("mac_roman"),
     ],
-    ids=["utf16", "bad-bom", "undefined-cp1252", "control-utf8", "control-cp1252"],
+    ids=[
+        "utf16",
+        "bad-bom",
+        "undefined-cp1252",
+        "control-utf8",
+        "control-cp1252",
+        "mac-roman",
+        "mac-roman-2",
+    ],
 )
 def test_undeterminable_encoding_is_refused(data: bytes) -> None:
     with pytest.raises(EncodingError):
         decode(data)
+
+
+@pytest.mark.req("FR-54")
+@pytest.mark.parametrize(
+    "text",
+    [
+        "page 1\fpage 2\n",  # form feed from pdftotext
+        "Apple \uf8ff logo\n",  # private use
+        "emoji \U0001faea\n",  # may be unassigned in this Python's Unicode data
+    ],
+)
+def test_valid_utf8_is_accepted(text: str) -> None:
+    decoded = decode(text.encode())
+    assert (decoded.text, decoded.encoding) == (text, "utf-8")
+
+
+@pytest.mark.req("FR-54")
+def test_windows_1252_french_text_is_accepted() -> None:
+    text = "Œdème ; cœur « 12 € » – l’hôpital…\r\n"
+    assert decode(text.encode("cp1252")).text == text
 
 
 # --- CSV parsing (FR-54) ----------------------------------------------------------------
@@ -175,6 +205,46 @@ def test_initials_column() -> None:
         "SUBJID,Initiales,Commentaire\n"
         "{PATIENT_0001},{INITIALS_0001},RAS\n"
         "{PATIENT_0002},{INITIALS_0002},HF\n"
+    )
+
+
+@pytest.mark.req("FR-69")
+def test_initials_header_is_a_whole_word() -> None:
+    data = b"SUBJID,Site,Initial response\n202-01-001,01,PR\n"
+    result = neutralise_csv(data, detector(), CodeBook(DENYLIST))
+    assert result.data.decode().endswith(",01,PR\n")
+
+
+@pytest.mark.req("FR-05")
+@pytest.mark.req("FR-69")
+def test_allowlist_applies_to_initials_cells() -> None:
+    denylist, allowlist, _ = combine(
+        [parse_denylist((LISTS / "denylist.txt").read_bytes(), "STUDY-99/denylist.txt")],
+        [parse_allowlist(b"NA\n", "STUDY-99/allowlist.txt")],
+    )
+    det = Detector(denylist, allowlist, participant_pattern="202-NN-NNN")
+    data = b"Initiales,Note\nNA,x\nHF,y\n"
+    result = neutralise_csv(data, det, CodeBook(denylist))
+    assert result.data.decode() == "Initiales,Note\nNA,x\n{INITIALS_0001},y\n"
+
+
+@pytest.mark.req("FR-69")
+def test_initials_beside_a_participant_number() -> None:
+    data = b"SUBJID,INIT,SITE,Resp\n202-01-001,HF,01,ECG\nECG,202-01-002,JR,PR\n"
+    result = neutralise_csv(data, detector(), CodeBook(DENYLIST))
+    assert result.data.decode() == (
+        "SUBJID,INIT,SITE,Resp\n"
+        "{PATIENT_0001},{INITIALS_0001},01,ECG\n"
+        "ECG,{PATIENT_0002},{INITIALS_0002},PR\n"
+    )
+
+
+@pytest.mark.req("FR-54")
+def test_other_delimiters_inside_unquoted_cells_are_kept() -> None:
+    data = b"SUBJID;Commentaire\n202-01-001;Vu, suivi au Velmorance Pharma\tok\n"
+    result = neutralise_csv(data, detector(), CodeBook(DENYLIST))
+    assert result.data.decode() == (
+        "SUBJID;Commentaire\n{PATIENT_0001};Vu, suivi au {SPONSOR}\tok\n"
     )
 
 
