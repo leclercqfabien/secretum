@@ -1,0 +1,89 @@
+# Secretum: Risk assessment
+
+| Item | Value |
+| --- | --- |
+| Document | `docs/validation/risk-assessment.md` |
+| Version | 0.1, draft for review |
+| Date | 16 December 2026 |
+| Author | Fabien Leclercq, with Claude (AI development tool) |
+| Status | Not approved. To be approved together with the VMP |
+| Scope | Secretum v1.0, `SRS.md` v0.5 |
+
+## 1. Method
+
+Each risk is a failure of a function, or of the development process, that can harm participants, the sponsor or the integrity of trial documents. It follows GAMP 5 (second edition), quality risk management:
+
+- **Severity (S)**: H (confidential or personal data sent outside, or a wrong value put into a trial document); M (a function fails visibly, or data protection is weakened without disclosure); L (inconvenience, formatting).
+- **Probability (P)** of the failure before controls: H, M, L.
+- **Risk class** from S and P: 1 (high) if S = H and P ≥ M, or S = M and P = H; 3 (low) if S = L, or S = M and P = L; 2 otherwise.
+- **Detectability (D)** of the failure before harm, with the controls in place: H (blocked or visibly reported), M (found by the user's review), L (silent).
+- **Priority** from the class and D: **High** if class 1, or class 2 with D = L; **Low** if class 3 with D = H or M; **Medium** otherwise.
+
+The priority sets the depth of verification (VMP section 3.1). The requirements listed under "Controls" are verified by the tests linked to them in `traceability.csv`.
+
+## 2. Functional risks
+
+| ID | Failure | Effect | S | P | Class | D | Priority | Controls (requirements) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| R-01 | A denylist term is not replaced (variant, case, accent, line break, punctuation) | Sponsor-confidential content sent outside | H | M | 1 | M | High | FR-03, FR-06, FR-10, FR-17, FR-70; independent check FR-41 b |
+| R-02 | A personal identifier of known format is not detected (NIR, telephone, e-mail, participant number, SIREN, IBAN, RPPS, initials, dates) | Personal data sent outside | H | M | 1 | M | High | FR-01 a, FR-02, FR-36, FR-67, FR-68, FR-69; review FR-40; check FR-41 a |
+| R-03 | A name or place in free text is not detected | Personal data sent outside | H | H | 1 | M | High | FR-01 a, FR-04; review FR-40; acceptance threshold VMP 7.1; notice FR-63 |
+| R-04 | A term split over several Word runs, or in a field, hyperlink or tracked change, is not replaced | Confidential content left in the file | H | H | 1 | M | High | FR-50; check of the raw XML FR-41 b |
+| R-05 | Hidden content is left in the file: comments, tracked deletions, document properties, hidden sheets, rows or columns, alternative text | Confidential or personal data sent outside, unseen by the user | H | M | 1 | L | High | FR-50, FR-52, FR-45, FR-41 b |
+| R-06 | The check shares a defect with the replacement (common mode) and passes a file that still holds a term | Confidential content sent outside despite a passed check | H | M | 1 | L | High | FR-41 b (independent implementation), enforced by an import rule; acceptance tests VMP 6.2 |
+| R-07 | The transformed file reaches the outputs folder before or despite a failed check | File sent without control | H | L | 2 | M | Medium | FR-47, SR-11, FR-46 |
+| R-08 | A failed check is overridden, or another human-only operation is performed, by an agent | Uncontrolled export or restore | H | M | 1 | L | High | SR-06, SR-07, FR-44, FR-46 |
+| R-09 | Restore puts a wrong value into a code (wrong mapping, code collision, code-like string already in the source) | Wrong site, investigator or participant identifier in a trial document | H | M | 1 | L | High | FR-20, FR-21, FR-23, FR-25, FR-27, FR-49 |
+| R-10 | A code altered or dropped by the external model is silently ignored at restore | Information missing or wrong in the restored document | M | H | 1 | M | High | FR-23, FR-27 (alert on altered or missing codes) |
+| R-11 | Restore uses a mapping table that was altered or belongs to another run | Wrong values in the restored document | H | L | 2 | M | Medium | SR-01 (SHA-256 verified), FR-22 |
+| R-12 | An original value is written to a log, report, message, exception, temporary file or test snapshot | Confidential data outside the data root | H | M | 1 | L | High | SR-04, SR-05, FR-42, FR-43, FR-48 |
+| R-13 | A network connection is opened at run time (component download, telemetry, update) | Data sent outside without the user's knowledge | H | M | 1 | L | High | SR-08 (run-time block), SR-09; demonstration with the network monitored |
+| R-14 | A mapping table, list or review file is read by an unauthorised person or process | Confidential data disclosed | H | L | 2 | L | High | SR-01, SR-02 (FileVault, mode 0700), SR-03, SR-05. *Residual risk accepted: no encryption by Secretum (decision of 16 December 2026, Q6); an agent running in the user's session can read the tables.* |
+| R-15 | A restored file is written to the outputs folder | Original values sent outside with the next export | H | L | 2 | M | Medium | SR-13, FR-26 |
+| R-16 | An allowlist entry hides a true identifier | Personal or confidential data left in the file | H | L | 2 | M | Medium | FR-05, FR-16 (denylist wins, warning) |
+| R-17 | A list is changed without trace, or a term is added without human validation | Detection changes silently; a model decides | M | M | 2 | L | High | FR-11, FR-13, FR-16, SR-07 |
+| R-18 | Results change silently after a change of component, model, list or tool version | Loss of the validated state | M | M | 2 | L | High | FR-08, FR-49, SR-09, TR-11 |
+| R-19 | A data folder is placed inside another, or in a synchronised folder | Confidential data copied to a cloud service | H | L | 2 | M | Medium | SR-03, TR-08 |
+| R-20 | The tool runs with FileVault disabled | Data at rest unprotected | H | L | 2 | H | Medium | SR-02 |
+| R-21 | The document format or layout is damaged | Inconvenience; rework | L | M | 3 | H | Low | FR-50, FR-62 |
+| R-22 | An unsupported part or file is processed silently | Content left unprocessed | H | M | 1 | M | High | FR-52, FR-61, SR-11 |
+| R-23 | The user relies on the tool and skips the review (automation bias) | Missed detections reach the outside | H | M | 1 | M | High | FR-63 (notice), FR-40 (review file), user guide FR-64 |
+
+## 3. Development and lifecycle risks
+
+| ID | Failure | Effect | S | P | Class | D | Priority | Controls |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| R-30 | The AI development tool misreads a requirement, and writes code, tests and ground truth that agree with each other (common mode) | A defect passes every test | H | M | 1 | L | High | VMP 6.2: independent acceptance tests, independent review, mutation testing, human review of the ground truth |
+| R-31 | A change is merged without effective human review | Defect or rule breach in the released code | H | M | 1 | L | High | Pull request template, human review record, CI required (VMP 9) |
+| R-32 | A behaviour change is made without updating the SRS, tests, traceability matrix and user guide together | Validation package no longer describes the tool | M | M | 2 | M | Medium | `CLAUDE.md`; `test_traceability.py`; pull request checklist |
+| R-33 | A test or threshold is relaxed to pass | Defect accepted without decision | H | L | 2 | L | High | SRS section 7; deviation procedure; review of test changes in each pull request |
+| R-34 | Real study data is committed to the repository | Confidential data published | H | L | 2 | M | Medium | TR-06; `CLAUDE.md` rule 1; check before publication |
+| R-35 | A component with an incompatible licence or a known vulnerability is added | Licence breach or security weakness | M | M | 2 | M | Medium | TR-05, SR-09, `components.md`; automated audit in CI |
+| R-36 | The released package differs from the validated source | Unvalidated code in use | H | L | 2 | M | Medium | Signed tags, package SHA-256, release procedure (`change-control.md`) |
+| R-37 | Code specific to macOS is not tested where it runs | Security checks fail on the real workstation | H | M | 1 | M | High | TR-01, TR-04; macOS job in CI; IQ and OQ on the reference workstation |
+
+## 4. Summary
+
+| Priority | Risks |
+| --- | --- |
+| High | R-01 to R-06, R-08 to R-10, R-12 to R-14, R-17, R-18, R-22, R-23, R-30, R-31, R-33, R-37 |
+| Medium | R-07, R-11, R-15, R-16, R-19, R-20, R-32, R-34 to R-36 |
+| Low | R-21 |
+
+High-priority modules for coverage and mutation testing (VMP 7.2): `netguard` (R-13), `detect` (R-01 to R-05), `replace` (R-09), `restore` (R-09 to R-11), `check` (R-06).
+
+## 5. Review
+
+This assessment is reviewed when the SRS changes, after any deviation that reveals an unlisted failure, and at the periodic review (VMP section 10).
+
+## Approval
+
+| Role | Name | Date | Decision |
+| --- | --- | --- | --- |
+| System owner | Fabien Leclercq | | |
+
+## Document history
+
+| Version | Date | Changes |
+| --- | --- | --- |
+| 0.1 | 16 December 2026 | First draft |

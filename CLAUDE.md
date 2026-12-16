@@ -45,12 +45,12 @@ src/secretum/
   propose/          propositions de denylist/allowlist par Ollama (suggestions seulement)
   replace/          codes, mapping, dates (décalage par participant, v1.1)
   restore.py, check.py, report.py, auth.py (confirmation Touch ID des gestes humains), runlog.py
-tests/              unit/, integration/, fixtures/study99/ (fictif uniquement)
+tests/              unit/, integration/, acceptance/ (tests indépendants), fixtures/study99/ (fictif uniquement)
 integrations/       anythingllm/agent-skills/secretum-{propose,neutralise,check}/handler.js
                     macos/quick-actions/ (clic droit dans le Finder, créé par l'installateur)
 docs/user-guide/    documentation d'utilisation versionnée
-docs/validation/    VMP.md, SRS.md, risk-assessment.md, traceability.csv, components.md,
-                    test-protocols/, test-reports/, deviations/
+docs/validation/    VMP.md, SRS.md, risk-assessment.md, traceability.csv, components.md, change-control.md,
+                    test-protocols/, test-reports/, deviations/, reviews/
 scripts/install.sh  installation par uv dans ~/.local/bin, création de la Quick Action, sans droits administrateur
 ```
 
@@ -83,6 +83,18 @@ Pendant une correction, ne relancer que les tests en échec. Lancer la suite com
 - Mettre à jour `docs/validation/traceability.csv` dans la même modification que le test.
 - Toute modification de comportement met à jour ensemble la SRS, les tests, la matrice de traçabilité et le user guide. Ne jamais en mettre à jour un seul.
 - Les critères d'acceptation figurent dans `VMP.md`. Ne pas assouplir un test ou un seuil pour le faire passer : consigner plutôt un écart dans `docs/validation/deviations/`.
+- Chaque risque de `docs/validation/risk-assessment.md` indique les exigences qui le maîtrisent. Un module de priorité haute (netguard, detect, replace, restore, check) demande la vérification renforcée du VMP (section 3.1).
+
+## Revue et fusion (code écrit par une IA)
+
+Claude est un outil de développement, sans pouvoir d'approbation (VMP, section 6). La procédure complète est dans `docs/validation/change-control.md`.
+
+1. **Claude ne fusionne jamais une pull request et ne l'approuve jamais.** Seul Fabien fusionne, après une CI verte et son enregistrement de revue.
+2. **Claude n'écrit jamais de commentaire commençant par `Human review:`**, ne remplit jamais `docs/validation/reviews/` et ne passe jamais un document de validation au statut « Approved ».
+3. Chaque pull request suit `.github/pull_request_template.md` (exigences, classe de modification, risques, requalification, liste de contrôle).
+4. **Revue indépendante.** Chaque pull request est relue par une autre session, sans le contexte de l'auteur (par exemple avec `/code-review`), qui publie ses constats en commentaire. L'auteur répond à chaque constat.
+5. **Tests d'acceptation indépendants.** Les tests de `tests/acceptance/` sont écrits par une session distincte, à partir de la SRS, de la vérité terrain STUDY-99 et de l'interface en ligne de commande seulement, sans lire l'implémentation. La session qui écrit l'implémentation ne les modifie pas ; si l'un d'eux échoue, elle corrige le code ou signale un écart.
+6. **Vérité terrain.** Toute modification de `tests/fixtures/study99/expected/` est signalée dans la pull request ; elle demande une nouvelle revue humaine (`docs/validation/reviews/study99-ground-truth-review.md`).
 
 ## Méthode de travail (pour limiter la consommation de jetons)
 

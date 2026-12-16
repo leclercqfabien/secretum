@@ -1,0 +1,85 @@
+# Secretum: Change control, review and release procedure
+
+| Item | Value |
+| --- | --- |
+| Document | `docs/validation/change-control.md` |
+| Version | 0.1, draft for review |
+| Date | 16 December 2026 |
+| Status | Not approved. Part of the validation package (VMP section 9) |
+
+## 1. Scope
+
+Every change to the repository: code, tests, test data, validation documents, user guide, continuous integration and dependencies.
+
+## 2. Change classes
+
+| Class | Examples | Requalification |
+| --- | --- | --- |
+| **Major** | New or changed behaviour; change to detection, replacement, restore, check, network block, human-only operations; new component; change of a component's major version; change of the STUDY-99 ground truth | SRS, tests, traceability matrix and user guide updated together; full automated suite; test set replay with dated report (TR-11); risk assessment reviewed |
+| **Minor** | Bug fix within an existing requirement; refactoring without change of behaviour; component patch or minor version; continuous integration | Full automated suite; test set replay if a component or a high-priority module changed |
+| **Editorial** | Spelling, wording, comments, formatting of documents | Review only |
+
+The author proposes the class in the pull request. The human reviewer confirms it.
+
+## 3. Pull requests
+
+1. One task per pull request, linked to the SRS requirements it covers (`CLAUDE.md`).
+2. The pull request follows `.github/pull_request_template.md`: requirements, change class, risks affected (`risk-assessment.md`), requalification, checklist.
+3. Continuous integration shall pass before review.
+4. **Independent review.** A separate session, without the author's context, reviews the pull request (for example with the `code-review` command) and posts its findings as a comment. The author answers each finding: fixed, or why not.
+5. **Human review.** Fabien Leclercq reviews the diff, not only the description, with the checklist. Priority goes to: high-priority modules (risk assessment section 4), test changes (a weakened or deleted assertion), the ground truth, `CLAUDE.md`, the CI workflow and dependencies.
+6. **Human review record.** The reviewer writes a pull request comment in this form:
+
+   ```
+   Human review: <approved | changes requested>
+   Reviewed: <files or parts reviewed>
+   Change class: <major | minor | editorial>
+   Remarks: <none, or remarks>
+   ```
+
+   The AI development tool never writes a comment that starts with `Human review:`.
+7. **Merge.** Only Fabien Leclercq merges, after a human review record that says "approved" and a passing CI. Stacked pull requests are merged in order.
+
+## 4. Anomalies and deviations
+
+- An anomaly found during development is recorded as a GitHub issue with the label `anomaly`, and fixed through a pull request that refers to it.
+- A result that does not meet a protocol, an acceptance criterion or this procedure is a **deviation**, recorded in `deviations/DEV-<year>-<nnn>.md` with the template `deviations/TEMPLATE.md`.
+- Classification: **critical** (a confidentiality or data-integrity failure reached, or could reach, the outside); **major** (an acceptance criterion or a procedure step is not met); **minor** (no effect on the validated functions).
+- A deviation is closed when its correction is merged and verified, or when its residual risk is accepted by the system owner in writing. Critical and major deviations shall be closed before a release.
+
+## 5. Versions
+
+Secretum follows semantic versioning, `MAJOR.MINOR.PATCH`:
+
+- **MAJOR**: a change that breaks compatibility of the command line, the lists or the mapping tables;
+- **MINOR**: a new function, in line with the roadmap of the SRS (v1.1, v1.2);
+- **PATCH**: a correction without a new function.
+
+Pre-releases carry a suffix (`1.0.0rc1`). Only a version with a tag and an approved validation summary report is a validated version. The version in `pyproject.toml` is the only source of the version number. `CHANGELOG.md` lists the changes of each version.
+
+## 6. Release
+
+1. Freeze: no other change is merged on the release branch.
+2. Update `CHANGELOG.md` and the version in `pyproject.toml`.
+3. Run the full automated suite on Linux and macOS, and the test set replay; store the dated report in `test-reports/`.
+4. Execute IQ and OQ on the reference workstation (major and minor releases).
+5. Build the package (`uv build`) and record the SHA-256 of each file in the test report.
+6. Write the validation summary report `test-reports/VSR-<version>.md`: results against VMP section 7, deviations, conclusion.
+7. Approval of the report by the system owner (and the independent quality reviewer before a release to clients).
+8. Create a signed, annotated tag `v<version>` on the approved commit. Publish the release with the package and its hashes.
+
+## 7. Configuration items
+
+| Item | Identification |
+| --- | --- |
+| Source code, tests, test set, documents | Git commit, tag for each release |
+| Python components | `uv.lock` (versions and hashes), `components.md` (licences) |
+| spaCy model | Version and SHA-256 in the installer and in each run report (FR-42) |
+| Continuous integration | `.github/workflows/`, actions pinned by commit SHA |
+| Reference workstation | Model, macOS version, recorded at each IQ |
+
+## Document history
+
+| Version | Date | Changes |
+| --- | --- | --- |
+| 0.1 | 16 December 2026 | First draft |

@@ -1,0 +1,37 @@
+<!-- Secretum pull request. Follow docs/validation/change-control.md. Never quote an original value: STUDY-99 data only. -->
+
+## Summary
+
+<What changes and why. One task per pull request.>
+
+## Requirements (SRS)
+
+| Requirement | What is delivered | Tests |
+| --- | --- | --- |
+| | | |
+
+## Change control
+
+- **Change class:** <major / minor / editorial> (change-control.md, section 2)
+- **Risks affected:** <R-xx from risk-assessment.md, or none>
+- **Requalification needed:** <test set replay, IQ/OQ, none>
+- **Deviations or anomalies:** <DEV-YYYY-NNN, issue #, or none>
+
+## Author checklist
+
+- [ ] SRS, tests, `traceability.csv` and user guide updated together (or no behaviour change)
+- [ ] No test, assertion or threshold relaxed; no test deleted without a reason given here
+- [ ] No original value in code, tests, messages, logs or snapshots; STUDY-99 data only
+- [ ] New dependency listed in `components.md` with version and licence (or none)
+- [ ] Ground truth (`tests/fixtures/study99/expected/`) unchanged, or its review is requested
+- [ ] `tests/acceptance/` unchanged by the session that wrote the implementation
+- [ ] Lint, format, `mypy --strict` and the full test suite pass
+
+## Points for review
+
+<Decisions not covered by the SRS, trade-offs, areas the reviewer should read first.>
+
+## Reviews
+
+- **Independent review:** <link to the comment of the separate review session>
+- **Human review:** recorded by Fabien Leclercq as a comment starting with `Human review:` (change-control.md, section 3). Only Fabien Leclercq merges.
