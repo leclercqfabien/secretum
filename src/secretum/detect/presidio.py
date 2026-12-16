@@ -48,12 +48,22 @@ def _lines(text: str) -> Iterator[tuple[int, str]]:
         position += len(line)
 
 
+def _installed_model_version() -> str:
+    """Version of the installed spaCy model, known before any text is analysed."""
+    from importlib.metadata import PackageNotFoundError, version
+
+    try:
+        return f"{MODEL_NAME}-{version(MODEL_NAME)}"
+    except PackageNotFoundError:
+        return ""
+
+
 class PresidioNer:
     """Named entity recognition through Presidio, loaded once per process."""
 
     def __init__(self) -> None:
         self._engine: AnalyzerEngine | None = None
-        self.model_version = ""
+        self.model_version = _installed_model_version()
 
     def _load(self) -> "AnalyzerEngine":
         if self._engine is not None:
