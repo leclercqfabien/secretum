@@ -63,6 +63,9 @@ class CommandResult:
     log_note: str | None = None
     """Added to the log entry: the SHA-256 of an override's justification (FR-46),
     never its text. Every other message stays out of the log."""
+    detections: tuple[dict[str, str], ...] | None = None
+    """Listed in the ``--json`` summary (check --run): category, method and part
+    of each new detection, never its value."""
 
 
 class _Parser(argparse.ArgumentParser):
@@ -338,15 +341,23 @@ def _check_run(args: argparse.Namespace, context: Context) -> CommandResult:
             lines += [f"  - {f.category} ({f.method}) in {f.where}" for f in outcome.detections]
         context.out.write("\n".join(lines) + "\n")
     where = "in the run folder" if outcome.file_kept_in_run_folder else "in the outputs folder"
-    note = f"; {noted} new detection(s) for information" if noted else ""
+    note = f"; {noted} new detection(s) to look at" if noted else ""
+    listed = tuple(
+        {"category": f.category, "method": f.method, "where": f.where} for f in outcome.detections
+    )
     if outcome.check.passed:
         return CommandResult(
-            ExitStatus.OK, f"run {args.run}: check of the file {where} passed{note}", args.run
+            ExitStatus.OK,
+            f"run {args.run}: check of the file {where} passed"
+            f" (denylist and run values only){note}",
+            args.run,
+            detections=listed,
         )
     return CommandResult(
         ExitStatus.FINDINGS,
         f"run {args.run}: check of the file {where} failed ({_check_summary(outcome.check)}){note}",
         args.run,
+        detections=listed,
     )
 
 
@@ -459,6 +470,8 @@ def _emit(result: CommandResult, command: str, as_json: bool, out: TextIO, err: 
             "description": DESCRIPTIONS[result.status],
             "message": result.message,
         }
+        if result.detections is not None:
+            summary["detections"] = list(result.detections)
         out.write(json.dumps(summary, ensure_ascii=False) + "\n")
     if result.status is not ExitStatus.OK:
         err.write(f"secretum {command}: {result.message}\n")

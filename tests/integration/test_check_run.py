@@ -34,7 +34,8 @@ def test_the_exported_file_of_a_run_passes(home: Path) -> None:  # noqa: F811
     run_id = run_folder(home).name
     status, summary, err = _check_run(run_id, home)
     assert status == ExitStatus.OK, err
-    assert "outputs folder passed" in str(summary["message"])
+    assert "outputs folder passed (denylist and run values only)" in str(summary["message"])
+    assert summary["detections"] == []
 
 
 @pytest.mark.req("FR-45")
@@ -61,7 +62,11 @@ def test_values_rejected_in_the_review_are_for_information_only(home: Path) -> N
     assert apply(run_id, home)[0] == ExitStatus.OK
     status, summary, err = _check_run(run_id, home)
     assert status == ExitStatus.OK, err
-    assert "for information" in str(summary["message"])
+    message = str(summary["message"])
+    assert "passed (denylist and run values only)" in message and "to look at" in message
+    detections = summary["detections"]
+    assert isinstance(detections, list) and detections
+    assert all(set(item) == {"category", "method", "where"} for item in detections)
 
 
 @pytest.mark.req("FR-45")
