@@ -28,6 +28,10 @@ Only a version with a signed tag and an approved validation summary report is a 
 - Human-only gate: no run ID typed any more, the operation and its effects are shown before Touch ID; the justification of an override is kept in `override.txt` in the run folder (deleted by purge), it is typed at the terminal, never on the command line (`--justification` is refused); the report and the log record its SHA-256 only; the override is refused if the run report is missing or damaged (FR-24, FR-43, FR-46, SR-04, SR-06).
 - Version control: this changelog, a single version number set in `pyproject.toml` and checked by `tests/unit/test_version.py`, release rules (change-control.md, sections 5 and 6).
 
+### Fixed
+
+- Allowlist: a name found by Presidio that overlaps an allowlisted term is cut, so that the allowlisted term stays in clear text and the rest of the name is still replaced (FR-05, anomaly #20).
+
 ## [0.0.1] - 2026-12-16
 
 ### Added

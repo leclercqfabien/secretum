@@ -162,3 +162,22 @@ def test_denylist_detection_is_kept_inside_an_allowlisted_term() -> None:
     assert result.kept == tuple(detections)
     assert len(result.conflicts) == 1
     assert result.conflicts[0].start == text.index("Rankin")
+
+
+@pytest.mark.req("FR-05")
+def test_presidio_span_overlapping_an_allowlisted_term_is_cut() -> None:
+    # Fictitious text; decision of 16/12/2026 (anomaly #20).
+    allowlist = parse_allowlist("Pichot\néchelle de Beck\n".encode(), "S/allowlist.txt")
+    text = "Pichot P, et l'échelle de Beck Morel."
+    pichot = Detection(0, len("Pichot P"), "PERSON", "presidio:PER")
+    beck = text.index("Beck")
+    joined = Detection(beck, len(text) - 1, "PERSON", "presidio:PER")
+    phone = Detection(beck - 3, beck + 8, "PHONE", "pattern:phone")
+    result = apply_allowlist(text, [pichot, joined, phone], allowlist)
+    # "Pichot P": the remainder "P" holds no word of two letters, so nothing is kept.
+    # "Beck Morel": "Beck" is allowlisted, "Morel" is still replaced.
+    assert [(text[d.start : d.end], d.method) for d in result.kept] == [
+        ("Morel", "presidio:PER:allowlist-cut"),
+        (text[beck - 3 : beck + 8], "pattern:phone"),  # an overlapping pattern span stays whole
+    ]
+    assert result.excluded == (pichot, joined)
