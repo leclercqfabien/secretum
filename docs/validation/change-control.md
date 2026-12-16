@@ -3,7 +3,7 @@
 | Item | Value |
 | --- | --- |
 | Document | `docs/validation/change-control.md` |
-| Version | 0.2, draft for review |
+| Version | 0.3, draft for review |
 | Date | 16 December 2026 |
 | Status | Not approved. Part of the validation package (VMP section 9) |
 
@@ -55,14 +55,14 @@ Secretum follows semantic versioning, `MAJOR.MINOR.PATCH`:
 - **MINOR**: a new function, in line with the roadmap of the SRS (v1.1, v1.2);
 - **PATCH**: a correction without a new function.
 
-Pre-releases carry a suffix (`1.0.0rc1`). Only a version with a signed tag and an approved validation summary report is a validated version. The version in `pyproject.toml` and `secretum.__version__` shall be equal. `CHANGELOG.md` lists the changes of each version: every pull request that changes behaviour, a component or the validation package adds a line under "Unreleased". `tests/unit/test_version.py` checks the version number and the changelog.
+Version numbers are written `MAJOR.MINOR.PATCH`, with an `rcN` suffix for a pre-release (`1.0.0rc1`, the PEP 440 spelling that Python packaging requires). Only a version with a signed tag and an approved validation summary report is a validated version. The version is set in one place, `pyproject.toml`; `secretum.__version__` reads it from the installed package metadata. `CHANGELOG.md` lists the changes of each version: every pull request that changes behaviour, a component or the validation package adds a line under "Unreleased"; only an editorial change outside the validation package (section 2) needs none. At a release, the lines under "Unreleased" move to a new dated section for the version, and an empty "Unreleased" heading stays at the top. `tests/unit/test_version.py` checks the version number and the changelog.
 
 The signed tag is created by Fabien Leclercq with his own key; the AI development tool does not hold a signing key and never creates a release tag.
 
 ## 6. Release
 
 1. Freeze: no other change is merged on the release branch.
-2. Update `CHANGELOG.md`, and the version in both `pyproject.toml` and `src/secretum/__init__.py` (`tests/unit/test_version.py` checks that they match).
+2. Update `CHANGELOG.md` (move the "Unreleased" lines to a dated section for the version, keep an empty "Unreleased" heading) and the version in `pyproject.toml` (`tests/unit/test_version.py` checks both).
 3. Run the full automated suite on Linux and macOS, and the test set replay; store the dated report in `test-reports/`.
 4. Execute IQ and OQ on the reference workstation (major and minor releases).
 5. Build the package (`uv build`) and record the SHA-256 of each file in the test report.
@@ -86,3 +86,4 @@ The signed tag is created by Fabien Leclercq with his own key; the AI developmen
 | --- | --- | --- |
 | 0.1 | 16 December 2026 | First draft |
 | 0.2 | 16 December 2026 | Section 3, step 4: an archived external review is accepted as the independent review |
+| 0.3 | 16 December 2026 | Sections 5 and 6: changelog, one version number in `pyproject.toml`, release tags by the system owner only |

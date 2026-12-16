@@ -110,7 +110,7 @@ Only the fictitious STUDY-99 test set is used in the repository (TR-06, TR-10). 
 | Risk assessment | `risk-assessment.md` | Draft v0.2 |
 | Traceability matrix | `traceability.csv`, checked by `tests/unit/test_traceability.py` | In use |
 | Component list | `components.md` | In use |
-| Change control and release procedure | `change-control.md` | Draft v0.2 |
+| Change control and release procedure | `change-control.md` | Draft v0.3 |
 | Test protocols | `test-protocols/` | Templates |
 | Test reports and test set replays | `test-reports/` | Templates |
 | Deviations | `deviations/` | Template |
