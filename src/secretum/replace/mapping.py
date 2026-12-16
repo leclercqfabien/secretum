@@ -19,15 +19,13 @@ SHA-256 is returned when it is saved and checked when it is read.
 
 import hashlib
 import json
-import os
-import re
-import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 
-from secretum.codes import CATEGORIES, TWO_DIGIT_CATEGORIES, is_valid_code
+from secretum.codes import CATEGORIES, TWO_DIGIT_CATEGORIES, code_category, is_valid_code
 from secretum.detect.lists import Denylist
-from secretum.detect.normalise import normalise_term
+from secretum.detect.normalise import LINE_BREAKS, REMOVED, normalise_term
+from secretum.storage import atomic_write_bytes
 
 __all__ = [
     "MAPPING_FORMAT",
@@ -128,41 +126,36 @@ def _serialise(table: MappingTable) -> bytes:
     return (json.dumps(document, ensure_ascii=False, indent=2, sort_keys=True) + "\n").encode()
 
 
-def _sync_dir(path: Path) -> None:
-    fd = os.open(path, os.O_RDONLY)
-    try:
-        os.fsync(fd)
-    finally:
-        os.close(fd)
-
-
-_INVISIBLE = re.compile("[\u00ad\u200b\u200c\u200d\u2060\ufeff]")
-_HYPHEN_BREAK = re.compile(r"([-\u2010\u2011])[ \t]*(?:\r\n|[\r\n\u2028\u2029\u0085])\s*")
-
-
 def clean_value(value: str) -> str:
     """The spelling stored for restore: invisible characters dropped, a hyphen at a
-    line end joined, and every run of spaces or line breaks made one space."""
-    value = _INVISIBLE.sub("", value)
-    value = _HYPHEN_BREAK.sub(r"\1", value)
-    return " ".join(value.split())
+    line end joined, and every run of spaces or line breaks made one space.
+
+    It follows the rules of :func:`secretum.detect.normalise.normalise` without
+    folding case or accents, so that ``normalise_term(clean_value(v))`` is always
+    ``normalise_term(v)`` (FR-06).
+    """
+    out: list[str] = []
+    pending_space = pending_break = False
+    for char in value:
+        if char in REMOVED:
+            continue
+        if char.isspace():
+            pending_space = True
+            pending_break = pending_break or char in LINE_BREAKS
+            continue
+        if pending_space:
+            after_hyphen = bool(out) and pending_break and normalise_term(out[-1]) == "-"
+            if out and not after_hyphen:
+                out.append(" ")
+            pending_space = pending_break = False
+        out.append(char)
+    return "".join(out)
 
 
 def save_mapping(table: MappingTable, path: Path) -> str:
     """Write the mapping table (mode 0600, atomic) and return its SHA-256 (SR-01)."""
     data = _serialise(table)
-    fd, temporary = tempfile.mkstemp(dir=path.parent, prefix=".tmp-", suffix=".part")
-    try:
-        with os.fdopen(fd, "wb") as handle:
-            handle.write(data)
-            handle.flush()
-            os.fsync(handle.fileno())
-        os.chmod(temporary, 0o600)
-        os.replace(temporary, path)
-        _sync_dir(path.parent)
-    except BaseException:
-        Path(temporary).unlink(missing_ok=True)
-        raise
+    atomic_write_bytes(path, data)
     return hashlib.sha256(data).hexdigest()
 
 
@@ -183,8 +176,14 @@ def load_mapping(path: Path, expected_sha256: str) -> MappingTable:
         for code, item in document["codes"].items():
             if not is_valid_code(code) or not isinstance(item["value"], str):
                 raise MappingError("the mapping table is malformed")
+            category = item["category"]
+            if not isinstance(category, str) or code_category(code) != category:
+                raise MappingError("the mapping table is malformed")
             codes[code] = item["value"]
-            categories[code] = str(item["category"])
-        return MappingTable(str(document["run_id"]), str(document["study"]), codes, categories)
+            categories[code] = category
+        run_id, study = document["run_id"], document["study"]
+        if not isinstance(run_id, str) or not isinstance(study, str):
+            raise MappingError("the mapping table is malformed")
+        return MappingTable(run_id, study, codes, categories)
     except (UnicodeDecodeError, json.JSONDecodeError, KeyError, TypeError, AttributeError):
         raise MappingError("the mapping table is malformed") from None

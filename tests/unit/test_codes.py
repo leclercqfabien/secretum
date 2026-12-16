@@ -4,6 +4,8 @@
 
 import hashlib
 import json
+import os
+import random
 import shutil
 from datetime import date
 from pathlib import Path
@@ -15,7 +17,8 @@ from secretum.codes import code_category, is_valid_code
 from secretum.config import DataRootLayout
 from secretum.detect.lists import combine, parse_denylist
 from secretum.detect.matching import Detection, detect_denylist
-from secretum.environment import ensure_private_dir
+from secretum.detect.normalise import normalise_term
+from secretum.environment import EnvironmentRefused, ensure_private_dir
 from secretum.replace.engine import CODE_LIKE, contains_code_like, replace_text
 from secretum.replace.mapping import (
     CodeBook,
@@ -25,7 +28,14 @@ from secretum.replace.mapping import (
     load_mapping,
     save_mapping,
 )
-from secretum.runs import RunInfo, create_run, output_name, read_run_info, write_run_info
+from secretum.runs import (
+    RunInfo,
+    RunInfoError,
+    create_run,
+    output_name,
+    read_run_info,
+    write_run_info,
+)
 from tests.support.study99 import FIXTURE_ROOT
 from tests.support.study99 import code_is_valid as oracle_code_is_valid
 
@@ -154,8 +164,13 @@ def test_source_with_code_like_strings(text: str, found: bool) -> None:
 
 @pytest.mark.req("FR-25")
 def test_study99_sources_hold_no_code_like_string() -> None:
-    for path in (FIXTURE_ROOT / "source").glob("*.txt"):
+    texts = [p for p in (FIXTURE_ROOT / "source").iterdir() if p.suffix in (".txt", ".md")]
+    assert len(texts) == 2
+    for path in texts:
         assert not CODE_LIKE.search(path.read_text(encoding="utf-8"))
+    for name, encoding in (("utf8", "utf-8-sig"), ("cp1252", "cp1252")):
+        listing = FIXTURE_ROOT / "source" / f"subject-listing-{name}.csv"
+        assert not CODE_LIKE.search(listing.read_bytes().decode(encoding))
     assert CODE_LIKE.search((FIXTURE_ROOT / "source/restore/neutralised.md").read_text("utf-8"))
 
 
@@ -201,6 +216,36 @@ def test_altered_mapping_table_is_refused(tmp_path: Path) -> None:
         load_mapping(tmp_path / "absent.json", digest)
 
 
+def _write_table(path: Path, codes: object, run_id: object = "r") -> str:
+    data = json.dumps(
+        {"format": "secretum-mapping/1", "run_id": run_id, "study": "s", "codes": codes}
+    ).encode()
+    path.write_bytes(data)
+    return hashlib.sha256(data).hexdigest()
+
+
+@pytest.mark.req("SR-01")
+@pytest.mark.parametrize(
+    ("codes", "run_id"),
+    [
+        ({"{SITE_01}": {"value": "Clinique des Tilleuls", "category": None}}, "r"),
+        ({"{SITE_01}": {"value": "Clinique des Tilleuls", "category": 3}}, "r"),
+        ({"{SITE_01}": {"value": "Clinique des Tilleuls", "category": ["SITE"]}}, "r"),
+        ({"{SITE_01}": {"value": "Clinique des Tilleuls", "category": "PERSON"}}, "r"),
+        ({"{SITE_01}": {"value": "Clinique des Tilleuls", "category": "LIEU"}}, "r"),
+        ({"{SITE_01}": {"value": "Clinique des Tilleuls", "category": "SITE"}}, 12),
+    ],
+)
+def test_mapping_table_with_bad_fields_is_refused(
+    tmp_path: Path, codes: object, run_id: object
+) -> None:
+    path = tmp_path / "mapping.json"
+    digest = _write_table(path, codes, run_id)
+    with pytest.raises(MappingError, match="malformed") as error:
+        load_mapping(path, digest)
+    assert "Tilleuls" not in str(error.value)
+
+
 @pytest.mark.req("FR-22")
 def test_run_ids_and_folders(tmp_path: Path) -> None:
     layout = DataRootLayout(tmp_path / "Secretum")
@@ -238,6 +283,16 @@ def test_run_numbers_are_reserved_once_for_the_data_root(
     assert create_run(layout, "STUDY-99", date(2027, 1, 12))[0] == "2027-01-12_R0004"
 
 
+@pytest.mark.req("FR-22")
+def test_run_numbers_exhausted(tmp_path: Path) -> None:
+    layout = DataRootLayout(tmp_path / "Secretum")
+    reserved = layout.root / runs.RESERVED
+    reserved.mkdir(parents=True)
+    (reserved / "R9999").touch()
+    with pytest.raises(EnvironmentRefused, match="start a new data root"):
+        runs.next_run_id(layout, date(2027, 1, 12))
+
+
 @pytest.mark.req("FR-23")
 @pytest.mark.parametrize(
     ("value", "stored"),
@@ -253,6 +308,26 @@ def test_stored_value_is_a_clean_spelling(value: str, stored: str) -> None:
     book = CodeBook(combine([], [])[0])
     code = book.code_for(value, "PERSON")
     assert book.table("2027-01-12_R0001", "STUDY-99").codes[code] == stored
+
+
+@pytest.mark.req("FR-23")
+def test_stored_value_keeps_the_normalised_key() -> None:
+    """clean_value and normalise_term agree, so a stored value has the same key (FR-06)."""
+    alphabet = "aéB-\u2010\u2011\u2013\u2212 \t\n\r\u00a0\u2028\u0085\u00ad\u200b\ufeff'\u2019"
+    draw = random.Random(20261216)  # noqa: S311 - reproducible test data
+    samples = ["".join(draw.choices(alphabet, k=draw.randint(0, 12))) for _ in range(5000)]
+    for value in samples:
+        assert normalise_term(clean_value(value)) == normalise_term(value), repr(value)
+
+
+RUN_INFO: dict[str, object] = {
+    "run_id": "2027-01-12_R0001",
+    "study": "STUDY-99",
+    "source_sha256": "a" * 64,
+    "mapping_sha256": "b" * 64,
+    "list_versions": {"STUDY-99/denylist.txt": "c" * 64},
+    "secretum_version": "0.0.1",
+}
 
 
 @pytest.mark.req("FR-22")
@@ -271,6 +346,47 @@ def test_run_info_holds_hashes_and_no_value(tmp_path: Path) -> None:
 
 
 @pytest.mark.req("FR-22")
+@pytest.mark.parametrize(
+    "content",
+    [
+        b"",
+        b"\xff\xfe",
+        b"[]",
+        b'{"run_id": "2027-01-12_R0001"}',
+        json.dumps({**RUN_INFO, "study": None}).encode(),
+        json.dumps({**RUN_INFO, "list_versions": {"a": 1}}).encode(),
+        json.dumps({**RUN_INFO, "run_id": "Clinique des Tilleuls"}).encode(),
+        json.dumps({**RUN_INFO, "extra": "Clinique des Tilleuls"}).encode(),
+    ],
+)
+def test_malformed_run_info_is_refused(tmp_path: Path, content: bytes) -> None:
+    (tmp_path / "run.json").write_bytes(content)
+    with pytest.raises(RunInfoError, match="malformed") as error:
+        read_run_info(tmp_path)
+    assert "Tilleuls" not in str(error.value)
+    with pytest.raises(RunInfoError, match="missing"):
+        read_run_info(tmp_path / "absent")
+
+
+@pytest.mark.req("FR-22")
+def test_run_info_is_written_whole_or_not_at_all(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    info = RunInfo(**RUN_INFO)
+    write_run_info(tmp_path, info)
+    before = (tmp_path / "run.json").read_bytes()
+
+    def broken_replace(*args: object) -> None:
+        raise OSError("disk full")
+
+    monkeypatch.setattr(os, "replace", broken_replace)
+    with pytest.raises(OSError, match="disk full"):
+        write_run_info(tmp_path, RunInfo(**{**RUN_INFO, "study": "STUDY-42"}))
+    assert (tmp_path / "run.json").read_bytes() == before
+    assert [p.name for p in tmp_path.iterdir()] == ["run.json"]
+
+
+@pytest.mark.req("FR-22")
 def test_output_name_carries_the_run_id() -> None:
     assert (
         output_name("{STUDY_0001}-protocol.docx", "2027-01-12_R0001")
@@ -278,3 +394,16 @@ def test_output_name_carries_the_run_id() -> None:
     )
     with pytest.raises(ValueError):
         output_name("folder/file.docx", "2027-01-12_R0001")
+
+
+def test_folder_flush_is_skipped_outside_posix(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from secretum import storage
+
+    def refuse(*args: object) -> int:
+        raise PermissionError("a folder cannot be opened here")
+
+    monkeypatch.setattr(storage.os, "open", refuse)
+    monkeypatch.setattr(storage.os, "name", "nt")
+    storage.sync_dir(tmp_path)  # no error: nothing to flush outside POSIX
