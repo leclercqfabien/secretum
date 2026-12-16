@@ -1,0 +1,25 @@
+# Secretum user guide
+
+This guide is versioned with the code. It describes the version of Secretum in the same commit.
+
+> **Status: pre-alpha.** The command line, its environment checks and its network block are in place. The commands themselves (`propose`, `neutralise`, `check`, `restore`, `purge`) are not available yet and exit with status 5.
+
+## Notice of use
+
+Secretum shows this notice at every launch, on the standard error, in French when the locale is French and in English otherwise (SRS FR-63).
+
+**English.** Secretum helps detect confidential content and personal data. It guarantees neither completeness nor anonymisation, and it does not replace human review. The user remains responsible for the processing and for every document sent.
+
+**Français.** Secretum aide à détecter les contenus confidentiels et les données personnelles. Il ne garantit ni l'exhaustivité ni l'anonymisation, et il ne remplace pas la relecture humaine. L'utilisateur reste responsable du traitement et de chaque document envoyé.
+
+## Contents
+
+| Guide | Content | Status |
+| --- | --- | --- |
+| [Command line](command-line.md) | Commands, options, exit statuses, JSON summary | Available |
+| [Folders and security checks](configuration.md) | The three folders, configuration, FileVault, permissions, iCloud Drive, network block | Available |
+| Installation | `scripts/install.sh`, without administrator rights (TR-02) | To be written |
+| Finder Quick Action | Right click on a file in the Finder | To be written |
+| Use by an agent | AnythingLLM agent skills | To be written |
+| List management | Denylist and allowlist procedure | To be written |
+| Known limitations | What Secretum does not detect or guarantee | To be written |

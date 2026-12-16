@@ -1,0 +1,148 @@
+# SPDX-License-Identifier: EUPL-1.2
+# Copyright (c) Fabien Leclercq
+"""Configuration of the three Secretum folders (TR-08) and the data root layout.
+
+Each folder has a default and may be changed, in order of precedence, by:
+
+1. an environment variable (``SECRETUM_DATA_ROOT``, ``SECRETUM_SOURCES``,
+   ``SECRETUM_OUTPUTS``);
+2. the configuration file ``~/.config/secretum/config.toml`` (or the file named by
+   ``SECRETUM_CONFIG``), with the keys ``data_root``, ``sources`` and ``outputs``.
+
+Error messages name the setting, never the path or its content.
+"""
+
+import re
+import tomllib
+from collections.abc import Mapping
+from dataclasses import dataclass
+from pathlib import Path
+
+__all__ = [
+    "Config",
+    "ConfigError",
+    "DataRootLayout",
+    "load_config",
+]
+
+DEFAULT_DATA_ROOT = "~/IA/Secretum"
+DEFAULT_SOURCES = "~/IA/Confidentiel"
+DEFAULT_OUTPUTS = "~/IA/Sorties-IA"
+DEFAULT_CONFIG_FILE = "~/.config/secretum/config.toml"
+
+_KEYS: dict[str, tuple[str, str]] = {
+    # key: (environment variable, default)
+    "data_root": ("SECRETUM_DATA_ROOT", DEFAULT_DATA_ROOT),
+    "sources": ("SECRETUM_SOURCES", DEFAULT_SOURCES),
+    "outputs": ("SECRETUM_OUTPUTS", DEFAULT_OUTPUTS),
+}
+
+SETTING_NAMES: dict[str, str] = {
+    "data_root": "data root",
+    "sources": "sources folder",
+    "outputs": "outputs folder",
+}
+
+
+class ConfigError(Exception):
+    """The configuration is invalid. The message quotes no path."""
+
+
+@dataclass(frozen=True)
+class Config:
+    """The three separate folders of SR-03."""
+
+    data_root: Path
+    sources: Path
+    outputs: Path
+
+    def folders(self) -> dict[str, Path]:
+        """Return the folders by setting key."""
+        return {"data_root": self.data_root, "sources": self.sources, "outputs": self.outputs}
+
+
+def _expand(value: str, home: Path, setting: str) -> Path:
+    if value == "~":
+        path = home
+    elif value.startswith("~/"):
+        path = home / value[2:]
+    else:
+        path = Path(value)
+    if not path.is_absolute():
+        raise ConfigError(f"the {SETTING_NAMES.get(setting, setting)} must be an absolute path")
+    return path
+
+
+def _read_file(path: Path) -> dict[str, str]:
+    try:
+        with path.open("rb") as handle:
+            data = tomllib.load(handle)
+    except FileNotFoundError:
+        return {}
+    except (OSError, tomllib.TOMLDecodeError):
+        raise ConfigError("the configuration file cannot be read") from None
+    unknown = sorted(set(data) - set(_KEYS))
+    if unknown:
+        raise ConfigError("the configuration file has unknown keys: " + ", ".join(unknown))
+    values: dict[str, str] = {}
+    for key, value in data.items():
+        if not isinstance(value, str) or not value:
+            raise ConfigError(f"the configuration key {key} must be a non-empty string")
+        values[key] = value
+    return values
+
+
+def load_config(environ: Mapping[str, str], home: Path) -> Config:
+    """Build the configuration from defaults, the configuration file and *environ*."""
+    config_file = _expand(environ.get("SECRETUM_CONFIG") or DEFAULT_CONFIG_FILE, home, "config")
+    from_file = _read_file(config_file)
+    resolved: dict[str, Path] = {}
+    for key, (variable, default) in _KEYS.items():
+        value = environ.get(variable) or from_file.get(key) or default
+        resolved[key] = _expand(value, home, key)
+    return Config(**resolved)
+
+
+_STUDY_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,63}")
+_RUN_ID = re.compile(r"\d{4}-\d{2}-\d{2}_R\d{4}")
+_RESERVED = frozenset({"common", "logs"})
+
+
+@dataclass(frozen=True)
+class DataRootLayout:
+    """Paths inside the data root, as in Appendix B of the SRS."""
+
+    root: Path
+
+    @property
+    def common(self) -> Path:
+        return self.root / "common"
+
+    @property
+    def logs(self) -> Path:
+        return self.root / "logs"
+
+    def study(self, study_id: str) -> Path:
+        if not _STUDY_ID.fullmatch(study_id) or study_id.lower() in _RESERVED:
+            raise ConfigError("invalid study identifier")
+        return self.root / study_id
+
+    def denylist(self, study_id: str | None = None) -> Path:
+        return (self.common if study_id is None else self.study(study_id)) / "denylist.txt"
+
+    def allowlist(self, study_id: str | None = None) -> Path:
+        return (self.common if study_id is None else self.study(study_id)) / "allowlist.txt"
+
+    def history(self, study_id: str | None = None) -> Path:
+        return (self.common if study_id is None else self.study(study_id)) / "history"
+
+    def proposals(self, study_id: str) -> Path:
+        return self.study(study_id) / "proposals"
+
+    def runs(self, study_id: str) -> Path:
+        return self.study(study_id) / "runs"
+
+    def run(self, study_id: str, run_id: str) -> Path:
+        if not _RUN_ID.fullmatch(run_id):
+            raise ConfigError("invalid run identifier")
+        return self.runs(study_id) / run_id

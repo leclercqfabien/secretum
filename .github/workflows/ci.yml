@@ -1,0 +1,38 @@
+# SPDX-License-Identifier: EUPL-1.2
+# Copyright (c) Fabien Leclercq
+#
+# Continuous integration: lint, format, strict typing and tests (TR-07).
+# Only fictitious STUDY-99 data is used. Ubuntu keeps the run cheap; the macOS
+# checks are covered by tests with recorded outputs, and by demonstration on the
+# reference workstation (TR-01).
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install (locked)
+        run: uv sync --locked
+      - name: Lint
+        run: uv run ruff check .
+      - name: Format
+        run: uv run ruff format --check .
+      - name: Types (mypy --strict on src/)
+        run: uv run mypy
+      - name: Tests
+        run: uv run pytest -q --tb=short

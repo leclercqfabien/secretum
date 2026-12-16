@@ -1,0 +1,57 @@
+# SPDX-License-Identifier: EUPL-1.2
+# Copyright (c) Fabien Leclercq
+"""Documented exit statuses of the ``secretum`` command (FR-48).
+
+The values are part of the interface used by the Finder Quick Actions and the
+agent skills. A value is never reused for another meaning.
+"""
+
+from enum import IntEnum
+
+
+class ExitStatus(IntEnum):
+    """Exit status of every ``secretum`` command."""
+
+    OK = 0
+    """The command succeeded."""
+
+    FINDINGS = 1
+    """A check found denylist terms, detections or other blocking elements."""
+
+    USAGE = 2
+    """The command line is invalid (unknown option, missing argument)."""
+
+    REFUSED = 3
+    """The configuration or the environment is refused: FileVault off, folders
+    not separated, data root inside iCloud Drive, data root permissions too broad,
+    invalid configuration file."""
+
+    NETWORK_BLOCKED = 4
+    """A network connection to a non-loopback address was attempted and blocked."""
+
+    NOT_IMPLEMENTED = 5
+    """The command is recognised but not available in this build."""
+
+    INTERNAL_ERROR = 6
+    """Unexpected error. The export is blocked; no detail is shown so that no
+    original value can be quoted."""
+
+    INTERRUPTED = 130
+    """Interrupted by the user (Ctrl-C)."""
+
+
+DESCRIPTIONS: dict[ExitStatus, str] = {
+    ExitStatus.OK: "success",
+    ExitStatus.FINDINGS: "check found blocking elements",
+    ExitStatus.USAGE: "invalid command line",
+    ExitStatus.REFUSED: "configuration or environment refused",
+    ExitStatus.NETWORK_BLOCKED: "network connection blocked",
+    ExitStatus.NOT_IMPLEMENTED: "command not available in this build",
+    ExitStatus.INTERNAL_ERROR: "internal error, export blocked",
+    ExitStatus.INTERRUPTED: "interrupted by the user",
+}
+
+
+def help_table() -> str:
+    """Return the exit statuses as lines for ``--help``."""
+    return "\n".join(f"  {int(status):>3}  {DESCRIPTIONS[status]}" for status in ExitStatus)
