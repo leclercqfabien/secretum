@@ -700,6 +700,7 @@ class RunCheckOutcome:
     """New detections, for information: the values of the run were reviewed (FR-40)."""
     file_kept_in_run_folder: bool
     """True when the checked file is the transformed file left in the run folder."""
+    list_warnings: tuple[str, ...] = ()
 
 
 def _run_file(run_dir: Path, run_id: str, outputs: Path) -> tuple[Path, bool]:
@@ -768,4 +769,4 @@ def check_run(
         data, name, identify(path), searched, _detector(lists, layout, study, ner=ner)
     )
     blocking = CheckResult(result.denylist_hits, (), result.residual_codes, result.features)
-    return RunCheckOutcome(blocking, result.detections, kept)
+    return RunCheckOutcome(blocking, result.detections, kept, _warnings(lists))
