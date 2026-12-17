@@ -442,6 +442,12 @@ def test_an_accepted_value_is_replaced_at_every_occurrence(
     ner = _FirstOnlyNer(("31500 ", "Toulouse", "LOCATION"), ("née ", "le", "PERSON"))
     monkeypatch.setattr(cli, "_presidio", lambda: ner)
     run_id = prepare(home / NARRATIVE, home)
+    # The review file gives the number of occurrences that an accept replaces.
+    rows = list(
+        load_workbook(run_folder(home) / "review.xlsx")["Review"].iter_rows(values_only=True)
+    )
+    (toulouse,) = [row for row in rows if row[4] == "Toulouse"]
+    assert toulouse[5] == 2 and str(toulouse[6]).startswith("[1 of 2 detected] ")
     status, _, err = apply(run_id, home)
     assert status == ExitStatus.OK, err
     (exported,) = outputs(home)

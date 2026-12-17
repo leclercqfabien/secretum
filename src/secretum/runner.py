@@ -18,8 +18,9 @@ folder (SR-11).
 
 import hashlib
 import json
+from collections import Counter
 from collections.abc import Callable, Collection, Sequence
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from datetime import UTC, date, datetime
 from pathlib import Path
 
@@ -168,11 +169,38 @@ def _detector(
 def _propose(
     data: bytes, name: str, file_format: FileFormat, detector: Detector, denylist: Denylist
 ) -> list[ReviewItem]:
-    """The replacements proposed for a file and its name, as review items (FR-40)."""
+    """The replacements proposed for a file and its name, as review items (FR-40).
+
+    The number of occurrences of an item is the number that an accept replaces:
+    an accepted value is replaced at every occurrence (anomaly #37), also where
+    the detection missed it; the context then says how many were detected.
+    """
     book = CodeBook(denylist, record=True)
     _NEUTRALISERS[file_format](data, detector, book)
     neutralise_name(name, detector, book)
-    return review_items(book.occurrences)
+    items = review_items(book.occurrences)
+    everywhere = [
+        (item.value, item.category)
+        for item in items
+        if not item.locked and searched_everywhere(item.value)
+    ]
+    accepted = CodeBook(denylist, record=True)
+    for item in items:
+        accepted.seed(item.value, item.category, item.code)
+    widened = detector.with_accepted(everywhere)
+    _NEUTRALISERS[file_format](data, widened, accepted)
+    neutralise_name(name, widened, accepted)
+    counts = Counter(occurrence.code for occurrence in accepted.occurrences)
+    return [
+        replace(
+            item,
+            occurrences=counts[item.code],
+            context=f"[{item.occurrences} of {counts[item.code]} detected] {item.context}",
+        )
+        if counts[item.code] > item.occurrences
+        else item
+        for item in items
+    ]
 
 
 STATE = "state.json"

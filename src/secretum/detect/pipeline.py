@@ -13,6 +13,7 @@
    name, so that the result is the same at every execution (FR-08).
 """
 
+import copy
 import re
 from collections.abc import Collection, Sequence
 from dataclasses import dataclass
@@ -213,6 +214,26 @@ class Detector:
         self._accepted = TermMatcher(
             (value, index) for index, (value, _) in enumerate(self.accepted)
         )
+        self._ner_cache: dict[str, list[Detection]] = {}
+
+    def with_accepted(self, accepted: Sequence[tuple[str, str]]) -> "Detector":
+        """A copy of this detector that also finds *accepted* values everywhere.
+
+        The copy shares the cache of named-entity results: the model reads each
+        text once (FR-40, number of occurrences that an accept replaces).
+        """
+        other = copy.copy(self)
+        other.accepted = tuple(accepted)
+        other._accepted = TermMatcher(
+            (value, index) for index, (value, _) in enumerate(other.accepted)
+        )
+        return other
+
+    def _ner(self, ner: "NerBackend", text: str) -> list[Detection]:
+        cached = self._ner_cache.get(text)
+        if cached is None:
+            cached = self._ner_cache[text] = list(ner.detect(text))
+        return list(cached)
 
     def reviewed(self, text: str, detections: Sequence[Detection]) -> list[Detection]:
         """*detections* without those of values rejected in the review file (FR-40).
@@ -249,7 +270,7 @@ class Detector:
         found = detect_denylist(text, self.denylist)
         found += detect_patterns(text, self.participant)
         if self.ner is not None:
-            found += self.ner.detect(text)
+            found += self._ner(self.ner, text)
         # A value accepted in the review file is replaced at every occurrence, not
         # only where it was detected; the allowlist still applies (FR-05, FR-40).
         found += self._detect_accepted(text)
