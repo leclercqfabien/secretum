@@ -97,11 +97,18 @@ class RunOutcome:
     check: CheckResult | None
     """None when only the export of an already checked file was retried."""
     exported: bool
+    list_warnings: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
 class CheckOutcome:
     check: CheckResult
+    list_warnings: tuple[str, ...] = ()
+
+
+def _warnings(lists: LoadedLists) -> tuple[str, ...]:
+    """List warnings to show and report: list and line, never the term (FR-05, FR-16)."""
+    return tuple(str(issue) for issue in lists.warnings)
 
 
 def _read_source(source: Path, config: Config) -> bytes:
@@ -230,6 +237,7 @@ def _fingerprint(
 class PreparedRun:
     run_id: str
     items: int
+    list_warnings: tuple[str, ...] = ()
 
 
 def prepare_review(
@@ -266,7 +274,7 @@ def prepare_review(
         # No full copy of a confidential document is left behind a failed step.
         _remove_source_copy(run_dir)
         raise
-    return PreparedRun(run_id, len(items))
+    return PreparedRun(run_id, len(items), _warnings(lists))
 
 
 def find_run(layout: DataRootLayout, run_id: str) -> tuple[str, Path]:
@@ -418,6 +426,7 @@ def apply_review(
         check=result,
         export_allowed=result.passed,
         participant_pattern_defined=neutralised.participant_pattern_defined,
+        list_warnings=_warnings(lists),
     )
     atomic_write_bytes(run_dir / REPORT, render_run_report(report).encode("utf-8"))
     state = RunState(
@@ -430,7 +439,7 @@ def apply_review(
     if result.passed:
         _export(neutralised.data, config.outputs, out_name)
         _finish(run_dir, transformed, state, overridden=False)
-    return RunOutcome(run_id, result, exported=result.passed)
+    return RunOutcome(run_id, result, exported=result.passed, list_warnings=_warnings(lists))
 
 
 def _remove_source_copy(run_dir: Path) -> None:
@@ -471,7 +480,9 @@ def check_path(
         participant_pattern=study_config.participant_pattern,
         ner=ner,
     )
-    return CheckOutcome(check_file(data, path.name, file_format, lists.denylist, detector))
+    return CheckOutcome(
+        check_file(data, path.name, file_format, lists.denylist, detector), _warnings(lists)
+    )
 
 
 MIN_JUSTIFICATION = 10

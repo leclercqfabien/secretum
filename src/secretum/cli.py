@@ -257,6 +257,13 @@ def _presidio() -> NerBackend | None:
     return PresidioNer()
 
 
+def _show_warnings(warnings: Sequence[str], args: argparse.Namespace, context: Context) -> None:
+    """List warnings on the terminal (FR-05, FR-16): list and line, never the term."""
+    if not args.json:
+        for warning in warnings:
+            context.out.write(f"Warning: {warning}\n")
+
+
 def _check_summary(check: CheckResult) -> str:
     detections = len(check.detections)
     hits = len(check.denylist_hits)
@@ -278,6 +285,7 @@ def _neutralise(args: argparse.Namespace, context: Context) -> CommandResult:
         ner=context.ner(),
         today=context.today,
     )
+    _show_warnings(prepared.list_warnings, args, context)
     return CommandResult(
         ExitStatus.OK,
         f"run {prepared.run_id}: {prepared.items} value(s) proposed for replacement; nothing"
@@ -298,6 +306,7 @@ def _apply_review(run_id: str, args: argparse.Namespace, context: Context) -> Co
         ],
     )
     outcome = apply_review(run_id, context.config, context.layout, ner=context.ner())
+    _show_warnings(outcome.list_warnings, args, context)
     if outcome.check is not None and not args.json:
         context.out.write(render_check(outcome.check) + "\n")
     if outcome.exported:
@@ -323,6 +332,7 @@ def _check(args: argparse.Namespace, context: Context) -> CommandResult:
     if args.study is None or args.file is None:
         return CommandResult(ExitStatus.USAGE, "check needs --study and a FILE")
     outcome = check_path(Path(args.file), args.study, context.layout, ner=context.ner())
+    _show_warnings(outcome.list_warnings, args, context)
     if not args.json:
         context.out.write(render_check(outcome.check) + "\n")
     if outcome.check.passed:
