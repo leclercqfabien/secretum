@@ -61,6 +61,8 @@ class RunReport:
     export_allowed: bool
     override: str | None = None
     participant_pattern_defined: bool = True
+    list_warnings: tuple[str, ...] = ()
+    """List warnings (FR-05, FR-16), located by list and line, never the term."""
     created: datetime = field(default_factory=lambda: datetime.now(UTC))
 
 
@@ -99,6 +101,7 @@ def render_run_report(report: RunReport) -> str:
         lines += [f"| {name} | `{sha}` |" for name, sha in sorted(report.list_versions.items())]
     else:
         lines.append("None.")
+    lines += [f"- Warning: {warning}" for warning in report.list_warnings]
     lines += ["", "## Replacements per category and detection method", ""]
     if report.replacements:
         lines += ["| Category | Method | Count |", "| --- | --- | --- |"]

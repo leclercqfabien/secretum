@@ -48,6 +48,7 @@ The priority sets the depth of verification (VMP section 3.1). The requirements 
 | R-21 | The document format or layout is damaged | Inconvenience; rework | L | M | 3 | H | Low | FR-50, FR-54 (encoding, delimiter and quoting preserved), FR-62 (same format) |
 | R-22 | An unsupported part or file is processed silently | Content left unprocessed | H | M | 1 | M | High | FR-52, FR-54 (a CSV file whose encoding cannot be determined is refused), FR-61, SR-11 |
 | R-23 | The user relies on the tool and skips the review (automation bias) | Missed detections reach the outside | H | M | 1 | M | High | FR-63 (notice), FR-40 (review file), user guide FR-64 |
+| R-24 | A passing `check --run` is read as "safe to send" while new detections, not covered by the run's review, remain in the file | Personal data sent outside | H | L | 2 | M | Medium | FR-45: the message of a pass says it covers the denylist and the run's values only and counts the detections to look at; each detection is listed (category, method, part) on screen and in the `--json` summary; FR-40 review of the run's values; guide `command-line.md` |
 
 ## 3. Development and lifecycle risks
 
@@ -118,4 +119,5 @@ This assessment is reviewed when the SRS changes, after any deviation that revea
 | 0.4 | 16 December 2026 | External review (Gemini) of PR #23: the two `runner.py` rows of section 4.1 merged into one (R-01, R-02, R-03, R-08, R-14, R-22); R-12: FR-46 (justification typed at the terminal, kept in the run folder); R-14: override justification added |
 | 0.5 | 16 December 2026 | R-37: the macOS CI job runs on demand on the release commit and on release tags, no longer on every push to `main` (DEV-2026-004) |
 | 0.6 | 16 December 2026 | R-31: residual risk of a pre-written approval in the draft merge commit message, and its mitigations (change-control 0.5) |
+| 0.7 | 16 December 2026 | R-24: a passing `check --run` read as "safe to send" while new detections remain (FR-45, decision of 16/12/2026) |
 | 0.10 | 17 December 2026 | R-08: human-only operations confirmed in a macOS dialog from a Finder Quick Action. Versions 0.7 to 0.9 are the changes of PR #34, PR #44 and PR #51 |
