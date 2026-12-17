@@ -54,7 +54,7 @@ Secretum validates the lists before every use, and refuses them if:
 - one code is used on several lines, including between the common and the study denylists: write the variants of a term on its own line (`Acme ; SPONSOR ; {SPONSOR} ; Acme Holding`), so that a code always gives back one value at restore. The same line in the common and the study denylist is refused too: keep it in one of them;
 - one term, or one variant, has two different codes, including between the common and the study denylists.
 
-The error names the list and the line, never the term. A term present both in a denylist and in an allowlist is accepted with a warning: the denylist wins.
+The error names the list and the line, never the term. A term present both in a denylist and in an allowlist is accepted with a warning: the denylist wins. The warning ("Warning: <list>, line <n>: term also in an allowlist; the denylist wins") is shown by both steps of `neutralise` and by `check`, and written in the run report; it names the denylist and the line, never the term.
 
 ## Versions and history (FR-11)
 
