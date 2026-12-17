@@ -51,5 +51,7 @@ def test_a_term_in_both_lists_is_reported_without_the_term(home: Path) -> None: 
     assert "- Warning: STUDY-99/denylist.txt, line" in report
     status, shown_check = _shown(["check", "--study", "STUDY-99", str(source)], home)
     assert "Warning: STUDY-99/denylist.txt, line" in shown_check
-    for text in (shown, shown_check, report):
+    status, shown_run = _shown(["check", "--run", run_id], home)
+    assert "Warning: STUDY-99/denylist.txt, line" in shown_run
+    for text in (shown, shown_check, shown_run, report):
         assert TERM not in text.casefold()
