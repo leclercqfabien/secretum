@@ -72,7 +72,6 @@ def test_term_in_both_lists_is_replaced(host: Host) -> None:
 
 
 @needs_emulated_person
-@pytest.mark.xfail(strict=True, reason="issue #42: the conflict is reported nowhere")
 @pytest.mark.req("FR-05")
 @pytest.mark.req("FR-16")
 def test_term_in_both_lists_is_reported_as_a_warning(host: Host) -> None:
