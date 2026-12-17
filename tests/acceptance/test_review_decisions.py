@@ -176,11 +176,24 @@ ACCEPTED_VALUE_LEFT = pytest.mark.xfail(
     strict=True,
     reason="issue #37: an accepted value stays in clear text where NER did not flag it",
 )
+# On main, values are left (#37); with the fix of #37 (PR #44), every value is
+# replaced but the check still fails on Presidio detections next to codes (#45).
+OSA_REVIEWED_CHECK_FAILS = pytest.mark.xfail(
+    strict=True,
+    reason="issues #37 and #45: values left, then the check fails after a full review",
+)
 
 
-def _overlaps(value: str, other: str) -> bool:
-    a, b = normalise(value).casefold(), normalise(other).casefold()
-    return a in b or b in a
+def _is_data(proposal: str, truth_value: str) -> bool:
+    """What a careful reviewer accepts: the value itself, a longer span holding it, or
+    a part of it made of whole words with at least one word of three letters
+    ("place des Glycines" in an address). A fragment such as "M", "Is" or "Char" is
+    rejected: accepted, it would be replaced everywhere in the file (#37)."""
+    p, t = normalise(proposal).casefold(), normalise(truth_value).casefold()
+    if t in p:
+        return True
+    whole = re.search(rf"(?<![^\W_]){re.escape(p)}(?![^\W_])", t)
+    return bool(whole) and bool(re.search(r"[^\W\d_]{3,}", p))
 
 
 @pytest.mark.req("FR-40")
@@ -189,10 +202,11 @@ def _overlaps(value: str, other: str) -> bool:
 @pytest.mark.parametrize(
     "name",
     [
-        pytest.param(n, marks=ACCEPTED_VALUE_LEFT)
-        if n in {"ae-narrative.md", OSA_SOURCE.name}
-        else n
-        for n in [*STUDY99_SOURCES, OSA_SOURCE.name]
+        *[
+            pytest.param(n, marks=ACCEPTED_VALUE_LEFT) if n == "ae-narrative.md" else n
+            for n in STUDY99_SOURCES
+        ],
+        pytest.param(OSA_SOURCE.name, marks=OSA_REVIEWED_CHECK_FAILS),
     ],
 )
 def test_after_human_review_every_value_is_replaced_and_kept_values_stay(
@@ -214,11 +228,12 @@ def test_after_human_review_every_value_is_replaced_and_kept_values_stay(
     rejected = {
         str(r["Value"]): "reject"
         for r in rows
-        if r["Decision"] is None and not any(_overlaps(str(r["Value"]), v) for v in every_value)
+        if r["Decision"] is None and not any(_is_data(str(r["Value"]), v) for v in every_value)
     }
     missed = []
     for e in truth:
-        if e.method == "detection" and not any(_overlaps(e.value, str(r["Value"])) for r in rows):
+        kept = [str(r["Value"]) for r in rows if str(r["Value"]) not in rejected]
+        if e.method == "detection" and not any(_is_data(v, e.value) for v in kept):
             if (e.value, e.category) not in missed:
                 missed.append((e.value, e.category))
     decide(review, rejected, additions=tuple(missed))
