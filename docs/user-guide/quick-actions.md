@@ -7,7 +7,7 @@ The installer adds four Quick Actions to the Finder (SRS section 6.2). Right cli
 | Secretum – Neutralise | a source document in the sources folder | First step of `neutralise`: you choose the study in a list; Secretum creates the run and its review file `review.xlsx`, and replaces nothing yet. |
 | Secretum – Apply review | the `review.xlsx` of a run, once you have filled it in | Second step of `neutralise`: applies your decisions, checks the result and exports it. Human-only. |
 | Secretum – Check | any file before you send it | `check` with the study's lists; you choose the study in a list. |
-| Secretum – Restore | a file returned from outside, whose name still holds the run ID (`…_2026-12-17_R0003…`) | `restore` with that run's mapping table. Human-only. |
+| Secretum – Restore | a file returned from outside, whose name still holds the run ID (`….2026-12-17_R0003.docx`; if the name holds several, the last one is used) | `restore` with that run's mapping table. Human-only. |
 
 ## Human-only operations
 

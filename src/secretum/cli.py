@@ -558,7 +558,9 @@ def _complete_from_finder(
             return CommandResult(ExitStatus.NOT_CONFIRMED, "no study chosen; nothing was done")
         args.study = chosen
     if args.command == "restore" and args.run is None and args.file is not None:
-        found = RUN_ID.search(Path(args.file).name)
+        # The run ID is the last one in the name (FR-62: name, run ID, extension); a
+        # run-ID-like string in the original name comes before it.
+        found = next(reversed(list(RUN_ID.finditer(Path(args.file).name))), None)
         if found is None:
             return CommandResult(
                 ExitStatus.USAGE,

@@ -150,6 +150,18 @@ def test_restore_needs_the_run_id_in_the_file_name(home: Path) -> None:  # noqa:
     )
 
 
+@pytest.mark.req("FR-62")
+def test_restore_takes_the_last_run_id_in_the_file_name(home: Path) -> None:  # noqa: F811
+    run_id, returned = _returned(home)
+    renamed = returned.with_name(f"notes 2020-01-01_R0001 {returned.name}")
+    returned.rename(renamed)
+    dialogs = FakeDialogs()
+    status, summary = _finder(["restore", str(renamed)], home, dialogs, FakeHost())
+    assert status == ExitStatus.OK, summary
+    (shown,) = dialogs.shown
+    assert f"restore the original values for run {run_id}" in shown
+
+
 @pytest.mark.req("SR-07")
 def test_neutralise_from_the_finder_asks_for_the_study(home: Path) -> None:  # noqa: F811
     dialogs = FakeDialogs(choice="STUDY-99")
