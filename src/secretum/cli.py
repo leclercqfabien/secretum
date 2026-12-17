@@ -344,6 +344,7 @@ def _check_run(args: argparse.Namespace, context: Context) -> CommandResult:
     if args.study is not None or args.file is not None:
         return CommandResult(ExitStatus.USAGE, "check --run takes no --study or FILE")
     outcome = check_run(args.run, context.config, context.layout, ner=context.ner())
+    _show_warnings(outcome.list_warnings, args, context)
     noted = len(outcome.detections)
     if not args.json:
         lines = [render_check(outcome.check)]
