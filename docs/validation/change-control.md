@@ -3,8 +3,8 @@
 | Item | Value |
 | --- | --- |
 | Document | `docs/validation/change-control.md` |
-| Version | 0.5, draft for review |
-| Date | 16 December 2026 |
+| Version | 0.6, draft for review |
+| Date | 17 December 2026 |
 | Status | Not approved. Part of the validation package (VMP section 9) |
 
 ## 1. Scope
@@ -27,6 +27,8 @@ The author proposes the class in the pull request. The human reviewer confirms i
 2. The pull request follows `.github/pull_request_template.md`: requirements, change class, risks affected (`risk-assessment.md`), requalification, checklist.
 3. Continuous integration shall pass before review.
 4. **Independent review.** A reviewer without the author's context reviews the pull request: either a separate session (for example with the `code-review` command) that posts its findings as a comment, or an external reviewer (another model, such as Gemini, or a person) whose review the system owner passes on; the author then archives it as a comment titled `External review (<reviewer>)`. The author answers each finding: fixed, or why not.
+
+   **Automatic Gemini comment.** The workflow `.github/workflows/pr-review.yml` asks Gemini for a review of each pull request from the repository (not from forks) and keeps it in one comment, updated at each push. This comment is advisory: it does not count as the independent review, and its findings need no answer unless the author or the system owner takes them up. Gemini receives the diff (cut to a fixed size, which the comment says) and, read from the base branch, `CLAUDE.md`, this procedure and the SRS, plus the risk assessment when the diff changes code or the risk assessment, and the VMP when it changes tests or the validation package. These texts leave the workstation for Google: the repository holds only the fictitious test set (`CLAUDE.md`, rule 1), and the system owner uses an API key on a plan whose content is not used for training. If the key is missing or the call fails, the workflow says so in the comment and does not fail the CI.
 5. **Human review.** Fabien Leclercq reviews the diff, not only the description, with the checklist. Priority goes to: high-priority modules (risk assessment section 4), test changes (a weakened or deleted assertion), the ground truth, `CLAUDE.md`, the CI workflow and dependencies.
 6. **Human review record.** The record is the message of the merge commit, which the reviewer writes in the GitHub merge dialog ("Create a merge commit"). It is dated, attributed to the reviewer's account and kept in the git history of `main`. It takes this form:
 
@@ -81,6 +83,7 @@ The signed tag is created by Fabien Leclercq with his own key; the AI developmen
 | Python components | `uv.lock` (versions and hashes), `components.md` (licences) |
 | spaCy model | Version and SHA-256 in the installer and in each run report (FR-42) |
 | Continuous integration | `.github/workflows/`, actions pinned by commit SHA |
+| Automatic review | `.github/workflows/pr-review.yml`, model named by the repository variable `GEMINI_MODEL` (default in the workflow) |
 | Reference workstation | Model, macOS version, recorded at each IQ |
 
 ## Document history
@@ -92,3 +95,4 @@ The signed tag is created by Fabien Leclercq with his own key; the AI developmen
 | 0.3 | 16 December 2026 | Sections 5 and 6: changelog, one version number in `pyproject.toml`, release tags by the system owner only |
 | 0.4 | 16 December 2026 | Section 3, steps 6 and 7: the human review record is the merge commit message, drafted by the author with the decision left open (DEV-2026-003); section 6, step 3: the macOS run is an on-demand CI run on the release commit (DEV-2026-004); section 3, step 6: the author updates the draft after each review and hands it to the system owner, ready to copy |
 | 0.5 | 16 December 2026 | Section 3, step 6: the draft merge commit message carries `Human review: approved` (decision of the system owner, 16 December 2026, after two merges kept the placeholder); the `Reviewed:` line is left for the reviewer; the draft is withdrawn while a blocking finding is open |
+| 0.6 | 17 December 2026 | Section 3, step 4: automatic Gemini comment, advisory, not the independent review; data sent to Google; section 7: the automatic review as a configuration item |
