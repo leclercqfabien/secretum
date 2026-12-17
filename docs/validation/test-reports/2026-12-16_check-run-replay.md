@@ -25,12 +25,12 @@ The change adds a command that reads a run's file again; it changes neither dete
 
 Detail as produced by `uv run python -m tests.support.measure`:
 
-warning: The `UV_NATIVE_TLS` environment variable is deprecated and will be removed in a future release. Use `UV_SYSTEM_CERTS` instead.
 | Group | Expected | Found | Missed | Rate | Criterion | Result |
 | --- | --- | --- | --- | --- | --- | --- |
 | denylist | 200 | 200 | 0 | 100.0 % | 100 % | pass |
 | identifiers | 141 | 141 | 0 | 100.0 % | 100 % | pass |
 | names-dates | 149 | 148 | 1 | 99.3 % | 90 % | pass |
+| names-dates-listings | 338 | 338 | 0 | 100.0 % | 90 % | pass |
 
 The `check --run` command itself is verified by `tests/integration/test_check_run.py` (FR-45, FR-24, FR-40, SR-04, SR-07) in the full automated suite: 989 passed, 1 skipped; coverage gate (risk-assessment section 4.1 modules) 100 % of lines and branches.
 

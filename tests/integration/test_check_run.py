@@ -8,7 +8,10 @@ from pathlib import Path
 
 import pytest
 
+from secretum import runner
+from secretum.cli import main
 from secretum.exitcodes import ExitStatus
+from secretum.replace.mapping import MappingTable
 from tests.integration.test_neutralise_command import (  # noqa: F401
     Terminal,
     apply,
@@ -20,6 +23,7 @@ from tests.integration.test_neutralise_command import (  # noqa: F401
     run_folder,
 )
 from tests.integration.test_review_flow import NARRATIVE, _decide, _failed_run
+from tests.unit.test_cli import FakeHost
 
 
 def _check_run(run_id: str, home: Path) -> tuple[int, dict[str, object], str]:  # noqa: F811
@@ -137,3 +141,95 @@ def test_check_run_refuses_an_unreadable_file(
         patch.setattr(Path, "read_bytes", refuse)
         status, summary, _ = _check_run(run_id, home)
     assert status == ExitStatus.REFUSED and "cannot be read" in str(summary["message"])
+
+
+@pytest.mark.req("FR-45")
+@pytest.mark.req("SR-01")
+def test_check_run_refuses_a_mapping_table_of_another_run(
+    home: Path,  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # External review (Gemini) of PR #34: as restore does.
+    assert neutralise(home / NARRATIVE, home)[0] == ExitStatus.OK
+    run_id = run_folder(home).name
+    real = runner.load_mapping
+
+    def other_run(path: Path, sha256: str) -> MappingTable:
+        table = real(path, sha256)
+        return MappingTable("2027-01-12_R0042", table.study, table.codes, table.categories)
+
+    monkeypatch.setattr(runner, "load_mapping", other_run)
+    status, summary, _ = _check_run(run_id, home)
+    assert status == ExitStatus.REFUSED and "another run" in str(summary["message"])
+
+
+@pytest.mark.req("FR-45")
+def test_check_run_refuses_an_unreadable_outputs_folder(
+    home: Path,  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    assert neutralise(home / NARRATIVE, home)[0] == ExitStatus.OK
+    run_id = run_folder(home).name
+    folder = home / "IA/Sorties-IA"
+    real = Path.iterdir
+
+    def refuse(self: Path):  # type: ignore[no-untyped-def]
+        if self == folder:
+            raise PermissionError("denied")
+        return real(self)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(Path, "iterdir", refuse)
+        status, summary, _ = _check_run(run_id, home)
+    assert status == ExitStatus.REFUSED and "outputs folder cannot be read" in str(
+        summary["message"]
+    )
+
+
+@pytest.mark.req("FR-45")
+def test_only_the_run_id_added_at_export_is_removed_from_the_name(
+    home: Path,  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # External review (Gemini) of PR #34: a source name may hold ".<run ID>" too.
+    assert neutralise(home / NARRATIVE, home)[0] == ExitStatus.OK
+    run_id = run_folder(home).name
+    (exported,) = outputs(home)
+    odd = exported.with_name(f"notes.{run_id}_copy.{run_id}.txt")
+    exported.rename(odd)
+    names: list[str] = []
+    real = runner.check_file
+
+    def record(data: bytes, name: str, *args: object, **kwargs: object) -> object:
+        names.append(name)
+        return real(data, name, *args, **kwargs)  # type: ignore[arg-type]
+
+    monkeypatch.setattr(runner, "check_file", record)
+    assert _check_run(run_id, home)[0] == ExitStatus.OK
+    assert names == [f"notes.{run_id}_copy.txt"]
+
+
+@pytest.mark.req("FR-45")
+@pytest.mark.req("SR-04")
+def test_text_output_lists_new_detections_without_values(home: Path) -> None:  # noqa: F811
+    # External review (Gemini) of PR #34: the output without --json.
+    run_id = prepare(home / NARRATIVE, home)
+    _decide(run_folder(home), {"{DATE_0001}": "reject"}, [])
+    assert apply(run_id, home)[0] == ExitStatus.OK
+    mapping = json.loads((run_folder(home) / "mapping.json").read_text(encoding="utf-8"))
+    out, err = io.StringIO(), io.StringIO()
+    status = main(
+        ["check", "--run", run_id],
+        environ={"LANG": "en_GB.UTF-8"},
+        home=home,
+        host=FakeHost(),
+        stdout=out,
+        stderr=err,
+        stdin=io.StringIO(),
+    )
+    assert status == ExitStatus.OK, err.getvalue()
+    text = out.getvalue()
+    assert "New detections, for information" in text
+    assert "DATE" in text
+    for item in mapping["codes"].values():
+        assert item["value"] not in text + err.getvalue()

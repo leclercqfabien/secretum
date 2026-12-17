@@ -43,6 +43,7 @@ from secretum.neutralise import (
 from secretum.replace.mapping import (
     CodeBook,
     MappingError,
+    MappingTable,
     load_mapping,
     save_mapping,
 )
@@ -590,6 +591,30 @@ class RestoreOutcome:
     """Name of the restore report in the run folder."""
 
 
+def _applied_mapping(run_dir: Path, run_id: str, *, purged: str, review: str) -> MappingTable:
+    """The mapping table of a run whose review was applied, verified (SR-01), or raise.
+
+    Shared by ``restore`` and ``check --run``: the table must have the SHA-256
+    recorded for the run and name this run.
+    """
+    try:
+        stage = _read_state(run_dir).stage
+    except EnvironmentRefused:
+        stage = "review"
+    if stage == "purged":
+        raise EnvironmentRefused(purged)
+    if stage == "review":
+        raise EnvironmentRefused(review)
+    info = read_run_info(run_dir)
+    try:
+        mapping = load_mapping(run_dir / "mapping.json", info.mapping_sha256)
+    except MappingError as error:
+        raise EnvironmentRefused(str(error)) from None
+    if mapping.run_id != run_id:
+        raise EnvironmentRefused("the mapping table belongs to another run")
+    return mapping
+
+
 def restore_run(
     run_id: str,
     returned: Path,
@@ -608,23 +633,12 @@ def restore_run(
     only (FR-27).
     """
     _, run_dir = find_run(layout, run_id)
-    try:
-        stage = _read_state(run_dir).stage
-    except EnvironmentRefused:
-        stage = "review"
-    if stage == "purged":
-        raise EnvironmentRefused("this run was purged: its values can no longer be restored")
-    if stage == "review":
-        raise EnvironmentRefused(
-            "the review decisions of this run were not applied: there is nothing to restore"
-        )
-    info = read_run_info(run_dir)
-    try:
-        mapping = load_mapping(run_dir / "mapping.json", info.mapping_sha256)
-    except MappingError as error:
-        raise EnvironmentRefused(str(error)) from None
-    if mapping.run_id != run_id:
-        raise EnvironmentRefused("the mapping table belongs to another run")
+    mapping = _applied_mapping(
+        run_dir,
+        run_id,
+        purged="this run was purged: its values can no longer be restored",
+        review="the review decisions of this run were not applied: there is nothing to restore",
+    )
     if not returned.is_file():
         raise EnvironmentRefused("the returned file does not exist or is not a regular file")
     destination = restored_path(config.sources, returned.name, run_id)
@@ -676,11 +690,14 @@ class RunCheckOutcome:
 
 def _run_file(run_dir: Path, run_id: str, outputs: Path) -> tuple[Path, bool]:
     left = _transformed(run_dir, run_id)
-    exported = (
-        [p for p in outputs.iterdir() if p.is_file() and p.name.split(".")[-2:-1] == [run_id]]
-        if outputs.is_dir()
-        else []
-    )
+    try:
+        exported = (
+            [p for p in outputs.iterdir() if p.is_file() and p.name.split(".")[-2:-1] == [run_id]]
+            if outputs.is_dir()
+            else []
+        )
+    except OSError:
+        raise EnvironmentRefused("the outputs folder cannot be read") from None
     files = [(p, True) for p in left] + [(p, False) for p in exported]
     if len(files) != 1:
         raise EnvironmentRefused(
@@ -706,22 +723,13 @@ def check_run(
     run were reviewed by a person (FR-40). Nothing is changed or recorded.
     """
     study, run_dir = find_run(layout, run_id)
-    try:
-        stage = _read_state(run_dir).stage
-    except EnvironmentRefused:
-        stage = "review"
-    if stage == "purged":
-        raise EnvironmentRefused(
-            "this run was purged: its mapping table is gone; check the file with"
-            " 'secretum check --study STUDY FILE'"
-        )
-    if stage == "review":
-        raise EnvironmentRefused("the review decisions of this run were not applied yet")
-    info = read_run_info(run_dir)
-    try:
-        mapping = load_mapping(run_dir / "mapping.json", info.mapping_sha256)
-    except MappingError as error:
-        raise EnvironmentRefused(str(error)) from None
+    mapping = _applied_mapping(
+        run_dir,
+        run_id,
+        purged="this run was purged: its mapping table is gone; check the file with"
+        " 'secretum check --study STUDY FILE'",
+        review="the review decisions of this run were not applied yet",
+    )
     path, kept = _run_file(run_dir, run_id, config.outputs)
     try:
         data = path.read_bytes()
@@ -739,7 +747,9 @@ def check_run(
         lists.denylist.versions,
     )
     # The run ID added to the name is not data: the name is checked without it.
-    name = path.name.replace(f".{run_id}", "", 1)
+    # output_name() adds ".<run ID>" just before the extension: remove that one only.
+    stem, _, extension = path.name.rsplit(".", 2)
+    name = f"{stem}.{extension}"
     result = check_file(
         data, name, identify(path), searched, _detector(lists, layout, study, ner=ner)
     )
