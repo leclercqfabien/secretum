@@ -19,6 +19,7 @@ import json
 import os
 import pty
 import re
+import select
 import shutil
 import subprocess
 import sys
@@ -157,7 +158,11 @@ class Host:
             os.write(primary, typed.encode("utf-8"))
         chunks: list[bytes] = []
         deadline = time.monotonic() + TIMEOUT
-        while time.monotonic() < deadline:
+        while (remaining := deadline - time.monotonic()) > 0:
+            ready, _, _ = select.select([primary], [], [], remaining)
+            if not ready:
+                process.kill()  # silent until the deadline: stopped, the test fails
+                break
             try:
                 chunk = os.read(primary, 65536)
             except OSError:

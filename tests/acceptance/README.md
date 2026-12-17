@@ -29,7 +29,7 @@ ACCEPTANCE_PERF=1 uv run pytest -q tests/acceptance -k large   # TR-03, long
 ## Thresholds (VMP section 7.1)
 
 - Denylist terms, and the known-format identifiers `EMAIL`, `PHONE`, `NIR`, `POSTCODE`, `ID` and `PATIENT`: 100 %.
-- Names, places and dates (`PERSON`, `LOCATION`, `DATE`, `ADDRESS`, `INITIALS`): at least 90 % before review, measured separately for documents and for CSV listings; 100 % after review.
+- Names, places and dates (`PERSON`, `LOCATION`, `DATE`, `ADDRESS`, `INITIALS`): at least 90 % before review, measured separately for documents and for CSV listings; 100 % after review. Participant initials (FR-69) are not in the known-format row of VMP section 7.1: they keep the 90 % threshold (decision of Fabien, 17 December 2026).
 
 A value counts as replaced when it no longer appears, as a whole word, anywhere in the transformed file.
 

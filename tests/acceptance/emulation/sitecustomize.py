@@ -75,6 +75,13 @@ if _NET_LOG:
         _witness("resolve", host)
         return _getaddrinfo(host, *args, **kwargs)
 
+    _sendto = socket.socket.sendto
+
+    def _sendto_witnessed(self, data, *rest):
+        _witness("send", rest[-1])  # the address is the last argument
+        return _sendto(self, data, *rest)
+
     socket.socket.connect = _connect_witnessed
+    socket.socket.sendto = _sendto_witnessed
     socket.socket.connect_ex = _connect_ex_witnessed
     socket.getaddrinfo = _getaddrinfo_witnessed

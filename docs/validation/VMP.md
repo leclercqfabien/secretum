@@ -4,7 +4,7 @@
 | --- | --- |
 | Document | `docs/validation/VMP.md` |
 | Version | 0.7, draft for review |
-| Date | 16 December 2026 |
+| Date | 17 December 2026 |
 | Author | Fabien Leclercq, with Claude (AI development tool, section 6) |
 | Status | Not approved. To be approved together with the SRS |
 | System | Secretum v1.0 (planned 26 March 2027) |
@@ -231,4 +231,4 @@ Summarised here; detailed in `change-control.md`.
 | 0.4 | 16 December 2026 | Section 7.1 aligned with SRS 0.5.4 section 7: the 90 % threshold also applies to structured listings, reported separately (DEV-2026-001 closed by correction, FR-71) |
 | 0.5 | 16 December 2026 | Sections 6.3 and 9.2: the human review record is the merge commit message (DEV-2026-003); section 5 statuses brought up to date; section 7: where the macOS test run comes from (DEV-2026-004) |
 | 0.6 | 16 December 2026 | Section 9.2: the draft merge commit message already reads `Human review: approved` (change-control 0.5); section 6.1: the common-mode risk is R-30 (was wrongly R-18) |
-| 0.7 | 16 December 2026 | Section 3.3: a change of the ground truth is followed by a run of the acceptance tests; section 8.2: the acceptance cases that need the person's macOS authentication are run by hand in OQ (independent review of PR #43) |
+| 0.7 | 17 December 2026 | Section 3.3: a change of the ground truth is followed by a run of the acceptance tests; section 8.2: the acceptance cases that need the person's macOS authentication are run by hand in OQ (independent review of PR #43) |

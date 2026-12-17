@@ -6,6 +6,7 @@ SR-09)."""
 
 from __future__ import annotations
 
+import ast
 import http.server
 import json
 import os
@@ -183,6 +184,7 @@ def ollama() -> object:
         server = http.server.ThreadingHTTPServer(("127.0.0.1", 11434), _FakeOllama)
     except OSError:
         pytest.skip("the Ollama port 127.0.0.1:11434 is in use")
+    _FakeOllama.requests.clear()  # no request left from another test
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
     yield server
@@ -232,6 +234,22 @@ def test_agent_skill_calls_only_operations_open_to_an_agent(skill: str) -> None:
 
 # Network ----------------------------------------------------------------------------
 
+LOOPBACK = {"127.0.0.1", "::1", "localhost"}
+
+
+def _loopback(line: str) -> bool:
+    """A witness line (kind, tab, repr of the target) aimed at the loopback address or at
+    a local socket file. The host is compared whole: "evil-localhost.com" is outside."""
+    kind, _, target = line.partition("\t")
+    value = ast.literal_eval(target)
+    if isinstance(value, tuple):
+        value = value[0]
+    if isinstance(value, bytes):
+        value = value.decode("utf-8", "replace")
+    if kind == "connect" and isinstance(value, str) and value.startswith("/"):
+        return True  # AF_UNIX socket file, not the network
+    return value in LOOPBACK
+
 
 @pytest.mark.skipif(REAL_MACOS, reason="the network witness is part of the emulated host")
 @needs_emulated_person
@@ -243,11 +261,7 @@ def test_neutralise_makes_no_network_connection(host: Host, tmp_path: Path, name
     run_id = host.first_step(host.add_source(FIXTURES / "source" / name))
     assert host.second_step(run_id).status == OK
     attempts = witness.read_text("utf-8").splitlines() if witness.exists() else []
-    outside = [
-        line
-        for line in attempts
-        if not re.search(r"127\.0\.0\.1|'::1'|localhost|^connect\t'/", line)
-    ]
+    outside = [line for line in attempts if not _loopback(line)]
     assert not outside, f"{len(outside)} connection attempts outside the loopback address"
     assert any(e.category == "EMAIL" for e in entities(name)), "the file holds e-mail addresses"
 
@@ -311,4 +325,10 @@ def test_large_files_are_processed_in_time(
     elapsed = time.monotonic() - start
     assert second.status in (OK, 1)
     assert elapsed < limit, f"{name}: {elapsed:.0f} s, limit {limit} s"
-    assert searchable_texts(host.outputs_of(run_id)[0] if host.outputs_of(run_id) else source)
+    # Exported, or kept in the run folder after a failed check (FR-47): never the source.
+    folder = host.run_dir(run_id)
+    produced = host.outputs_of(run_id) or [
+        p for p in folder.iterdir() if p.is_file() and run_id in p.name
+    ]
+    assert produced, "the transformed file is exported or kept in the run folder"
+    assert searchable_texts(produced[0])

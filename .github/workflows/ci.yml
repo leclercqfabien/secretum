@@ -59,6 +59,7 @@ jobs:
     # in parallel with the checks, on every pull request and every push to main:
     # they are the evidence that the change still meets the SRS. Off macOS they
     # run on an emulated macOS host (tests/acceptance/README.md).
+    timeout-minutes: 40
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0

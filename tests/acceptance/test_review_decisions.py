@@ -196,6 +196,19 @@ def _is_data(proposal: str, truth_value: str) -> bool:
     return bool(whole) and bool(re.search(r"[^\W\d_]{3,}", p))
 
 
+def _covered(value: str, kept: list[str]) -> bool:
+    """A careful reviewer adds a value unless the kept rows cover it whole: one of them
+    is data of the value, and each word of three letters or more of the value is in a
+    kept row ("Dupont" kept does not cover "Jean-Marie Dupont")."""
+    if not any(_is_data(v, value) for v in kept):
+        return False
+    rows = [normalise(v).casefold() for v in kept]
+    return all(
+        any(re.search(rf"(?<![^\W_]){re.escape(word)}(?![^\W_])", row) for row in rows)
+        for word in re.findall(r"[^\W\d_]{3,}", normalise(value).casefold())
+    )
+
+
 @pytest.mark.req("FR-40")
 @pytest.mark.req("FR-41")
 @pytest.mark.req("TR-11")
@@ -233,7 +246,7 @@ def test_after_human_review_every_value_is_replaced_and_kept_values_stay(
     missed = []
     for e in truth:
         kept = [str(r["Value"]) for r in rows if str(r["Value"]) not in rejected]
-        if e.method == "detection" and not any(_is_data(v, e.value) for v in kept):
+        if e.method == "detection" and not _covered(e.value, kept):
             if (e.value, e.category) not in missed:
                 missed.append((e.value, e.category))
     decide(review, rejected, additions=tuple(missed))
