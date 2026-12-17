@@ -38,6 +38,7 @@ Only a version with a signed tag and an approved validation summary report is a 
 
 ### Changed
 
+- Automatic Gemini review: blocking points are marked, and the advisory label `change request` is added or removed from the verdict (change control 0.7, section 3).
 - Automatic, advisory Gemini review of each pull request, kept in one comment, with the SRS, `CLAUDE.md` and change control as context (change control 0.6, section 3; VMP 0.8, section 5).
 
 ### Fixed

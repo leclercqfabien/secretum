@@ -25,9 +25,8 @@ on:
         required: true
         type: number
 
-permissions:
-  contents: read
-  pull-requests: write
+# No permission by default; the review job gets only what it needs.
+permissions: {}
 
 concurrency:
   group: gemini-review-${{ github.event.pull_request.number || inputs.pr }}
@@ -39,6 +38,10 @@ jobs:
     if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    # Read the code; write the comment and the "change request" label.
+    permissions:
+      contents: read
+      pull-requests: write
 
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -53,6 +56,7 @@ jobs:
           PR_NUMBER: ${{ github.event.pull_request.number || inputs.pr }}
           MAX_DIFF_BYTES: "300000"
           MARKER: "<!-- secretum-gemini-review -->"
+          LABEL: "change request"
         run: |
           set -euo pipefail
           REPO="${GITHUB_REPOSITORY}"
@@ -141,7 +145,7 @@ jobs:
             --arg note "$NOTE" \
             '{
               system_instruction: { parts: [{ text:
-                "Tu es un relecteur automatique et consultatif du projet Secretum. Ta revue ne remplace ni la revue indépendante ni la revue humaine, et tu ne décides rien : tu signales. Ne juge que le diff fourni, au regard des documents de référence fournis depuis la branche de base (CLAUDE.md, change-control.md, SRS, et selon le diff l analyse de risques et le VMP). Vérifie en priorité : conformité aux exigences FR/TR/SR citées ; aucune valeur d origine dans les journaux, rapports, erreurs ou sorties (SR-04) ; opérations réservées à un humain (SR-06, SR-07) ; en-tête SPDX EUPL-1.2 et copyright ; marqueurs @pytest.mark.req et mise à jour de docs/validation/traceability.csv ; mise à jour conjointe SRS, tests, matrice et guide ; classe de modification et ligne CHANGELOG. Ne recopie aucune donnée du diff au-delà du nécessaire. Réponds en français, de façon concise, en trois parties : Conformité, Points d attention (numérotés, avec fichier et ligne), Verdict indicatif."
+                "Tu es un relecteur automatique et consultatif du projet Secretum. Ta revue ne remplace ni la revue indépendante ni la revue humaine, et tu ne décides rien : tu signales. Ne juge que le diff fourni, au regard des documents de référence fournis depuis la branche de base (CLAUDE.md, change-control.md, SRS, et selon le diff l analyse de risques et le VMP). Vérifie en priorité : conformité aux exigences FR/TR/SR citées ; aucune valeur d origine dans les journaux, rapports, erreurs ou sorties (SR-04) ; opérations réservées à un humain (SR-06, SR-07) ; en-tête SPDX EUPL-1.2 et copyright ; marqueurs @pytest.mark.req et mise à jour de docs/validation/traceability.csv ; mise à jour conjointe SRS, tests, matrice et guide ; classe de modification et ligne CHANGELOG. Ne recopie aucune donnée du diff au-delà du nécessaire. Réponds en français, de façon concise, en trois parties : Conformité, Points d attention (numérotés, avec fichier et ligne, chacun marqué [bloquant] ou [non bloquant]), Verdict indicatif. Un point est bloquant seulement s il enfreint une règle impérative de CLAUDE.md, une exigence de la SRS ou la procédure de change-control.md, ou s il introduit un défaut certain (comportement faux, valeur d origine exposée, test affaibli) ; dans le doute, il est non bloquant. Termine ta réponse par une dernière ligne seule, exactement VERDICT: BLOQUANT s il y a au moins un point bloquant, sinon exactement VERDICT: NON BLOQUANT."
               }]},
               contents: [{ parts: [{ text:
                 ($note + $refs
@@ -174,4 +178,21 @@ jobs:
             printf '\n\n_Réponse interrompue par le modèle (finishReason : %s) : la revue peut être incomplète._\n' "$FINISH" >> /tmp/review.md
           fi
 
+          # The last VERDICT line sets the label; no verdict, no change.
+          VERDICT=$(grep -oE '^[*_ ]*VERDICT *: *(NON BLOQUANT|BLOQUANT)' /tmp/review.md | tail -n 1 | sed -E 's/.*: *//' || true)
           publish /tmp/review.md || warn "the comment could not be written"
+
+          # Advisory label, never a failed check: errors only give a warning.
+          ENC_LABEL=$(jq -rn --arg l "$LABEL" '$l|@uri')
+          case "$VERDICT" in
+            "BLOQUANT")
+              gh api "repos/$REPO/issues/$PR_NUMBER/labels" -f "labels[]=$LABEL" >/dev/null \
+                || warn "the label could not be added" ;;
+            "NON BLOQUANT")
+              if gh api "repos/$REPO/issues/$PR_NUMBER/labels" --jq '.[].name' | grep -qxF "$LABEL"; then
+                gh api -X DELETE "repos/$REPO/issues/$PR_NUMBER/labels/$ENC_LABEL" >/dev/null \
+                  || warn "the label could not be removed"
+              fi ;;
+            *)
+              warn "no VERDICT line in the answer: label unchanged" ;;
+          esac

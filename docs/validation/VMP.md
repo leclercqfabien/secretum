@@ -3,7 +3,7 @@
 | Item | Value |
 | --- | --- |
 | Document | `docs/validation/VMP.md` |
-| Version | 0.8, draft for review |
+| Version | 0.9, draft for review |
 | Date | 17 December 2026 |
 | Author | Fabien Leclercq, with Claude (AI development tool, section 6) |
 | Status | Not approved. To be approved together with the SRS |
@@ -106,11 +106,11 @@ Only the fictitious STUDY-99 test set is used in the repository (TR-06, TR-10). 
 | --- | --- | --- |
 | User requirements | Requirements specification v0.4 (French), outside the repository | Draft |
 | Software requirements specification | `SRS.md` | Draft v0.6.9 |
-| Validation master plan | `VMP.md` (this document) | Draft v0.8 |
+| Validation master plan | `VMP.md` (this document) | Draft v0.9 |
 | Risk assessment | `risk-assessment.md` | Draft v0.7 |
 | Traceability matrix | `traceability.csv`, checked by `tests/unit/test_traceability.py` | In use |
 | Component list | `components.md` | In use |
-| Change control and release procedure | `change-control.md` | Draft v0.6 |
+| Change control and release procedure | `change-control.md` | Draft v0.7 |
 | Test protocols | `test-protocols/` | Templates |
 | Test reports and test set replays | `test-reports/` | Template; development reports (detection measurements, mutation baseline) |
 | Deviations | `deviations/` | Template; DEV-2026-001 and 002 closed, DEV-2026-003 and 004 open |
@@ -232,3 +232,4 @@ Summarised here; detailed in `change-control.md`.
 | 0.5 | 16 December 2026 | Sections 6.3 and 9.2: the human review record is the merge commit message (DEV-2026-003); section 5 statuses brought up to date; section 7: where the macOS test run comes from (DEV-2026-004) |
 | 0.6 | 16 December 2026 | Section 9.2: the draft merge commit message already reads `Human review: approved` (change-control 0.5); section 6.1: the common-mode risk is R-30 (was wrongly R-18) |
 | 0.8 | 17 December 2026 | Section 5: change control is at draft 0.6 (automatic, advisory Gemini review); version 0.7 is taken by the acceptance tests pull request |
+| 0.9 | 17 December 2026 | Section 5: change control is at draft 0.7 (`change request` label of the automatic Gemini review) |
