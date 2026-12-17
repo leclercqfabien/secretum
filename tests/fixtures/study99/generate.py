@@ -641,6 +641,7 @@ def fragmentation_traps(out: Path, deny: dict[str, tuple[str, str, str]]) -> Tru
     # Case 14: common words that look like investigator names, to keep.
     p = add_par(doc, t, "Cas 14. Pièges : un fond ⟦KEEP|blanc⟧, un ⟦KEEP|petit⟧ nombre de visites, la chapelle ⟦KEEP|Sainte-Marie⟧, le ⟦KEEP|signe de Babinski⟧.")
     t.notes.append("Case 14: 'blanc', 'petit' and 'Sainte-Marie' shall not be replaced, although 'Marie Blanc' and 'Pr Petit' are denylist terms.")
+    t.notes.append("Case 14: 'Sainte-Marie' is in no allowlist; it is kept after human review (the model may propose it, the reviewer rejects it; decision of 17/12/2026, anomaly #38).")
     save_docx(doc, out / name)
     return t
 
