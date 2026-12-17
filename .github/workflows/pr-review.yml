@@ -50,8 +50,6 @@ jobs:
           GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-3.8-flash' }}
           GH_TOKEN: ${{ github.token }}
           PR_NUMBER: ${{ github.event.pull_request.number || inputs.pr }}
-          EVENT: ${{ github.event_name }}
-          ACTION: ${{ github.event.action }}
           MAX_DIFF_BYTES: "300000"
           MARKER: "<!-- secretum-gemini-review -->"
         run: |
@@ -70,9 +68,15 @@ jobs:
               echo ""
               cat "$1"
             } > /tmp/comment.md
-            local id
-            id=$(gh api "repos/$REPO/issues/$PR_NUMBER/comments?per_page=100" \
-              --jq "[.[] | select(.body | startswith(\"$MARKER\"))][0].id // empty")
+            # Only a comment of this workflow's bot counts, on any page.
+            local id="" page=1 batch
+            while [ -z "$id" ]; do
+              batch=$(gh api "repos/$REPO/issues/$PR_NUMBER/comments?per_page=100&page=$page") || return 1
+              [ "$(jq length <<<"$batch")" -gt 0 ] || break
+              id=$(jq -r --arg m "$MARKER" \
+                '[.[] | select(.user.login == "github-actions[bot]" and (.body | startswith($m)))][0].id // empty' <<<"$batch")
+              page=$((page + 1))
+            done
             if [ -n "$id" ]; then
               gh api -X PATCH "repos/$REPO/issues/comments/$id" -F body=@/tmp/comment.md >/dev/null
             else
@@ -92,13 +96,7 @@ jobs:
           HEAD_SHA=$(jq -r .head.sha <<<"$PR_JSON")
           [ "$(jq -r .head.repo.full_name <<<"$PR_JSON")" = "$REPO" ] || { warn "pull request from a fork: skipped"; exit 0; }
 
-          # A push that only merges the base branch (two parents) changes nothing to review.
           git fetch -q origin "$BASE_REF" "$HEAD_SHA"
-          if [ "$EVENT" = "pull_request" ] && [ "$ACTION" = "synchronize" ] \
-             && [ "$(git rev-list --parents -n 1 "$HEAD_SHA" | wc -w)" -gt 2 ]; then
-            echo "Merge commit pushed: no new review."
-            exit 0
-          fi
 
           [ -n "${GEMINI_API_KEY:-}" ] || unavailable "the secret GEMINI_API_KEY is not set"
 
@@ -166,6 +164,8 @@ jobs:
           [ -z "$BLOCKED" ] || unavailable "the request was blocked by Gemini (${BLOCKED})"
           jq -r '[.candidates[0].content.parts[]?.text // empty] | join("")' /tmp/response.json > /tmp/review.md
           [ -s /tmp/review.md ] || unavailable "empty answer from Gemini"
+          # No @mention in the model's text notifies anyone (zero-width space after @).
+          sed -i 's/@\([A-Za-z0-9_-]\)/@\xE2\x80\x8B\1/g' /tmp/review.md
           FINISH=$(jq -r '.candidates[0].finishReason // "STOP"' /tmp/response.json)
           if [ "$FINISH" != "STOP" ]; then
             printf '\n\n_Réponse interrompue par le modèle (finishReason : %s) : la revue peut être incomplète._\n' "$FINISH" >> /tmp/review.md

@@ -38,7 +38,7 @@ Only a version with a signed tag and an approved validation summary report is a 
 
 ### Changed
 
-- Automatic, advisory Gemini review of each pull request, kept in one comment, with the SRS, `CLAUDE.md` and change control as context (change control 0.6, section 3).
+- Automatic, advisory Gemini review of each pull request, kept in one comment, with the SRS, `CLAUDE.md` and change control as context (change control 0.6, section 3; VMP 0.8, section 5).
 
 ### Fixed
 
