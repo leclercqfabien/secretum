@@ -33,6 +33,13 @@ ACCEPTANCE_PERF=1 uv run pytest -q tests/acceptance -k large   # TR-03, long
 
 A value counts as replaced when it no longer appears, as a whole word, anywhere in the transformed file.
 
+## Decisions in the review file
+
+Two kinds of run are tested, both from the user guide (review file):
+
+- **Default decisions.** The person writes no decision: every row is accepted (FR-40, decision Q4). Most tests of `test_neutralise_study99.py` use this path, which is what happens when the review is skipped; `test_default_decisions_*` check that it keeps names without data (style names) and passes the check.
+- **Careful reviewer** (`test_after_human_review_*`, VMP section 7.1, "100 % after review"). The reviewer knows the ground truth and fills the Review and Add sheets as the guide asks: reject "only what you are sure is not confidential and not personal data", add "a value that Secretum missed". A row is **accepted** when its value is a ground truth value, a longer span that holds one ("Dr Thomas Petit" for "Thomas Petit"), or whole words of one with at least one word of three letters or more ("place des Glycines" in an address). Every other row is **rejected**: words that are not data, and fragments such as "M", "Is", "Char" or "1", which no careful reviewer would accept because an accepted value is replaced everywhere in the file. Denylist rows cannot be rejected and are left as they are. A ground truth value that no accepted row covers is **added** in the Add sheet with its category. These rules come from the guide and the ground truth, not from the code.
+
 ## Anomalies
 
 A test that fails on the behaviour is never relaxed: an issue is opened and the test is marked `xfail(strict=True)` with its number, so that it fails again (XPASS) once the anomaly is fixed, and the marker is then removed.

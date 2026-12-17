@@ -13,7 +13,9 @@ from __future__ import annotations
 import hashlib
 import re
 import stat
+import zipfile
 from collections import Counter
+from pathlib import Path
 
 import pytest
 
@@ -307,3 +309,54 @@ def test_log_records_both_steps_without_file_or_study_name(runs: Runs, name: str
         assert line["operation"] == "neutralise"
         text = str(line)
         assert done.study not in text and name not in text and _source(name).stem not in text
+
+
+# Default decisions (FR-40: a row without a decision is accepted) ----------------------
+
+DEFAULT_PATH = ["patient-information-sheet.docx", OSA_SOURCE.name]
+OSA_DEFAULT_CHECK_FAILS = pytest.mark.xfail(
+    strict=True,
+    reason="issue #37: with every proposal accepted, values are left and the check fails",
+)
+
+
+def _style_names(path: Path) -> set[str]:
+    with zipfile.ZipFile(path) as package:
+        styles = package.read("word/styles.xml").decode("utf-8")
+    return set(re.findall(r'<w:name w:val="([^"]*)"', styles))
+
+
+STYLE_NAMES_REPLACED = pytest.mark.xfail(
+    strict=True, reason="issue #46: style names taken for names and places by Presidio"
+)
+
+
+@pytest.mark.req("FR-40")
+@pytest.mark.req("FR-50")
+@pytest.mark.parametrize(
+    "name", [pytest.param(n, marks=STYLE_NAMES_REPLACED) for n in DEFAULT_PATH]
+)
+def test_default_decisions_leave_names_without_data_unchanged(runs: Runs, name: str) -> None:
+    """Every proposal accepted, as a person who writes no decision: the style names of
+    the document, which hold no value of the ground truth, stay as they were."""
+    done = runs[name]
+    assert done.transformed is not None
+    before, after = _style_names(_source(name)), _style_names(done.transformed)
+    changed = sorted(before - after)
+    assert not changed, f"{len(changed)} style names changed, for example {changed[:3]}"
+
+
+@pytest.mark.req("FR-40")
+@pytest.mark.req("FR-41")
+@pytest.mark.req("FR-47")
+@pytest.mark.parametrize(
+    "name",
+    [
+        pytest.param(n, marks=OSA_DEFAULT_CHECK_FAILS) if n == OSA_SOURCE.name else n
+        for n in DEFAULT_PATH
+    ],
+)
+def test_default_decisions_pass_the_check_and_export(runs: Runs, name: str) -> None:
+    done = runs[name]
+    assert done.second.status == OK, "every proposal accepted: the check passes"
+    assert len(done.exported) == 1
