@@ -37,6 +37,7 @@ Only a version with a signed tag and an approved validation summary report is a 
 
 ### Fixed
 
+- A term in both a denylist and an allowlist is now reported as a warning, by list and line without the term, on the terminal (`neutralise`, `check`) and in the run report (FR-05, FR-16, anomaly #42).
 - Allowlist: a name found by Presidio that overlaps an allowlisted term is cut, so that the allowlisted term stays in clear text and the rest of the name is still replaced (FR-05, anomaly #20).
 - Normalisation of list terms is idempotent: a character that folds to a space (U+00B8) joins the run of spaces, compatibility forms are folded before the case, and apostrophes and hyphens produced by the decomposition (U+0149, U+207B, U+2033) are mapped too (FR-06, anomaly #8).
 

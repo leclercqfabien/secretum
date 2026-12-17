@@ -9,7 +9,7 @@ Each run writes `runs/<run ID>/report.md` in the study folder of the data root (
 - whether the check passed and so allows the export, and any override: who, when, and the SHA-256 of the justification kept in `override.txt` (the text itself is never in the report);
 - whether the study defines its participant number pattern: if not, the report says so, because participant numbers were then not detected (FR-67);
 - the versions of Python, Secretum, Presidio, spaCy, lxml and the spaCy model;
-- the SHA-256 of each list used;
+- the SHA-256 of each list used, and a warning for each term found both in a denylist and in an allowlist (the list and the line, never the term);
 - the number of replacements per category and detection method;
 - the review decisions: in this build there is no review file yet, so every detection counts as accepted;
 - the check result, as printed by the command.
