@@ -36,6 +36,10 @@ Only a version with a signed tag and an approved validation summary report is a 
 - `restore --run RUN_ID FILE`: human-only command that restores a returned text, Markdown or CSV file to the `restored` folder of the sources folder, with a restore report in the run folder (FR-23, FR-26, FR-27, SR-13).
 - `check --run RUN_ID`: the file of a run checked again; denylist terms and the run's mapping values fail the check, new detections are for information (FR-45). SRS TR-15: maintainability audit of the v1 code before v2.0. Risk R-24 and STUDY-99 replay report `2026-12-16_check-run-replay.md`.
 
+### Changed
+
+- Automatic, advisory Gemini review of each pull request, kept in one comment, with the SRS, `CLAUDE.md` and change control as context (change control 0.6, section 3; VMP 0.8, section 5).
+
 ### Fixed
 
 - Review decisions: a value accepted in the review file is replaced at every occurrence outside the allowlist, not only where it was detected, and the review file gives that number of occurrences; values of fewer than 4 letters or digits only where detected, counted in the run report (FR-40, anomaly #37). Risk assessment 0.8 (R-03); replay report `2026-12-17_accepted-everywhere-replay.md`.
