@@ -1,0 +1,85 @@
+name: Gemini PR Review
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  review:
+    # Évite de déclencher la revue sur des PR provenant de forks (sécurité des secrets)
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Fetch PR diff and call Gemini API
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          GEMINI_MODEL: gemini-2.5-pro
+        run: |
+          set -euo pipefail
+
+          # 1. Récupérer le diff de la PR (tronqué si gigantesque pour éviter les erreurs de taille)
+          gh pr diff "$PR_NUMBER" > /tmp/pr.diff
+          if [ ! -s /tmp/pr.diff ]; then
+            echo "Diff vide, rien à relire."
+            exit 0
+          fi
+
+          # 2. Construire le prompt avec le SRS et le diff
+          jq -n \
+            --rawfile srs docs/validation/SRS.md \
+            --rawfile diff /tmp/pr.diff \
+            '{
+              system_instruction: {
+                parts: [{
+                  text: "Tu es un relecteur de code exigeant pour le projet Secretum. Analyse le diff de la pull request au regard du SRS fourni. Vérifie en priorité : conformité FR/TR/SR, absence totale de valeurs originales dans les logs/rapports/erreurs/stdout (SR-04), respect des opérations human-only (SR-06, SR-07), en-tête SPDX EUPL-1.2 et Copyright (TR-07), marqueurs @pytest.mark.req et mise à jour de docs/validation/traceability.csv. Réponds en français, de façon concise et structurée (Conformité, Points d attention, Verdict)."
+                }]
+              },
+              contents: [{
+                parts: [{
+                  text: ("# Référence SRS\n\n" + $srs + "\n\n# Diff de la Pull Request\n\n```diff\n" + $diff + "\n```")
+                }]
+              }],
+              generationConfig: {
+                temperature: 0.2
+              }
+            }' > /tmp/payload.json
+
+          # 3. Appeler l'API Gemini
+          HTTP_STATUS=$(curl -sS -w "%{http_code}" -o /tmp/response.json \
+            -H "Content-Type: application/json" \
+            -X POST "https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${GEMINI_API_KEY}" \
+            -d @/tmp/payload.json)
+
+          if [ "$HTTP_STATUS" -ne 200 ]; then
+            echo "Erreur API Gemini (HTTP $HTTP_STATUS) :"
+            cat /tmp/response.json
+            exit 1
+          fi
+
+          # 4. Extraire le texte et publier le commentaire sur la PR
+          jq -r '.candidates[0].content.parts[0].text // empty' /tmp/response.json > /tmp/review.md
+          if [ ! -s /tmp/review.md ]; then
+            echo "Réponse vide de Gemini :"
+            cat /tmp/response.json
+            exit 1
+          fi
+
+          {
+            echo "### Revue automatique (Gemini)"
+            echo ""
+            cat /tmp/review.md
+          } > /tmp/comment.md
+
+          gh pr comment "$PR_NUMBER" --body-file /tmp/comment.md
