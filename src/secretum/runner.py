@@ -24,7 +24,7 @@ from datetime import UTC, date, datetime
 from pathlib import Path
 
 from secretum import __version__
-from secretum.check import CheckResult, check_file
+from secretum.check import CheckResult, Finding, check_file
 from secretum.config import Config, DataRootLayout, load_study_config
 from secretum.detect.lists import Denylist, DenylistEntry
 from secretum.detect.normalise import normalise_term
@@ -43,6 +43,7 @@ from secretum.neutralise import (
 from secretum.replace.mapping import (
     CodeBook,
     MappingError,
+    MappingTable,
     load_mapping,
     save_mapping,
 )
@@ -96,11 +97,18 @@ class RunOutcome:
     check: CheckResult | None
     """None when only the export of an already checked file was retried."""
     exported: bool
+    list_warnings: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
 class CheckOutcome:
     check: CheckResult
+    list_warnings: tuple[str, ...] = ()
+
+
+def _warnings(lists: LoadedLists) -> tuple[str, ...]:
+    """List warnings to show and report: list and line, never the term (FR-05, FR-16)."""
+    return tuple(str(issue) for issue in lists.warnings)
 
 
 def _read_source(source: Path, config: Config) -> bytes:
@@ -229,6 +237,7 @@ def _fingerprint(
 class PreparedRun:
     run_id: str
     items: int
+    list_warnings: tuple[str, ...] = ()
 
 
 def prepare_review(
@@ -265,7 +274,7 @@ def prepare_review(
         # No full copy of a confidential document is left behind a failed step.
         _remove_source_copy(run_dir)
         raise
-    return PreparedRun(run_id, len(items))
+    return PreparedRun(run_id, len(items), _warnings(lists))
 
 
 def find_run(layout: DataRootLayout, run_id: str) -> tuple[str, Path]:
@@ -420,6 +429,7 @@ def apply_review(
         check=result,
         export_allowed=result.passed,
         participant_pattern_defined=neutralised.participant_pattern_defined,
+        list_warnings=_warnings(lists),
     )
     atomic_write_bytes(run_dir / REPORT, render_run_report(report).encode("utf-8"))
     state = RunState(
@@ -432,7 +442,7 @@ def apply_review(
     if result.passed:
         _export(neutralised.data, config.outputs, out_name)
         _finish(run_dir, transformed, state, overridden=False)
-    return RunOutcome(run_id, result, exported=result.passed)
+    return RunOutcome(run_id, result, exported=result.passed, list_warnings=_warnings(lists))
 
 
 def _remove_source_copy(run_dir: Path) -> None:
@@ -473,7 +483,9 @@ def check_path(
         participant_pattern=study_config.participant_pattern,
         ner=ner,
     )
-    return CheckOutcome(check_file(data, path.name, file_format, lists.denylist, detector))
+    return CheckOutcome(
+        check_file(data, path.name, file_format, lists.denylist, detector), _warnings(lists)
+    )
 
 
 MIN_JUSTIFICATION = 10
@@ -593,6 +605,30 @@ class RestoreOutcome:
     """Name of the restore report in the run folder."""
 
 
+def _applied_mapping(run_dir: Path, run_id: str, *, purged: str, review: str) -> MappingTable:
+    """The mapping table of a run whose review was applied, verified (SR-01), or raise.
+
+    Shared by ``restore`` and ``check --run``: the table must have the SHA-256
+    recorded for the run and name this run.
+    """
+    try:
+        stage = _read_state(run_dir).stage
+    except EnvironmentRefused:
+        stage = "review"
+    if stage == "purged":
+        raise EnvironmentRefused(purged)
+    if stage == "review":
+        raise EnvironmentRefused(review)
+    info = read_run_info(run_dir)
+    try:
+        mapping = load_mapping(run_dir / "mapping.json", info.mapping_sha256)
+    except MappingError as error:
+        raise EnvironmentRefused(str(error)) from None
+    if mapping.run_id != run_id:
+        raise EnvironmentRefused("the mapping table belongs to another run")
+    return mapping
+
+
 def restore_run(
     run_id: str,
     returned: Path,
@@ -611,23 +647,12 @@ def restore_run(
     only (FR-27).
     """
     _, run_dir = find_run(layout, run_id)
-    try:
-        stage = _read_state(run_dir).stage
-    except EnvironmentRefused:
-        stage = "review"
-    if stage == "purged":
-        raise EnvironmentRefused("this run was purged: its values can no longer be restored")
-    if stage == "review":
-        raise EnvironmentRefused(
-            "the review decisions of this run were not applied: there is nothing to restore"
-        )
-    info = read_run_info(run_dir)
-    try:
-        mapping = load_mapping(run_dir / "mapping.json", info.mapping_sha256)
-    except MappingError as error:
-        raise EnvironmentRefused(str(error)) from None
-    if mapping.run_id != run_id:
-        raise EnvironmentRefused("the mapping table belongs to another run")
+    mapping = _applied_mapping(
+        run_dir,
+        run_id,
+        purged="this run was purged: its values can no longer be restored",
+        review="the review decisions of this run were not applied: there is nothing to restore",
+    )
     if not returned.is_file():
         raise EnvironmentRefused("the returned file does not exist or is not a regular file")
     destination = restored_path(config.sources, returned.name, run_id)
@@ -665,3 +690,82 @@ def restore_run(
             "the restore report cannot be written in the run folder; nothing was restored"
         ) from None
     return RestoreOutcome(run_id, result, report_name)
+
+
+@dataclass(frozen=True)
+class RunCheckOutcome:
+    check: CheckResult
+    """Blocking findings: denylist terms and values of the run's mapping table."""
+    detections: tuple[Finding, ...]
+    """New detections, for information: the values of the run were reviewed (FR-40)."""
+    file_kept_in_run_folder: bool
+    """True when the checked file is the transformed file left in the run folder."""
+
+
+def _run_file(run_dir: Path, run_id: str, outputs: Path) -> tuple[Path, bool]:
+    left = _transformed(run_dir, run_id)
+    try:
+        exported = (
+            [p for p in outputs.iterdir() if p.is_file() and p.name.split(".")[-2:-1] == [run_id]]
+            if outputs.is_dir()
+            else []
+        )
+    except OSError:
+        raise EnvironmentRefused("the outputs folder cannot be read") from None
+    files = [(p, True) for p in left] + [(p, False) for p in exported]
+    if len(files) != 1:
+        raise EnvironmentRefused(
+            "the file of this run was not found, or several were found, in the run folder and"
+            " the outputs folder"
+        )
+    return files[0]
+
+
+def check_run(
+    run_id: str,
+    config: Config,
+    layout: DataRootLayout,
+    *,
+    ner: NerBackend | None,
+) -> RunCheckOutcome:
+    """Check the file of a run again (FR-45; decision of 16/12/2026).
+
+    The file is the exported file in the outputs folder, or the transformed file
+    left in the run folder after a failed check. The study's denylist terms and
+    every value of the run's mapping table are searched for and fail the check;
+    new detections are reported for information only, because the values of the
+    run were reviewed by a person (FR-40). Nothing is changed or recorded.
+    """
+    study, run_dir = find_run(layout, run_id)
+    mapping = _applied_mapping(
+        run_dir,
+        run_id,
+        purged="this run was purged: its mapping table is gone; check the file with"
+        " 'secretum check --study STUDY FILE'",
+        review="the review decisions of this run were not applied yet",
+    )
+    path, kept = _run_file(run_dir, run_id, config.outputs)
+    try:
+        data = path.read_bytes()
+    except OSError:
+        raise EnvironmentRefused("the file of this run cannot be read") from None
+    lists = load_lists(layout, study)
+    searched = Denylist(
+        (
+            *lists.denylist.entries,
+            *(
+                DenylistEntry(value, mapping.categories[code], code, (), "mapping.json", 0)
+                for code, value in mapping.codes.items()
+            ),
+        ),
+        lists.denylist.versions,
+    )
+    # The run ID added to the name is not data: the name is checked without it.
+    # output_name() adds ".<run ID>" just before the extension: remove that one only.
+    stem, _, extension = path.name.rsplit(".", 2)
+    name = f"{stem}.{extension}"
+    result = check_file(
+        data, name, identify(path), searched, _detector(lists, layout, study, ner=ner)
+    )
+    blocking = CheckResult(result.denylist_hits, (), result.residual_codes, result.features)
+    return RunCheckOutcome(blocking, result.detections, kept)
