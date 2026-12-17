@@ -36,6 +36,10 @@ Only a version with a signed tag and an approved validation summary report is a 
 - `restore --run RUN_ID FILE`: human-only command that restores a returned text, Markdown or CSV file to the `restored` folder of the sources folder, with a restore report in the run folder (FR-23, FR-26, FR-27, SR-13).
 - `check --run RUN_ID`: the file of a run checked again; denylist terms and the run's mapping values fail the check, new detections are for information (FR-45). SRS TR-15: maintainability audit of the v1 code before v2.0. Risk R-24 and STUDY-99 replay report `2026-12-16_check-run-replay.md`.
 
+### Changed
+
+- Automatic, advisory Gemini review of each pull request, kept in one comment, with the SRS, `CLAUDE.md` and change control as context (change control 0.6, section 3; VMP 0.8, section 5).
+
 ### Fixed
 
 - STUDY-99 and OSA ground truth: a trap that is in no allowlist (`Sainte-Marie`, `Marge d'erreur`) is kept after human review, the model may propose it (notes and README; anomaly #38, decision of 17/12/2026). Replay report `2026-12-17_ground-truth-traps-replay.md`. Needs a new ground truth review.
