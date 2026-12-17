@@ -42,6 +42,7 @@ from secretum.runner import (
     MIN_JUSTIFICATION,
     apply_review,
     check_path,
+    check_run,
     find_run,
     override_check,
     prepare_review,
@@ -63,6 +64,9 @@ class CommandResult:
     log_note: str | None = None
     """Added to the log entry: the SHA-256 of an override's justification (FR-46),
     never its text. Every other message stays out of the log."""
+    detections: tuple[dict[str, str], ...] | None = None
+    """Listed in the ``--json`` summary (check --run): category, method and part
+    of each new detection, never its value."""
 
 
 class _Parser(argparse.ArgumentParser):
@@ -324,7 +328,7 @@ def _check(args: argparse.Namespace, context: Context) -> CommandResult:
     if args.override is not None:
         return _override(args, context)
     if args.run is not None:
-        return _not_implemented(args, context)
+        return _check_run(args, context)
     if args.study is None or args.file is None:
         return CommandResult(ExitStatus.USAGE, "check needs --study and a FILE")
     outcome = check_path(Path(args.file), args.study, context.layout, ner=context.ner())
@@ -334,6 +338,38 @@ def _check(args: argparse.Namespace, context: Context) -> CommandResult:
     if outcome.check.passed:
         return CommandResult(ExitStatus.OK, "check passed")
     return CommandResult(ExitStatus.FINDINGS, f"check failed ({_check_summary(outcome.check)})")
+
+
+def _check_run(args: argparse.Namespace, context: Context) -> CommandResult:
+    if args.study is not None or args.file is not None:
+        return CommandResult(ExitStatus.USAGE, "check --run takes no --study or FILE")
+    outcome = check_run(args.run, context.config, context.layout, ner=context.ner())
+    noted = len(outcome.detections)
+    if not args.json:
+        lines = [render_check(outcome.check)]
+        if noted:
+            lines.append("New detections, for information (the run was reviewed):")
+            lines += [f"  - {f.category} ({f.method}) in {f.where}" for f in outcome.detections]
+        context.out.write("\n".join(lines) + "\n")
+    where = "in the run folder" if outcome.file_kept_in_run_folder else "in the outputs folder"
+    note = f"; {noted} new detection(s) to look at" if noted else ""
+    listed = tuple(
+        {"category": f.category, "method": f.method, "where": f.where} for f in outcome.detections
+    )
+    if outcome.check.passed:
+        return CommandResult(
+            ExitStatus.OK,
+            f"run {args.run}: check of the file {where} passed"
+            f" (denylist and run values only){note}",
+            args.run,
+            detections=listed,
+        )
+    return CommandResult(
+        ExitStatus.FINDINGS,
+        f"run {args.run}: check of the file {where} failed ({_check_summary(outcome.check)}){note}",
+        args.run,
+        detections=listed,
+    )
 
 
 def _override(args: argparse.Namespace, context: Context) -> CommandResult:
@@ -478,6 +514,8 @@ def _emit(result: CommandResult, command: str, as_json: bool, out: TextIO, err: 
             "description": DESCRIPTIONS[result.status],
             "message": result.message,
         }
+        if result.detections is not None:
+            summary["detections"] = list(result.detections)
         out.write(json.dumps(summary, ensure_ascii=False) + "\n")
     if result.status is not ExitStatus.OK:
         err.write(f"secretum {command}: {result.message}\n")
