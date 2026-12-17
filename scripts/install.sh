@@ -1,0 +1,88 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: EUPL-1.2
+# Copyright (c) Fabien Leclercq
+#
+# Install Secretum for the current user, without administrator rights (TR-02).
+#
+#   scripts/install.sh             install, or update to the version of this copy
+#   scripts/install.sh --uninstall remove the program; never touches the data folder
+#
+# The environment is built by uv from uv.lock, with the hash of every package and
+# of the spaCy model verified (SR-09). This is the only time Secretum downloads
+# anything (SR-08). The data folder (~/IA) is never created, read or changed here.
+
+set -euo pipefail
+
+readonly MIN_MACOS=15
+readonly PREFIX="${HOME}/.local/share/secretum"
+readonly BIN="${HOME}/.local/bin"
+readonly VENV="${PREFIX}/venv"
+REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+readonly REPO
+
+say() { printf 'secretum install: %s\n' "$*"; }
+fail() {
+    printf 'secretum install: error: %s\n' "$*" >&2
+    exit 1
+}
+
+check_host() {
+    [ "$(id -u)" != "0" ] || fail "run this script as yourself, not with sudo or as root."
+    [ "$(uname -s)" = "Darwin" ] || fail "Secretum runs on macOS only."
+    local version major
+    version="$(sw_vers -productVersion)"
+    major="${version%%.*}"
+    case "${major}" in
+        '' | *[!0-9]*) fail "cannot read the macOS version (${version})." ;;
+    esac
+    [ "${major}" -ge "${MIN_MACOS}" ] || fail "macOS ${MIN_MACOS} or later is required (found ${version})."
+    command -v uv >/dev/null 2>&1 ||
+        fail "uv is not installed. Install it first (see docs/user-guide/installation.md), then run this script again."
+    [ -f "${REPO}/uv.lock" ] && [ -f "${REPO}/pyproject.toml" ] ||
+        fail "run this script from a complete copy of Secretum (uv.lock not found)."
+}
+
+# uv writes .pth files that macOS may flag as hidden when the folder is under
+# ~/Documents or synced; Python 3.13 skips hidden .pth files and Secretum then
+# cannot start ("No module named 'secretum'").
+unhide_pth() {
+    command -v chflags >/dev/null 2>&1 || return 0
+    local pth
+    for pth in "${VENV}"/lib/python*/site-packages/*.pth; do
+        [ -e "${pth}" ] || continue
+        chflags nohidden "${pth}"
+    done
+}
+
+install() {
+    check_host
+    say "building the environment in ${VENV} from uv.lock (hashes verified)..."
+    mkdir -p "${PREFIX}" "${BIN}"
+    chmod 0700 "${PREFIX}"
+    UV_PROJECT_ENVIRONMENT="${VENV}" uv sync \
+        --project "${REPO}" --frozen --no-dev --no-editable --quiet ||
+        fail "uv could not build the environment; nothing was linked."
+    unhide_pth
+    [ -x "${VENV}/bin/secretum" ] || fail "the secretum command was not built."
+    ln -sfn "${VENV}/bin/secretum" "${BIN}/secretum"
+    "${BIN}/secretum" --version >/dev/null || fail "the installed command does not start."
+    say "installed: $("${BIN}/secretum" --version)"
+    case ":${PATH}:" in
+        *":${BIN}:"*) ;;
+        *) say "add ${BIN} to your PATH to type 'secretum' in a terminal (see the installation guide)." ;;
+    esac
+}
+
+uninstall() {
+    if [ -L "${BIN}/secretum" ] && [ "$(readlink "${BIN}/secretum")" = "${VENV}/bin/secretum" ]; then
+        rm -f "${BIN}/secretum"
+    fi
+    rm -rf "${PREFIX}"
+    say "removed. Your data folder (~/IA) was not touched."
+}
+
+case "${1:-}" in
+    '') install ;;
+    --uninstall) uninstall ;;
+    *) fail "unknown option ${1} (use no option, or --uninstall)." ;;
+esac
