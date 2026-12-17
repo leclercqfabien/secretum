@@ -35,6 +35,7 @@ Only a version with a signed tag and an approved validation summary report is a 
 - Version control: this changelog, a single version number set in `pyproject.toml` and checked by `tests/unit/test_version.py`, release rules (change-control.md, sections 5 and 6).
 - `restore --run RUN_ID FILE`: human-only command that restores a returned text, Markdown or CSV file to the `restored` folder of the sources folder, with a restore report in the run folder (FR-23, FR-26, FR-27, SR-13).
 - Installer `scripts/install.sh`: environment built from `uv.lock` with hashes verified, command in `~/.local/bin`, hidden `.pth` files made visible, uninstall that keeps the data folder (TR-02, SR-09).
+- Finder Quick Actions (Neutralise, Apply review, Check, Restore) written by the installer, and `--dialog`: human-only operations confirmed in a macOS dialog, then Touch ID (SR-06, section 6.2, decision of 17/12/2026).
 
 ### Fixed
 

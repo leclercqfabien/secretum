@@ -485,8 +485,6 @@ def _run(
 
 def _studies(layout: DataRootLayout) -> list[str]:
     """The studies of the data root: folders with a study denylist."""
-    if not layout.root.is_dir():
-        return []
     names = []
     for folder in sorted(layout.root.iterdir()):
         try:

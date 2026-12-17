@@ -5,7 +5,8 @@
 # Install Secretum for the current user, without administrator rights (TR-02).
 #
 #   scripts/install.sh             install, or update to the version of this copy
-#   scripts/install.sh --uninstall remove the program; never touches the data folder
+#   scripts/install.sh --uninstall remove the program and its Quick Actions; never
+#                                  touches the data folder
 #
 # The environment is built by uv from uv.lock, with the hash of every package and
 # of the spaCy model verified (SR-09). This is the only time Secretum downloads
@@ -17,6 +18,7 @@ readonly MIN_MACOS=15
 readonly PREFIX="${HOME}/.local/share/secretum"
 readonly BIN="${HOME}/.local/bin"
 readonly VENV="${PREFIX}/venv"
+readonly SERVICES="${HOME}/Library/Services"
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 readonly REPO
 
@@ -66,7 +68,12 @@ install() {
     [ -x "${VENV}/bin/secretum" ] || fail "the secretum command was not built."
     ln -sfn "${VENV}/bin/secretum" "${BIN}/secretum"
     "${BIN}/secretum" --version >/dev/null || fail "the installed command does not start."
+    # Finder Quick Actions (right click on a file): they run secretum with --dialog.
+    mkdir -p "${SERVICES}"
+    "${VENV}/bin/python" -m secretum.host.quickactions install "${SERVICES}" "${BIN}/secretum" ||
+        fail "the Finder Quick Actions could not be written."
     say "installed: $("${BIN}/secretum" --version)"
+    say "Finder Quick Actions: right click on a file > Quick Actions > Secretum."
     case ":${PATH}:" in
         *":${BIN}:"*) ;;
         *) say "add ${BIN} to your PATH to type 'secretum' in a terminal (see the installation guide)." ;;
@@ -74,6 +81,9 @@ install() {
 }
 
 uninstall() {
+    if [ -x "${VENV}/bin/python" ] && [ -d "${SERVICES}" ]; then
+        "${VENV}/bin/python" -m secretum.host.quickactions remove "${SERVICES}" || true
+    fi
     if [ -L "${BIN}/secretum" ] && [ "$(readlink "${BIN}/secretum")" = "${VENV}/bin/secretum" ]; then
         rm -f "${BIN}/secretum"
     fi

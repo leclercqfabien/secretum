@@ -21,7 +21,7 @@ Every launch, `--help` included, prints the notice of use on the standard error 
 
 Human-only operations require, in this order (SR-06, SR-07). The terminal check stops scripts and agent skills; the macOS authentication is the one an agent cannot pass, so never approve a Touch ID request you did not start.
 
-1. an interactive terminal: a script, an agent skill or a pipe on the standard input is refused;
+1. an interactive terminal, or with `--dialog` a macOS dialog that you confirm with **Continue** (Finder Quick Actions, decision of 17/12/2026): a script, an agent skill or a pipe on the standard input is refused without `--dialog`;
 2. a summary shown by Secretum: the operation, the run ID and what it will do (for an override, your justification); read it before you confirm;
 3. macOS authentication, by Touch ID or the session password, in the macOS dialog.
 
@@ -58,6 +58,8 @@ Every command returns one of these statuses (FR-48). A value is never reused for
 | 130 | `INTERRUPTED` | Interrupted by the user (Ctrl-C). |
 
 ## JSON summary
+
+With `--dialog`, as the [Finder Quick Actions](quick-actions.md) run it, a human-only operation is shown in a macOS dialog instead of the terminal, the override justification is typed in a dialog, `neutralise` and `check` let you choose the study in a list when `--study` is not given, `restore` takes the run ID from the returned file's name when `--run` is not given, and the result is shown in a notification (or an alert when the command did not succeed). Never confirm a dialog or a Touch ID request that you did not start.
 
 With `--json`, a command prints one line of JSON on the standard output, for the agent skills. The notice and the error messages stay on the standard error.
 

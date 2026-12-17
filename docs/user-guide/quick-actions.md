@@ -1,0 +1,29 @@
+# Finder Quick Actions
+
+The installer adds four Quick Actions to the Finder (SRS section 6.2). Right click on a file, then **Quick Actions** (or **Services**), then the Secretum action. They run the `secretum` command for you; nothing is typed in a terminal.
+
+| Quick Action | On | What it does |
+| --- | --- | --- |
+| Secretum – Neutralise | a source document in the sources folder | First step of `neutralise`: you choose the study in a list; Secretum creates the run and its review file `review.xlsx`, and replaces nothing yet. |
+| Secretum – Apply review | the `review.xlsx` of a run, once you have filled it in | Second step of `neutralise`: applies your decisions, checks the result and exports it. Human-only. |
+| Secretum – Check | any file before you send it | `check` with the study's lists; you choose the study in a list. |
+| Secretum – Restore | a file returned from outside, whose name still holds the run ID (`…_2026-12-17_R0003…`) | `restore` with that run's mapping table. Human-only. |
+
+## Human-only operations
+
+Applying the review and restoring are human-only (SRS SR-06, SR-07). From a Quick Action:
+
+1. A macOS dialog shows what is about to be done: the operation, the run ID and its effects. Read it, then choose **Continue**, or **Cancel** to stop.
+2. macOS asks for Touch ID or your session password. Secretum never sees the password.
+
+Cancelling either step stops the operation before anything is read or changed. A dialog left open for 5 minutes counts as a cancel.
+
+To override a failed check, run `secretum check --override RUN_ID --dialog` (or in a terminal without `--dialog`): the justification is typed in a dialog, then the same confirmation follows.
+
+## Results
+
+When the command succeeds, a macOS notification gives the result. When it fails, is refused or finds something (for example a failed check), an alert gives the reason. Neither ever shows a value of your documents (SR-04); the details are in the run report (`report.md` in the run folder).
+
+## If a Quick Action is missing
+
+Run the installer again (`scripts/install.sh`): it writes the Quick Actions to `~/Library/Services`. If they still do not appear, open System Settings > Keyboard > Keyboard Shortcuts > Services and tick them under **Files and Folders**. `scripts/install.sh --uninstall` removes them with the program.
