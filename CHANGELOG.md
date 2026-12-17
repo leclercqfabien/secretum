@@ -38,6 +38,7 @@ Only a version with a signed tag and an approved validation summary report is a 
 ### Fixed
 
 - STUDY-99 and OSA ground truth: a trap that is in no allowlist (`Sainte-Marie`, `Marge d'erreur`) is kept after human review, the model may propose it (notes and README; anomaly #38, decision of 17/12/2026). Replay report `2026-12-17_ground-truth-traps-replay.md`. Needs a new ground truth review.
+- A term in both a denylist and an allowlist is now reported as a warning, by list and line without the term, on the terminal (`neutralise`, `check`) and in the run report (FR-05, FR-16, anomaly #42).
 - Allowlist: a name found by Presidio that overlaps an allowlisted term is cut, so that the allowlisted term stays in clear text and the rest of the name is still replaced (FR-05, anomaly #20).
 - Normalisation of list terms is idempotent: a character that folds to a space (U+00B8) joins the run of spaces, compatibility forms are folded before the case, and apostrophes and hyphens produced by the decomposition (U+0149, U+207B, U+2033) are mapped too (FR-06, anomaly #8).
 
