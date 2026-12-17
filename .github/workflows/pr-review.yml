@@ -23,6 +23,7 @@ on:
       pr:
         description: "Pull request number"
         required: true
+        type: number
 
 permissions:
   contents: read
@@ -91,7 +92,9 @@ jobs:
             exit 0
           }
 
-          PR_JSON=$(gh api "repos/$REPO/pulls/$PR_NUMBER")
+          # A wrong number (manual run) stops the job with a clear error.
+          PR_JSON=$(gh api "repos/$REPO/pulls/$PR_NUMBER") \
+            || { echo "::error title=Gemini review::pull request $PR_NUMBER not found"; exit 1; }
           BASE_REF=$(jq -r .base.ref <<<"$PR_JSON")
           HEAD_SHA=$(jq -r .head.sha <<<"$PR_JSON")
           [ "$(jq -r .head.repo.full_name <<<"$PR_JSON")" = "$REPO" ] || { warn "pull request from a fork: skipped"; exit 0; }
@@ -148,7 +151,7 @@ jobs:
             }' > /tmp/payload.json
 
           # The key goes in a header, never in the URL.
-          HTTP_STATUS=$(curl -sS --max-time 300 --retry 2 --retry-delay 10 \
+          HTTP_STATUS=$(curl -sS --max-time 150 --retry 2 --retry-delay 10 \
             -w "%{http_code}" -o /tmp/response.json \
             -H "Content-Type: application/json" \
             -H "x-goog-api-key: ${GEMINI_API_KEY}" \
