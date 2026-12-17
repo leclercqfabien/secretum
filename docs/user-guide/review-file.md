@@ -2,7 +2,7 @@
 
 Before replacement, Secretum lists what it proposes to replace in a review file, `runs/<run ID>/review.xlsx` in the study folder of the data root. You open it in Numbers or Excel, write your decisions, save it, then apply them with `secretum neutralise --run <run ID>`, a human-only operation confirmed by Touch ID or your session password (SR-06, SR-07).
 
-> `secretum neutralise --study STUDY FILE` creates the run and this file, and replaces nothing. A rejected value stays in clear text in the exported file and does not fail the check; an added term is replaced wherever it appears, and searched for by the check like a denylist term. Accepted values keep the code shown in the file; added terms get the next free numbers of their category. See [command line](command-line.md).
+> `secretum neutralise --study STUDY FILE` creates the run and this file, and replaces nothing. A rejected value stays in clear text in the exported file and does not fail the check; an added term is replaced wherever it appears, and searched for by the check like a denylist term. Accepted values keep the code shown in the file, and are replaced at every occurrence in the file, also where the detection missed them (except inside an allowlisted term); a value with fewer than 4 letters or digits is replaced only where it was detected, and the run report counts them. Added terms get the next free numbers of their category. See [command line](command-line.md).
 
 ## Review sheet
 
@@ -19,7 +19,7 @@ One row per proposed code, in order of first appearance:
 | Context | About 40 characters on each side of the first occurrence, the value in brackets |
 | Decision | `accept`, `reject`, or empty |
 
-- An empty decision means **accepted**: by default, everything proposed is replaced (decision Q4).
+- An empty decision means **accepted**: by default, everything proposed is replaced (decision Q4). Reject what is not data, in particular short fragments (a single letter, "and"): an accepted value of 4 letters or digits or more is replaced everywhere in the file.
 - `reject` keeps the value in clear text everywhere in the file. Reject only what you are sure is not confidential and not personal data (for example a medical eponym taken for a name).
 - Denylist matches show `accept (denylist)`: they are listed for information and cannot be rejected. To stop replacing a denylist term, change the denylist (see [lists](lists.md)).
 

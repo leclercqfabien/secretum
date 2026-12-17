@@ -17,6 +17,7 @@ from secretum.detect.lists import Allowlist, Denylist, DenylistEntry
 from secretum.detect.normalise import NormalisedText, normalise, normalise_term
 
 __all__ = [
+    "ACCEPTED_METHOD",
     "ADDED_METHOD",
     "AllowlistResult",
     "Detection",
@@ -28,6 +29,8 @@ __all__ = [
 DENYLIST_METHOD = "denylist"
 ADDED_METHOD = "review:added"
 """Method of a term added in the review file (FR-40)."""
+ACCEPTED_METHOD = "review:accepted"
+"""Method of an occurrence of a value accepted in the review file (FR-40)."""
 ALLOWLIST_CUT = "allowlist-cut"
 """Suffix of the method of a named-entity span cut by the allowlist (FR-05)."""
 _WORD = re.compile(r"[^\W\d_]{2,}")

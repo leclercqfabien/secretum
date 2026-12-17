@@ -38,6 +38,16 @@ def component_versions(model: str | None) -> dict[str, str]:
     return versions
 
 
+MIN_EVERYWHERE = 4
+"""An accepted value with fewer letters or digits is replaced only where it was
+detected, not at every occurrence (FR-40, anomaly #37)."""
+
+
+def searched_everywhere(value: str) -> bool:
+    """True when an accepted *value* is replaced at every occurrence (FR-40)."""
+    return sum(c.isalnum() for c in value) >= MIN_EVERYWHERE
+
+
 @dataclass(frozen=True)
 class ReviewCounts:
     """Review decisions. Without a review file every detection counts as accepted."""
@@ -46,6 +56,8 @@ class ReviewCounts:
     rejected: int = 0
     added: int = 0
     review_file: bool = False
+    short_accepted: int = 0
+    """Accepted values too short to be searched elsewhere in the file (FR-40)."""
 
 
 @dataclass(frozen=True)
@@ -118,6 +130,11 @@ def render_run_report(report: RunReport) -> str:
         f"- Rejected: {review.rejected}",
         f"- Added: {review.added}",
     ]
+    if review.short_accepted:
+        lines.append(
+            f"- Accepted values replaced only where detected (fewer than"
+            f" {MIN_EVERYWHERE} letters or digits): {review.short_accepted}"
+        )
     if not review.review_file:
         lines.append("- No review file in this build: every detection was accepted.")
     lines += ["", "## Check", "", "```", render_check(report.check), "```"]

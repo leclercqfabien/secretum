@@ -46,7 +46,14 @@ from secretum.replace.mapping import (
     load_mapping,
     save_mapping,
 )
-from secretum.report import REPORT, ReviewCounts, RunReport, component_versions, render_run_report
+from secretum.report import (
+    REPORT,
+    ReviewCounts,
+    RunReport,
+    component_versions,
+    render_run_report,
+    searched_everywhere,
+)
 from secretum.restore import (
     RestoreResult,
     UnsupportedFormat,
@@ -144,6 +151,7 @@ def _detector(
     ner: NerBackend | None,
     rejected: Collection[tuple[str, str]] = (),
     added: Sequence[tuple[str, str]] = (),
+    accepted: Sequence[tuple[str, str]] = (),
 ) -> Detector:
     study_config = load_study_config(layout, study)
     return Detector(
@@ -153,6 +161,7 @@ def _detector(
         ner=ner,
         rejected=rejected,
         added=added,
+        accepted=accepted,
     )
 
 
@@ -352,6 +361,12 @@ def apply_review(
         raise EnvironmentRefused(str(error)) from None
 
     rejected = {item.code for item in items if item.code in decisions.rejected}
+    accepted = [
+        (item.value, item.category)
+        for item in items
+        if item.code not in rejected and not item.locked
+    ]
+    everywhere = [(value, category) for value, category in accepted if searched_everywhere(value)]
     reviewed = _detector(
         lists,
         layout,
@@ -363,6 +378,9 @@ def apply_review(
             (item.category, normalise_term(item.value)) for item in items if item.code in rejected
         },
         added=[(a.term, a.category) for a in decisions.additions],
+        # An accepted value is replaced at every occurrence, not only where it was
+        # detected (decision of 17/12/2026, anomaly #37); denylist matches already are.
+        accepted=everywhere,
     )
     book = CodeBook(lists.denylist)
     for item in items:  # accepted values keep the code shown in the review file
@@ -413,6 +431,7 @@ def apply_review(
             rejected=len(rejected),
             added=len(decisions.additions),
             review_file=True,
+            short_accepted=len(accepted) - len(everywhere),
         ),
         check=result,
         export_allowed=result.passed,

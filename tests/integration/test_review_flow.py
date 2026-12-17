@@ -11,9 +11,10 @@ from pathlib import Path
 import pytest
 from openpyxl import load_workbook
 
-from secretum import runner
+from secretum import cli, runner
 from secretum.check import CheckResult, Finding
 from secretum.cli import main
+from secretum.detect.matching import Detection
 from secretum.environment import EnvironmentRefused
 from secretum.exitcodes import ExitStatus
 from secretum.runlog import read_entries
@@ -410,3 +411,45 @@ def test_override_needs_a_readable_report(
     assert status == ExitStatus.REFUSED and "report" in str(summary["message"])
     assert outputs(home) == []
     assert not (run_folder(home) / "override.txt").exists()
+
+
+class _FirstOnlyNer:
+    """Stands in for Presidio: flags *value* at one place only, as a model may."""
+
+    model_version = "fake"
+
+    def __init__(self, *items: tuple[str, str, str]) -> None:
+        self.items = items  # (text before, value, category)
+
+    def detect(self, text: str) -> list[Detection]:
+        found = []
+        for before, value, category in self.items:
+            at = text.find(before + value)
+            if at != -1:
+                start = at + len(before)
+                found.append(Detection(start, start + len(value), category, f"presidio:{category}"))
+        return found
+
+
+@pytest.mark.req("FR-40")
+@pytest.mark.req("FR-41")
+def test_an_accepted_value_is_replaced_at_every_occurrence(
+    home: Path,  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # Anomaly #37 (decision of 17/12/2026): the model flags one occurrence of
+    # "Toulouse" and one of "le"; both are accepted without a decision.
+    ner = _FirstOnlyNer(("31500 ", "Toulouse", "LOCATION"), ("née ", "le", "PERSON"))
+    monkeypatch.setattr(cli, "_presidio", lambda: ner)
+    run_id = prepare(home / NARRATIVE, home)
+    status, _, err = apply(run_id, home)
+    assert status == ExitStatus.OK, err
+    (exported,) = outputs(home)
+    text = exported.read_text(encoding="utf-8")
+    # At least 4 letters or digits: replaced wherever it appears, with its code.
+    assert "Toulouse" not in text and text.count("{LOCATION_0001}") == 2
+    # Fewer: replaced only where it was detected, and reported.
+    assert "née {PERSON_0001}" in text and " le " in text
+    report = (run_folder(home) / "report.md").read_text(encoding="utf-8")
+    assert "| LOCATION | review:accepted | 1 |" in report
+    assert "replaced only where detected (fewer than 4 letters or digits): 1" in report

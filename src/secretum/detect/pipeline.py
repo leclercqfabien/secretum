@@ -20,6 +20,7 @@ from typing import Protocol
 
 from secretum.detect.lists import Allowlist, Denylist
 from secretum.detect.matching import (
+    ACCEPTED_METHOD,
     ADDED_METHOD,
     Detection,
     TermMatcher,
@@ -188,12 +189,16 @@ class Detector:
         ner: NerBackend | None = None,
         rejected: Collection[tuple[str, str]] = (),
         added: Sequence[tuple[str, str]] = (),
+        accepted: Sequence[tuple[str, str]] = (),
     ) -> None:
-        """*rejected* and *added* come from the review file (FR-40).
+        """*rejected*, *added* and *accepted* come from the review file (FR-40).
 
         *rejected* holds (category, normalised value) pairs that are never replaced;
         *added* holds (term, category) pairs to replace like denylist terms, with
-        codes numbered in the run.
+        codes numbered in the run; *accepted* holds the (value, category) pairs
+        accepted in the review file, replaced at every occurrence that the allowlist
+        does not cover (decision of 17/12/2026, anomaly #37), with the code shown
+        in the review file.
         """
         self.denylist = denylist
         self.allowlist = allowlist
@@ -204,6 +209,10 @@ class Detector:
         self.rejected = frozenset(rejected)
         self.added = tuple(added)
         self._added = TermMatcher((term, index) for index, (term, _) in enumerate(self.added))
+        self.accepted = tuple(accepted)
+        self._accepted = TermMatcher(
+            (value, index) for index, (value, _) in enumerate(self.accepted)
+        )
 
     def reviewed(self, text: str, detections: Sequence[Detection]) -> list[Detection]:
         """*detections* without those of values rejected in the review file (FR-40).
@@ -225,6 +234,12 @@ class Detector:
             for start, end, key in self._added.find(normalise(text))
         ]
 
+    def _detect_accepted(self, text: str) -> list[Detection]:
+        return [
+            Detection(start, end, self.accepted[key][1], ACCEPTED_METHOD)
+            for start, end, key in self._accepted.find(normalise(text))
+        ]
+
     @property
     def participant_pattern_defined(self) -> bool:
         """False when the study defines no participant pattern (reported, FR-67)."""
@@ -235,6 +250,9 @@ class Detector:
         found += detect_patterns(text, self.participant)
         if self.ner is not None:
             found += self.ner.detect(text)
+        # A value accepted in the review file is replaced at every occurrence, not
+        # only where it was detected; the allowlist still applies (FR-05, FR-40).
+        found += self._detect_accepted(text)
         allowed = apply_allowlist(text, self.reviewed(text, found), self.allowlist)
         # Terms added in the review file are replaced like denylist terms: the
         # allowlist does not apply to them (FR-05, FR-40).

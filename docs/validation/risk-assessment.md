@@ -3,7 +3,7 @@
 | Item | Value |
 | --- | --- |
 | Document | `docs/validation/risk-assessment.md` |
-| Version | 0.6, draft for review |
+| Version | 0.8, draft for review |
 | Date | 16 December 2026 |
 | Author | Fabien Leclercq, with Claude (AI development tool) |
 | Status | Not approved. To be approved together with the VMP |
@@ -27,7 +27,7 @@ The priority sets the depth of verification (VMP section 3.1). The requirements 
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | R-01 | A denylist term is not replaced (variant, case, accent, line break, punctuation) | Sponsor-confidential content sent outside | H | M | 1 | M | High | FR-03, FR-06, FR-10, FR-17, FR-70; output file name replaced by the same rules as the content, FR-62; independent check FR-41 b |
 | R-02 | A personal identifier of known format is not detected (NIR, telephone, e-mail, participant number, SIREN, IBAN, RPPS, initials, dates) | Personal data sent outside | H | M | 1 | M | High | FR-01 a, FR-02, FR-36, FR-67 (study pattern in the study configuration), FR-68, FR-69; review FR-40; check FR-41 a |
-| R-03 | A name or place in free text is not detected | Personal data sent outside | H | H | 1 | M | High | FR-01 a, FR-04; name columns of tables FR-71; review FR-40; acceptance threshold VMP 7.1; notice FR-63 |
+| R-03 | A name or place in free text is not detected | Personal data sent outside | H | H | 1 | M | High | FR-01 a, FR-04; name columns of tables FR-71; review FR-40, where an accepted value is replaced at every occurrence (anomaly #37); acceptance threshold VMP 7.1; notice FR-63 |
 | R-04 | A term split over several Word runs, or in a field, hyperlink or tracked change, is not replaced | Confidential content left in the file | H | H | 1 | M | High | FR-50, FR-51; check of the raw XML FR-41 b |
 | R-05 | Hidden content is left in the file: comments, tracked deletions, document properties, hidden sheets, rows or columns, alternative text | Confidential or personal data sent outside, unseen by the user | H | M | 1 | L | High | FR-50, FR-52, FR-53, FR-45, FR-41 b |
 | R-06 | The check shares a defect with the replacement (common mode) and passes a file that still holds a term | Confidential content sent outside despite a passed check | H | M | 1 | L | High | FR-41 b (independent implementation), enforced by an import rule; acceptance tests VMP 6.2 |
@@ -118,3 +118,4 @@ This assessment is reviewed when the SRS changes, after any deviation that revea
 | 0.4 | 16 December 2026 | External review (Gemini) of PR #23: the two `runner.py` rows of section 4.1 merged into one (R-01, R-02, R-03, R-08, R-14, R-22); R-12: FR-46 (justification typed at the terminal, kept in the run folder); R-14: override justification added |
 | 0.5 | 16 December 2026 | R-37: the macOS CI job runs on demand on the release commit and on release tags, no longer on every push to `main` (DEV-2026-004) |
 | 0.6 | 16 December 2026 | R-31: residual risk of a pre-written approval in the draft merge commit message, and its mitigations (change-control 0.5) |
+| 0.8 | 17 December 2026 | R-03: an accepted value is replaced at every occurrence, not only where it was detected (FR-40, anomaly #37) |
