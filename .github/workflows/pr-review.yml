@@ -1,0 +1,174 @@
+# SPDX-License-Identifier: EUPL-1.2
+# Copyright (c) Fabien Leclercq
+#
+# Automatic Gemini review of a pull request: ADVISORY ONLY (change-control.md,
+# sections 3 and 7). It never fails: an unavailable model gives a warning and a
+# comment that says so, never a red check. It does not count as the independent
+# review. One comment per pull request, updated on each run.
+#
+# Data sent to Google: the diff of the pull request (cut to MAX_DIFF_BYTES) and
+# CLAUDE.md, change-control.md and SRS.md read from the BASE branch, plus
+# risk-assessment.md and VMP.md when the diff concerns them. STUDY-99
+# data only (CLAUDE.md rule 1).
+#
+# Actions are pinned by commit SHA (change-control.md, section 7).
+
+name: Gemini PR review (advisory)
+
+on:
+  pull_request:
+    types: [opened, reopened, ready_for_review, synchronize]
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: "Pull request number"
+        required: true
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: gemini-review-${{ github.event.pull_request.number || inputs.pr }}
+  cancel-in-progress: true
+
+jobs:
+  review:
+    # Never on pull requests from forks: the secret is not exposed to their code.
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+
+      - name: Ask Gemini for an advisory review
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-3.8-flash' }}
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number || inputs.pr }}
+          MAX_DIFF_BYTES: "300000"
+          MARKER: "<!-- secretum-gemini-review -->"
+        run: |
+          set -euo pipefail
+          REPO="${GITHUB_REPOSITORY}"
+
+          warn() { echo "::warning title=Gemini review::$1"; }
+
+          # One comment per pull request, found by its marker and updated.
+          publish() {
+            {
+              echo "$MARKER"
+              echo "### Revue automatique (Gemini), consultative"
+              echo ""
+              echo "_Revue automatique, à titre indicatif : elle ne remplace ni la revue indépendante ni la revue humaine (change-control.md, section 3). Modèle : \`${GEMINI_MODEL}\`, commit \`${HEAD_SHA:0:7}\`._"
+              echo ""
+              cat "$1"
+            } > /tmp/comment.md
+            # Only a comment of this workflow's bot counts, on any page.
+            local id="" page=1 batch
+            while [ -z "$id" ]; do
+              batch=$(gh api "repos/$REPO/issues/$PR_NUMBER/comments?per_page=100&page=$page") || return 1
+              [ "$(jq length <<<"$batch")" -gt 0 ] || break
+              id=$(jq -r --arg m "$MARKER" \
+                '[.[] | select(.user.login == "github-actions[bot]" and (.body | startswith($m)))][0].id // empty' <<<"$batch")
+              page=$((page + 1))
+            done
+            if [ -n "$id" ]; then
+              gh api -X PATCH "repos/$REPO/issues/comments/$id" -F body=@/tmp/comment.md >/dev/null
+            else
+              gh api "repos/$REPO/issues/$PR_NUMBER/comments" -F body=@/tmp/comment.md >/dev/null
+            fi
+          }
+
+          unavailable() {
+            warn "$1"
+            echo "La revue automatique n'a pas pu être faite : $1. Elle est consultative ; rien ne bloque la pull request." > /tmp/review.md
+            publish /tmp/review.md || warn "the comment could not be written"
+            exit 0
+          }
+
+          PR_JSON=$(gh api "repos/$REPO/pulls/$PR_NUMBER")
+          BASE_REF=$(jq -r .base.ref <<<"$PR_JSON")
+          HEAD_SHA=$(jq -r .head.sha <<<"$PR_JSON")
+          [ "$(jq -r .head.repo.full_name <<<"$PR_JSON")" = "$REPO" ] || { warn "pull request from a fork: skipped"; exit 0; }
+
+          git fetch -q origin "$BASE_REF" "$HEAD_SHA"
+
+          [ -n "${GEMINI_API_KEY:-}" ] || unavailable "the secret GEMINI_API_KEY is not set"
+
+          # The diff, computed locally (no size limit), then cut to a fixed size.
+          git diff "origin/$BASE_REF...$HEAD_SHA" > /tmp/pr.diff
+          [ -s /tmp/pr.diff ] || { echo "Empty diff: nothing to review."; exit 0; }
+          SIZE=$(wc -c < /tmp/pr.diff)
+          NOTE=""
+          if [ "$SIZE" -gt "$MAX_DIFF_BYTES" ]; then
+            head -c "$MAX_DIFF_BYTES" /tmp/pr.diff > /tmp/pr.cut && mv /tmp/pr.cut /tmp/pr.diff
+            NOTE="ATTENTION : le diff fait ${SIZE} octets ; seuls les ${MAX_DIFF_BYTES} premiers octets sont fournis. Signale que la revue est partielle."
+          fi
+
+          # The references come from the BASE branch: a pull request cannot change
+          # what it is judged against.
+          # Always the same context as a manual review: CLAUDE.md, change-control.md
+          # and the SRS. The risk assessment and the VMP only when the diff concerns
+          # them: risks for a change of code or of the risk file, VMP for a change of
+          # tests or of the validation package.
+          git diff --name-only "origin/$BASE_REF...$HEAD_SHA" > /tmp/pr.files
+          REFS="CLAUDE.md docs/validation/change-control.md docs/validation/SRS.md"
+          if grep -qE '^(src/|scripts/|docs/validation/risk-assessment\.md$)' /tmp/pr.files; then
+            REFS="$REFS docs/validation/risk-assessment.md"
+          fi
+          if grep -qE '^(tests/|docs/validation/)' /tmp/pr.files; then
+            REFS="$REFS docs/validation/VMP.md"
+          fi
+          : > /tmp/refs.md
+          for f in $REFS; do
+            { printf '\n\n# %s (base branch)\n\n' "$f"
+              git show "origin/$BASE_REF:$f" 2>/dev/null || echo "(absent from the base branch)"
+            } >> /tmp/refs.md
+          done
+          echo "Context sent: $REFS"
+
+          jq -n \
+            --rawfile refs /tmp/refs.md \
+            --rawfile diff /tmp/pr.diff \
+            --arg note "$NOTE" \
+            '{
+              system_instruction: { parts: [{ text:
+                "Tu es un relecteur automatique et consultatif du projet Secretum. Ta revue ne remplace ni la revue indépendante ni la revue humaine, et tu ne décides rien : tu signales. Ne juge que le diff fourni, au regard des documents de référence fournis depuis la branche de base (CLAUDE.md, change-control.md, SRS, et selon le diff l analyse de risques et le VMP). Vérifie en priorité : conformité aux exigences FR/TR/SR citées ; aucune valeur d origine dans les journaux, rapports, erreurs ou sorties (SR-04) ; opérations réservées à un humain (SR-06, SR-07) ; en-tête SPDX EUPL-1.2 et copyright ; marqueurs @pytest.mark.req et mise à jour de docs/validation/traceability.csv ; mise à jour conjointe SRS, tests, matrice et guide ; classe de modification et ligne CHANGELOG. Ne recopie aucune donnée du diff au-delà du nécessaire. Réponds en français, de façon concise, en trois parties : Conformité, Points d attention (numérotés, avec fichier et ligne), Verdict indicatif."
+              }]},
+              contents: [{ parts: [{ text:
+                ($note + $refs
+                 + "\n\n# Diff de la pull request\n\n```diff\n" + $diff + "\n```")
+              }]}],
+              generationConfig: { temperature: 0.2 }
+            }' > /tmp/payload.json
+
+          # The key goes in a header, never in the URL.
+          HTTP_STATUS=$(curl -sS --max-time 300 --retry 2 --retry-delay 10 \
+            -w "%{http_code}" -o /tmp/response.json \
+            -H "Content-Type: application/json" \
+            -H "x-goog-api-key: ${GEMINI_API_KEY}" \
+            -X POST "https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent" \
+            -d @/tmp/payload.json) || HTTP_STATUS="000"
+
+          if [ "$HTTP_STATUS" != "200" ]; then
+            MESSAGE=$(jq -r '.error.message // empty' /tmp/response.json 2>/dev/null | head -c 300 || true)
+            unavailable "Gemini API error (HTTP ${HTTP_STATUS}) ${MESSAGE}"
+          fi
+
+          BLOCKED=$(jq -r '.promptFeedback.blockReason // empty' /tmp/response.json)
+          [ -z "$BLOCKED" ] || unavailable "the request was blocked by Gemini (${BLOCKED})"
+          jq -r '[.candidates[0].content.parts[]?.text // empty] | join("")' /tmp/response.json > /tmp/review.md
+          [ -s /tmp/review.md ] || unavailable "empty answer from Gemini"
+          # No @mention in the model's text notifies anyone (zero-width space after @).
+          sed -i 's/@\([A-Za-z0-9_-]\)/@\xE2\x80\x8B\1/g' /tmp/review.md
+          FINISH=$(jq -r '.candidates[0].finishReason // "STOP"' /tmp/response.json)
+          if [ "$FINISH" != "STOP" ]; then
+            printf '\n\n_Réponse interrompue par le modèle (finishReason : %s) : la revue peut être incomplète._\n' "$FINISH" >> /tmp/review.md
+          fi
+
+          publish /tmp/review.md || warn "the comment could not be written"

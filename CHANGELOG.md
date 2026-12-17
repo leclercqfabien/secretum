@@ -37,9 +37,13 @@ Only a version with a signed tag and an approved validation summary report is a 
 - Installer `scripts/install.sh`: environment built from `uv.lock` with hashes verified, command in `~/.local/bin`, hidden `.pth` files made visible, uninstall that keeps the data folder (TR-02, SR-09).
 - `check --run RUN_ID`: the file of a run checked again; denylist terms and the run's mapping values fail the check, new detections are for information (FR-45). SRS TR-15: maintainability audit of the v1 code before v2.0. Risk R-24 and STUDY-99 replay report `2026-12-16_check-run-replay.md`.
 
+### Changed
+
+- Automatic, advisory Gemini review of each pull request, kept in one comment, with the SRS, `CLAUDE.md` and change control as context (change control 0.6, section 3; VMP 0.8, section 5).
+
 ### Fixed
 
-- A term in both a denylist and an allowlist is now reported as a warning, by list and line without the term, on the terminal (`neutralise`, `check`) and in the run report (FR-05, FR-16, anomaly #42).
+- A term in both a denylist and an allowlist is now reported as a warning, by list and line without the term, on the terminal (`neutralise`, `check --study`, `check --run`) and in the run report (FR-05, FR-16, anomaly #42).
 - Allowlist: a name found by Presidio that overlaps an allowlisted term is cut, so that the allowlisted term stays in clear text and the rest of the name is still replaced (FR-05, anomaly #20).
 - Normalisation of list terms is idempotent: a character that folds to a space (U+00B8) joins the run of spaces, compatibility forms are folded before the case, and apostrophes and hyphens produced by the decomposition (U+0149, U+207B, U+2033) are mapped too (FR-06, anomaly #8).
 
