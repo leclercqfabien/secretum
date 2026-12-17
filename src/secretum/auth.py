@@ -5,8 +5,9 @@
 A human-only operation (applying the review decisions, overriding a check,
 restore, purge, list validation) runs only if all three hold:
 
-1. the standard input is an interactive terminal: an agent skill or a script
-   that pipes its input is refused (SR-07);
+1. the standard input is an interactive terminal, or Secretum was started from
+   a Finder Quick Action and shows a macOS dialog (decision of 17/12/2026): an
+   agent skill or a script that pipes its input is refused (SR-07);
 2. Secretum shows what is about to be done (operation, run, details), so that
    the user knows what the authentication approves (decision of 16/12/2026);
 3. macOS authenticates the user, by Touch ID or the session password (SR-06).
@@ -21,8 +22,18 @@ from collections.abc import Sequence
 from typing import TextIO
 
 from secretum.host import Host
+from secretum.host.dialog import Dialogs
 
-__all__ = ["HumanConfirmationRefused", "ask_human", "confirm_human", "require_terminal"]
+__all__ = [
+    "HumanConfirmationRefused",
+    "ask_human",
+    "ask_in_dialog",
+    "confirm_human",
+    "confirm_in_dialog",
+    "require_terminal",
+]
+
+DIALOG_TITLE = "Secretum"
 
 
 class HumanConfirmationRefused(Exception):
@@ -84,3 +95,35 @@ def confirm_human(
         raise HumanConfirmationRefused(
             f"{operation} not confirmed: macOS authentication failed or was cancelled (SR-06)"
         )
+
+
+def confirm_in_dialog(
+    operation: str,
+    run_id: str,
+    details: Sequence[str],
+    *,
+    dialogs: Dialogs,
+    host: Host,
+) -> None:
+    """Confirm the human-only *operation* from a Quick Action, or raise.
+
+    The macOS dialog shows what is about to be done, as the terminal does; the
+    person chooses Continue, then macOS authenticates them (SR-06). The dialog is
+    not the barrier, the authentication is.
+    """
+    lines = [f"Secretum is about to {operation} for run {run_id}.", *details]
+    text = "\n".join(lines) + "\n\nContinue, then confirm with Touch ID or your password."
+    if not dialogs.confirm(DIALOG_TITLE, text):
+        raise HumanConfirmationRefused(f"{operation} not confirmed: cancelled in the dialog")
+    if not host.authenticate_user(f"Secretum: {operation} for run {run_id}"):
+        raise HumanConfirmationRefused(
+            f"{operation} not confirmed: macOS authentication failed or was cancelled (SR-06)"
+        )
+
+
+def ask_in_dialog(operation: str, question: str, *, dialogs: Dialogs) -> str:
+    """Ask *question* in a macOS dialog and return the text typed (FR-46)."""
+    answer = dialogs.ask(DIALOG_TITLE, question.strip())
+    if answer is None:
+        raise HumanConfirmationRefused(f"{operation} not confirmed: cancelled in the dialog")
+    return answer

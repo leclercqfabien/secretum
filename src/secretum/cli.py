@@ -21,7 +21,13 @@ from pathlib import Path
 from typing import NoReturn, TextIO
 
 from secretum import __version__, netguard
-from secretum.auth import HumanConfirmationRefused, ask_human, confirm_human
+from secretum.auth import (
+    HumanConfirmationRefused,
+    ask_human,
+    ask_in_dialog,
+    confirm_human,
+    confirm_in_dialog,
+)
 from secretum.check import CheckResult, render_check
 from secretum.config import Config, ConfigError, DataRootLayout, load_config
 from secretum.detect.lists import ListError
@@ -29,6 +35,7 @@ from secretum.detect.pipeline import NerBackend
 from secretum.environment import EnvironmentRefused, prepare
 from secretum.exitcodes import DESCRIPTIONS, ExitStatus, help_table
 from secretum.host import Host, current_host
+from secretum.host.dialog import Dialogs, MacOSDialogs
 from secretum.io.csvfile import CsvError
 from secretum.io.formats import UnsupportedFile
 from secretum.io.ooxml import UnsupportedContent
@@ -48,7 +55,7 @@ from secretum.runner import (
     purge_run,
     restore_run,
 )
-from secretum.runs import RunInfoError
+from secretum.runs import RUN_ID, RunInfoError
 
 __all__ = ["CommandResult", "build_parser", "entry", "main"]
 
@@ -92,6 +99,13 @@ def _add_common(parser: argparse.ArgumentParser) -> None:
         action="store_true",
         help="print a machine-readable summary on the standard output (for agent skills); "
         "it never contains an original value",
+    )
+    parser.add_argument(
+        "--dialog",
+        action="store_true",
+        help="for the Finder Quick Actions: confirm human-only operations in a macOS "
+        "dialog instead of the terminal, choose the study in a list when --study is not "
+        "given, and show the result in a notification",
     )
 
 
@@ -224,6 +238,7 @@ class Context:
     host: Host
     stdin: TextIO
     prompt: TextIO
+    dialogs: Dialogs | None = None  # set when started from a Quick Action (--dialog)
 
     def confirm(self, operation: str, run_id: str, details: Sequence[str] = ()) -> None:
         """Confirm a human-only operation (SR-06, SR-07), or raise.
@@ -234,11 +249,16 @@ class Context:
         self.authenticate(operation, run_id, details)
 
     def ask(self, operation: str, question: str) -> str:
-        """Read a line typed by the user at the interactive terminal (SR-07)."""
+        """Read a line typed by the user at the terminal or in a dialog (SR-07)."""
+        if self.dialogs is not None:
+            return ask_in_dialog(operation, question, dialogs=self.dialogs)
         return ask_human(operation, question, stdin=self.stdin, prompt=self.prompt)
 
     def authenticate(self, operation: str, run_id: str, details: Sequence[str]) -> None:
         """Show *details*, then ask for macOS authentication (SR-06)."""
+        if self.dialogs is not None:
+            confirm_in_dialog(operation, run_id, details, dialogs=self.dialogs, host=self.host)
+            return
         confirm_human(
             operation, run_id, details, stdin=self.stdin, prompt=self.prompt, host=self.host
         )
@@ -449,13 +469,58 @@ def _run(
     stdin: TextIO,
     prompt: TextIO,
     prepared: list[DataRootLayout],
+    dialogs: Dialogs | None = None,
 ) -> CommandResult:
     config = load_config(environ, home)
     host = host if host is not None else current_host(home)
     layout = prepare(config, host)
     prepared.append(layout)
-    context = Context(config, layout, _presidio, date.today(), out, host, stdin, prompt)
+    context = Context(config, layout, _presidio, date.today(), out, host, stdin, prompt, dialogs)
+    if dialogs is not None:
+        missing = _complete_from_finder(args, layout, dialogs)
+        if missing is not None:
+            return missing
     return HANDLERS[args.command](args, context)
+
+
+def _studies(layout: DataRootLayout) -> list[str]:
+    """The studies of the data root: folders with a study denylist."""
+    if not layout.root.is_dir():
+        return []
+    names = []
+    for folder in sorted(layout.root.iterdir()):
+        try:
+            if folder.is_dir() and layout.denylist(folder.name).is_file():
+                names.append(folder.name)
+        except ConfigError:  # "common", "logs" or a name that is not a study
+            continue
+    return names
+
+
+def _complete_from_finder(
+    args: argparse.Namespace, layout: DataRootLayout, dialogs: Dialogs
+) -> CommandResult | None:
+    """Fill in what a Quick Action cannot pass: the study, or the run of a returned file."""
+    needs_study = args.command in ("neutralise", "check") and (
+        getattr(args, "run", None) is None and getattr(args, "override", None) is None
+    )
+    if needs_study and args.study is None and args.file is not None:
+        studies = _studies(layout)
+        if not studies:
+            return CommandResult(ExitStatus.REFUSED, "no study found in the data folder")
+        chosen = dialogs.choose("Secretum", f"Study of {Path(args.file).name}:", studies)
+        if chosen is None:
+            return CommandResult(ExitStatus.NOT_CONFIRMED, "no study chosen; nothing was done")
+        args.study = chosen
+    if args.command == "restore" and args.run is None and args.file is not None:
+        found = RUN_ID.search(Path(args.file).name)
+        if found is None:
+            return CommandResult(
+                ExitStatus.USAGE,
+                "the run ID is not in the file name; run 'secretum restore --run RUN_ID FILE'",
+            )
+        args.run = found.group(0)
+    return None
 
 
 def _emit(result: CommandResult, command: str, as_json: bool, out: TextIO, err: TextIO) -> None:
@@ -482,6 +547,7 @@ def main(
     stdout: TextIO | None = None,
     stderr: TextIO | None = None,
     stdin: TextIO | None = None,
+    dialogs: Dialogs | None = None,
 ) -> int:
     """Run the command line and return the exit status.
 
@@ -509,8 +575,9 @@ def main(
 
     violations_before = netguard.violation_count()
     prepared: list[DataRootLayout] = []
+    shown = (dialogs or MacOSDialogs()) if args.dialog else None
     try:
-        result = _run(args, environ, home, host, out, stdin, err, prepared)
+        result = _run(args, environ, home, host, out, stdin, err, prepared, shown)
     except (
         ConfigError,
         EnvironmentRefused,
@@ -541,6 +608,12 @@ def main(
     if prepared:  # refusals before the data root is checked cannot be logged there
         result = _log(prepared[0], args.command, result)
     _emit(result, args.command, args.json, out, err)
+    if shown is not None:  # the message never holds an original value (SR-04)
+        shown.report(
+            f"Secretum {args.command}",
+            f"{DESCRIPTIONS[result.status]}: {result.message}",
+            success=result.status is ExitStatus.OK,
+        )
     return int(result.status)
 
 
