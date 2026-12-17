@@ -2,10 +2,12 @@
 # Copyright (c) Fabien Leclercq
 """Restore of Word and Excel files (FR-23, FR-26, FR-27, SR-13)."""
 
+import datetime
 import io
 import zipfile
 from pathlib import Path
 
+import openpyxl
 import pytest
 
 from secretum.detect.pipeline import Detector
@@ -117,3 +119,13 @@ def test_restore_text_file_writes_a_restored_word_file(tmp_path: Path) -> None:
     assert result.anomalies == ()
     source = _texts((SOURCE / "patient-information-sheet.docx").read_bytes(), ".docx")
     assert _texts(destination.read_bytes(), ".docx") == source
+
+
+@pytest.mark.req("FR-26")
+def test_a_date_cell_comes_back_as_text_a_known_limit() -> None:
+    neutralised, mapping = _neutralised("site-list.xlsx")
+    restored, _ = restore_package(neutralised, ".xlsx", mapping, mapping)
+    source = openpyxl.load_workbook(SOURCE / "site-list.xlsx")["Centres VLM-2817-202"]["G2"]
+    cell = openpyxl.load_workbook(io.BytesIO(restored))["Centres VLM-2817-202"]["G2"]
+    assert isinstance(source.value, datetime.datetime)
+    assert cell.value == source.value.strftime("%d/%m/%Y")
