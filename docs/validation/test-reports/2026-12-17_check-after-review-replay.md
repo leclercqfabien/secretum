@@ -27,7 +27,18 @@ The change affects only the check of the second step of `neutralise`; detection 
 
 The independent acceptance tests of PR #43 (`-k after_human_review`) were run on this branch: 10 passed, 2 expected failures. The OSA case (`protocol-osa.docx`), which anomaly #45 made fail, also needs the fix of anomaly #37 (PR #44): on a local merge of this branch with PR #44, it passes (`--runxfail`), so the check passes and the file is exported after a complete review. Its strict expected-failure marker in PR #43 is to be removed once both are merged.
 
-The rule itself is verified by `tests/unit/test_check.py::test_after_review_detections_next_to_codes_do_not_block` and `::test_denylist_terms_still_block_after_review` (FR-41, FR-45) in the full automated suite: 987 passed, 1 skipped; coverage gate (risk-assessment section 4.1 modules) 100 % of lines and branches.
+### Detections that no longer block (independent review of PR #51)
+
+Each source of STUDY-99 and OSA was neutralised with every proposal kept, on a local merge with PR #44, then checked with the accepted values (an approximation of a complete review). Detections in a part holding a code that hold no accepted value, which now are listed without blocking:
+
+| Test set | Files with such detections | Detections | Values of the ground truth among them |
+| --- | --- | --- | --- |
+| STUDY-99 (11 files) | 1 | 1 (a currency abbreviation) | 0 |
+| OSA (1 file) | 1 | 21 (18 listed after grouping by part and category) | 0 |
+
+The 21 OSA detections are: words read as places or names because codes now stand next to them (for example "Opening", "research", "BP", a journal abbreviation), spans that cut through a code, journal references, and 3 author surnames of bibliographic references, which are kept by decision of 16/12/2026 (FR-73) and are not in the ground truth. Two other OSA detections hold an accepted value as a whole word and still fail the check in that approximation; a complete review, as in the acceptance test, passes.
+
+The rule itself is verified by `tests/unit/test_check.py::test_after_review_detections_next_to_codes_do_not_block`, `::test_detections_next_to_codes_are_listed_part_by_part` and `::test_denylist_terms_still_block_after_review` (FR-41, FR-45) in the full automated suite: 992 passed, 1 skipped; coverage gate (risk-assessment section 4.1 modules) 100 % of lines and branches.
 
 ## Deviations
 
