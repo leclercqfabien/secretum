@@ -211,25 +211,31 @@ def test_allowlisted_terms_are_never_replaced(runs: Runs, name: str) -> None:
     assert not lost, f"allowlisted terms were replaced, in parts: {lost}"
 
 
-TRAPS_REPLACED = pytest.mark.xfail(
-    strict=True, reason="issue #38: common-word traps replaced by Presidio"
-)
+def _words(text: str) -> set[str]:
+    return {w for w in re.findall(r"[^\W\d_]{3,}", normalise(text).casefold())}
 
 
 @pytest.mark.req("TR-10")
 @pytest.mark.req("FR-06")
-@pytest.mark.parametrize(
-    "name",
-    [
-        pytest.param(n, marks=TRAPS_REPLACED)
-        if n in {"word-fragmentation-traps.docx", OSA_SOURCE.name}
-        else n
-        for n in ALL_FILES
-    ],
-)
-def test_common_word_traps_are_kept(runs: Runs, name: str) -> None:
-    lost = _kept(runs, name, allowlisted=False)
-    assert not lost, f"values to keep (traps) were replaced, in parts: {lost}"
+@pytest.mark.req("FR-40")
+@pytest.mark.parametrize("name", ALL_FILES)
+def test_common_word_traps_replaced_before_review_can_be_rejected(runs: Runs, name: str) -> None:
+    """Decision of Fabien Leclercq on #38 (17/12/2026): the ``must_keep`` values of the
+    ground truth apply after the human review. Before review, a trap that is replaced
+    shall come from a proposal that the reviewer can reject (not a denylist match);
+    ``test_after_human_review_every_value_is_replaced_and_kept_values_stay`` checks
+    that the traps are kept once those proposals are rejected."""
+    texts = _transformed_texts(runs, name)
+    terms = _allowlisted(name)
+    rejectable = [_words(str(row["Value"])) for row in runs[name].review if row["Decision"] is None]
+    unexplained = [
+        part
+        for part, value, count in must_keep(name, _osa(name))
+        if normalise(value).casefold() not in terms
+        and occurrences(value, texts) < count
+        and not any(_words(value) & words for words in rejectable)
+    ]
+    assert not unexplained, f"traps replaced by no rejectable proposal, in parts: {unexplained}"
 
 
 @pytest.mark.req("FR-20")
