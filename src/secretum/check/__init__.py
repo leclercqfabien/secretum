@@ -227,13 +227,24 @@ def check_file(
     file_format: FileFormat,
     denylist: Denylist,
     detector: Detector,
+    accepted: Iterable[str] | None = None,
 ) -> CheckResult:
-    """Check *data* (FR-41, FR-45). Raises the format readers' errors if unreadable."""
+    """Check *data* (FR-41, FR-45). Raises the format readers' errors if unreadable.
+
+    *accepted* is given after a human review (second step of ``neutralise``): the
+    values accepted in the review file. A detection in a part that holds a code is
+    then reported without blocking, unless its text is an accepted value: replacing
+    values by codes changes the text the model reads, and the reviewer has already
+    seen the source (decision of 17/12/2026, anomaly #45, risk R-06). Denylist terms
+    and accepted values still block.
+    """
+    reviewed = None if accepted is None else {fold(value) for value in accepted}
     strings = list(_strings(data, file_format))
     hits = _denylist_hits(strings, file_name, denylist)
     detections: set[Finding] = set()
-    seen: dict[str, tuple[tuple[tuple[str, str], ...], int]] = {}
+    seen: dict[str, tuple[tuple[tuple[str, str], ...], int, int]] = {}
     signals = 0
+    near_codes = 0
     content_units = list(_units(data, file_format))
     units = [*content_units, ("file name", _name_for_detection(file_name))]
     for part, text in units:
@@ -245,23 +256,26 @@ def check_file(
             result = detector.detect(text)
             # A detection that touches a code is kept unless, once the codes are taken
             # out, only titles, spaces or punctuation remain (fail safe).
-            cached = (
-                tuple(
-                    (d.category, d.method)
-                    for d in result.detections
-                    if not _only_codes(text, d.start, d.end, codes)
-                ),
-                len(result.signals),
+            kept = [d for d in result.detections if not _only_codes(text, d.start, d.end, codes)]
+            blocking = tuple(
+                (d.category, d.method)
+                for d in kept
+                if reviewed is None or not codes or fold(text[d.start : d.end]) in reviewed
             )
+            cached = (blocking, len(result.signals), len(kept) - len(blocking))
             seen[text] = cached
-        found, signalled = cached
+        found, signalled, near = cached
         signals += signalled
+        near_codes += near
         for category, method in found:
             detections.add(Finding("detection", category, part, method))
     features = _features(data, file_format)
     if signals:
         # Possible RPPS numbers: reported for a check by hand, never blocking (FR-68).
         features["possible RPPS numbers, not replaced"] = signals
+    if near_codes:
+        # Seen by the reviewer in the source; reported for a look, never blocking.
+        features["detections next to codes, not accepted in the review"] = near_codes
     residual = sum(len(_CODE.findall(text)) for _, text in content_units)
     return CheckResult(
         tuple(hits),

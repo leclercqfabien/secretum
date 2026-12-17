@@ -259,3 +259,49 @@ def test_hidden_features_follow_values_and_prefixes() -> None:
     assert patterns["hidden columns"].search(b"<col min='1' hidden='true'/>")
     assert not patterns["hidden text"].search(b"<w:vanish w:val='off'/>")
     assert not patterns["hidden rows"].search(b"<row r='2' hidden=\"1'>")
+
+
+@pytest.mark.req("FR-41")
+@pytest.mark.req("FR-45")
+@pytest.mark.parametrize(
+    ("text", "accepted", "passed", "reported"),
+    [
+        # Before the review (no accepted values given): every detection blocks.
+        ("Opening of centres {DATE_0009}", None, False, 0),
+        # After the review: a detection in a part that holds a code is reported only.
+        ("Opening of centres {DATE_0009}", [], True, 1),
+        ("Opening of centres {DATE_0009}", ["Martin"], True, 1),
+        # ...unless its text is a value accepted in the review: it should be a code.
+        ("Martin au centre {SITE_01}", ["MARTIN"], False, 0),
+        # A part without a code is checked as before.
+        ("Opening of centres in May", [], False, 0),
+    ],
+)
+def test_after_review_detections_next_to_codes_do_not_block(
+    text: str, accepted: list[str] | None, passed: bool, reported: int
+) -> None:
+    # Decision of 17/12/2026 (anomaly #45, option B; risk R-06).
+    result = check_file(
+        text.encode(),
+        "x.txt",
+        FileFormat.TEXT,
+        DENYLIST,
+        _FirstWordDetector(),  # type: ignore[arg-type]
+        accepted,
+    )
+    assert result.passed is passed, render_check(result)
+    label = "detections next to codes, not accepted in the review"
+    assert result.features.get(label, 0) == reported
+
+
+@pytest.mark.req("FR-41")
+def test_denylist_terms_still_block_after_review() -> None:
+    result = check_file(
+        b"Velmorance Pharma {SITE_01}",
+        "x.txt",
+        FileFormat.TEXT,
+        DENYLIST,
+        _FirstWordDetector(),  # type: ignore[arg-type]
+        [],
+    )
+    assert not result.passed and result.denylist_hits
