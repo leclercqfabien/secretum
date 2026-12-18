@@ -19,6 +19,7 @@ Only a version with a signed tag and an approved validation summary report is a 
 - Formats: text, Markdown, CSV, Word and Excel, read and written with their layout (FR-50 to FR-55, FR-61).
 - Independent check, `neutralise` and `check` commands, run report and log (FR-41 to FR-43, FR-45, FR-47).
 - Test set: a second fictitious study (OSA protocol, `tests/fixtures/study99/osa/`) with its ground truth and detection report.
+- Test set: a third fictitious study written for the test set, a medical device clinical investigation plan under the section headings of ISO 14155 Annex A (`tests/fixtures/study99/cip/`), with its deterministic generator, lists, ground truth and consistency tests (TR-10, FR-02, FR-50, FR-51, FR-67 to FR-70).
 - Quality harness: property-based tests (Hypothesis) and mutation testing (mutmut) on the high-priority modules, continuous integration with type checking, a coverage gate, dependency audit (pip-audit), and guards on module boundaries and dependency licences (TR-05, TR-07, SR-09).
 - SRS 0.6: the independent denylist search of the check shares no code with detection (FR-41 b, Q11).
 - Review file `review.xlsx`: layout, strict reading of decisions and added terms, written only in the run folder (FR-40, SR-05).
