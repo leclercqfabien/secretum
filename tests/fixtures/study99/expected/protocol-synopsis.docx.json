@@ -463,6 +463,11 @@
     },
     {
       "part": "body",
+      "value": "I",
+      "occurrences": 1
+    },
+    {
+      "part": "body",
       "value": "signe de Babinski",
       "occurrences": 1
     },
@@ -493,6 +498,11 @@
     },
     {
       "part": "body",
+      "value": "Critère",
+      "occurrences": 1
+    },
+    {
+      "part": "body",
       "value": "score de Rankin modifié",
       "occurrences": 1
     },
@@ -508,7 +518,37 @@
     },
     {
       "part": "body",
+      "value": "Critères",
+      "occurrences": 1
+    },
+    {
+      "part": "body",
       "value": "furosémide",
+      "occurrences": 1
+    },
+    {
+      "part": "body",
+      "value": "Centres",
+      "occurrences": 1
+    },
+    {
+      "part": "body",
+      "value": "S12",
+      "occurrences": 1
+    },
+    {
+      "part": "body",
+      "value": "S24",
+      "occurrences": 1
+    },
+    {
+      "part": "body",
+      "value": "Signatures",
+      "occurrences": 1
+    },
+    {
+      "part": "body",
+      "value": "Président",
       "occurrences": 1
     }
   ],

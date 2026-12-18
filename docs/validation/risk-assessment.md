@@ -3,8 +3,8 @@
 | Item | Value |
 | --- | --- |
 | Document | `docs/validation/risk-assessment.md` |
-| Version | 0.10, draft for review |
-| Date | 16 December 2026 |
+| Version | 0.11, draft for review |
+| Date | 18 December 2026 |
 | Author | Fabien Leclercq, with Claude (AI development tool) |
 | Status | Not approved. To be approved together with the VMP |
 | Scope | Secretum v1.0, `SRS.md` v0.5 |
@@ -123,3 +123,4 @@ This assessment is reviewed when the SRS changes, after any deviation that revea
 | 0.8 | 17 December 2026 | R-03: an accepted value is replaced at every occurrence, not only where it was detected (FR-40, anomaly #37) |
 | 0.9 | 17 December 2026 | R-06: residual risk of detections next to codes not blocking the check after the review (decision of 17/12/2026, anomaly #45) |
 | 0.10 | 17 December 2026 | R-08: human-only operations confirmed in a macOS dialog from a Finder Quick Action. After the trial on the reference Mac (18/12/2026): a review saved in a copy was not read and the untouched review file was applied; controlled by FR-40 (only `review.xlsx` read, a newer copy stops the run) and SR-05 (copies deleted by purge); R-08 and its ratings unchanged |
+| 0.11 | 18 December 2026 | Reviewed for FR-41 (anomaly #57): the part left out of the detection on a file name matches only a date and a run number at the end of the stem, so it cannot hold an original value; the denylist search (R-06) still covers the whole name. No new risk, no rating changed |

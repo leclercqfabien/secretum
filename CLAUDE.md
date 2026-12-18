@@ -4,7 +4,7 @@ Secretum est un outil local pour macOS. Il neutralise les contenus confidentiels
 
 ## Règles impératives (à ne jamais enfreindre)
 
-1. **Aucune donnée réelle, jamais.** Utiliser uniquement les études fictives du jeu de test `STUDY-99` (`tests/fixtures/study99/`, dont l'étude OSA de `osa/`, autorisée par Fabien le 16 décembre 2026) : noms, dates et centres inventés pour les tests. Ne jamais demander, ouvrir ni coller un document d'étude réel, une liste réelle, une mapping table ou un journal réel. Si un fichier semble réel, s'arrêter et le signaler.
+1. **Aucune donnée réelle, jamais.** Utiliser uniquement les études fictives du jeu de test `STUDY-99` (`tests/fixtures/study99/`) : noms, dates et centres inventés pour les tests. Ne jamais demander, ouvrir ni coller un document d'étude réel, une liste réelle, une mapping table ou un journal réel. Si un fichier semble réel, s'arrêter et le signaler.
 2. **Le modèle ne décide jamais.** La détection peut s'appuyer sur un modèle (eds-pseudo, ou Ollama pour les propositions). Le remplacement, le restore et les contrôles (check) doivent être du code déterministe. Un agent ne doit jamais pouvoir :
    - valider une denylist ;
    - lever un check bloquant ;

@@ -36,7 +36,8 @@ REAL_MACOS = sys.platform == "darwin"
 TIMEOUT = 600
 
 STUDY = "STUDY-99"
-OSA_STUDY = "STUDY-98"  # second fictitious study, fixtures in study99/osa/
+CIP_STUDY = "STUDY-98"  # second fictitious study, fixtures in study99/cip/ (ORTOLAN)
+CIP_PATTERN = "301-NN-NNN"
 PARTICIPANT_PATTERN = "202-NN-NNN"
 RUN_ID = re.compile(r"\b\d{4}-\d{2}-\d{2}_R\d{4}\b")
 

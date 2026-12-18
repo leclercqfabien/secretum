@@ -42,7 +42,7 @@ NAMES_AND_DATES = {"PERSON", "LOCATION", "DATE", "ADDRESS", "INITIALS"}
 THRESHOLD_V10 = 0.90
 
 STUDY99_SOURCES = sorted(path.name for path in (FIXTURES / "source").iterdir() if path.is_file())
-OSA_SOURCE = FIXTURES / "osa" / "source" / "protocol-osa.docx"
+CIP_SOURCE = FIXTURES / "cip" / "source" / "protocol-cip.docx"
 
 
 # Ground truth ----------------------------------------------------------------------
@@ -58,16 +58,16 @@ class Entity:
     expected_code: str | None
 
 
-def truth(name: str, osa: bool = False) -> dict[str, object]:
-    folder = FIXTURES / "osa" / "expected" if osa else FIXTURES / "expected"
+def truth(name: str, cip: bool = False) -> dict[str, object]:
+    folder = FIXTURES / "cip" / "expected" if cip else FIXTURES / "expected"
     data = json.loads((folder / f"{name}.json").read_text("utf-8"))
     assert data.get("fictitious", True) is True
     assert isinstance(data, dict)
     return data
 
 
-def entities(name: str, osa: bool = False, release: str = "v1.0") -> list[Entity]:
-    data = truth(name, osa)
+def entities(name: str, cip: bool = False, release: str = "v1.0") -> list[Entity]:
+    data = truth(name, cip)
     raw = data["entities"]
     assert isinstance(raw, list)
     return [
@@ -84,8 +84,8 @@ def entities(name: str, osa: bool = False, release: str = "v1.0") -> list[Entity
     ]
 
 
-def must_keep(name: str, osa: bool = False) -> list[tuple[str, str, int]]:
-    raw = truth(name, osa).get("must_keep", [])
+def must_keep(name: str, cip: bool = False) -> list[tuple[str, str, int]]:
+    raw = truth(name, cip).get("must_keep", [])
     assert isinstance(raw, list)
     return [(k["part"], k["value"], k["occurrences"]) for k in raw]
 

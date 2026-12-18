@@ -224,6 +224,11 @@
       "part": "text",
       "value": "signe de Babinski",
       "occurrences": 1
+    },
+    {
+      "part": "text",
+      "value": "Dr",
+      "occurrences": 1
     }
   ],
   "notes": []

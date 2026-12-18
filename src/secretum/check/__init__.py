@@ -217,9 +217,19 @@ def _only_codes(text: str, start: int, end: int, codes: list[tuple[int, int]]) -
     return _AROUND_CODE.fullmatch(rest) is not None
 
 
+# The run ID that Secretum puts before the extension of a transformed file (FR-62):
+# a date and a run number, never an original value (anomaly #57).
+_RUN_ID_SUFFIX = re.compile(r"\.\d{4}-\d{2}-\d{2}_R\d{4}$")
+
+
 def _name_for_detection(file_name: str) -> str:
-    """The stem of a file name, underscores read as spaces, as for neutralisation."""
+    """The stem of a file name, underscores read as spaces, as for neutralisation.
+
+    A run ID at the end of the stem is left out: the model could read its date as a
+    place (anomaly #57). The rest of the name is still searched.
+    """
     stem = file_name.rsplit(".", 1)[0] if "." in file_name else file_name
+    stem = _RUN_ID_SUFFIX.sub("", stem)
     return stem.replace("_", " ")
 
 

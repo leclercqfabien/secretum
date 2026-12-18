@@ -16,16 +16,17 @@ import openpyxl
 import pytest
 
 from tests.acceptance.host import (
+    CIP_PATTERN,
+    CIP_STUDY,
     FINDINGS,
     FIXTURES,
     OK,
-    OSA_STUDY,
     STUDY,
     Host,
     needs_emulated_person,
 )
 from tests.acceptance.oracle import (
-    OSA_SOURCE,
+    CIP_SOURCE,
     STUDY99_SOURCES,
     decide,
     entities,
@@ -205,24 +206,24 @@ def _covered(value: str, kept: list[str]) -> bool:
     "name",
     [
         *STUDY99_SOURCES,
-        OSA_SOURCE.name,
+        CIP_SOURCE.name,
     ],
 )
 def test_after_human_review_every_value_is_replaced_and_kept_values_stay(
     tmp_path: Path, name: str
 ) -> None:
-    osa = name == OSA_SOURCE.name
-    study = OSA_STUDY if osa else STUDY
+    cip = name == CIP_SOURCE.name
+    study = CIP_STUDY if cip else STUDY
     host = Host(tmp_path)
     host.install_study()
-    host.install_study(OSA_STUDY, lists=FIXTURES / "osa" / "lists")
+    host.install_study(CIP_STUDY, lists=FIXTURES / "cip" / "lists", pattern=CIP_PATTERN)
     run_id = host.first_step(
-        host.add_source(OSA_SOURCE if osa else FIXTURES / "source" / name), study
+        host.add_source(CIP_SOURCE if cip else FIXTURES / "source" / name), study
     )
     review = _review(host, run_id, study)
     rows = read_review(review)
-    truth = entities(name, osa)
-    every_value = [e.value for release in ("v1.0", "v1.1") for e in entities(name, osa, release)]
+    truth = entities(name, cip)
+    every_value = [e.value for release in ("v1.0", "v1.1") for e in entities(name, cip, release)]
     # The reviewer rejects what is not data, and adds what was missed.
     rejected = {
         str(r["Value"]): "reject"
@@ -248,7 +249,7 @@ def test_after_human_review_every_value_is_replaced_and_kept_values_stay(
     )
     assert not left, f"values left after review, by category: {left}"
     lost = [
-        part for part, value, count in must_keep(name, osa) if occurrences(value, texts) < count
+        part for part, value, count in must_keep(name, cip) if occurrences(value, texts) < count
     ]
     assert not lost, f"values to keep were replaced after review, in parts: {lost}"
     assert result.status == OK, "after a complete review the check passes and the file is exported"

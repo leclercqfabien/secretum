@@ -23,7 +23,7 @@ Only a version with a signed tag and an approved validation summary report is a 
 - Detection, offline: denylist, patterns, Presidio with the French spaCy model, structured identifiers, initials and name columns, overlapping detections (FR-01 to FR-04, FR-07, FR-08, FR-67 to FR-71).
 - Formats: text, Markdown, CSV, Word and Excel, read and written with their layout (FR-50 to FR-55, FR-61).
 - Independent check, `neutralise` and `check` commands, run report and log (FR-41 to FR-43, FR-45, FR-47).
-- Test set: a second fictitious study (OSA protocol, `tests/fixtures/study99/osa/`) with its ground truth and detection report.
+- Test set: a second fictitious study written for the test set, a medical device clinical investigation plan under the section headings of ISO 14155 Annex A (`tests/fixtures/study99/cip/`), with its deterministic generator, lists, ground truth and consistency tests (TR-10, FR-02, FR-50, FR-51, FR-67 to FR-70).
 - Quality harness: property-based tests (Hypothesis) and mutation testing (mutmut) on the high-priority modules, continuous integration with type checking, a coverage gate, dependency audit (pip-audit), and guards on module boundaries and dependency licences (TR-05, TR-07, SR-09).
 - SRS 0.6: the independent denylist search of the check shares no code with detection (FR-41 b, Q11).
 - Review file `review.xlsx`: layout, strict reading of decisions and added terms, written only in the run folder (FR-40, SR-05).
@@ -34,7 +34,6 @@ Only a version with a signed tag and an approved validation summary report is a 
 - Human review record: the merge commit message, in a fixed form drafted by the author with the decision left open (change-control.md 0.4, section 3; VMP 0.5, section 9.2; DEV-2026-003).
 - Continuous integration: the macOS job runs on release tags and on demand only, until a macOS runner is available to the repository (DEV-2026-004); VMP section 5 lists DEV-2026-004 as open.
 - Continuous integration: `runner.py` joins the modules held at 100 % branch coverage; error paths of the run steps tested; an outputs path that is not a folder is reported as not writable (SR-11, VMP 7.2).
-- OSA test set: ground truth corrected after an independent cross-check (text box values counted twice, two tracked-change authors missing); body reader of its test fixed; detection report addendum.
 - Lists: a denylist code used on several lines is refused at validation. **Incompatible change:** denylists that accepted a code on several lines (variants written as separate lines, or the same line in the common and the study list) are now refused; write the variants on the line of the term; SRS 0.6.7 records the decisions of 16/12/2026 on bibliographic references (v1.1), other cloud services (v3.0), a packaged macOS application (v4.0) and a Windows port (v5.0) (FR-16, FR-73, TR-13, TR-14, SR-15).
 - Human review record: the draft merge commit message reads `Human review: approved`; a refusal is a comment, not a merge (change-control.md 0.5, VMP 0.6).
 - Version control: this changelog, a single version number set in `pyproject.toml` and checked by `tests/unit/test_version.py`, release rules (change-control.md, sections 5 and 6).
@@ -47,13 +46,20 @@ Only a version with a signed tag and an approved validation summary report is a 
 ### Changed
 
 - Automatic, advisory Gemini review of each pull request, kept in one comment, with the SRS, `CLAUDE.md` and change control as context (change control 0.6, section 3; VMP 0.8, section 5).
-- Acceptance tests: the override cases use the OSA protocol, whose check still fails with every proposal accepted after the change of FR-41 for #45 (PR #51); `investigator-agreement.docx` no longer fails there.
+- Acceptance tests: anomaly #57 (the date of the run ID in an exported file name is taken for a place on some days, so the check of that file fails) pinned by a strict xfail on a fixed date; the date-dependent case no longer turns the acceptance job red (deviation DEV-2026-005); both markers removed with the fix of #57 (#60).
+
+### Removed
+
+- Test set: the second fictitious study (OSA protocol) and its tests and detection report, before the repository is published; FR-35 reworded; two test telephone numbers moved to the fictitious range (DEV-2026-007).
 - Acceptance tests: anomaly #57 (the date of the run ID in an exported file name is taken for a place on some days, so the check of that file fails) pinned by a strict xfail on a fixed date; the date-dependent case no longer turns the acceptance job red (deviation DEV-2026-005).
+- STUDY-99 ground truth: false positives seen on the reference Mac in `protocol-synopsis.docx` (week numbers, phase numeral, common nouns, a title) and `ae-narrative.md` (the title `Dr` alone) added to its `must_keep` values; acceptance tests pin them (anomaly #59) and the Word style names proposed for review (anomaly #46). Ground truth review requested; replay report `2026-12-18_synopsis-ground-truth-replay.md`; deviation DEV-2026-006.
 
 ### Fixed
 
+- Check: the run ID at the end of an exported file name is no longer read by the new detection, which took its date for a place on some days and failed the check of a file Secretum had exported (FR-41, anomaly #57). Risk assessment 0.11; replay report `2026-12-18_name-run-id-replay.md`.
 - Automatic Gemini review: retries end before the job timeout, so a failure is reported in the comment; a manual run with an unknown pull request number stops with a clear error.
 - Review decisions: a value accepted in the review file is replaced at every occurrence outside the allowlist, not only where it was detected, and the review file gives that number of occurrences; values of fewer than 4 letters or digits only where detected, counted in the run report (FR-40, anomaly #37). Risk assessment 0.8 (R-03); replay report `2026-12-17_accepted-everywhere-replay.md`.
+- STUDY-99 ground truth: a trap that is in no allowlist (`Sainte-Marie`, `Marge d'erreur`) is kept after human review, the model may propose it (notes and README; anomaly #38, decision of 17/12/2026). Replay report `2026-12-17_ground-truth-traps-replay.md`. Needs a new ground truth review.
 - A term in both a denylist and an allowlist is now reported as a warning, by list and line without the term, on the terminal (`neutralise`, `check --study`, `check --run`) and in the run report (FR-05, FR-16, anomaly #42).
 - Allowlist: a name found by Presidio that overlaps an allowlisted term is cut, so that the allowlisted term stays in clear text and the rest of the name is still replaced (FR-05, anomaly #20).
 - Normalisation of list terms is idempotent: a character that folds to a space (U+00B8) joins the run of spaces, compatibility forms are folded before the case, and apostrophes and hyphens produced by the decomposition (U+0149, U+207B, U+2033) are mapped too (FR-06, anomaly #8).

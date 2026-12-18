@@ -1,0 +1,31 @@
+# Denylist of the third fictitious study (Pellavane Medical, PLV-TS4-301 ORTOLAN, medical device).
+# Format: term ; category ; code ; variant | variant. All names are invented for testing.
+# Any resemblance to a real organisation, product or person is coincidental.
+Pellavane Medical ; SPONSOR ; {SPONSOR_0003} ; Pellavane Medical SAS | Pellavane
+TIBRAVIA ; PRODUCT ; {PRODUCT_0005}
+PLV-TS4 ; PRODUCT ; {PRODUCT_0006} ; PLV TS4 | PLVTS4
+SURALINK ; PRODUCT ; {PRODUCT_0007}
+MICTEO ; PRODUCT ; {PRODUCT_0008}
+PLV-TS4-301 ; STUDY ; {STUDY_0009} ; PLVTS4-301 | PLV TS4-301
+ORTOLAN ; STUDY ; {STUDY_0010}
+2027-A00418-52 ; STUDY ; {STUDY_0011}
+CIV-27-03-048211 ; STUDY ; {STUDY_0012}
+PLV-TS3-101 ; STUDY ; {STUDY_0013}
+PINSON ; STUDY ; {STUDY_0014}
+Centre hospitalier Sainte-Ombeline ; SITE ; {SITE_10} ; CH Sainte-Ombeline
+Clinique urologique des Hauts-Prés ; SITE ; {SITE_11} ; Clinique des Hauts-Prés
+Hôpital privé du Grand-Ormeau ; SITE ; {SITE_12} ; HP du Grand-Ormeau
+Institut pelvien de Valcourt ; SITE ; {SITE_13}
+Groupe hospitalier Sainte-Isaure ; SITE ; {SITE_14} ; GH Sainte-Isaure
+Polyclinique de la Croix-Verdière ; SITE ; {SITE_15}
+Armelle Quintaval ; INVESTIGATOR ; {INVESTIGATOR_13} ; Pr Quintaval | Professeur Quintaval | Pr A. Quintaval
+Bastien Morvillers ; INVESTIGATOR ; {INVESTIGATOR_14} ; Dr Morvillers
+Noémie Kerjean-Duprat ; INVESTIGATOR ; {INVESTIGATOR_15} ; Dr Kerjean-Duprat
+Raphaël Sauvignac ; INVESTIGATOR ; {INVESTIGATOR_16} ; Dr Sauvignac
+Clémence Page ; INVESTIGATOR ; {INVESTIGATOR_17} ; Dr Page | Dr C. Page
+Hortense Lavaudieu ; INVESTIGATOR ; {INVESTIGATOR_18} ; Dr Lavaudieu
+Yanis Bekhoucha ; INVESTIGATOR ; {INVESTIGATOR_19} ; Dr Bekhoucha
+Mathilde Kegel ; INVESTIGATOR ; {INVESTIGATOR_20} ; Dr Kegel | Dr M. Kegel
+Lucas Ferrabouc ; INVESTIGATOR ; {INVESTIGATOR_21} ; Dr Ferrabouc
+Castelrive Clinical Research ; TERM ; {TERM_0002} ; Castelrive
+LORIOT ; TERM ; {TERM_0003}

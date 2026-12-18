@@ -1,0 +1,11 @@
+# Allowlist of the third fictitious study (PLV-TS4-301): terms that shall never be replaced.
+overactive bladder
+OAB
+bladder diary
+tibial nerve
+Kegel exercises
+Valsalva manoeuvre
+Foley catheter
+ISO 14155
+ISO 14971
+MedDRA
