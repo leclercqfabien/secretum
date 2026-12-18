@@ -105,7 +105,6 @@ def test_restore_puts_values_back_and_reports_altered_unknown_and_missing_codes(
 
 
 @needs_emulated_person
-@pytest.mark.xfail(strict=True, reason="issue #39: Word and Excel files cannot be restored yet")
 @pytest.mark.req("FR-26")
 @pytest.mark.parametrize("name", ["protocol-synopsis.docx", "site-list.xlsx"])
 def test_word_and_excel_files_are_restored(host: Host, name: str) -> None:
