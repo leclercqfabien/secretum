@@ -22,9 +22,9 @@ import pytest
 from tests.acceptance.conftest import Runs
 from tests.acceptance.host import FINDINGS, FIXTURES, OK, RUN_ID
 from tests.acceptance.oracle import (
+    CIP_SOURCE,
     KNOWN_FORMAT,
     NAMES_AND_DATES,
-    OSA_SOURCE,
     STUDY99_SOURCES,
     THRESHOLD_V10,
     codes_in,
@@ -36,16 +36,16 @@ from tests.acceptance.oracle import (
     well_formed,
 )
 
-ALL_FILES = [*STUDY99_SOURCES, OSA_SOURCE.name]
+ALL_FILES = [*STUDY99_SOURCES, CIP_SOURCE.name]
 METHOD = re.compile(r"denylist|(pattern|presidio|[a-z]+)(:[\w-]+)+")
 
 
-def _osa(name: str) -> bool:
-    return name == OSA_SOURCE.name
+def _cip(name: str) -> bool:
+    return name == CIP_SOURCE.name
 
 
 def _source(name: str):  # type: ignore[no-untyped-def]
-    return OSA_SOURCE if _osa(name) else FIXTURES / "source" / name
+    return CIP_SOURCE if _cip(name) else FIXTURES / "source" / name
 
 
 def _transformed_texts(runs: Runs, name: str) -> list[str]:
@@ -61,7 +61,7 @@ def _transformed_texts(runs: Runs, name: str) -> list[str]:
 def test_review_file_lists_every_denylist_value_with_its_list_code(runs: Runs, name: str) -> None:
     rows = runs[name].review
     by_code = {row["Proposed code"]: row for row in rows}
-    for entity in entities(name, _osa(name)):
+    for entity in entities(name, _cip(name)):
         if entity.method != "denylist":
             continue
         assert entity.expected_code in by_code, f"{entity.expected_code} not proposed"
@@ -142,7 +142,7 @@ def test_no_denylist_value_is_left_in_the_exported_file(runs: Runs, name: str) -
     texts = _transformed_texts(runs, name)
     left = Counter(
         e.category
-        for e in entities(name, _osa(name))
+        for e in entities(name, _cip(name))
         if e.method == "denylist" and occurrences(e.value, texts, fold_case=True)
     )
     assert not left, f"denylist values left, by category: {dict(left)}"
@@ -157,7 +157,7 @@ def test_every_known_format_identifier_is_replaced(runs: Runs, name: str) -> Non
     texts = _transformed_texts(runs, name)
     left = Counter(
         e.category
-        for e in entities(name, _osa(name))
+        for e in entities(name, _cip(name))
         if e.method == "detection" and e.category in KNOWN_FORMAT and occurrences(e.value, texts)
     )
     assert not left, f"known-format identifiers left, by category: {dict(left)}"
@@ -175,7 +175,7 @@ def test_names_places_and_dates_reach_the_v10_threshold(runs: Runs, kind: str) -
     total: Counter[str] = Counter()
     for name in files:
         texts = _transformed_texts(runs, name)
-        for e in entities(name, _osa(name)):
+        for e in entities(name, _cip(name)):
             if e.method == "detection" and e.category in NAMES_AND_DATES:
                 total[e.category] += 1
                 found[e.category] += occurrences(e.value, texts) == 0
@@ -185,7 +185,7 @@ def test_names_places_and_dates_reach_the_v10_threshold(runs: Runs, kind: str) -
 
 
 def _allowlisted(name: str) -> set[str]:
-    lists = FIXTURES / "osa" / "lists" if _osa(name) else FIXTURES / "lists"
+    lists = FIXTURES / "cip" / "lists" if _cip(name) else FIXTURES / "lists"
     terms = set()
     for path in (lists / "allowlist.txt", FIXTURES / "lists" / "common-allowlist.txt"):
         for line in path.read_text("utf-8").splitlines():
@@ -200,7 +200,7 @@ def _kept(runs: Runs, name: str, allowlisted: bool) -> list[str]:
     terms = _allowlisted(name)
     return [
         part
-        for part, value, count in must_keep(name, _osa(name))
+        for part, value, count in must_keep(name, _cip(name))
         if (normalise(value).casefold() in terms) == allowlisted
         and occurrences(value, texts) < count
     ]
@@ -232,7 +232,7 @@ def test_common_word_traps_replaced_before_review_can_be_rejected(runs: Runs, na
     rejectable = [_words(str(row["Value"])) for row in runs[name].review if row["Decision"] is None]
     unexplained = [
         part
-        for part, value, count in must_keep(name, _osa(name))
+        for part, value, count in must_keep(name, _cip(name))
         if normalise(value).casefold() not in terms
         and occurrences(value, texts) < count
         and not any(_words(value) & words for words in rejectable)
@@ -287,7 +287,7 @@ def test_no_original_value_in_messages_report_log_or_run_records(runs: Runs, nam
     values = {
         e.value
         for release in ("v1.0", "v1.1")
-        for e in entities(name, _osa(name), release)
+        for e in entities(name, _cip(name), release)
         if e.part != "filename"
     }
     leaks = sorted(
@@ -313,8 +313,8 @@ def test_log_records_both_steps_without_file_or_study_name(runs: Runs, name: str
 
 # Default decisions (FR-40: a row without a decision is accepted) ----------------------
 
-DEFAULT_PATH = ["patient-information-sheet.docx", OSA_SOURCE.name]
-OSA_DEFAULT_CHECK_FAILS = pytest.mark.xfail(
+DEFAULT_PATH = ["patient-information-sheet.docx", CIP_SOURCE.name]
+CIP_DEFAULT_CHECK_FAILS = pytest.mark.xfail(
     strict=True,
     reason="issue #37: with every proposal accepted, values are left and the check fails",
 )
@@ -352,7 +352,7 @@ def test_default_decisions_leave_names_without_data_unchanged(runs: Runs, name: 
 @pytest.mark.parametrize(
     "name",
     [
-        pytest.param(n, marks=OSA_DEFAULT_CHECK_FAILS) if n == OSA_SOURCE.name else n
+        pytest.param(n, marks=CIP_DEFAULT_CHECK_FAILS) if n == CIP_SOURCE.name else n
         for n in DEFAULT_PATH
     ],
 )
