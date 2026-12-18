@@ -16,9 +16,9 @@ One row per proposed code, in order of first appearance:
 | Category | `PERSON`, `SITE`, `DATE`… (Appendix A of the SRS); do not change it |
 | Methods | How the value was found: `denylist`, `pattern:<name>`, `presidio:<entity>` |
 | Proposed code | The code that will replace the value; do not change it |
-| Value | The original value |
+| Value | The original value. A character that cannot be seen is shown as `<U+XXXX>`, for example `tirvo<U+00AD>platide` for a soft hyphen |
 | Occurrences | How many times the value is replaced in the file |
-| Context | About 40 characters on each side of the first occurrence, the value in brackets |
+| Context | About 40 characters on each side of the first occurrence, the value in brackets; invisible characters shown as in Value |
 | Decision | `accept`, `reject`, or empty |
 
 - An empty decision means **accepted**: by default, everything proposed is replaced (decision Q4). Reject what is not data, in particular short fragments (a single letter, "and"): an accepted value of 4 letters or digits or more is replaced everywhere in the file. Never clear or delete a row to reject a value: write `reject` in its Decision cell.
@@ -48,4 +48,4 @@ The message names the sheet and row, never a value of the file.
 
 ## Confidentiality
 
-The review file holds original values. It is created only in the run folder, with mode 0600, never in the outputs folder (SR-05), and it is deleted with the run's mapping table by `secretum purge` (FR-24), together with any copy of it saved in the run folder. Values are written as text, unchanged: a value that starts with `=`, `+`, `-` or `@` never becomes a formula, and can be copied as it is. The outputs folder is recognised by its identity, not its name, so a run folder placed inside it is refused too. An error message gives the real row number in the spreadsheet, never a value. Until the export, the run folder also holds a copy of the source (`source/`), deleted after the export, and `state.json`, which records where the run stands and the hash of the checked file, without any value.
+The review file holds original values. It is created only in the run folder, with mode 0600, never in the outputs folder (SR-05), and it is deleted with the run's mapping table by `secretum purge` (FR-24), together with any copy of it saved in the run folder. Values are written as text: a value that starts with `=`, `+`, `-` or `@` never becomes a formula, and can be copied as it is, unless it holds a character shown as `<U+XXXX>` (write such a term on the Add sheet without the mark). The outputs folder is recognised by its identity, not its name, so a run folder placed inside it is refused too. An error message gives the real row number in the spreadsheet, never a value. Until the export, the run folder also holds a copy of the source (`source/`), deleted after the export, and `state.json`, which records where the run stands and the hash of the checked file, without any value.

@@ -225,6 +225,8 @@ def test_apply_review_from_the_finder_on_the_review_file(home: Path) -> None:  #
     run_id = review.parent.name
     assert host.reasons == [f"Secretum: apply the review decisions for run {run_id}"]
     assert len(outputs(home)) == 1
+    # Asked on the reference Mac (18/12/2026): the Finder shows the exported file.
+    assert dialogs.revealed == outputs(home)
 
 
 @pytest.mark.req("FR-40")

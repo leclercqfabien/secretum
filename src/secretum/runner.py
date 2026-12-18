@@ -107,6 +107,8 @@ class RunOutcome:
     """None when only the export of an already checked file was retried."""
     exported: bool
     list_warnings: tuple[str, ...] = ()
+    exported_to: Path | None = None
+    """The exported file in the outputs folder, to show it in the Finder."""
 
 
 @dataclass(frozen=True)
@@ -425,7 +427,7 @@ def apply_review(
         path, data = _checked_file(run_dir, run_id, state)
         _export(data, config.outputs, path.name)
         _finish(run_dir, path, state, overridden=False)
-        return RunOutcome(run_id, None, exported=True)
+        return RunOutcome(run_id, None, exported=True, exported_to=config.outputs / path.name)
     if state.stage != "review":
         raise EnvironmentRefused("the review decisions of this run were already applied")
     copy, data = _source_copy(run_dir, info)
@@ -538,6 +540,7 @@ def apply_review(
         result,
         exported=result.passed,
         list_warnings=(*_warnings(lists), *copy_warnings),
+        exported_to=config.outputs / out_name if result.passed else None,
     )
 
 

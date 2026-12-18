@@ -377,6 +377,8 @@ def _apply_review(run_id: str, args: argparse.Namespace, context: Context) -> Co
             ExitStatus.OK,
             f"run {outcome.run_id}: check passed; file exported to the outputs folder",
             outcome.run_id,
+            finder=f"{outcome.run_id}: check passed; file exported to the outputs folder",
+            reveal=outcome.exported_to,
         )
     summary = "" if outcome.check is None else f" ({_check_summary(outcome.check)})"
     return CommandResult(
