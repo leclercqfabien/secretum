@@ -25,5 +25,4 @@ For the restore case, the folder `tests/fixtures/study99/source/restore/` (`mapp
 | Ground truth version (git commit of `expected/`) | Files reviewed | Findings | Decision | Reviewer | Date |
 | --- | --- | --- | --- | --- | --- |
 | cf1155a | STUDY-99: all 11 files of `expected/` against `source/`, and `restore-returned.json`; OSA: `osa/expected/protocol-osa.docx.json` | Nothing missing. Two OSA errors found by the author's cross-check and corrected by #33 before this review (text box counted twice, two tracked-change authors) | Approved | Fabien Leclercq | 2026-12-16 |
-| 23ba132 | fichiers : protocol-synopsis.docx, ae-narrative.md, word-fragmentation-traps.docx, protocol-osa.docx (notes) | RAS|
-Approved | Fabien Leclercq | 2026-12-18|
+| 23ba132 | fichiers : protocol-synopsis.docx, ae-narrative.md, word-fragmentation-traps.docx, protocol-osa.docx (notes) | RAS| Approved | Fabien Leclercq | 2026-12-18|
