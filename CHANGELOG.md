@@ -15,6 +15,7 @@ Only a version with a signed tag and an approved validation summary report is a 
 - Validation package: SRS, traceability matrix, component list, Validation Master Plan, risk assessment (high-priority modules include `runner.py`), change control and release procedure, templates for deviations, test protocols, test reports and reviews.
 - Codes, mapping tables and runs: code syntax and allocation, run IDs and folders, transformed file names, refusal of sources that hold code-like strings (FR-20 to FR-22, FR-25, FR-49, FR-62, SR-01).
 - Restore: codes back to their values, report of unknown, altered and missing codes, restored file outside the outputs folder (FR-23, FR-26, FR-27, SR-13).
+- Restore of Word and Excel files, part by part, with the formatting kept; packages that cannot be read refused (FR-26).
 - Detection, offline: denylist, patterns, Presidio with the French spaCy model, structured identifiers, initials and name columns, overlapping detections (FR-01 to FR-04, FR-07, FR-08, FR-67 to FR-71).
 - Formats: text, Markdown, CSV, Word and Excel, read and written with their layout (FR-50 to FR-55, FR-61).
 - Independent check, `neutralise` and `check` commands, run report and log (FR-41 to FR-43, FR-45, FR-47).

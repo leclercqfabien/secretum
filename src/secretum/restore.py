@@ -18,7 +18,7 @@ The restore report names codes only, never an original value (FR-27).
 import re
 import unicodedata
 from collections import Counter
-from collections.abc import Collection, Mapping
+from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
@@ -26,7 +26,10 @@ from typing import Literal
 
 from secretum.codes import CATEGORIES, TWO_DIGIT_CATEGORIES, code_category
 from secretum.io.csvfile import CsvError, parse_csv
+from secretum.io.docx import WordPackage
+from secretum.io.ooxml import Unit, UnsupportedContent
 from secretum.io.textfile import decode, encode
+from secretum.io.xlsx import ExcelPackage
 from secretum.storage import InsideForbiddenFolder, is_inside, make_private_dirs, write_new_bytes
 
 __all__ = [
@@ -35,9 +38,11 @@ __all__ = [
     "UnsupportedFormat",
     "codes_in",
     "restore_csv",
+    "restore_package",
     "restore_report",
     "restore_text",
     "restore_text_file",
+    "restore_units",
     "restored_path",
 ]
 
@@ -160,25 +165,21 @@ def _analyse(match: re.Match[str]) -> tuple[str | None, list[str]]:
     return f"{{{folded}_{int(number):0{width}d}}}", reasons
 
 
-def restore_text(
-    returned: str, mapping: Mapping[str, str], neutralised_codes: Collection[str]
-) -> RestoreResult:
-    """Restore *returned* with the run's *mapping* (FR-23)."""
-    pieces: list[str] = []
+def _scan(
+    returned: str, mapping: Mapping[str, str]
+) -> tuple[list[tuple[int, int, str]], Counter[str], list[Anomaly], set[str]]:
+    """Spans of *returned* to restore, codes restored, anomalies and codes accounted for."""
+    spans: list[tuple[int, int, str]] = []
     restored: Counter[str] = Counter()
     anomalies: list[Anomaly] = []
     accounted: set[str] = set()
-    position = 0
     for match in _CANDIDATE.finditer(returned):
         found = match.group(0)
-        pieces.append(returned[position : match.start()])
-        position = match.end()
         if found in mapping:
-            pieces.append(mapping[found])
+            spans.append((match.start(), match.end(), mapping[found]))
             restored[found] += 1
             accounted.add(found)
             continue
-        pieces.append(found)
         likely, reasons = _analyse(match)
         if likely is not None and likely in mapping:
             anomalies.append(Anomaly("altered", ", ".join(reasons), found, likely))
@@ -190,16 +191,58 @@ def restore_text(
                 Anomaly("unknown", "code-like text not in the mapping table", found, likely)
             )
         # Other candidates (unbraced words that resolve to no code) are ordinary text.
-    pieces.append(returned[position:])
-    for code in sorted(set(neutralised_codes) - accounted):
-        anomalies.append(
-            Anomaly(
-                "missing",
-                "present in the neutralised file, absent from the returned text",
-                code=code,
-            )
+    return spans, restored, anomalies, accounted
+
+
+def _missing(neutralised_codes: Collection[str], accounted: set[str]) -> list[Anomaly]:
+    return [
+        Anomaly(
+            "missing",
+            "present in the neutralised file, absent from the returned text",
+            code=code,
         )
+        for code in sorted(set(neutralised_codes) - accounted)
+    ]
+
+
+def restore_text(
+    returned: str, mapping: Mapping[str, str], neutralised_codes: Collection[str]
+) -> RestoreResult:
+    """Restore *returned* with the run's *mapping* (FR-23)."""
+    spans, restored, anomalies, accounted = _scan(returned, mapping)
+    pieces: list[str] = []
+    position = 0
+    for start, end, value in spans:
+        pieces.append(returned[position:start])
+        pieces.append(value)
+        position = end
+    pieces.append(returned[position:])
+    anomalies += _missing(neutralised_codes, accounted)
     return RestoreResult("".join(pieces), dict(sorted(restored.items())), tuple(anomalies))
+
+
+def restore_units(
+    units: Sequence[Unit], mapping: Mapping[str, str], neutralised_codes: Collection[str]
+) -> RestoreResult:
+    """Restore the text units of a Word or Excel package in place (FR-23, FR-26).
+
+    Each unit writes its values back into the parts it came from, keeping the
+    formatting of its runs or cells. The result has no text: the package holds it.
+    """
+    restored: Counter[str] = Counter()
+    anomalies: list[Anomaly] = []
+    accounted: set[str] = set()
+    for view in units:
+        # A path view reads underscores as spaces: codes are found in the stored text.
+        unit = view.raw or view
+        spans, counts, found, codes = _scan(unit.text, mapping)
+        if spans:
+            unit.apply(spans)
+        restored.update(counts)
+        anomalies += found
+        accounted |= codes
+    anomalies += _missing(neutralised_codes, accounted)
+    return RestoreResult("", dict(sorted(restored.items())), tuple(anomalies))
 
 
 def restore_report(result: RestoreResult, run_id: str, now: datetime | None = None) -> str:
@@ -241,6 +284,7 @@ def restore_report(result: RestoreResult, run_id: str, now: datetime | None = No
 
 TEXT_SUFFIXES = frozenset({".txt", ".md", ".markdown"})
 CSV_SUFFIXES = frozenset({".csv"})
+OFFICE_SUFFIXES = frozenset({".docx", ".xlsx"})
 
 
 def restore_csv(
@@ -274,6 +318,28 @@ def restore_csv(
     return RestoreResult(text, dict(sorted(restored.items())), tuple(anomalies))
 
 
+def restore_package(
+    data: bytes, suffix: str, mapping: Mapping[str, str], neutralised_codes: Collection[str]
+) -> tuple[bytes, RestoreResult]:
+    """Restore a returned Word (``.docx``) or Excel (``.xlsx``) file (FR-26).
+
+    The same readers as for neutralisation give every text of the package (body,
+    headers, footers, notes, comments, tracked changes, fields, hyperlinks, text
+    boxes, properties; cells, sheet names, formulas, defined names), so a code is
+    restored wherever it was written. Raises :class:`UnsupportedFormat` if the file
+    cannot be read or holds content that cannot be processed; the message names
+    no value.
+    """
+    kind = "Word" if suffix == ".docx" else "Excel"
+    try:
+        package = WordPackage(data) if suffix == ".docx" else ExcelPackage(data)
+        result = restore_units(package.units(), mapping, neutralised_codes)
+        restored = package.to_bytes()
+    except UnsupportedContent as error:
+        raise UnsupportedFormat(f"the returned {kind} file cannot be restored: {error}") from None
+    return restored, result
+
+
 def restored_path(sources: Path, returned_name: str, run_id: str) -> Path:
     """Destination of a restored file: ``<sources>/restored/`` (SR-13)."""
     name = Path(returned_name).name
@@ -288,29 +354,35 @@ def restore_text_file(
     neutralised_codes: Collection[str],
     outputs: Path,
 ) -> RestoreResult:
-    """Restore a text, Markdown or CSV file (FR-26); other formats come with their readers.
+    """Restore a text, Markdown, CSV, Word or Excel file (FR-26).
 
-    The encoding (UTF-8 with or without BOM, or Windows-1252) and every line ending are kept as they
-    were in the returned file. The destination shall not be inside the outputs folder
-    (SR-13); the file is written whole or not at all, and never replaces a file.
+    The encoding (UTF-8 with or without BOM, or Windows-1252) and every line ending
+    of a text file are kept as they were in the returned file; a Word or Excel file
+    is restored part by part, its formatting kept. The destination shall not be
+    inside the outputs folder (SR-13); the file is written whole or not at all, and
+    never replaces a file.
     """
     suffix = returned.suffix.lower()
-    if suffix not in TEXT_SUFFIXES | CSV_SUFFIXES:
+    if suffix not in TEXT_SUFFIXES | CSV_SUFFIXES | OFFICE_SUFFIXES:
         raise UnsupportedFormat("this file format cannot be restored in this release")
     message = "a restored file is never written to the outputs folder (SR-13)"
     resolved_out = outputs.resolve(strict=False)
     resolved_dest = destination.resolve(strict=False)
     if resolved_dest == resolved_out or resolved_out in resolved_dest.parents:
         raise ValueError(message)
-    encoded = decode(returned.read_bytes())
-    if suffix in CSV_SUFFIXES:
-        try:
-            result = restore_csv(encoded.text, mapping, neutralised_codes)
-        except CsvError as error:
-            raise UnsupportedFormat(f"the returned CSV file cannot be read: {error}") from None
+    raw = returned.read_bytes()
+    if suffix in OFFICE_SUFFIXES:
+        data, result = restore_package(raw, suffix, mapping, neutralised_codes)
     else:
-        result = restore_text(encoded.text, mapping, neutralised_codes)
-    data = encode(result.text, encoded)
+        encoded = decode(raw)
+        if suffix in CSV_SUFFIXES:
+            try:
+                result = restore_csv(encoded.text, mapping, neutralised_codes)
+            except CsvError as error:
+                raise UnsupportedFormat(f"the returned CSV file cannot be read: {error}") from None
+        else:
+            result = restore_text(encoded.text, mapping, neutralised_codes)
+        data = encode(result.text, encoded)
     existing = next(p for p in (destination.parent, *destination.parents) if p.exists())
     if is_inside(existing, outputs):  # before any folder is created
         raise ValueError(message)

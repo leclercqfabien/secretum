@@ -14,7 +14,10 @@ import pytest
 from secretum import runner
 from secretum.config import Config, DataRootLayout
 from secretum.exitcodes import ExitStatus
+from secretum.io.docx import WordPackage
+from secretum.io.xlsx import ExcelPackage
 from secretum.replace.mapping import MappingTable
+from secretum.restore import codes_in
 from secretum.runlog import read_entries
 from tests.integration.test_neutralise_command import (  # noqa: F401
     Terminal,
@@ -269,3 +272,28 @@ def test_the_returned_file_is_named_before_authentication(home: Path) -> None:  
     run_id, returned = _exported_run(home)
     _, _, err = _restore(run_id, returned, home)
     assert f"- Returned file: {returned.name}" in err
+
+
+@pytest.mark.req("FR-23")
+@pytest.mark.req("FR-26")
+@pytest.mark.req("FR-27")
+@pytest.mark.req("SR-13")
+@pytest.mark.parametrize("name", ["word-fragmentation-traps.docx", "site-list.xlsx"])
+def test_a_returned_office_file_is_restored(name: str, home: Path) -> None:  # noqa: F811
+    status, _, err = neutralise(home / "IA/Confidentiel" / name, home)
+    assert status == ExitStatus.OK, err
+    run_id = run_folder(home).name
+    (exported,) = outputs(home)
+    returned = home / "Downloads" / exported.name
+    returned.parent.mkdir()
+    shutil.copy(exported, returned)
+    status, summary, err = _restore(run_id, returned, home)
+    assert status == ExitStatus.OK, err
+    assert "code(s) restored" in str(summary["message"])
+    (restored,) = _restored(home)
+    suffix = Path(name).suffix
+    assert restored.name.endswith(f".restored-{run_id}{suffix}")
+    package = (WordPackage if suffix == ".docx" else ExcelPackage)(restored.read_bytes())
+    assert not [code for unit in package.units() for code in codes_in(unit.text)]
+    assert restored.stat().st_mode & 0o777 == 0o600
+    assert list(run_folder(home).glob("restore-*.md"))

@@ -98,6 +98,8 @@ class Unit:
     apply: Callable[[Sequence[Span]], None] = field(repr=False)
     column: str | None = None
     label: str | None = None
+    raw: "Unit | None" = field(default=None, repr=False)
+    """For a path view, the unit with the text as stored (restore writes there)."""
 
 
 def _parser() -> etree.XMLParser:
@@ -557,11 +559,11 @@ def path_view(unit: Unit) -> Unit:
         spaced = _underscores_as_spaces(unit.text)  # same length: positions stay valid
         if spaced == unit.text:
             return unit
-        return Unit(unit.part, spaced, unit.apply, unit.column, unit.label)
+        return Unit(unit.part, spaced, unit.apply, unit.column, unit.label, raw=unit)
     text, starts = decoded
     apply_raw = unit.apply
 
     def apply(spans: Sequence[Span]) -> None:
         apply_raw([(starts[start], starts[end], code) for start, end, code in spans])
 
-    return Unit(unit.part, _underscores_as_spaces(text), apply, unit.column, unit.label)
+    return Unit(unit.part, _underscores_as_spaces(text), apply, unit.column, unit.label, raw=unit)
