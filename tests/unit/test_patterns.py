@@ -72,6 +72,7 @@ def test_dates(text: str, expected: str) -> None:
         "32/01/2027",
         "13/13/2027",
         "tel 06.39.98.20.11",
+        "réf 06.12.04.20",
         "le 3 mai.",
         "planète mars",
         "you may 2027",
