@@ -441,7 +441,10 @@ def apply_review(
         lists.denylist.versions,
     )
     # The run ID added to the name is not data: the name is checked without it.
-    result = check_file(neutralised.data, name, file_format, searched, reviewed)
+    # After the review, detections next to codes that the review did not accept are
+    # reported without blocking (decision of 17/12/2026, anomaly #45).
+    accepted_values = [item.value for item in items if item.code not in rejected]
+    result = check_file(neutralised.data, name, file_format, searched, reviewed, accepted_values)
 
     # Files of an interrupted earlier attempt are replaced; the state is written
     # last, so the run moves on only once everything else is on disk.

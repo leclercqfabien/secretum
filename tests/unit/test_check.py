@@ -262,6 +262,101 @@ def test_hidden_features_follow_values_and_prefixes() -> None:
     assert not patterns["hidden rows"].search(b"<row r='2' hidden=\"1'>")
 
 
+class _SpanDetector:
+    """Reports *span* as a person wherever it appears: a NER detection."""
+
+    def __init__(self, span: str) -> None:
+        self.span = span
+
+    def detect(self, text: str) -> DetectionResult:
+        start = text.find(self.span)
+        found = (
+            ()
+            if start < 0
+            else (Detection(start, start + len(self.span), "PERSON", "presidio:PERSON"),)
+        )
+        return DetectionResult(found, (), (), ())
+
+
+@pytest.mark.req("FR-41")
+@pytest.mark.req("FR-45")
+@pytest.mark.parametrize(
+    ("text", "span", "accepted", "passed"),
+    [
+        # Before the review (no accepted values given): every detection blocks.
+        ("Opening of centres {DATE_0009}", "Opening", None, False),
+        # After the review: a detection in a part that holds a code is reported only.
+        ("Opening of centres {DATE_0009}", "Opening", [], True),
+        ("Opening of centres {DATE_0009}", "Opening", ["Martin"], True),
+        ("verified by {TERM_0001} CRAs", "TERM_0001} CRAs", ["Martin"], True),
+        # ...unless it holds an accepted value as a whole word: it should be a code.
+        ("Martin au centre {SITE_01}", "Martin", ["MARTIN"], False),
+        ("Dr Martin au centre {SITE_01}", "Dr Martin", ["Martin"], False),
+        ("vu par {SITE_01} Martin", "SITE_01} Martin", ["Martin"], False),
+        ("Martine au centre {SITE_01}", "Martine", ["Martin"], True),
+        # A part without a code is checked as before.
+        ("Opening of centres in May", "Opening", [], False),
+    ],
+)
+def test_after_review_detections_next_to_codes_do_not_block(
+    text: str, span: str, accepted: list[str] | None, passed: bool
+) -> None:
+    # Decision of 17/12/2026 (anomaly #45, option B; risk R-06).
+    result = check_file(
+        text.encode(),
+        "x.txt",
+        FileFormat.TEXT,
+        DENYLIST,
+        _SpanDetector(span),  # type: ignore[arg-type]
+        accepted,
+    )
+    assert result.passed is passed, render_check(result)
+    reported = passed and accepted is not None and "{" in text
+    assert len(result.near_codes) == (1 if reported else 0)
+    if reported:
+        (finding,) = result.near_codes
+        assert (finding.where, finding.category) == ("text, line 1", "PERSON")
+        rendered = render_check(result)
+        assert "next to codes, not accepted in the review (not blocking)" in rendered
+        assert "PERSON (presidio:PERSON) in text, line 1" in rendered
+        assert span not in rendered, "the report never shows the text"
+
+
+@pytest.mark.req("FR-41")
+def test_denylist_terms_still_block_after_review() -> None:
+    result = check_file(
+        b"Velmorance Pharma {SITE_01}",
+        "x.txt",
+        FileFormat.TEXT,
+        DENYLIST,
+        _FirstWordDetector(),  # type: ignore[arg-type]
+        [],
+    )
+    assert not result.passed and result.denylist_hits
+
+
+@pytest.mark.req("FR-41")
+def test_detections_next_to_codes_are_listed_part_by_part() -> None:
+    # Independent review of PR #51: the report says where to look, never the text.
+    data = neutralise_docx(
+        (SOURCE / "investigator-agreement.docx").read_bytes(), detector(), CodeBook(DENYLIST)
+    ).data
+    paragraphs = [text for _, text in check_module._units(data, FileFormat.DOCX)]
+    target = next(i for i, text in enumerate(paragraphs) if "{" in text and len(text) > 20)
+    span = paragraphs[target][:5]
+    result = check_file(
+        data,
+        "x.docx",
+        FileFormat.DOCX,
+        DENYLIST,
+        _SpanDetector(span),
+        [],  # type: ignore[arg-type]
+    )
+    wheres = [f.where for f in result.near_codes]
+    assert wheres and all(", item " in where for where in wheres)
+    assert result.passed
+
+
 class _DateAsPlaceDetector:
     """Reports every ISO date as a place: the NER false positive of anomaly #57."""
 

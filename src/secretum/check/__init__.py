@@ -93,6 +93,8 @@ class CheckResult:
     detections: tuple[Finding, ...]
     residual_codes: int
     features: dict[str, int]
+    # After the review: detections in a part holding a code, reported, not blocking.
+    near_codes: tuple[Finding, ...] = ()
 
     @property
     def passed(self) -> bool:
@@ -237,16 +239,31 @@ def check_file(
     file_format: FileFormat,
     denylist: Denylist,
     detector: Detector,
+    accepted: Iterable[str] | None = None,
 ) -> CheckResult:
-    """Check *data* (FR-41, FR-45). Raises the format readers' errors if unreadable."""
+    """Check *data* (FR-41, FR-45). Raises the format readers' errors if unreadable.
+
+    *accepted* is given after a human review (second step of ``neutralise``): the
+    values accepted in the review file. A detection in a part that holds a code is
+    then reported without blocking, unless it holds an accepted value as a whole
+    word (an accepted value left in clear text, "Dr Martin"): replacing
+    values by codes changes the text the model reads, and the reviewer has already
+    seen the source (decision of 17/12/2026, anomaly #45, risk R-06). Denylist terms
+    and accepted values still block.
+    """
+    reviewed = None if accepted is None else _accepted_pattern(accepted)
+    review_done = accepted is not None
     strings = list(_strings(data, file_format))
     hits = _denylist_hits(strings, file_name, denylist)
     detections: set[Finding] = set()
-    seen: dict[str, tuple[tuple[tuple[str, str], ...], int]] = {}
+    near_codes: set[Finding] = set()
+    seen: dict[str, tuple[tuple[tuple[str, str], ...], int, tuple[tuple[str, str, int], ...]]] = {}
+    numbers: Counter[str] = Counter()
     signals = 0
     content_units = list(_units(data, file_format))
     units = [*content_units, ("file name", _name_for_detection(file_name))]
     for part, text in units:
+        numbers[part] += 1
         if not text.strip():
             continue
         cached = seen.get(text)
@@ -255,19 +272,29 @@ def check_file(
             result = detector.detect(text)
             # A detection that touches a code is kept unless, once the codes are taken
             # out, only titles, spaces or punctuation remain (fail safe).
-            cached = (
-                tuple(
-                    (d.category, d.method)
-                    for d in result.detections
-                    if not _only_codes(text, d.start, d.end, codes)
-                ),
-                len(result.signals),
-            )
+            kept = [d for d in result.detections if not _only_codes(text, d.start, d.end, codes)]
+            blocking: list[tuple[str, str]] = []
+            reported: list[tuple[str, str, int]] = []
+            for d in kept:
+                after_review = review_done and bool(codes)
+                if after_review and not _holds_accepted(text[d.start : d.end], reviewed):
+                    reported.append((d.category, d.method, d.start))
+                else:
+                    blocking.append((d.category, d.method))
+            cached = (tuple(blocking), len(result.signals), tuple(reported))
             seen[text] = cached
-        found, signalled = cached
+        found, signalled, near = cached
         signals += signalled
         for category, method in found:
             detections.add(Finding("detection", category, part, method))
+        for category, method, start in near:
+            # Where to look, never the text: the line of a text file, else the
+            # number of the paragraph, cell or field in its part.
+            if part == "text":
+                where = f"text, line {text.count(chr(10), 0, start) + 1}"
+            else:
+                where = f"{part}, item {numbers[part]}"
+            near_codes.add(Finding("detection next to codes", category, where, method))
     features = _features(data, file_format)
     if signals:
         # Possible RPPS numbers: reported for a check by hand, never blocking (FR-68).
@@ -278,7 +305,20 @@ def check_file(
         tuple(sorted(detections, key=lambda f: (f.where, f.category, f.method))),
         residual,
         features,
+        tuple(sorted(near_codes, key=lambda f: (f.where, f.category, f.method))),
     )
+
+
+def _accepted_pattern(accepted: Iterable[str]) -> "re.Pattern[str] | None":
+    """One pattern matching any accepted value, folded, as a whole word."""
+    values = sorted({fold(value) for value in accepted if value.strip()}, key=len, reverse=True)
+    if not values:
+        return None
+    return re.compile(r"(?<!\w)(?:" + "|".join(re.escape(v) for v in values) + r")(?!\w)")
+
+
+def _holds_accepted(span: str, accepted: "re.Pattern[str] | None") -> bool:
+    return accepted is not None and accepted.search(fold(span)) is not None
 
 
 def render_check(result: CheckResult) -> str:
@@ -294,4 +334,7 @@ def render_check(result: CheckResult) -> str:
     if result.features:
         lines.append("To review before sending:")
         lines += [f"  - {label}: {count}" for label, count in result.features.items()]
+    if result.near_codes:
+        lines.append("Detections next to codes, not accepted in the review (not blocking):")
+        lines += [f"  - {f.category} ({f.method}) in {f.where}" for f in result.near_codes]
     return "\n".join(lines)

@@ -8,6 +8,10 @@ Only a version with a signed tag and an approved validation summary report is a 
 
 ## [Unreleased]
 
+### Changed
+
+- After the review, a new detection next to codes no longer stops the export; it is counted in the report (FR-41, anomaly #45, decision of 17/12/2026).
+
 ### Added
 
 - Foundation: `secretum` command line, notice of use (FR-63), run-time network block (SR-08), FileVault and folder checks (SR-02, SR-03), configuration (TR-08), continuous integration (TR-07).
