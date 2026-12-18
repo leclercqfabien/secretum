@@ -2,6 +2,10 @@
 
 Fictitious reference test set for Secretum (SRS TR-10). Every organisation, product, study, site, person, address, telephone number, identifier and date in this folder is invented. Any resemblance to a real organisation, product or person is coincidental. Telephone numbers use the ranges that ARCEP reserves for fiction; e-mail addresses use the reserved `.example` domain.
 
+## External test files
+
+The repository is published under EUPL-1.2. A test file produced outside this folder (by another tool, model or person) is added only after its origin is checked and it is shown to hold no real data and no third-party text, such as published protocols or descriptions of rating scales (DEV-2026-007).
+
 ## Fictitious study
 
 | Item | Value |

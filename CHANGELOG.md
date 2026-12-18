@@ -18,7 +18,6 @@ Only a version with a signed tag and an approved validation summary report is a 
 - Detection, offline: denylist, patterns, Presidio with the French spaCy model, structured identifiers, initials and name columns, overlapping detections (FR-01 to FR-04, FR-07, FR-08, FR-67 to FR-71).
 - Formats: text, Markdown, CSV, Word and Excel, read and written with their layout (FR-50 to FR-55, FR-61).
 - Independent check, `neutralise` and `check` commands, run report and log (FR-41 to FR-43, FR-45, FR-47).
-- Test set: a second fictitious study (OSA protocol, `tests/fixtures/study99/osa/`) with its ground truth and detection report.
 - Quality harness: property-based tests (Hypothesis) and mutation testing (mutmut) on the high-priority modules, continuous integration with type checking, a coverage gate, dependency audit (pip-audit), and guards on module boundaries and dependency licences (TR-05, TR-07, SR-09).
 - SRS 0.6: the independent denylist search of the check shares no code with detection (FR-41 b, Q11).
 - Review file `review.xlsx`: layout, strict reading of decisions and added terms, written only in the run folder (FR-40, SR-05).
@@ -43,6 +42,10 @@ Only a version with a signed tag and an approved validation summary report is a 
 - Automatic, advisory Gemini review of each pull request, kept in one comment, with the SRS, `CLAUDE.md` and change control as context (change control 0.6, section 3; VMP 0.8, section 5).
 - Acceptance tests: the override cases use the OSA protocol, whose check still fails with every proposal accepted after the change of FR-41 for #45 (PR #51); `investigator-agreement.docx` no longer fails there.
 - Acceptance tests: anomaly #57 (the date of the run ID in an exported file name is taken for a place on some days, so the check of that file fails) pinned by a strict xfail on a fixed date; the date-dependent case no longer turns the acceptance job red (deviation DEV-2026-005).
+
+### Removed
+
+- Test set: the second fictitious study (OSA protocol) and its tests and detection report, before the repository is published; FR-35 reworded; two test telephone numbers moved to the fictitious range (DEV-2026-007).
 
 ### Fixed
 

@@ -3,7 +3,7 @@
 | Item | Value |
 | --- | --- |
 | Document | `docs/validation/SRS.md`, first annex of the validation package |
-| Version | 0.6.10, draft for review |
+| Version | 0.6.15, draft for review |
 | Date | 16 December 2026 |
 | Author | Fabien Leclercq |
 | Status | Not approved. To be approved together with the Validation Master Plan (`VMP.md`) |
@@ -422,3 +422,4 @@ Unnumbered forms (`{SPONSOR}`) are allowed only in a denylist, when the study ha
 | 0.6.8 | 16 December 2026 | FR-23: restore refused for a run without applied decisions or purged, codes of the neutralised file taken from the mapping table; FR-27: restore report in the run folder (batch 2, task 5, `restore` command). |
 | 0.6.9 | 16 December 2026 | FR-45: `check --run` (decision of 16/12/2026: denylist terms and the run's mapping values fail the check, new detections for information); TR-15 added: maintainability audit of the v1 code before v2.0 (decision of 16/12/2026) |
 | 0.6.10 | 17 December 2026 | FR-40: an accepted value is replaced at every occurrence not covered by the allowlist, unless it has fewer than 4 letters or digits (decisions of 17/12/2026, anomaly #37) |
+| 0.6.15 | 18 December 2026 | FR-35: reason for disabling date shifting reworded; the second fictitious test study (OSA) removed from the test set (decisions of Fabien Leclercq, 18/12/2026) |
