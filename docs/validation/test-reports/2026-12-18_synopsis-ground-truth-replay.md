@@ -20,7 +20,7 @@
 | Known-format identifiers replaced | 100 % | 100.0 % (141 / 141) | Yes |
 | Names and dates in documents, before human review | ≥ 90 % | 99.3 % (148 / 149) | Yes |
 | Names and dates in listings (CSV cells), before human review | ≥ 90 % | 100.0 % (338 / 338) | Yes |
-| Independent acceptance suite | all pass or pinned | 234 passed, 2 skipped, 17 xfailed (strict, each with its anomaly) | Yes |
+| Independent acceptance suite | all pass or pinned | 237 passed, 2 skipped, 14 xfailed (strict, each with its anomaly), after merging main and #48 on 18/12/2026 (was 234 / 2 / 17 before main brought the fixes of #37, #39, #45) | Yes |
 
 The detection results are the same as in `2026-12-16_study99-detection-replay.md`: the change adds values to keep and moves no expected detection. Values to keep, before human review: 59 of 66 kept (the measurement keeps the title `Dr` of `ae-narrative.md`; the acceptance test on the review file shows it proposed, #59). The 7 values lost before review are the new false positives of the synopsis (`I`, `Critère`, `S12`, `S24`, `Signatures`, `Président`; anomaly #59) and the trap `Sainte-Marie` of `word-fragmentation-traps.docx`. By the decision of the system owner on #38 (17 December 2026), values to keep apply after human review: the acceptance test of the full review keeps them all.
 
