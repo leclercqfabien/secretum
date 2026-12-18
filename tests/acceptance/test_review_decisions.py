@@ -172,13 +172,6 @@ def test_replay_gives_the_same_proposals_codes_and_text(host: Host, name: str) -
 
 # Human review reaches 100 % (VMP section 7.1) ----------------------------------------
 
-# With the fix of #37 (PR #44), every accepted value is replaced, but the OSA check
-# still fails on Presidio detections next to codes (#45).
-OSA_REVIEWED_CHECK_FAILS = pytest.mark.xfail(
-    strict=True,
-    reason="issues #37 and #45: values left, then the check fails after a full review",
-)
-
 
 def _is_data(proposal: str, truth_value: str) -> bool:
     """What a careful reviewer accepts: the value itself, a longer span holding it, or
@@ -212,7 +205,7 @@ def _covered(value: str, kept: list[str]) -> bool:
     "name",
     [
         *STUDY99_SOURCES,
-        pytest.param(OSA_SOURCE.name, marks=OSA_REVIEWED_CHECK_FAILS),
+        OSA_SOURCE.name,
     ],
 )
 def test_after_human_review_every_value_is_replaced_and_kept_values_stay(
