@@ -109,6 +109,11 @@ def test_restore_from_the_finder_shows_a_dialog_then_authenticates(home: Path) -
     assert (home / "IA/Confidentiel/restored").exists()
     ((text, success),) = dialogs.reports
     assert success and "code(s) restored" in text
+    # Findings on the reference Mac (18/12/2026): the run ID is not repeated in the
+    # name, and the Finder shows the restored file.
+    (restored,) = (home / "IA/Confidentiel/restored").iterdir()
+    assert restored.name.count(run_id) == 1
+    assert dialogs.revealed == [restored]
 
 
 @pytest.mark.req("SR-06")

@@ -709,6 +709,8 @@ class RestoreOutcome:
     result: RestoreResult
     report_name: str
     """Name of the restore report in the run folder."""
+    restored_to: Path | None = None
+    """The restored file, to show it in the Finder."""
 
 
 def _applied_mapping(run_dir: Path, run_id: str, *, purged: str, review: str) -> MappingTable:
@@ -795,7 +797,7 @@ def restore_run(
         raise EnvironmentRefused(
             "the restore report cannot be written in the run folder; nothing was restored"
         ) from None
-    return RestoreOutcome(run_id, result, report_name)
+    return RestoreOutcome(run_id, result, report_name, restored_to=destination)
 
 
 @dataclass(frozen=True)

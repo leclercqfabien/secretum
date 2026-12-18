@@ -533,7 +533,11 @@ def _restore(args: argparse.Namespace, context: Context) -> CommandResult:
             args.run,
         )
     return CommandResult(
-        ExitStatus.OK, f"run {args.run}: {restored} code(s) restored; {where}", args.run
+        ExitStatus.OK,
+        f"run {args.run}: {restored} code(s) restored; {where}",
+        args.run,
+        finder=f"{args.run}: {restored} code(s) restored",
+        reveal=outcome.restored_to,
     )
 
 
