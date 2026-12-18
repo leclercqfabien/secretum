@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<!-- SPDX-License-Identifier: EUPL-1.2 -->
+<!-- Copyright (c) Fabien Leclercq -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Secretum</title>
+<meta name="claude:search" content="Presentation page for Secretum, a local macOS tool that neutralises sponsor-confidential content and pseudonymises personal data in clinical study documents, then restores the original values. An interactive example shows a fictitious synopsis as source, neutralised, then returned and restored. Plain black-on-white page with one red accent.">
+<link rel="canonical" href="https://leclercqfabien.github.io/secretum/en/">
+<link rel="alternate" hreflang="fr" href="https://leclercqfabien.github.io/secretum/">
+<link rel="alternate" hreflang="en" href="https://leclercqfabien.github.io/secretum/en/">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+
+<header class="top"><div class="wrap">
+  <a class="mark" href="#top" aria-label="Secretum, top of page"><svg viewBox="0 0 64 40" width="44" height="28" aria-hidden="true"><g fill="none" stroke="var(--acc)" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3C9 3 9 6 9 11V15C9 18.5 7.5 20 4 20C7.5 20 9 21.5 9 25V29C9 34 9 37 15 37"/><path d="M49 3C55 3 55 6 55 11V15C55 18.5 56.5 20 60 20C56.5 20 55 21.5 55 25V29C55 34 55 37 49 37"/></g><rect x="20" y="14.5" width="24" height="11" rx="1.5" fill="currentColor"/></svg>Secretum</a>
+  <nav aria-label="Sections">
+    <a href="#clinical-research">Clinical research</a>
+    <a href="#how-it-works">How it works</a>
+    <a href="#open-source">Open source</a>
+    <a href="#validation">Validation</a>
+    <a href="#author">Author</a>
+    <a href="#beta">Beta</a>
+    <a href="../index.html" hreflang="fr" lang="fr">Français</a>
+  </nav>
+</div></header>
+
+<main id="top">
+<section class="wrap hero">
+  <div>
+    <h1>Have a clinical study document processed by an online service, without its confidential content.</h1>
+    <p class="lead">On your Mac, Secretum replaces the names of the sponsor, product, study, sites and investigators, and personal data, with codes. The text that comes back from the online service then gets its original values back. Nothing leaves the workstation during processing.</p>
+    <ul class="facts">
+      <li><b>Beta</b> 1.0.0-beta</li>
+      <li>macOS 15 and 26, Apple silicon</li>
+      <li>Free and open source, EUPL-1.2 licence</li>
+    </ul>
+    <div class="cta">
+      <a class="btn solid" href="#beta">Become a beta tester</a>
+      <a class="btn" href="https://github.com/leclercqfabien/secretum">Source code</a>
+      <a class="btn" href="https://github.com/leclercqfabien/secretum/tree/main/docs/user-guide">User guide</a>
+    </div>
+  </div>
+
+  <figure class="spec" style="margin:0">
+    <div class="tabs" role="tablist" aria-label="Steps of the example">
+      <button role="tab" id="t0" aria-selected="false" aria-controls="doc">Source document</button>
+      <button role="tab" id="t1" aria-selected="true" aria-controls="doc">Neutralised copy</button>
+      <button role="tab" id="t2" aria-selected="false" aria-controls="doc">Returned and restored</button>
+    </div>
+    <div class="doc" id="doc" role="tabpanel" aria-live="polite"></div>
+    <div id="extra"></div>
+    <figcaption class="cap">Fictitious study STUDY-99 from the test set: sponsor, product, sites and people are invented.</figcaption>
+  </figure>
+</section>
+
+<section class="band" id="clinical-research">
+  <div class="wrap">
+    <div class="intro">
+      <h2>Built for clinical research and healthcare</h2>
+      <div>
+        <p>Study documents hold information the sponsor treats as confidential and, often, health data. Having them reviewed, translated or summarised by an online service takes them out of the controlled environment.</p>
+        <p class="soft">That is the case for the CRA who has a visit report translated, the project manager who has a protocol summarised, or the quality team who must say what left the workstation.</p>
+      </div>
+    </div>
+    <div class="ctx">
+      <div><h3>The documents</h3><p>Protocols and clinical investigation plans, synopses, investigator agreements, participant information sheets, monitoring visit reports, serious adverse event narratives, participant listings, site lists.</p></div>
+      <div><h3>The obligations</h3><p>Confidentiality clauses in agreements with the sponsor. Confidentiality of participant data required by Good Clinical Practice (ICH E6) and, for medical devices, by ISO 14155. The GDPR, which treats health data as a special category.</p></div>
+      <div><h3>What Secretum recognises</h3><p>Sponsor, product, study and registration numbers, sites, investigators, participant numbers in each study's own format, French RPPS, SIREN and SIRET numbers, IBANs, initials, names, dates, phone numbers and addresses.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="how-it-works">
+  <div class="wrap">
+    <div class="intro">
+      <h2>How it works</h2>
+      <div>
+        <p class="soft">Secretum fits before and after the online service. It runs from the command line, from a right click in the Finder (Quick Action) or from an AnythingLLM agent, which can only start detection and the check.</p>
+      </div>
+    </div>
+    <ol class="steps">
+      <li><code>propose</code><p>A language model installed on the workstation suggests terms to add to the study list. They are suggestions only.</p><p class="who">Optional</p></li>
+      <li><code>neutralise</code><p>Three detection methods: the list of terms specific to the study, patterns (numbers, dates, phone numbers) and a model that recognises names of people, places and organisations, running on the workstation. Each item found is replaced with a code. The proposed replacements are reviewed in an Excel file before they are applied.</p><p class="who">Applying the review: Touch ID</p></li>
+      <li><code>check</code><p>An independent check, sharing no code with detection, reads the output file again, including the hidden parts of a Word document. If it fails, the export is blocked.</p><p class="who">Automatic after each run</p></li>
+      <li><code>restore</code><p>The codes in the text returned by the online service are replaced with their original values. A code altered on the way is reported, never guessed.</p><p class="who">Touch ID</p></li>
+    </ol>
+  </div>
+</section>
+
+<section class="band dark" id="principles">
+  <div class="wrap">
+    <h2>Design principles</h2>
+    <div class="prin">
+      <div><h3>Replacement is deterministic code</h3><p>A model may spot or suggest. Replacement, the check and restore are done by code, and every denylist term is validated by a person.</p></div>
+      <div><h3>No network access at run time</h3><p>No outbound calls, no telemetry, no automatic updates. The only exceptions: the language model running on the workstation itself, and the one-time download of that model by the installer.</p></div>
+      <div><h3>Original values stay in the data folder</h3><p>They never appear in logs, reports or error messages. Mapping tables are confidential documents, protected by FileVault and folder permissions; Secretum refuses to run if FileVault is off.</p></div>
+      <div><h3>Pseudonymising is not anonymising</h3><p>Processing is reversible by design. Secretum never presents its output as anonymous within the meaning of the GDPR.</p></div>
+      <div><h3>When in doubt, the export is blocked</h3><p>On an error or an uncertain result, the tool stops and explains why, without quoting an original value.</p></div>
+      <div><h3>Sensitive steps need a person present</h3><p>Applying a review, overriding a blocking check, restoring values or purging a run: an agent cannot do it. The operation is shown, then confirmed with Touch ID.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="band os" id="open-source">
+  <div class="wrap">
+    <div class="intro">
+      <h2>Open source</h2>
+      <p>Secretum is free and published under the EUPL-1.2, the open source licence of the European Union. The code, the specification and the validation package are public, in the same repository.</p>
+    </div>
+    <div class="prin">
+      <div><h3>Code you can audit</h3><p>A tool that handles confidential documents must be open to reading. Your quality team or data protection officer can check what it does, and see that it sends nothing over the network.</p></div>
+      <div><h3>A validation package you can reuse</h3><p>Specification, traceability matrix, risk assessment and test protocols are published with the code. They are a starting point for qualifying the tool in your organisation.</p></div>
+      <div><h3>A European licence</h3><p>Written by the European Commission, the EUPL-1.2 has the same legal value in every language of the Union. A modified version that is distributed stays open.</p></div>
+      <div><h3>No dependence on a vendor</h3><p>No subscription, no account, no server. You can install the tool, adapt it and develop it further. Feedback and contributions go through <a href="https://github.com/leclercqfabien/secretum">the GitHub repository</a>.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="formats">
+  <div class="wrap">
+    <div class="intro">
+      <h2>Study files, with their layout kept</h2>
+      <p>Word often splits a single word into several runs, because of formatting, the spell checker or revision history. Secretum rebuilds the text of each paragraph before detection, then spreads each replacement over the runs concerned, without rewriting the paragraph.</p>
+    </div>
+    <div class="tbl">
+      <table>
+        <thead><tr><th>Format</th><th>Parts processed</th></tr></thead>
+        <tbody>
+          <tr><td>Word (.docx)</td><td>Body, tables, headers and footers, notes, comments, tracked changes, hyperlinks, fields, alternative text, document properties</td></tr>
+          <tr><td>Excel (.xlsx)</td><td>Cells, formulas, sheet names, comments, headers and footers, properties</td></tr>
+          <tr><td>CSV</td><td>Field by field, in UTF-8 or Windows-1252, encoding and line endings kept</td></tr>
+          <tr><td>Text and Markdown</td><td>Full text, encoding kept</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="soft" style="margin-top:18px">PDF with text is planned for v1.2, PowerPoint for v2.0.</p>
+  </div>
+</section>
+
+<section class="band" id="validation">
+  <div class="wrap">
+    <div class="intro">
+      <h2>Developed with its validation package</h2>
+      <p>Secretum is bespoke software, GAMP 5 category 5. Its validation package is versioned with the code: every requirement is linked to the tests that verify it, and every change goes through a human review before it is merged.</p>
+    </div>
+    <div class="nums">
+      <div><b>97</b><span>functional, technical and security requirements, 73 of them for v1.0</span></div>
+      <div><b>543</b><span>automated tests to date</span></div>
+      <div><b>0</b><span>real data in the repository</span></div>
+    </div>
+    <div class="val">
+      <div><h3>Specification and traceability</h3><p>Software requirements specification (SRS), traceability matrix requirement by requirement, list of components with their version and licence.</p></div>
+      <div><h3>Plan and risk assessment</h3><p>Validation master plan, risk assessment linking each risk to the requirements that control it, change control procedure.</p></div>
+      <div><h3>Independent acceptance tests</h3><p>Written from the specification and the command-line interface, without reading the implementation.</p></div>
+      <div><h3>Fully fictitious test sets</h3><p>Two invented studies, STUDY-99 and ORTOLAN, with a reviewed ground truth: Word documents with traps, CSV listings, a site list, adverse event narratives.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="roadmap">
+  <div class="wrap">
+    <h2>Roadmap</h2>
+    <div class="road">
+      <div class="now"><b>1.0 beta</b><p>Neutralise a sponsor document, then restore it; check a file before sending.<small>Being validated by users.</small></p></div>
+      <div><b>1.1</b><p>Pseudonymisation of participant tables, date shift per participant, a second detection model specialised in French medical text.</p></div>
+      <div><b>1.2</b><p>Review interface in the browser, PDF documents.</p></div>
+      <div><b>2.0</b><p>Direct connection to AI assistants (MCP server), PowerPoint documents.</p></div>
+      <div><b>4.0</b><p>A macOS application installed like any other, without the command line.</p></div>
+      <div><b>5.0</b><p>Windows port: confirmation with Windows Hello and disk encryption checked with BitLocker.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="author">
+  <div class="wrap intro">
+    <div><h2>The author</h2><p class="who-name">Fabien Leclercq</p><p class="soft">Consultant in clinical strategy and market access for medical devices</p><p><a href="https://www.linkedin.com/in/fabienleclercq/">LinkedIn profile</a></p></div>
+    <div>
+      <blockquote class="quote">“I created Secretum so that clinical research professionals can try AI while meeting their contractual and regulatory obligations, keeping the personal and confidential data sent online to a strict minimum.”</blockquote>
+      <p>Now a consultant to the health industry in clinical strategy and market access for medical devices, he helps create the conditions for transforming clinical research with AI. Before that, he founded Evamed, a CRO dedicated to medical devices, which he ran for 18 years. He is also a founding member of the Institut de la Recherche Clinique Appliquée (IRCAP), with Baptiste Menguy, Jean-Pierre Meunier and Jean-Sylvain Larguier.</p>
+    </div>
+  </div>
+</section>
+
+<section class="band beta" id="beta">
+  <div class="wrap intro">
+    <h2>Beta testers wanted</h2>
+    <div>
+      <p>Version 1.0.0-beta is being validated by its future users: CRAs, project managers, quality managers at CROs or sponsors. You need a Mac with Apple silicon, on macOS 15 or 26, with FileVault turned on. Installation needs no administrator rights.</p>
+      <p class="soft">You start with the fictitious studies shipped with the tool, then try it on your own documents, in your environment and under your organisation's rules. Your feedback covers detection, review and documentation, and feeds the qualification of version 1.0.</p>
+      <div class="cta"><a class="btn solid" href="mailto:secretum.tool@gmail.com?subject=Secretum%20beta">Offer to take part</a></div>
+      <p class="soft" style="margin-top:14px">By email to <b>secretum.tool@gmail.com</b>, with your role and the kind of documents you work with.</p>
+    </div>
+  </div>
+</section>
+
+<section class="band dark">
+  <div class="wrap notice">
+    <h2 style="margin-bottom:22px">Notice of use</h2>
+    <p>Secretum helps detect confidential content and personal data. It guarantees neither completeness nor anonymisation, and it does not replace human review. The user remains responsible for the processing and for every document sent.</p>
+    <p class="soft" style="font-size:16px">This notice is shown at every launch of the tool.</p>
+  </div>
+</section>
+</main>
+
+<footer><div class="wrap">
+  <span>A personal project by Fabien Leclercq, run in connection with the Institut de la Recherche Clinique Appliquée (IRCAP)</span>
+  <span>Published under the EUPL-1.2 licence</span>
+  <span>Contact: secretum.tool@gmail.com</span>
+  <a href="https://github.com/leclercqfabien/secretum">github.com/leclercqfabien/secretum</a>
+</div></footer>
+
+<script>
+{
+const nb = "";
+// Segments: plain strings, or [kind, text, note]. Kinds: v value, c code, r restored, a anomaly.
+const S = {
+  src: [
+    ["Synopsis ", ["v","VLM-2817-202"]],
+    ["Sponsor: ", ["v","Velmorance Pharma"], ". Product: ", ["v","VLM-2817"], " (", ["v","tirvoplatide"], ")."],
+    ["Coordinating investigator: Prof. ", ["v","Jean-Baptiste Petit"], ", ", ["v","Hôpital Saint-Aurèle"], "."],
+    ["Sites: ", ["v","Clinique des Tilleuls"], " (Dr ", ["v","Marie Blanc"], ", Dr ", ["v","Hugo Lemarchal"], "), ", ["v","Hôpital Saint-Aurèle"], ", ", ["v","Centre cardiologique du Val-Fleuri"], ", ", ["v","Polyclinique de la Brède"], "."],
+    ["First patient in: ", ["v","1 February 2027"], "."]
+  ],
+  neu: [
+    ["Synopsis ", ["c","{STUDY_0001}"]],
+    ["Sponsor: ", ["c","{SPONSOR}"], ". Product: ", ["c","{PRODUCT_0001}"], " (", ["c","{PRODUCT_0002}"], ")."],
+    ["Coordinating investigator: Prof. ", ["c","{INVESTIGATOR_03}"], ", ", ["c","{SITE_02}"], "."],
+    ["Sites: ", ["c","{SITE_01}"], " (Dr ", ["c","{INVESTIGATOR_01}"], ", Dr ", ["c","{INVESTIGATOR_02}"], "), ", ["c","{SITE_02}"], ", ", ["c","{SITE_03}"], ", ", ["c","{SITE_04}"], "."],
+    ["First patient in: ", ["c","{DATE_0001}"], "."]
+  ],
+  ret: [
+    ["Study summary ", ["r","VLM-2817-202"]],
+    ["The study, sponsored by ", ["r","Velmorance Pharma"], ", evaluates ", ["r","tirvoplatide"], " (", ["r","VLM-2817"], "). It is coordinated by Prof. ", ["r","Jean-Baptiste Petit"], " at ", ["a","{SITE_2}"], ". The other sites are ", ["a","{Site_01}"], ", ", ["a","{ SITE_03 }"], ", ", ["a","{CENTRE_04}"], " and ", ["a","{SITE_07}"], ". The investigator at site 1 is Dr ", ["a","INVESTIGATOR_01}"], ". The first patient is expected on ", ["r","1 February 2027"], "."]
+  ]
+};
+const anomalies = [
+  ["{SITE_2}", "number of digits changed, likely {SITE_02}"],
+  ["{Site_01}", "case changed, likely {SITE_01}"],
+  ["{ SITE_03 }", "spaces inserted, likely {SITE_03}"],
+  ["{CENTRE_04}", "category translated, likely {SITE_04}"],
+  ["INVESTIGATOR_01}", "opening brace lost"],
+  ["{SITE_07}", "code not in the mapping table"],
+  ["{INVESTIGATOR_02}", "in the neutralised copy, missing from the returned text"]
+];
+const captions = [
+  "The underlined values are the ones Secretum replaces.",
+  "A value always gets the same code within a run. This is the copy that leaves the workstation.",
+  "Text summarised by an external service, then restored. Intact codes get their values back; altered codes are left as they are and listed in the restore report."
+];
+const esc = s => s.replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const seg = x => typeof x === "string" ? esc(x) : `<span class="${x[0]}">${esc(x[1])}</span>`;
+const doc = document.getElementById("doc"), extra = document.getElementById("extra");
+const tabs = [...document.querySelectorAll(".tabs button")];
+const keys = ["src","neu","ret"];
+function show(i){
+  tabs.forEach((t,j) => { t.setAttribute("aria-selected", j===i); t.tabIndex = j===i ? 0 : -1; });
+  const lines = S[keys[i]];
+  doc.innerHTML = `<h4>${lines[0].map(seg).join("")}</h4>` + lines.slice(1).map(l => `<p>${l.map(seg).join("")}</p>`).join("");
+  extra.innerHTML = `<p class="cap">${esc(captions[i])}</p>` + (i===2 ? `<ul class="anom" aria-label="Anomalies in the restore report">${anomalies.map(a => `<li><code>${esc(a[0])}</code><span>${esc(a[1])}</span></li>`).join("")}</ul>` : "");
+}
+tabs.forEach((t,i) => {
+  t.addEventListener("click", () => show(i));
+  t.addEventListener("keydown", e => {
+    const d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+    if (d) { const n = (i + d + 3) % 3; show(n); tabs[n].focus(); }
+  });
+});
+show(1);
+}
+</script>
+</body>
+</html>
