@@ -2,6 +2,7 @@
 # Copyright (c) Fabien Leclercq
 """Review file of a run: writing and reading back the decisions (FR-40, SR-05)."""
 
+import unicodedata
 import zipfile
 from pathlib import Path
 
@@ -15,6 +16,7 @@ from secretum.review import (
     ReviewError,
     read_review,
     review_items,
+    visible,
     write_review,
 )
 
@@ -195,6 +197,62 @@ def test_values_never_become_formulas(run_dir: Path, value: str) -> None:
     cell = load_workbook(path)["Review"]["E2"]
     # Written as text, not altered: it can be copied into the Add sheet as it is.
     assert cell.data_type == "s" and cell.value == value
+
+
+def _save_like_numbers(path: Path) -> None:
+    """What Numbers did on the reference Mac (18/12/2026): each text cell is cut at
+    its first character that cannot be seen, and may come back in Unicode NFD."""
+    workbook = load_workbook(path)
+    for sheet in workbook.worksheets:
+        for row in sheet.iter_rows():
+            for cell in row:
+                if isinstance(cell.value, str):
+                    text = cell.value
+                    for index, char in enumerate(text):
+                        if char != " " and unicodedata.category(char)[0] in "CZ":
+                            text = text[:index]
+                            break
+                    cell.value = unicodedata.normalize("NFD", text)
+    workbook.save(path)
+
+
+INVISIBLE_VALUES = [
+    "tirvo\u00adplatide",  # soft hyphen, the case found on the reference Mac
+    "Belka\u200bdi",  # zero-width space
+    "M.\u00a0Durand",  # no-break space
+    "Ga\u00ebl\u202fRoux",  # narrow no-break space, and an accent
+    "Lyon\u200e",  # left-to-right mark
+]
+
+
+@pytest.mark.req("FR-40")
+@pytest.mark.parametrize("value", INVISIBLE_VALUES)
+def test_invisible_characters_survive_a_save_in_numbers(run_dir: Path, value: str) -> None:
+    text = f"Suivi par {value} au centre."
+    items = review_items([_occurrence(value, "TERM", "pattern:x", "{TERM_0001}", text)])
+    path = write_review(run_dir, items, outputs=OUTPUTS)
+    sheet = load_workbook(path)["Review"]
+    shown = sheet["E2"].value
+    # Every character can be seen, and the code point of each invisible one is named.
+    assert shown == visible(value) and "<U+" in shown
+    assert visible(shown) == shown and visible(sheet["G2"].value) == sheet["G2"].value
+    _decide(path, {1: "reject"})
+    _save_like_numbers(path)
+    assert read_review(path, items).rejected == {"{TERM_0001}"}
+
+
+@pytest.mark.req("FR-40")
+@pytest.mark.req("SR-11")
+def test_a_changed_value_is_still_refused_in_its_visible_form(run_dir: Path) -> None:
+    value = "tirvo\u00adplatide"
+    text = f"Suivi par {value} au centre."
+    items = review_items([_occurrence(value, "TERM", "pattern:x", "{TERM_0001}", text)])
+    path = write_review(run_dir, items, outputs=OUTPUTS)
+    workbook = load_workbook(path)
+    workbook["Review"]["E2"].value = "tirvoplatide"
+    workbook.save(path)
+    with pytest.raises(ReviewError, match="row 2 of the Review sheet was changed"):
+        read_review(path, items)
 
 
 @pytest.mark.req("SR-05")
