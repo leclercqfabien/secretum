@@ -136,6 +136,7 @@ def test_uninstall_keeps_the_data_folder(host: dict[str, str]) -> None:
     assert (data / "denylist.txt").read_text() == "fictitious\n"
 
 
+@pytest.mark.req("TR-02")
 def test_unknown_options_are_refused(host: dict[str, str]) -> None:
     result = _install(host, "--force")
     assert result.returncode == 1 and "unknown option" in result.stderr
