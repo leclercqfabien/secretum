@@ -929,7 +929,7 @@
     {
       "part": "body",
       "category": "POSTCODE",
-      "value": "35000",
+      "value": "35200",
       "occurrences": 1,
       "method": "detection",
       "release": "v1.0"
@@ -1089,7 +1089,7 @@
     {
       "part": "body",
       "category": "POSTCODE",
-      "value": "37000",
+      "value": "37100",
       "occurrences": 1,
       "method": "detection",
       "release": "v1.0"

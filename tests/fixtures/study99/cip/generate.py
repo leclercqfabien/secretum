@@ -91,7 +91,7 @@ PAGE = "⟦KEEP|page⟧"
 # Site code, name, city, postcode, street address, principal investigator, sub-investigator,
 # investigator e-mail, site telephone.
 SITES = [
-    ("10", "Centre hospitalier Sainte-Ombeline", "Rennes", "35000", "14 allée des Guimauves",
+    ("10", "Centre hospitalier Sainte-Ombeline", "Rennes", "35200", "14 allée des Guimauves",
      "Armelle Quintaval", "Bastien Morvillers", "a.quintaval@ste-ombeline.example", "02 61 91 37 40"),
     ("11", "Clinique urologique des Hauts-Prés", "Dijon", "21000", "3 rue du Docteur-Fargemont",
      "Noémie Kerjean-Duprat", None, "n.kerjean@hauts-pres.example", "03 53 01 22 81"),
@@ -99,7 +99,7 @@ SITES = [
      "Raphaël Sauvignac", "Clémence Page", "r.sauvignac@grand-ormeau.example", "02 61 91 58 12"),
     ("13", "Institut pelvien de Valcourt", "Montpellier", "34000", "9 impasse des Tisserands-Bleus",
      "Hortense Lavaudieu", None, "h.lavaudieu@ipvalcourt.example", "04 65 71 09 33"),
-    ("14", "Groupe hospitalier Sainte-Isaure", "Tours", "37000", "27 quai des Mésanges",
+    ("14", "Groupe hospitalier Sainte-Isaure", "Tours", "37100", "27 quai des Mésanges",
      "Yanis Bekhoucha", "Mathilde Kegel", "y.bekhoucha@gh-isaure.example", "02 61 91 74 06"),
     ("15", "Polyclinique de la Croix-Verdière", "Limoges", "87000", "61 avenue des Glycines-Hautes",
      "Lucas Ferrabouc", None, "l.ferrabouc@croix-verdiere.example", "05 36 49 81 15"),
