@@ -930,7 +930,8 @@ def narratives(out: Path, deny: dict[str, tuple[str, str, str]], subj: dict[str,
         "| ⟦DATE|10/04/2027⟧ | Arrêt de ⟦PRODUCT|tirvoplatide⟧ |",
         "| ⟦DATE|16/04/2027⟧ | Sortie |",
         "",
-        "Rédigé par ⟦PERSON|Nadia Ouellou⟧ pour " + inv(subj["site"][4]) + ".",
+        # A title alone was proposed as a place on the reference Mac (anomaly #59).
+        "Rédigé par ⟦PERSON|Nadia Ouellou⟧ pour " + inv(subj["site"][4]).replace("Dr ", "⟦KEEP|Dr⟧ ", 1) + ".",
     ]
     body = "\n".join(t.plain(line, "text") for line in md) + "\n"
     (out / "ae-narrative.md").write_text(body, encoding="utf-8", newline="\n")

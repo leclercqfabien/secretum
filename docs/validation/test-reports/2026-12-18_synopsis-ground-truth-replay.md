@@ -1,4 +1,4 @@
-# Test report 2026-12-18: STUDY-99 replay after the ground truth change of the protocol synopsis
+# Test report 2026-12-18: STUDY-99 replay after the ground truth change of the protocol synopsis and the Markdown narrative
 
 *Replay of the STUDY-99 test set (TR-11) after a change of the ground truth (change-control.md section 2, major). STUDY-99 values only (fictitious).*
 
@@ -8,7 +8,7 @@
 | Executed by | Claude (acceptance test session), automated |
 | Protocol | Test set replay (TR-11), `uv run python -m tests.support.measure`; independent acceptance suite `uv run pytest -m acceptance tests/acceptance` (VMP section 3.3) |
 | Secretum version and commit | 0.0.1, `main` at 11b3e18 with branch `claude/synopsis-false-positives` (c023c6b) |
-| Reason | Ground truth change: false positives seen by the system owner on the reference Mac in `protocol-synopsis.docx` (18 December 2026) added to its `must_keep` values (anomalies #59 and #46) |
+| Reason | Ground truth change: false positives seen by the system owner on the reference Mac in `protocol-synopsis.docx` and `ae-narrative.md` (18 December 2026) added to their `must_keep` values (anomalies #59 and #46) |
 | Environment | Linux container (not the reference workstation), Python 3.13.18; acceptance suite on the emulated macOS host |
 | Component versions | uv.lock SHA-256 `0c121a5cb493ebd6789b3c62d108eb506fb28dd8ba12cbad15167d046c637430`; presidio-analyzer 2.2.366; spaCy 3.8.21; fr-core-news-md 3.8.0 |
 
@@ -20,9 +20,9 @@
 | Known-format identifiers replaced | 100 % | 100.0 % (141 / 141) | Yes |
 | Names and dates in documents, before human review | ≥ 90 % | 99.3 % (148 / 149) | Yes |
 | Names and dates in listings (CSV cells), before human review | ≥ 90 % | 100.0 % (338 / 338) | Yes |
-| Independent acceptance suite | all pass or pinned | 234 passed, 2 skipped, 16 xfailed (strict, each with its anomaly) | Yes |
+| Independent acceptance suite | all pass or pinned | 234 passed, 2 skipped, 17 xfailed (strict, each with its anomaly) | Yes |
 
-The detection results are the same as in `2026-12-16_study99-detection-replay.md`: the change adds values to keep and moves no expected detection. Values to keep, before human review: 58 of 65 kept. The 7 values lost before review are the new false positives of the synopsis (`I`, `Critère`, `S12`, `S24`, `Signatures`, `Président`; anomaly #59) and the trap `Sainte-Marie` of `word-fragmentation-traps.docx`. By the decision of the system owner on #38 (17 December 2026), values to keep apply after human review: the acceptance test of the full review keeps them all.
+The detection results are the same as in `2026-12-16_study99-detection-replay.md`: the change adds values to keep and moves no expected detection. Values to keep, before human review: 59 of 66 kept (the measurement keeps the title `Dr` of `ae-narrative.md`; the acceptance test on the review file shows it proposed, #59). The 7 values lost before review are the new false positives of the synopsis (`I`, `Critère`, `S12`, `S24`, `Signatures`, `Président`; anomaly #59) and the trap `Sainte-Marie` of `word-fragmentation-traps.docx`. By the decision of the system owner on #38 (17 December 2026), values to keep apply after human review: the acceptance test of the full review keeps them all.
 
 ## Detail as produced by the measurement
 
@@ -81,7 +81,7 @@ The detection results are the same as in `2026-12-16_study99-detection-replay.md
 
 ### Values to keep
 
-Kept: 58 of 65 (89.2 %).
+Kept: 59 of 66 (89.4 %).
 
 | File | Value | Lost |
 | --- | --- | --- |
@@ -174,7 +174,7 @@ Detections that match no expected value and no denylist form: 63.
 - presidio-analyzer: 2.2.366
 - spacy: 3.8.21
 - fr-core-news-md: 3.8.0
-- Duration: 12.6 s
+- Duration: 12.0 s
 
 ## Coverage and mutation testing
 

@@ -378,17 +378,19 @@ SYNOPSIS = "protocol-synopsis.docx"
 
 
 @pytest.mark.xfail(
-    strict=True, reason="issue #59: week numbers, a phase numeral, nouns and a title proposed"
+    strict=True, reason="issue #59: week numbers, a phase numeral, nouns and titles proposed"
 )
 @pytest.mark.req("FR-01")
 @pytest.mark.req("FR-07")
-def test_values_to_keep_are_not_proposed_for_review(runs: Runs) -> None:
-    """The ``must_keep`` values of the synopsis (week numbers S12 and S24, "phase I",
-    common nouns, the title "Président", clinical terms) are not proposed at all."""
-    keep = {normalise(value).casefold() for _, value, _ in must_keep(SYNOPSIS)}
+@pytest.mark.parametrize("name", [SYNOPSIS, "ae-narrative.md"])
+def test_values_to_keep_are_not_proposed_for_review(runs: Runs, name: str) -> None:
+    """The ``must_keep`` values (in the synopsis: week numbers S12 and S24, "phase I",
+    common nouns, the title "Président"; in the Markdown narrative: the title "Dr"
+    alone, before an investigator's name) are not proposed at all."""
+    keep = {normalise(value).casefold() for _, value, _ in must_keep(name)}
     proposed = [
         row["Category"]
-        for row in runs[SYNOPSIS].review
+        for row in runs[name].review
         if normalise(str(row["Value"])).casefold() in keep
     ]
     assert not proposed, f"values to keep proposed, as: {sorted(proposed)}"
