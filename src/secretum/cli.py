@@ -569,7 +569,7 @@ def _run(
     prepared.append(layout)
     context = Context(config, layout, _presidio, date.today(), out, host, stdin, prompt, dialogs)
     if dialogs is not None:
-        missing = _complete_from_finder(args, layout, dialogs)
+        missing = _complete_from_finder(args, config, layout, dialogs)
         if missing is not None:
             return missing
     return HANDLERS[args.command](args, context)
@@ -588,9 +588,14 @@ def _studies(layout: DataRootLayout) -> list[str]:
 
 
 def _complete_from_finder(
-    args: argparse.Namespace, layout: DataRootLayout, dialogs: Dialogs
+    args: argparse.Namespace, config: Config, layout: DataRootLayout, dialogs: Dialogs
 ) -> CommandResult | None:
-    """Fill in what a Quick Action cannot pass: the study, or the run of a returned file."""
+    """Fill in what a Quick Action cannot pass: the study, or the run of a file."""
+    exported_run = _run_of_exported_file(args, config, layout)
+    if exported_run is not None:
+        # A file that Secretum exported was reviewed: check it as the file of its run
+        # (FR-45), not cold (finding on the reference Mac, 18/12/2026).
+        args.run, args.file = exported_run, None
     needs_study = args.command in ("neutralise", "check") and (
         getattr(args, "run", None) is None
         and getattr(args, "override", None) is None
@@ -615,6 +620,28 @@ def _complete_from_finder(
             )
         args.run = found.group(0)
     return None
+
+
+def _run_of_exported_file(
+    args: argparse.Namespace, config: Config, layout: DataRootLayout
+) -> str | None:
+    """The run of the file selected for Check, when it is a file of the outputs folder
+    named with the run ID of an existing run (FR-62); otherwise None."""
+    if args.command != "check" or args.file is None or args.run is not None:
+        return None
+    if args.override is not None or args.study is not None:
+        return None
+    path = Path(args.file)
+    parts = path.name.split(".")
+    if len(parts) < 3 or not RUN_ID.fullmatch(parts[-2]):
+        return None
+    try:
+        if path.resolve().parent != config.outputs.resolve():
+            return None
+        find_run(layout, parts[-2])
+    except (OSError, EnvironmentRefused):
+        return None
+    return parts[-2]
 
 
 def _emit(result: CommandResult, command: str, as_json: bool, out: TextIO, err: TextIO) -> None:

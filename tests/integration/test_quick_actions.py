@@ -229,6 +229,32 @@ def test_apply_review_from_the_finder_on_the_review_file(home: Path) -> None:  #
     assert dialogs.revealed == outputs(home)
 
 
+@pytest.mark.req("FR-45")
+@pytest.mark.req("FR-62")
+def test_check_of_an_exported_file_checks_its_run(home: Path) -> None:  # noqa: F811
+    # Found on the reference Mac (18/12/2026): Check on an exported file ran a cold
+    # check, which failed on the values rejected in the review.
+    review = _prepared(home)
+    status, _ = _finder(["neutralise", "--review-file", str(review)], home, FakeDialogs())
+    assert status == ExitStatus.OK
+    (exported,) = outputs(home)
+    no_study = FakeDialogs(choice=None)  # asking for a study would stop the check
+    status, summary = _finder(["check", str(exported)], home, no_study)
+    assert status == ExitStatus.OK, summary
+    assert "denylist and run values only" in str(summary["message"])
+    # A copy outside the outputs folder is checked cold: the study is asked for.
+    copy = home / "Downloads" / exported.name
+    copy.parent.mkdir()
+    shutil.copy(exported, copy)
+    status, _ = _finder(["check", str(copy)], home, FakeDialogs(choice=None))
+    assert status == ExitStatus.NOT_CONFIRMED
+    # So is a file of the outputs folder whose run ID is not a run.
+    other = exported.with_name(exported.name.replace(review.parent.name, "2000-01-01_R9999"))
+    shutil.copy(exported, other)
+    status, _ = _finder(["check", str(other)], home, FakeDialogs(choice=None))
+    assert status == ExitStatus.NOT_CONFIRMED
+
+
 @pytest.mark.req("FR-40")
 @pytest.mark.parametrize(
     "other",
