@@ -4,6 +4,7 @@
 
 import ast
 import io
+import re
 import zipfile
 from pathlib import Path
 
@@ -259,3 +260,40 @@ def test_hidden_features_follow_values_and_prefixes() -> None:
     assert patterns["hidden columns"].search(b"<col min='1' hidden='true'/>")
     assert not patterns["hidden text"].search(b"<w:vanish w:val='off'/>")
     assert not patterns["hidden rows"].search(b"<row r='2' hidden=\"1'>")
+
+
+class _DateAsPlaceDetector:
+    """Reports every ISO date as a place: the NER false positive of anomaly #57."""
+
+    def detect(self, text: str) -> DetectionResult:
+        found = tuple(
+            Detection(m.start(), m.end(), "LOCATION", "presidio:LOCATION")
+            for m in re.finditer(r"\d{4}-\d{2}-\d{2}", text)
+        )
+        return DetectionResult(found, (), (), ())
+
+
+@pytest.mark.req("FR-41")
+@pytest.mark.req("FR-62")
+@pytest.mark.parametrize(
+    ("name", "passed"),
+    [
+        ("ae-narrative.2026-12-18_R0001.txt", True),  # the run ID that Secretum adds
+        ("narrative.2026-12-18_R0012.docx", True),
+        ("ae-narrative.txt", True),
+        ("visit 2026-12-18.txt", False),  # a date written in the name by a person
+        ("visit.2026-12-18.txt", False),  # not a run ID: no run number
+        ("visit.2026-12-18_R0001 copy.txt", False),  # not at the end of the name
+        ("visit 2026-01-05.2026-12-18_R0001.txt", False),  # rest of the name still checked
+    ],
+)
+def test_run_id_of_a_transformed_name_is_not_data(name: str, passed: bool) -> None:
+    # Anomaly #57: the model read the date of the run ID as a place on some days.
+    result = check_file(
+        b"Narrative with codes only: {SPONSOR}.",
+        name,
+        FileFormat.TEXT,
+        DENYLIST,
+        _DateAsPlaceDetector(),  # type: ignore[arg-type]
+    )
+    assert result.passed is passed, render_check(result)
