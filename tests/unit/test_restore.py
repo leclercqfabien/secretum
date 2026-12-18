@@ -162,7 +162,7 @@ def test_folder_swapped_for_the_outputs_folder_is_refused(
 
 @pytest.mark.req("FR-26")
 @pytest.mark.parametrize("suffix", [".docx", ".xlsx", ".pdf", ".TXT.zip"])
-def test_formats_not_yet_supported(tmp_path: Path, suffix: str) -> None:
+def test_unsupported_or_unreadable_files_are_refused(tmp_path: Path, suffix: str) -> None:
     returned = tmp_path / f"returned{suffix}"
     returned.write_bytes(b"PK")
     with pytest.raises(UnsupportedFormat):

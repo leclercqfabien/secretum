@@ -15,6 +15,7 @@ Only a version with a signed tag and an approved validation summary report is a 
 - Validation package: SRS, traceability matrix, component list, Validation Master Plan, risk assessment (high-priority modules include `runner.py`), change control and release procedure, templates for deviations, test protocols, test reports and reviews.
 - Codes, mapping tables and runs: code syntax and allocation, run IDs and folders, transformed file names, refusal of sources that hold code-like strings (FR-20 to FR-22, FR-25, FR-49, FR-62, SR-01).
 - Restore: codes back to their values, report of unknown, altered and missing codes, restored file outside the outputs folder (FR-23, FR-26, FR-27, SR-13).
+- Restore of Word and Excel files, part by part, with the formatting kept; packages that cannot be read refused (FR-26).
 - Detection, offline: denylist, patterns, Presidio with the French spaCy model, structured identifiers, initials and name columns, overlapping detections (FR-01 to FR-04, FR-07, FR-08, FR-67 to FR-71).
 - Formats: text, Markdown, CSV, Word and Excel, read and written with their layout (FR-50 to FR-55, FR-61).
 - Independent check, `neutralise` and `check` commands, run report and log (FR-41 to FR-43, FR-45, FR-47).
@@ -34,18 +35,21 @@ Only a version with a signed tag and an approved validation summary report is a 
 - Human review record: the draft merge commit message reads `Human review: approved`; a refusal is a comment, not a merge (change-control.md 0.5, VMP 0.6).
 - Version control: this changelog, a single version number set in `pyproject.toml` and checked by `tests/unit/test_version.py`, release rules (change-control.md, sections 5 and 6).
 - `restore --run RUN_ID FILE`: human-only command that restores a returned text, Markdown or CSV file to the `restored` folder of the sources folder, with a restore report in the run folder (FR-23, FR-26, FR-27, SR-13).
+- Installer `scripts/install.sh`: environment built from `uv.lock` with hashes verified, command in `~/.local/bin`, hidden `.pth` files made visible, secretum package rebuilt at each update, uninstall that keeps the data folder (TR-02, SR-09).
 - `check --run RUN_ID`: the file of a run checked again; denylist terms and the run's mapping values fail the check, new detections are for information (FR-45). SRS TR-15: maintainability audit of the v1 code before v2.0. Risk R-24 and STUDY-99 replay report `2026-12-16_check-run-replay.md`.
 - Independent acceptance tests (`tests/acceptance/`, VMP section 6.2, control 4): written from the SRS, the user guide and the STUDY-99 ground truth, through the command line only, on an emulated macOS host off macOS, in their own CI job; anomalies #37, #40, #41, #46 and Word/Excel restore (#39) pinned by strict xfail; traps of the ground truth checked after review (decision on #38); VMP 0.7: acceptance cases that need Touch ID listed for the OQ, acceptance run after each ground truth change.
 
 ### Changed
 
 - Automatic, advisory Gemini review of each pull request, kept in one comment, with the SRS, `CLAUDE.md` and change control as context (change control 0.6, section 3; VMP 0.8, section 5).
+- Acceptance tests: the override cases use the OSA protocol, whose check still fails with every proposal accepted after the change of FR-41 for #45 (PR #51); `investigator-agreement.docx` no longer fails there.
 - Acceptance tests: anomaly #57 (the date of the run ID in an exported file name is taken for a place on some days, so the check of that file fails) pinned by a strict xfail on a fixed date; the date-dependent case no longer turns the acceptance job red (deviation DEV-2026-005).
 - STUDY-99 ground truth: false positives seen on the reference Mac in `protocol-synopsis.docx` (week numbers, phase numeral, common nouns, a title) and `ae-narrative.md` (the title `Dr` alone) added to its `must_keep` values; acceptance tests pin them (anomaly #59) and the Word style names proposed for review (anomaly #46). Ground truth review requested; replay report `2026-12-18_synopsis-ground-truth-replay.md`; deviation DEV-2026-006.
 
 ### Fixed
 
 - Automatic Gemini review: retries end before the job timeout, so a failure is reported in the comment; a manual run with an unknown pull request number stops with a clear error.
+- Review decisions: a value accepted in the review file is replaced at every occurrence outside the allowlist, not only where it was detected, and the review file gives that number of occurrences; values of fewer than 4 letters or digits only where detected, counted in the run report (FR-40, anomaly #37). Risk assessment 0.8 (R-03); replay report `2026-12-17_accepted-everywhere-replay.md`.
 - A term in both a denylist and an allowlist is now reported as a warning, by list and line without the term, on the terminal (`neutralise`, `check --study`, `check --run`) and in the run report (FR-05, FR-16, anomaly #42).
 - Allowlist: a name found by Presidio that overlaps an allowlisted term is cut, so that the allowlisted term stays in clear text and the rest of the name is still replaced (FR-05, anomaly #20).
 - Normalisation of list terms is idempotent: a character that folds to a space (U+00B8) joins the run of spaces, compatibility forms are folded before the case, and apostrophes and hyphens produced by the decomposition (U+0149, U+207B, U+2033) are mapped too (FR-06, anomaly #8).
