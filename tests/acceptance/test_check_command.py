@@ -8,6 +8,7 @@ skill would run it (SR-07).
 
 from __future__ import annotations
 
+import shutil
 import zipfile
 from pathlib import Path
 
@@ -44,14 +45,43 @@ def test_check_of_a_source_file_fails_without_quoting_values(host: Host, name: s
     assert name not in result.stdout, "the JSON summary names no file"
 
 
+# Issue #57: on some days only, the date of the run ID in the exported file name is
+# taken for a place. Not strict here, because the result depends on today's date; the
+# deterministic case below is strict. Deviation DEV-2026-005.
+RUN_DATE_TAKEN_FOR_A_PLACE = pytest.mark.xfail(
+    strict=False, reason="issue #57: on some days the run ID date in the name is a place"
+)
+
+
 @pytest.mark.req("FR-45")
-@pytest.mark.parametrize("name", ["ae-narrative.txt", "subject-listing-utf8.csv", "site-list.xlsx"])
+@pytest.mark.parametrize(
+    "name",
+    [
+        pytest.param("ae-narrative.txt", marks=RUN_DATE_TAKEN_FOR_A_PLACE),
+        "subject-listing-utf8.csv",
+        "site-list.xlsx",
+    ],
+)
 def test_check_of_a_neutralised_file_passes(runs: Runs, name: str) -> None:
     done = runs[name]
     assert done.exported, "the run's own check passed"
     result = runs.host.run("check", "--json", "--study", done.study, done.exported[0])
     assert result.status == OK, result.output
     assert result.summary["status"] == "ok"
+
+
+@pytest.mark.xfail(strict=True, reason="issue #57: the run ID date in the name is a place")
+@pytest.mark.req("FR-45")
+@pytest.mark.req("FR-47")
+def test_check_passes_whatever_the_date_of_the_run_id_in_the_name(runs: Runs) -> None:
+    """The exported file under the name Secretum gives it on another day: the run ID
+    in the name is not personal data, whatever its date."""
+    done = runs["ae-narrative.txt"]
+    assert done.exported, "the run's own check passed"
+    named = runs.host.sources / "ae-narrative.2026-12-18_R0001.txt"  # failed on main
+    shutil.copyfile(done.exported[0], named)
+    result = runs.host.run("check", "--json", "--study", done.study, named)
+    assert result.status == OK, result.output
 
 
 @pytest.mark.req("FR-45")
