@@ -45,7 +45,6 @@ Fabien Leclercq tried the installer and the four Quick Actions on the reference 
 | Apply review on the source document gave "invalid run identifier" | A clear message: Apply review works only on `review.xlsx` of a run folder | `test_apply_review_refuses_any_other_file[source]` |
 | After Neutralise, the notification was cut and pointed to a terminal | Short notification (run ID, number of values to review); a Finder window opens with `review.xlsx` selected | `test_neutralise_from_the_finder_asks_for_the_study`, `test_reveal_shows_the_file_in_the_finder` |
 | Rows were cleared to reject values | "How to review" sheet, note on the Decision header, sheet protected except the decision cells | `test_only_decisions_can_be_written_and_the_file_says_how` |
-| Apply review refused a review saved in Numbers (run R0005, `word-fragmentation-traps.docx`): "row 15 of the Review sheet was changed". Numbers had cut the Value cell at a soft hyphen (U+00AD) | A character that cannot be seen is written as `<U+XXXX>` in the Value and Context columns, and the row is compared in that form (Unicode NFC) | `test_invisible_characters_survive_a_save_in_numbers` (5 cases), `test_a_changed_value_is_still_refused_in_its_visible_form` |
 | The installer kept the old code on update | In the installer pull request (#50): `--reinstall-package secretum` | `test_a_second_run_updates_in_place` |
 
 Detection and replacement are unchanged: the STUDY-99 measurement of this report still applies. Restore from the Finder is still to be tried on the Mac.
