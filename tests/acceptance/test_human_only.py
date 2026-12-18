@@ -16,24 +16,26 @@ import stat
 import pytest
 
 from tests.acceptance.host import (
+    CIP_PATTERN,
+    CIP_STUDY,
     FINDINGS,
     FIXTURES,
     NOT_CONFIRMED,
     OK,
-    OSA_STUDY,
     USAGE,
     Host,
     needs_emulated_person,
 )
-from tests.acceptance.oracle import OSA_SOURCE
+from tests.acceptance.oracle import CIP_SOURCE
 
 NARRATIVE = FIXTURES / "source" / "ae-narrative.txt"
 # A fictitious file whose run fails the check when every proposal is accepted; used to
-# exercise the override. The OSA protocol still fails the check of the second step with
-# the change of FR-41 for #45 (detections next to codes ignored): detections away from
-# any code remain. investigator-agreement.docx no longer fails with that change. The
-# precondition is asserted: if the OSA run ever passes, this choice is revisited.
-FAILING = OSA_SOURCE
+# exercise the override. The ORTOLAN investigation plan (which replaced the OSA protocol)
+# fails the check of the second step with the change of FR-41 for #45 (detections next to
+# codes ignored): detections away from any code remain. investigator-agreement.docx no
+# longer fails with that change. The precondition is asserted: if the ORTOLAN run ever
+# passes, this choice is revisited.
+FAILING = CIP_SOURCE
 JUSTIFICATION = "Checked by hand: the remaining detection is a table heading."
 
 
@@ -103,8 +105,8 @@ def test_cancelled_authentication_changes_nothing(host: Host) -> None:
 
 
 def _failed_run(host: Host) -> str:
-    host.install_study(OSA_STUDY, lists=FIXTURES / "osa" / "lists")
-    run_id = host.first_step(host.add_source(FAILING), OSA_STUDY)
+    host.install_study(CIP_STUDY, lists=FIXTURES / "cip" / "lists", pattern=CIP_PATTERN)
+    run_id = host.first_step(host.add_source(FAILING), CIP_STUDY)
     result = host.second_step(run_id)
     assert result.status == FINDINGS, "precondition: this run's check fails"
     assert host.outputs_of(run_id) == []
@@ -118,7 +120,7 @@ def _failed_run(host: Host) -> str:
 @pytest.mark.req("SR-04")
 def test_override_exports_the_checked_file_and_records_only_the_hash(host: Host) -> None:
     run_id = _failed_run(host)
-    folder = host.run_dir(run_id, OSA_STUDY)
+    folder = host.run_dir(run_id, CIP_STUDY)
     checked = next(p for p in folder.iterdir() if p.is_file() and run_id in p.name).read_bytes()
     result = host.run_at_terminal("check", "--override", run_id, typed=JUSTIFICATION + "\n")
     assert result.status == OK, result.output
@@ -144,7 +146,7 @@ def test_override_justification_length_is_checked(host: Host, typed: str) -> Non
     result = host.run_at_terminal("check", "--override", run_id, typed=typed + "\n")
     assert result.status not in (OK, FINDINGS)
     assert host.outputs_of(run_id) == []
-    assert not (host.run_dir(run_id, OSA_STUDY) / "override.txt").exists()
+    assert not (host.run_dir(run_id, CIP_STUDY) / "override.txt").exists()
 
 
 @pytest.mark.req("FR-46")

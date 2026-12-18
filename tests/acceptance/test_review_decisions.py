@@ -16,16 +16,17 @@ import openpyxl
 import pytest
 
 from tests.acceptance.host import (
+    CIP_PATTERN,
+    CIP_STUDY,
     FINDINGS,
     FIXTURES,
     OK,
-    OSA_STUDY,
     STUDY,
     Host,
     needs_emulated_person,
 )
 from tests.acceptance.oracle import (
-    OSA_SOURCE,
+    CIP_SOURCE,
     STUDY99_SOURCES,
     decide,
     entities,
@@ -172,9 +173,9 @@ def test_replay_gives_the_same_proposals_codes_and_text(host: Host, name: str) -
 
 # Human review reaches 100 % (VMP section 7.1) ----------------------------------------
 
-# With the fix of #37 (PR #44), every accepted value is replaced, but the OSA check
+# With the fix of #37 (PR #44), every accepted value is replaced, but the ORTOLAN check
 # still fails on Presidio detections next to codes (#45).
-OSA_REVIEWED_CHECK_FAILS = pytest.mark.xfail(
+CIP_REVIEWED_CHECK_FAILS = pytest.mark.xfail(
     strict=True,
     reason="issues #37 and #45: values left, then the check fails after a full review",
 )
@@ -212,24 +213,24 @@ def _covered(value: str, kept: list[str]) -> bool:
     "name",
     [
         *STUDY99_SOURCES,
-        pytest.param(OSA_SOURCE.name, marks=OSA_REVIEWED_CHECK_FAILS),
+        pytest.param(CIP_SOURCE.name, marks=CIP_REVIEWED_CHECK_FAILS),
     ],
 )
 def test_after_human_review_every_value_is_replaced_and_kept_values_stay(
     tmp_path: Path, name: str
 ) -> None:
-    osa = name == OSA_SOURCE.name
-    study = OSA_STUDY if osa else STUDY
+    cip = name == CIP_SOURCE.name
+    study = CIP_STUDY if cip else STUDY
     host = Host(tmp_path)
     host.install_study()
-    host.install_study(OSA_STUDY, lists=FIXTURES / "osa" / "lists")
+    host.install_study(CIP_STUDY, lists=FIXTURES / "cip" / "lists", pattern=CIP_PATTERN)
     run_id = host.first_step(
-        host.add_source(OSA_SOURCE if osa else FIXTURES / "source" / name), study
+        host.add_source(CIP_SOURCE if cip else FIXTURES / "source" / name), study
     )
     review = _review(host, run_id, study)
     rows = read_review(review)
-    truth = entities(name, osa)
-    every_value = [e.value for release in ("v1.0", "v1.1") for e in entities(name, osa, release)]
+    truth = entities(name, cip)
+    every_value = [e.value for release in ("v1.0", "v1.1") for e in entities(name, cip, release)]
     # The reviewer rejects what is not data, and adds what was missed.
     rejected = {
         str(r["Value"]): "reject"
@@ -255,7 +256,7 @@ def test_after_human_review_every_value_is_replaced_and_kept_values_stay(
     )
     assert not left, f"values left after review, by category: {left}"
     lost = [
-        part for part, value, count in must_keep(name, osa) if occurrences(value, texts) < count
+        part for part, value, count in must_keep(name, cip) if occurrences(value, texts) < count
     ]
     assert not lost, f"values to keep were replaced after review, in parts: {lost}"
     assert result.status == OK, "after a complete review the check passes and the file is exported"

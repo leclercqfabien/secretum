@@ -3,9 +3,10 @@
 """Fixtures of the independent acceptance tests (VMP section 6.2, control 4).
 
 ``study_host`` is one emulated user with the STUDY-99 lists and the lists of the
-second fictitious study (OSA). ``runs`` processes each fixture file once through the
-two steps of ``neutralise`` with every proposal accepted, and keeps what a user sees:
-the review file rows, the command output, the exported file and the run folder.
+second fictitious study (ORTOLAN, a medical device investigation plan in the ISO 14155
+layout). ``runs`` processes each fixture file once through the two steps of
+``neutralise`` with every proposal accepted, and keeps what a user sees: the review
+file rows, the command output, the exported file and the run folder.
 """
 
 from __future__ import annotations
@@ -15,8 +16,8 @@ from pathlib import Path
 
 import pytest
 
-from tests.acceptance.host import FIXTURES, OSA_STUDY, REAL_MACOS, STUDY, Host, Result
-from tests.acceptance.oracle import OSA_SOURCE, read_review
+from tests.acceptance.host import CIP_PATTERN, CIP_STUDY, FIXTURES, REAL_MACOS, STUDY, Host, Result
+from tests.acceptance.oracle import CIP_SOURCE, read_review
 
 
 @dataclass
@@ -55,7 +56,7 @@ def host(tmp_path: Path) -> Host:
 def study_host(tmp_path_factory: pytest.TempPathFactory) -> Host:
     new = Host(tmp_path_factory.mktemp("acceptance"))
     new.install_study()
-    new.install_study(OSA_STUDY, lists=FIXTURES / "osa" / "lists")
+    new.install_study(CIP_STUDY, lists=FIXTURES / "cip" / "lists", pattern=CIP_PATTERN)
     return new
 
 
@@ -68,9 +69,9 @@ class Runs:
         if name not in self._done:
             if REAL_MACOS:
                 pytest.skip("needs the person's macOS authentication: run by hand during OQ")
-            osa = name == OSA_SOURCE.name
-            study = OSA_STUDY if osa else STUDY
-            source = self.host.add_source(OSA_SOURCE if osa else FIXTURES / "source" / name)
+            cip = name == CIP_SOURCE.name
+            study = CIP_STUDY if cip else STUDY
+            source = self.host.add_source(CIP_SOURCE if cip else FIXTURES / "source" / name)
             run_id = self.host.first_step(source, study)
             folder = self.host.run_dir(run_id, study)
             review = read_review(folder / "review.xlsx")
