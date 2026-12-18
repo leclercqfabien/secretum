@@ -1,6 +1,6 @@
 # STUDY-99 reference test set
 
-Fictitious reference test set for Secretum (SRS TR-10). Every organisation, product, study, site, person, address, telephone number, identifier and date in this folder is invented. Any resemblance to a real organisation, product or person is coincidental. Telephone numbers use the ranges that ARCEP reserves for fiction; e-mail addresses use the reserved `.example` domain. SIREN, SIRET and RPPS numbers with a valid check key were searched in the public registers (annuaire-entreprises.data.gouv.fr, annuaire.sante.fr) and not found there on 18 December 2026; the SIREN inside the STUDY-99 SIRET numbers has an invalid key.
+Fictitious reference test set for Secretum (SRS TR-10). Every organisation, product, study, site, person, address, telephone number, identifier and date in this folder is invented. Any resemblance to a real organisation, product or person is coincidental. Telephone numbers use the ranges that ARCEP reserves for fiction; e-mail addresses use the reserved `.example` domain. SIREN, SIRET and RPPS numbers with a valid check key were searched in the public registers (annuaire-entreprises.data.gouv.fr, annuaire.sante.fr) and not found there on 18 December 2026; the SIREN inside the STUDY-99 SIRET numbers has an invalid key. The NIR uses a commune code that does not exist (999).
 
 ## External test files
 
