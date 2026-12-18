@@ -217,6 +217,16 @@ def _words(text: str) -> set[str]:
     return {w for w in re.findall(r"[^\W\d_]{3,}", normalise(text).casefold())}
 
 
+def _rejectable_for(trap: str, proposal: str) -> bool:
+    """A proposal explains a replaced trap when they share a word of three letters or
+    more, or when the trap is a whole word of the proposal: short traps such as the
+    week number "S12" or the phase "I" have no word of three letters."""
+    if _words(trap) & _words(proposal):
+        return True
+    t, p = normalise(trap).casefold(), normalise(proposal).casefold()
+    return bool(re.search(rf"(?<![^\W_]){re.escape(t)}(?![^\W_])", p))
+
+
 @pytest.mark.req("TR-10")
 @pytest.mark.req("FR-06")
 @pytest.mark.req("FR-40")
@@ -229,13 +239,13 @@ def test_common_word_traps_replaced_before_review_can_be_rejected(runs: Runs, na
     that the traps are kept once those proposals are rejected."""
     texts = _transformed_texts(runs, name)
     terms = _allowlisted(name)
-    rejectable = [_words(str(row["Value"])) for row in runs[name].review if row["Decision"] is None]
+    rejectable = [str(row["Value"]) for row in runs[name].review if row["Decision"] is None]
     unexplained = [
         part
         for part, value, count in must_keep(name, _cip(name))
         if normalise(value).casefold() not in terms
         and occurrences(value, texts) < count
-        and not any(_words(value) & words for words in rejectable)
+        and not any(_rejectable_for(value, row) for row in rejectable)
     ]
     assert not unexplained, f"traps replaced by no rejectable proposal, in parts: {unexplained}"
 
@@ -360,3 +370,42 @@ def test_default_decisions_pass_the_check_and_export(runs: Runs, name: str) -> N
     done = runs[name]
     assert done.second.status == OK, "every proposal accepted: the check passes"
     assert len(done.exported) == 1
+
+
+# False positives seen by Fabien on his Mac (18/12/2026) --------------------------------
+
+SYNOPSIS = "protocol-synopsis.docx"
+
+
+@pytest.mark.xfail(
+    strict=True, reason="issue #59: week numbers, a phase numeral, nouns and titles proposed"
+)
+@pytest.mark.req("FR-01")
+@pytest.mark.req("FR-07")
+@pytest.mark.parametrize("name", [SYNOPSIS, "ae-narrative.md"])
+def test_values_to_keep_are_not_proposed_for_review(runs: Runs, name: str) -> None:
+    """The ``must_keep`` values (in the synopsis: week numbers S12 and S24, "phase I",
+    common nouns, the title "Président"; in the Markdown narrative: the title "Dr"
+    alone, before an investigator's name) are not proposed at all."""
+    keep = {normalise(value).casefold() for _, value, _ in must_keep(name)}
+    proposed = [
+        row["Category"]
+        for row in runs[name].review
+        if normalise(str(row["Value"])).casefold() in keep
+    ]
+    assert not proposed, f"values to keep proposed, as: {sorted(proposed)}"
+
+
+@STYLE_NAMES_REPLACED
+@pytest.mark.req("FR-01")
+@pytest.mark.req("FR-07")
+def test_style_names_are_not_proposed_for_review(runs: Runs) -> None:
+    """Word style names ("Footer Char", "No Spacing", "List") are layout, not data."""
+    styles = {name.casefold() for name in _style_names(_source(SYNOPSIS))}
+    words = {w for name in styles for w in name.split() if w.isalpha() and len(w) >= 3}
+    proposed = [
+        row["Category"]
+        for row in runs[SYNOPSIS].review
+        if str(row["Value"]).casefold() in styles | words
+    ]
+    assert not proposed, f"style names proposed, as: {sorted(proposed)}"

@@ -74,7 +74,7 @@ The repository is published under EUPL-1.2. A test file produced outside this fo
 - `method` is `denylist` when the value comes from the study denylist (FR-03), with the code it shall receive, or `detection` when it shall be found by patterns or Presidio (FR-01, FR-02).
 - `release` is `v1.1` for values that v1.0 is not required to detect (ages).
 - `note` gives the requirement that covers a less common value (see below).
-- `must_keep` lists values that shall not be replaced (allowlist and traps).
+- `must_keep` lists values that shall not be replaced (allowlist and traps). A trap that is in no allowlist (a word that the named-entity model may flag, such as `Sainte-Marie` or `Marge d'erreur`) is kept **after human review**: the model may propose it, and the reviewer rejects it (decision of Fabien Leclercq, 17 December 2026, anomaly #38). Allowlisted values are kept before and after review (FR-05). In `protocol-synopsis.docx`, it also lists the false positives seen by the system owner on the reference Mac (18 December 2026): week numbers `S12` and `S24`, the phase numeral `I`, the nouns `Critère`, `Critères`, `Centres` and `Signatures`, and the title `Président`; in `ae-narrative.md`, the title `Dr` alone before an investigator's name (anomaly #59).
 - `expected/restore-returned.json` gives the expected restore result and the anomalies that FR-23 shall report.
 
 ## Requirements added after this test set
