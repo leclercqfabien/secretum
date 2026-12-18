@@ -172,12 +172,8 @@ def test_replay_gives_the_same_proposals_codes_and_text(host: Host, name: str) -
 
 # Human review reaches 100 % (VMP section 7.1) ----------------------------------------
 
-ACCEPTED_VALUE_LEFT = pytest.mark.xfail(
-    strict=True,
-    reason="issue #37: an accepted value stays in clear text where NER did not flag it",
-)
-# On main, values are left (#37); with the fix of #37 (PR #44), every value is
-# replaced but the check still fails on Presidio detections next to codes (#45).
+# With the fix of #37 (PR #44), every accepted value is replaced, but the OSA check
+# still fails on Presidio detections next to codes (#45).
 OSA_REVIEWED_CHECK_FAILS = pytest.mark.xfail(
     strict=True,
     reason="issues #37 and #45: values left, then the check fails after a full review",
@@ -215,10 +211,7 @@ def _covered(value: str, kept: list[str]) -> bool:
 @pytest.mark.parametrize(
     "name",
     [
-        *[
-            pytest.param(n, marks=ACCEPTED_VALUE_LEFT) if n == "ae-narrative.md" else n
-            for n in STUDY99_SOURCES
-        ],
+        *STUDY99_SOURCES,
         pytest.param(OSA_SOURCE.name, marks=OSA_REVIEWED_CHECK_FAILS),
     ],
 )
