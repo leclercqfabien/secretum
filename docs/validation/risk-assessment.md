@@ -3,7 +3,7 @@
 | Item | Value |
 | --- | --- |
 | Document | `docs/validation/risk-assessment.md` |
-| Version | 0.9, draft for review |
+| Version | 0.10, draft for review |
 | Date | 16 December 2026 |
 | Author | Fabien Leclercq, with Claude (AI development tool) |
 | Status | Not approved. To be approved together with the VMP |
@@ -32,7 +32,7 @@ The priority sets the depth of verification (VMP section 3.1). The requirements 
 | R-05 | Hidden content is left in the file: comments, tracked deletions, document properties, hidden sheets, rows or columns, alternative text | Confidential or personal data sent outside, unseen by the user | H | M | 1 | L | High | FR-50, FR-52, FR-53, FR-45, FR-41 b |
 | R-06 | The check shares a defect with the replacement (common mode) and passes a file that still holds a term | Confidential content sent outside despite a passed check | H | M | 1 | L | High | FR-41 b (independent implementation), enforced by an import rule; acceptance tests VMP 6.2. Residual risk (decision of 17/12/2026, anomaly #45): after the review, a new detection in a part that holds a code does not fail the check unless it holds an accepted value as a whole word, so a value the reviewer missed and the model flags only in the transformed text can pass; it is listed in the report by part and category for a look (replay of 17/12/2026: 22 such detections on STUDY-99 and OSA, none a value of the ground truth), denylist and added terms still block, and the reviewer saw every proposal in the source |
 | R-07 | The transformed file reaches the outputs folder before or despite a failed check | File sent without control | H | L | 2 | M | Medium | FR-47, SR-11, FR-46 |
-| R-08 | A failed check is overridden, or another human-only operation is performed, by an agent | Uncontrolled export or restore | H | M | 1 | L | High | SR-06, SR-07, FR-44, FR-46 |
+| R-08 | A failed check is overridden, or another human-only operation is performed, by an agent | Uncontrolled export or restore | H | M | 1 | L | High | SR-06, SR-07, FR-44, FR-46. From a Finder Quick Action (`--dialog`, decision of 17/12/2026) the terminal is replaced by a macOS dialog that shows the operation; an agent could start a command with `--dialog`, so the macOS authentication that follows stays the barrier, and a cancelled dialog or authentication refuses the operation |
 | R-09 | Restore puts a wrong value into a code (wrong mapping, code collision, code-like string already in the source) | Wrong site, investigator or participant identifier in a trial document | H | M | 1 | L | High | FR-20, FR-21, FR-23, FR-25, FR-27, FR-49 |
 | R-10 | A code altered or dropped by the external model is silently ignored at restore | Information missing or wrong in the restored document | M | H | 1 | M | High | FR-23, FR-27 (alert on altered or missing codes) |
 | R-11 | Restore uses a mapping table that was altered or belongs to another run | Wrong values in the restored document | H | L | 2 | M | Medium | SR-01 (SHA-256 verified), FR-22 |
@@ -122,3 +122,4 @@ This assessment is reviewed when the SRS changes, after any deviation that revea
 | 0.7 | 16 December 2026 | R-24: a passing `check --run` read as "safe to send" while new detections remain (FR-45, decision of 16/12/2026) |
 | 0.8 | 17 December 2026 | R-03: an accepted value is replaced at every occurrence, not only where it was detected (FR-40, anomaly #37) |
 | 0.9 | 17 December 2026 | R-06: residual risk of detections next to codes not blocking the check after the review (decision of 17/12/2026, anomaly #45) |
+| 0.10 | 17 December 2026 | R-08: human-only operations confirmed in a macOS dialog from a Finder Quick Action. After the trial on the reference Mac (18/12/2026): a review saved in a copy was not read and the untouched review file was applied; controlled by FR-40 (only `review.xlsx` read, a newer copy stops the run) and SR-05 (copies deleted by purge); R-08 and its ratings unchanged |

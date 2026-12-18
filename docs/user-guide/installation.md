@@ -21,7 +21,8 @@ The script:
 - refuses to run as root or with `sudo`, outside macOS, or on a macOS version older than 15;
 - builds the environment in `~/.local/share/secretum/venv` (folder mode 0700) from `uv.lock`, with the hash of every package and of the French spaCy model verified (SR-09). This is the only time Secretum downloads anything (SR-08); after installation it makes no network connection;
 - clears the macOS "hidden" flag on the `.pth` files of the environment. When the Secretum folder is under `~/Documents`, macOS can mark these files hidden, Python 3.13 then skips them and the command fails with `No module named 'secretum'`;
-- links the `secretum` command into `~/.local/bin` and checks that it starts.
+- links the `secretum` command into `~/.local/bin` and checks that it starts;
+- writes the four [Finder Quick Actions](quick-actions.md) to `~/Library/Services`, replacing an earlier version.
 
 It never creates, reads or changes your data folder (`~/IA`). Running it again from a newer copy updates Secretum in place, rebuilding the secretum package even when its version number has not changed; your lists, runs and log are kept.
 
@@ -43,8 +44,4 @@ secretum --version
 scripts/install.sh --uninstall
 ```
 
-This removes `~/.local/share/secretum` and the `secretum` link. Your data folder (`~/IA`), with your lists, runs, mapping tables and log, is not touched: delete runs with `secretum purge` first if you need to.
-
-## Status
-
-The Finder Quick Actions are not created by this version of the script yet; they come with the Finder Quick Action guide.
+This removes `~/.local/share/secretum`, the `secretum` link and the Secretum Quick Actions. Your data folder (`~/IA`), with your lists, runs, mapping tables and log, is not touched: delete runs with `secretum purge` first if you need to.

@@ -23,7 +23,8 @@ site="$UV_PROJECT_ENVIRONMENT/lib/python3.13/site-packages"
 mkdir -p "$UV_PROJECT_ENVIRONMENT/bin" "$site"
 touch "$site/_secretum.pth"
 printf '#!/bin/sh\\necho "secretum 0.0.1"\\n' > "$UV_PROJECT_ENVIRONMENT/bin/secretum"
-chmod +x "$UV_PROJECT_ENVIRONMENT/bin/secretum"
+printf '#!/bin/sh\\necho "$@" >> "$FAKE_LOG/python"\\n' > "$UV_PROJECT_ENVIRONMENT/bin/python"
+chmod +x "$UV_PROJECT_ENVIRONMENT/bin/secretum" "$UV_PROJECT_ENVIRONMENT/bin/python"
 """
 
 
@@ -71,6 +72,10 @@ def test_installs_from_the_lock_file_into_the_user_account(host: dict[str, str])
     assert "nohidden" in (log / "chflags").read_text()
     assert "_secretum.pth" in (log / "chflags").read_text()
     assert "installed: secretum 0.0.1" in result.stdout
+    services = home / "Library/Services"
+    assert (log / "python").read_text().splitlines() == [
+        f"-m secretum.host.quickactions install {services} {link}"
+    ]
     assert "add " in result.stdout, "~/.local/bin is not on PATH here"
     assert not (home / "IA").exists(), "the data folder is never created by the installer"
 
@@ -124,6 +129,8 @@ def test_uninstall_keeps_the_data_folder(host: dict[str, str]) -> None:
     assert _install(host).returncode == 0
     result = _install(host, "--uninstall")
     assert result.returncode == 0, result.stderr
+    calls = (Path(host["FAKE_LOG"]) / "python").read_text().splitlines()
+    assert calls[-1] == f"-m secretum.host.quickactions remove {home / 'Library/Services'}"
     assert not (home / ".local/bin/secretum").exists()
     assert not (home / ".local/share/secretum").exists()
     assert (data / "denylist.txt").read_text() == "fictitious\n"

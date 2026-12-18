@@ -1,0 +1,98 @@
+# SPDX-License-Identifier: EUPL-1.2
+# Copyright (c) Fabien Leclercq
+"""macOS dialogs for the Finder Quick Actions (SR-06, SR-07)."""
+
+from collections.abc import Sequence
+from pathlib import Path
+
+import pytest
+
+from secretum.host import dialog
+from secretum.host.dialog import MacOSDialogs
+
+
+class _Osascript:
+    """Records the arguments of each call and answers with *outputs* in turn."""
+
+    def __init__(self, *outputs: str | None) -> None:
+        self.outputs = list(outputs)
+        self.calls: list[list[str]] = []
+
+    def __call__(self, arguments: Sequence[str]) -> str | None:
+        self.calls.append(list(arguments))
+        return self.outputs.pop(0) if self.outputs else None
+
+
+def _values(call: list[str]) -> list[str]:
+    """What follows ``--``: the values, passed as arguments, never in the script."""
+    return call[call.index("--") + 1 :]
+
+
+@pytest.mark.req("SR-06")
+@pytest.mark.parametrize(
+    ("output", "confirmed"), [("Continue", True), ("", False), (None, False), ("Cancel", False)]
+)
+def test_confirm_is_true_only_on_continue(output: str | None, confirmed: bool) -> None:
+    runner = _Osascript(output)
+    assert MacOSDialogs(runner).confirm("Secretum", 'about to "restore"\nrun') is confirmed
+    (call,) = runner.calls
+    assert _values(call) == ['about to "restore"\nrun', "Secretum"]
+    script = " ".join(call[: call.index("--")])
+    assert "restore" not in script, "text never becomes part of the script"
+    assert "giving up after" in script
+
+
+@pytest.mark.req("SR-06")
+@pytest.mark.parametrize(
+    ("output", "answer"),
+    [("=a reason typed", "a reason typed"), ("=", ""), ("\u0000", None), (None, None)],
+)
+def test_ask_returns_the_text_or_none(output: str | None, answer: str | None) -> None:
+    assert MacOSDialogs(_Osascript(output)).ask("Secretum", "Why?") == answer
+
+
+@pytest.mark.req("SR-07")
+def test_choose_returns_only_a_listed_item() -> None:
+    runner = _Osascript("=STUDY-99", "=OTHER", "", None)
+    dialogs = MacOSDialogs(runner)
+    assert dialogs.choose("Secretum", "Study:", ["STUDY-99", "OSA"]) == "STUDY-99"
+    assert _values(runner.calls[0]) == ["Secretum", "Study:", "STUDY-99", "OSA"]
+    assert dialogs.choose("Secretum", "Study:", ["STUDY-99"]) is None
+    assert dialogs.choose("Secretum", "Study:", ["STUDY-99"]) is None
+    assert dialogs.choose("Secretum", "Study:", ["STUDY-99"]) is None
+    assert dialogs.choose("Secretum", "Study:", []) is None
+
+
+def test_report_uses_a_notification_or_an_alert() -> None:
+    runner = _Osascript("", "")
+    dialogs = MacOSDialogs(runner)
+    dialogs.report("Secretum restore", "done", success=True)
+    dialogs.report("Secretum restore", "refused", success=False)
+    assert "display notification" in " ".join(runner.calls[0])
+    assert "display alert" in " ".join(runner.calls[1])
+    assert _values(runner.calls[1]) == ["refused", "Secretum restore"]
+
+
+def test_osascript_failures_are_none(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(dialog, "OSASCRIPT", "/nonexistent/osascript")
+    assert dialog.run_osascript(["-e", "return 1"]) is None
+    monkeypatch.setattr(dialog, "OSASCRIPT", "/bin/false")
+    assert dialog.run_osascript([]) is None
+    monkeypatch.setattr(dialog, "OSASCRIPT", "/bin/echo")
+    assert dialog.run_osascript(["hello"]) == "hello"
+
+
+def test_reveal_shows_the_file_in_the_finder(monkeypatch: pytest.MonkeyPatch) -> None:
+    shown: list[Path] = []
+    MacOSDialogs(_Osascript(), shown.append).reveal(Path("/runs/R/review.xlsx"))
+    assert shown == [Path("/runs/R/review.xlsx")]
+    calls: list[list[str]] = []
+    monkeypatch.setattr(dialog.subprocess, "run", lambda args, **_: calls.append(list(args)))
+    dialog.reveal_in_finder(Path("/runs/R/review.xlsx"))
+    assert calls == [["/usr/bin/open", "-R", "/runs/R/review.xlsx"]]
+
+    def fail(*_: object, **__: object) -> None:
+        raise OSError
+
+    monkeypatch.setattr(dialog.subprocess, "run", fail)
+    dialog.reveal_in_finder(Path("/x"))  # a failure is ignored: the run is done

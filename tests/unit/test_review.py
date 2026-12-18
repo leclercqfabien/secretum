@@ -2,6 +2,7 @@
 # Copyright (c) Fabien Leclercq
 """Review file of a run: writing and reading back the decisions (FR-40, SR-05)."""
 
+import unicodedata
 import zipfile
 from pathlib import Path
 
@@ -15,6 +16,7 @@ from secretum.review import (
     ReviewError,
     read_review,
     review_items,
+    visible,
     write_review,
 )
 
@@ -197,6 +199,62 @@ def test_values_never_become_formulas(run_dir: Path, value: str) -> None:
     assert cell.data_type == "s" and cell.value == value
 
 
+def _save_like_numbers(path: Path) -> None:
+    """What Numbers did on the reference Mac (18/12/2026): each text cell is cut at
+    its first character that cannot be seen, and may come back in Unicode NFD."""
+    workbook = load_workbook(path)
+    for sheet in workbook.worksheets:
+        for row in sheet.iter_rows():
+            for cell in row:
+                if isinstance(cell.value, str):
+                    text = cell.value
+                    for index, char in enumerate(text):
+                        if char != " " and unicodedata.category(char)[0] in "CZ":
+                            text = text[:index]
+                            break
+                    cell.value = unicodedata.normalize("NFD", text)
+    workbook.save(path)
+
+
+INVISIBLE_VALUES = [
+    "tirvo\u00adplatide",  # soft hyphen, the case found on the reference Mac
+    "Belka\u200bdi",  # zero-width space
+    "M.\u00a0Durand",  # no-break space
+    "Ga\u00ebl\u202fRoux",  # narrow no-break space, and an accent
+    "Lyon\u200e",  # left-to-right mark
+]
+
+
+@pytest.mark.req("FR-40")
+@pytest.mark.parametrize("value", INVISIBLE_VALUES)
+def test_invisible_characters_survive_a_save_in_numbers(run_dir: Path, value: str) -> None:
+    text = f"Suivi par {value} au centre."
+    items = review_items([_occurrence(value, "TERM", "pattern:x", "{TERM_0001}", text)])
+    path = write_review(run_dir, items, outputs=OUTPUTS)
+    sheet = load_workbook(path)["Review"]
+    shown = sheet["E2"].value
+    # Every character can be seen, and the code point of each invisible one is named.
+    assert shown == visible(value) and "<U+" in shown
+    assert visible(shown) == shown and visible(sheet["G2"].value) == sheet["G2"].value
+    _decide(path, {1: "reject"})
+    _save_like_numbers(path)
+    assert read_review(path, items).rejected == {"{TERM_0001}"}
+
+
+@pytest.mark.req("FR-40")
+@pytest.mark.req("SR-11")
+def test_a_changed_value_is_still_refused_in_its_visible_form(run_dir: Path) -> None:
+    value = "tirvo\u00adplatide"
+    text = f"Suivi par {value} au centre."
+    items = review_items([_occurrence(value, "TERM", "pattern:x", "{TERM_0001}", text)])
+    path = write_review(run_dir, items, outputs=OUTPUTS)
+    workbook = load_workbook(path)
+    workbook["Review"]["E2"].value = "tirvoplatide"
+    workbook.save(path)
+    with pytest.raises(ReviewError, match="row 2 of the Review sheet was changed"):
+        read_review(path, items)
+
+
 @pytest.mark.req("SR-05")
 def test_review_file_is_never_written_in_the_outputs_folder(tmp_path: Path) -> None:
     outputs = tmp_path / "outputs"
@@ -271,3 +329,23 @@ def test_seeded_codes_are_kept_and_numbers_are_not_reused() -> None:
     assert "{DATE_0001}" not in book.table("2027-01-12_R0001", "STUDY-99").codes
     with pytest.raises(ValueError, match="category"):
         book.seed("x", "PERSON", "{DATE_0004}")
+
+
+@pytest.mark.req("FR-40")
+def test_only_decisions_can_be_written_and_the_file_says_how(run_dir: Path) -> None:
+    # Found on the reference Mac (18/12/2026): rows were cleared to reject values.
+    items = review_items(OCCURRENCES)
+    path = write_review(run_dir, items, outputs=OUTPUTS)
+    workbook = load_workbook(path)
+    assert workbook.sheetnames == ["Review", "Add", "How to review"]
+    sheet = workbook["Review"]
+    assert sheet.protection.sheet
+    for row, item in enumerate(items, start=2):
+        assert sheet.cell(row=row, column=8).protection.locked is item.locked
+        assert all(sheet.cell(row=row, column=c).protection.locked for c in range(1, 8))
+    assert "reject" in sheet["H1"].comment.text
+    how_to = "\n".join(str(c.value) for c in workbook["How to review"]["A"])
+    assert "Never clear, delete, sort or add a row" in how_to
+    assert "review.xlsx" in how_to
+    assert not workbook["Add"].protection.sheet
+    assert read_review(path, items).rejected == frozenset()

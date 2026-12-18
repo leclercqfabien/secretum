@@ -108,6 +108,23 @@ def test_report_holds_codes_and_counts_only() -> None:
 
 
 @pytest.mark.req("FR-26")
+@pytest.mark.req("SR-13")
+@pytest.mark.parametrize(
+    ("returned", "expected"),
+    [
+        ("notes.2027-01-12_R0001.md", "notes.restored-2027-01-12_R0001.md"),
+        ("notes.md", "notes.restored-2027-01-12_R0001.md"),
+        ("notes.2027-01-12_R0002.md", "notes.2027-01-12_R0002.restored-2027-01-12_R0001.md"),
+    ],
+)
+def test_the_run_id_is_not_repeated_in_the_restored_name(
+    tmp_path: Path, returned: str, expected: str
+) -> None:
+    destination = restored_path(tmp_path, returned, "2027-01-12_R0001")
+    assert destination == tmp_path / "restored" / expected
+
+
+@pytest.mark.req("FR-26")
 def test_restore_text_file_to_the_sources_folder(tmp_path: Path) -> None:
     returned = tmp_path / "returned.md"
     returned.write_bytes(RETURNED.replace("\n", "\r\n").encode())
