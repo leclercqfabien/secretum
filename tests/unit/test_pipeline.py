@@ -202,3 +202,46 @@ def test_possible_rpps_is_a_signal() -> None:
     result = Detector(DENYLIST, ALLOWLIST).detect(text)
     assert result.detections == ()
     assert [d.method for d in result.signals] == ["pattern:rpps-possible"]
+
+
+@pytest.mark.req("FR-40")
+@pytest.mark.req("FR-05")
+def test_accepted_values_are_found_everywhere_but_not_inside_the_allowlist() -> None:
+    allowlist = parse_allowlist("Université de Toulouse\n".encode(), "STUDY-99/allowlist.txt")
+    text = "Née à Toulouse, vit à TOULOUSE, diplômée de l'université de Toulouse."
+    detector = Detector(DENYLIST, allowlist, accepted=[("Toulouse", "LOCATION")])
+    result = detector.detect(text)
+    assert [(text[d.start : d.end], d.method) for d in result.detections] == [
+        ("Toulouse", "review:accepted"),
+        ("TOULOUSE", "review:accepted"),
+    ]
+    assert [text[d.start : d.end] for d in result.excluded_by_allowlist] == ["Toulouse"]
+
+
+@pytest.mark.req("FR-40")
+@pytest.mark.req("FR-20")
+def test_a_value_detected_under_two_categories_is_one_row_with_one_code() -> None:
+    # "Florac" flagged once as a place and once as a surname: one value, one code
+    # (FR-20), so one row of the review file; accepting it replaces both.
+    text = "Née à Florac. Le Dr Florac la suit."
+    ner = _OneSpanNer((6, 12, "LOCATION"), (20, 26, "PERSON"))
+    book = CodeBook(DENYLIST, record=True)
+    replace_text(text, Detector(DENYLIST, ALLOWLIST, ner=ner).detect(text).detections, book)
+    assert {o.code for o in book.occurrences} == {"{LOCATION_0001}"}
+    accepted = Detector(DENYLIST, ALLOWLIST, ner=ner, accepted=[("Florac", "LOCATION")])
+    seeded = CodeBook(DENYLIST)
+    seeded.seed("Florac", "LOCATION", "{LOCATION_0001}")
+    replaced = replace_text(text, accepted.detect(text).detections, seeded)
+    assert replaced == "Née à {LOCATION_0001}. Le Dr {LOCATION_0001} la suit."
+
+
+class _OneSpanNer:
+    """Stands in for Presidio: returns the given spans only."""
+
+    model_version = "fake"
+
+    def __init__(self, *spans: tuple[int, int, str]) -> None:
+        self.spans = spans
+
+    def detect(self, text: str) -> list[Detection]:
+        return [Detection(s, e, c, f"presidio:{c}") for s, e, c in self.spans]

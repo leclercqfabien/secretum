@@ -42,11 +42,13 @@ Only a version with a signed tag and an approved validation summary report is a 
 ### Changed
 
 - Automatic, advisory Gemini review of each pull request, kept in one comment, with the SRS, `CLAUDE.md` and change control as context (change control 0.6, section 3; VMP 0.8, section 5).
+- Acceptance tests: the override cases use the OSA protocol, whose check still fails with every proposal accepted after the change of FR-41 for #45 (PR #51); `investigator-agreement.docx` no longer fails there.
 - Acceptance tests: anomaly #57 (the date of the run ID in an exported file name is taken for a place on some days, so the check of that file fails) pinned by a strict xfail on a fixed date; the date-dependent case no longer turns the acceptance job red (deviation DEV-2026-005).
 
 ### Fixed
 
 - Automatic Gemini review: retries end before the job timeout, so a failure is reported in the comment; a manual run with an unknown pull request number stops with a clear error.
+- Review decisions: a value accepted in the review file is replaced at every occurrence outside the allowlist, not only where it was detected, and the review file gives that number of occurrences; values of fewer than 4 letters or digits only where detected, counted in the run report (FR-40, anomaly #37). Risk assessment 0.8 (R-03); replay report `2026-12-17_accepted-everywhere-replay.md`.
 - A term in both a denylist and an allowlist is now reported as a warning, by list and line without the term, on the terminal (`neutralise`, `check --study`, `check --run`) and in the run report (FR-05, FR-16, anomaly #42).
 - Allowlist: a name found by Presidio that overlaps an allowlisted term is cut, so that the allowlisted term stays in clear text and the rest of the name is still replaced (FR-05, anomaly #20).
 - Normalisation of list terms is idempotent: a character that folds to a space (U+00B8) joins the run of spaces, compatibility forms are folded before the case, and apostrophes and hyphens produced by the decomposition (U+0149, U+207B, U+2033) are mapped too (FR-06, anomaly #8).
