@@ -10,6 +10,7 @@ Only a version with a signed tag and an approved validation summary report is a 
 
 ### Changed
 
+- Test set: the ORTOLAN sponsor SIREN and the two test RPPS numbers, found in the public registers, are replaced by numbers absent from them; ground truth updated (TR-10, FR-68, DEV-2026-007).
 - After the review, a new detection next to codes no longer stops the export; it is counted in the report (FR-41, anomaly #45, decision of 17/12/2026).
 
 ### Added
