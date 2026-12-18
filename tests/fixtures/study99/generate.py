@@ -419,7 +419,7 @@ def protocol_synopsis(out: Path, deny: dict[str, tuple[str, str, str]]) -> Truth
     add_heading(doc, t, "1. Contexte", 1)
     paragraphs = [
         "L'⟦KEEP|insuffisance cardiaque à fraction d'éjection préservée⟧ représente environ la moitié des cas d'insuffisance cardiaque. Aucun traitement n'a démontré de bénéfice sur la mortalité dans cette population.",
-        "⟦PRODUCT|VLM-2817⟧ est un inhibiteur sélectif développé par ⟦SPONSOR|Laboratoires Velmorance⟧. Les études de phase I conduites en 2025 ont montré une bonne tolérance jusqu'à 120 mg par jour.",
+        "⟦PRODUCT|VLM-2817⟧ est un inhibiteur sélectif développé par ⟦SPONSOR|Laboratoires Velmorance⟧. Les études de phase ⟦KEEP|I⟧ conduites en 2025 ont montré une bonne tolérance jusqu'à 120 mg par jour.",
         "Dans l'étude de phase Ib, un petit nombre de patients a présenté une hypotension orthostatique. Aucun ⟦KEEP|signe de Babinski⟧ ni symptôme neurologique n'a été rapporté.",
         "Le choix de la dose de 40 mg repose sur la modélisation pharmacocinétique présentée au comité scientifique de ⟦SPONSOR|Velmorance⟧ le ⟦DATE|3 mars 2026⟧.",
     ]
@@ -429,16 +429,16 @@ def protocol_synopsis(out: Path, deny: dict[str, tuple[str, str, str]]) -> Truth
     for p in [
         "Objectif principal : évaluer l'effet de ⟦PRODUCT|tirvoplatide⟧ sur la capacité d'effort, mesurée par le ⟦KEEP|test de marche de six minutes⟧, à la semaine 24.",
         "Objectifs secondaires : évolution du ⟦KEEP|NT-proBNP⟧, de la ⟦KEEP|FEVG⟧, de la ⟦KEEP|classification NYHA⟧ et de l'⟦KEEP|échelle de Borg⟧.",
-        "Critère exploratoire : ⟦KEEP|score de Rankin modifié⟧ chez les patients ayant un antécédent d'accident vasculaire cérébral, et recherche d'une ⟦KEEP|maladie de Parkinson⟧ associée.",
+        "⟦KEEP|Critère⟧ exploratoire : ⟦KEEP|score de Rankin modifié⟧ chez les patients ayant un antécédent d'accident vasculaire cérébral, et recherche d'une ⟦KEEP|maladie de Parkinson⟧ associée.",
     ]:
         add_par(doc, t, p)
     add_heading(doc, t, "3. Population", 1)
     for p in [
         "Patients âgés de 50 ans ou plus, en ⟦KEEP|classification NYHA⟧ II ou III, avec une ⟦KEEP|FEVG⟧ supérieure ou égale à 50 %, et un ⟦KEEP|BNP⟧ élevé.",
-        "Critères de non-inclusion : traitement par ⟦KEEP|furosémide⟧ à plus de 80 mg par jour, insuffisance rénale sévère, grossesse.",
+        "⟦KEEP|Critères⟧ de non-inclusion : traitement par ⟦KEEP|furosémide⟧ à plus de 80 mg par jour, insuffisance rénale sévère, grossesse.",
     ]:
         add_par(doc, t, p)
-    add_heading(doc, t, "4. Centres et investigateurs", 1)
+    add_heading(doc, t, "4. ⟦KEEP|Centres⟧ et investigateurs", 1)
     rows = [["Centre", "Ville", "Investigateur principal", "Co-investigateur"]]
     for s in SITES:
         rows.append([
@@ -452,7 +452,7 @@ def protocol_synopsis(out: Path, deny: dict[str, tuple[str, str, str]]) -> Truth
     for p in [
         "Premier patient inclus : ⟦DATE|1er février 2027⟧. Dernier patient inclus : ⟦DATE|30 septembre 2027⟧. Fin de l'étude : ⟦DATE|mars 2028⟧.",
         "Le protocole a été approuvé par le Comité de protection des personnes le ⟦DATE|douze novembre deux mille vingt-six⟧.",
-        "Les visites ont lieu à J1, S4, S12 et S24, avec une fenêtre de plus ou moins trois jours.",
+        "Les visites ont lieu à J1, S4, ⟦KEEP|S12⟧ et ⟦KEEP|S24⟧, avec une fenêtre de plus ou moins trois jours.",
     ]:
         add_par(doc, t, p)
     add_heading(doc, t, "6. Statistiques", 1)
@@ -465,8 +465,8 @@ def protocol_synopsis(out: Path, deny: dict[str, tuple[str, str, str]]) -> Truth
         add_par(doc, t, f"6.{i + 1}. {filler}")
         if i % 10 == 4:
             add_par(doc, t, "Toute question méthodologique est adressée à ⟦SPONSOR|Velmorance Pharma⟧, département de biostatistique.")
-    add_heading(doc, t, "7. Signatures", 1)
-    add_par(doc, t, f"Pour le promoteur : M. ⟦PERSON|Laurent Ferrand-Valcourt⟧, Président. Pour les investigateurs : {inv('Jean-Baptiste Petit')}, coordonnateur.")
+    add_heading(doc, t, "7. ⟦KEEP|Signatures⟧", 1)
+    add_par(doc, t, f"Pour le promoteur : M. ⟦PERSON|Laurent Ferrand-Valcourt⟧, ⟦KEEP|Président⟧. Pour les investigateurs : {inv('Jean-Baptiste Petit')}, coordonnateur.")
     add_par(doc, t, "Version 2.0 du ⟦DATE|14 octobre 2026⟧, remplaçant la version 1.0 du ⟦DATE|2 juin 2026⟧.")
     t.notes.append("Protocol version dates are DATE detections; the user may keep them in the review file (FR-36).")
     t.notes.append("E-mail addresses on the sponsor domain contain a denylist term: one EMAIL code is expected for the whole address (FR-70).")
