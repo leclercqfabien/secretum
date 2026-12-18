@@ -61,8 +61,12 @@ install() {
     say "building the environment in ${VENV} from uv.lock (hashes verified)..."
     mkdir -p "${PREFIX}" "${BIN}"
     chmod 0700 "${PREFIX}"
+    # The secretum wheel is rebuilt from the checkout at each run: without
+    # --reinstall-package, uv reuses a cached wheel of the same version number and
+    # an update installs the old code (found on the reference Mac, 18/12/2026).
     UV_PROJECT_ENVIRONMENT="${VENV}" uv sync \
-        --project "${REPO}" --frozen --no-dev --no-editable --quiet ||
+        --project "${REPO}" --frozen --no-dev --no-editable \
+        --reinstall-package secretum --quiet ||
         fail "uv could not build the environment; nothing was linked."
     unhide_pth
     [ -x "${VENV}/bin/secretum" ] || fail "the secretum command was not built."

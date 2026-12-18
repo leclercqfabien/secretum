@@ -24,7 +24,7 @@ The script:
 - links the `secretum` command into `~/.local/bin` and checks that it starts;
 - writes the four [Finder Quick Actions](quick-actions.md) to `~/Library/Services`, replacing an earlier version.
 
-It never creates, reads or changes your data folder (`~/IA`). Running it again from a newer copy updates Secretum in place; your lists, runs and log are kept.
+It never creates, reads or changes your data folder (`~/IA`). Running it again from a newer copy updates Secretum in place, rebuilding the secretum package even when its version number has not changed; your lists, runs and log are kept.
 
 If the script says that `~/.local/bin` is not on your PATH, add this line to `~/.zshrc`, then open a new Terminal window:
 
