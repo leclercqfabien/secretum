@@ -43,6 +43,7 @@ Only a version with a signed tag and an approved validation summary report is a 
 
 ### Fixed
 
+- Check: the run ID at the end of an exported file name is no longer read by the new detection, which took its date for a place on some days and failed the check of a file Secretum had exported (FR-41, anomaly #57). Risk assessment 0.11; replay report `2026-12-18_name-run-id-replay.md`.
 - Automatic Gemini review: retries end before the job timeout, so a failure is reported in the comment; a manual run with an unknown pull request number stops with a clear error.
 - A term in both a denylist and an allowlist is now reported as a warning, by list and line without the term, on the terminal (`neutralise`, `check --study`, `check --run`) and in the run report (FR-05, FR-16, anomaly #42).
 - Allowlist: a name found by Presidio that overlaps an allowlisted term is cut, so that the allowlisted term stays in clear text and the rest of the name is still replaced (FR-05, anomaly #20).
