@@ -296,6 +296,7 @@
     "Case 3: the hyperlink target is stored in word/_rels/document.xml.rels.",
     "Case 7: comment initials 'MB' are an indirect identifier; expected to be replaced together with the author.",
     "Case 12: the spellings in the file differ from the denylist (soft hyphen, no-break space, line break, upper case, no accent).",
-    "Case 14: 'blanc', 'petit' and 'Sainte-Marie' shall not be replaced, although 'Marie Blanc' and 'Pr Petit' are denylist terms."
+    "Case 14: 'blanc', 'petit' and 'Sainte-Marie' shall not be replaced, although 'Marie Blanc' and 'Pr Petit' are denylist terms.",
+    "Case 14: 'Sainte-Marie' is in no allowlist; it is kept after human review (the model may propose it, the reviewer rejects it; decision of 17/12/2026, anomaly #38)."
   ]
 }
