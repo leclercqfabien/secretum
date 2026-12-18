@@ -80,6 +80,9 @@ def test_a_second_run_updates_in_place(host: dict[str, str]) -> None:
     assert _install(host).returncode == 0
     assert _install(host).returncode == 0
     assert (Path(host["HOME"]) / ".local/bin/secretum").is_symlink()
+    # The same version number must not bring back a cached wheel of older code.
+    calls = (Path(host["FAKE_LOG"]) / "uv").read_text().splitlines()
+    assert len(calls) == 2 and all("--reinstall-package secretum" in c for c in calls)
 
 
 @pytest.mark.req("TR-02")
