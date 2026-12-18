@@ -7,18 +7,26 @@ methods, proposed code, original value, number of occurrences and the context of
 the first one. The user writes ``accept`` or ``reject`` in the Decision column,
 or leaves it empty (accepted, decision Q4), and may list terms to add on the
 ``Add`` sheet. Denylist matches are listed for information and cannot be
-rejected.
+rejected. A third sheet says how to review; on the Review sheet only the Decision
+cells can be changed (sheet protection without password, against accidents).
 
 The file holds original values: it is written only in a run folder, with mode
 0600, and never in the outputs folder (SR-05). Reading it back is strict: a file
 that cannot be read, a changed row, a missing or extra row, or an invalid
 decision stops the run (SR-11). Messages never quote a value of the file.
 
+A character that cannot be seen (soft hyphen, zero-width or bidirectional mark,
+control character, any space but U+0020) is written as ``<U+XXXX>`` in the Value
+and Context columns: Numbers drops or cuts such characters when it saves, which
+made the row look changed (finding on the reference Mac, 18/12/2026). The row is
+compared with the same visible form, in Unicode NFC.
+
 Applying the decisions is a human-only operation (SR-06, SR-07); this module only
 writes and reads the file.
 """
 
 import io
+import unicodedata
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -40,6 +48,7 @@ __all__ = [
     "ReviewItem",
     "read_review",
     "review_items",
+    "visible",
     "write_review",
 ]
 
@@ -57,9 +66,38 @@ HEADERS = (
     "Decision",
 )
 ADD_HEADERS = ("Term", "Category")
+HOW_TO_SHEET = "How to review"
+HOW_TO = (
+    "How to review (decision of 18/12/2026)",
+    "1. On the Review sheet, write only in the Decision column.",
+    "2. Leave Decision empty, or write accept, to replace the value by its code.",
+    "3. Write reject to keep the value in clear text.",
+    "4. Never clear, delete, sort or add a row: a missing or changed row stops the run.",
+    "   A character that cannot be seen is shown as <U+XXXX> (for example <U+00AD>, a"
+    " soft hyphen); the value itself is unchanged.",
+    "5. To replace a term that was not found, write it on the Add sheet, with its category.",
+    "6. Save this file under its own name, review.xlsx, in the run folder. A copy or an"
+    " export under another name is not read; delete it, or purge the run.",
+    "The other columns are protected against accidental changes.",
+)
 CONTEXT_CHARS = 40
 MAX_TERM = 200
 _DECISIONS = {"": False, "accept": False, "reject": True}
+
+
+_INVISIBLE = frozenset(("Cc", "Cf", "Cn", "Co", "Cs", "Zl", "Zp", "Zs"))
+
+
+def visible(text: str) -> str:
+    """*text* with each character that cannot be seen written as ``<U+XXXX>``.
+
+    Ordinary spaces (U+0020) are kept. The form is only shown in the review file and
+    compared when it is read back; it is never turned back into a value.
+    """
+    return "".join(
+        f"<U+{ord(char):04X}>" if char != " " and unicodedata.category(char) in _INVISIBLE else char
+        for char in text
+    )
 
 
 class ReviewError(Exception):
@@ -161,7 +199,8 @@ def write_review(run_dir: Path, items: Sequence[ReviewItem], *, outputs: Path) -
     if run_dir.parent.name != "runs":
         raise ReviewError("the review file is written only in a run folder (SR-05)")
     from openpyxl import Workbook
-    from openpyxl.styles import Font
+    from openpyxl.comments import Comment
+    from openpyxl.styles import Font, Protection
     from openpyxl.worksheet.datavalidation import DataValidation
 
     workbook = Workbook()
@@ -177,9 +216,9 @@ def write_review(run_dir: Path, items: Sequence[ReviewItem], *, outputs: Path) -
                 item.category,
                 ", ".join(item.methods),
                 item.code,
-                item.value,
+                visible(item.value),
                 item.occurrences,
-                item.context,
+                visible(item.context),
                 "accept (denylist)" if item.locked else "",
             ]
         )
@@ -196,10 +235,27 @@ def write_review(run_dir: Path, items: Sequence[ReviewItem], *, outputs: Path) -
         choices.add(f"H2:H{len(items) + 1}")
     for column, width in zip("ABCDEFGH", (6, 14, 24, 18, 30, 12, 70, 18), strict=True):
         sheet.column_dimensions[column].width = width
+    # Only the Decision column can be written (a sheet protection without password,
+    # against accidental changes; denylist matches stay locked).
+    sheet["H1"].comment = Comment(
+        "Empty or accept: replaced. reject: kept in clear text. Never clear or delete a"
+        " row. See the sheet 'How to review'.",
+        "Secretum",
+    )
+    for row, item in enumerate(items, start=2):
+        if not item.locked:
+            sheet.cell(row=row, column=8).protection = Protection(locked=False)
+    sheet.protection.sheet = True
+    sheet.protection.formatColumns = False
     additions = workbook.create_sheet(ADD_SHEET)
     additions.append(ADD_HEADERS)
     for cell in additions[1]:
         cell.font = Font(bold=True)
+    how_to = workbook.create_sheet(HOW_TO_SHEET)
+    for line in HOW_TO:
+        how_to.append([line])
+    how_to["A1"].font = Font(bold=True)
+    how_to.column_dimensions["A"].width = 110
     buffer = io.BytesIO()
     workbook.save(buffer)
     try:
@@ -265,10 +321,11 @@ def _rejected(rows: list[Row], items: Sequence[ReviewItem]) -> frozenset[str]:
             item.category,
             ", ".join(item.methods),
             item.code,
-            item.value.strip(),
+            unicodedata.normalize("NFC", visible(item.value.strip())),
             str(item.occurrences),
         )
-        if (cells[1], cells[2], cells[3], cells[4], cells[5]) != expected:
+        found = (cells[1], cells[2], cells[3], unicodedata.normalize("NFC", cells[4]), cells[5])
+        if found != expected:
             raise ReviewError(f"row {number} of the Review sheet was changed")
         decision = cells[7].casefold()
         if item.locked:

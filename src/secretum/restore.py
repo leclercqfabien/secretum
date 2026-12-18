@@ -341,9 +341,14 @@ def restore_package(
 
 
 def restored_path(sources: Path, returned_name: str, run_id: str) -> Path:
-    """Destination of a restored file: ``<sources>/restored/`` (SR-13)."""
+    """Destination of a restored file: ``<sources>/restored/`` (SR-13).
+
+    The run ID that the export added to the name (FR-62) is not repeated: it is
+    taken out of the stem when the stem ends with it.
+    """
     name = Path(returned_name).name
     stem, suffix = Path(name).stem, Path(name).suffix
+    stem = stem.removesuffix(f".{run_id}") or stem
     return sources / "restored" / f"{stem}.restored-{run_id}{suffix}"
 
 

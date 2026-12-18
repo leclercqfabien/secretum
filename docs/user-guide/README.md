@@ -18,8 +18,8 @@ Secretum shows this notice at every launch, on the standard error, in French whe
 | --- | --- | --- |
 | [Command line](command-line.md) | Commands, options, exit statuses, JSON summary | Available |
 | [Folders and security checks](configuration.md) | The three folders, configuration, FileVault, permissions, iCloud Drive, network block | Available |
-| [Installation](installation.md) | `scripts/install.sh`, without administrator rights (TR-02), update and uninstall | Available (without Quick Actions) |
-| Finder Quick Action | Right click on a file in the Finder | To be written |
+| [Installation](installation.md) | `scripts/install.sh`, without administrator rights (TR-02), update and uninstall | Available |
+| [Finder Quick Actions](quick-actions.md) | Right click on a file in the Finder, dialogs and Touch ID | Available |
 | Use by an agent | AnythingLLM agent skills | To be written |
 | [Denylists and allowlists](lists.md) | Format, matching, validation, versions and history | Available |
 | [Supported files](formats.md) | Formats, encodings, CSV handling, file names | Available |

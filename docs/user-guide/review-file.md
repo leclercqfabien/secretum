@@ -6,6 +6,8 @@ Before replacement, Secretum lists what it proposes to replace in a review file,
 
 ## Review sheet
 
+The file opens on the Review sheet; a third sheet, **How to review**, sums up the rules below. On the Review sheet only the Decision cells can be changed: the other columns are protected against accidental changes (a protection without password, which Numbers may drop when it exports the file).
+
 One row per proposed code, in order of first appearance:
 
 | Column | Content |
@@ -14,12 +16,12 @@ One row per proposed code, in order of first appearance:
 | Category | `PERSON`, `SITE`, `DATE`… (Appendix A of the SRS); do not change it |
 | Methods | How the value was found: `denylist`, `pattern:<name>`, `presidio:<entity>` |
 | Proposed code | The code that will replace the value; do not change it |
-| Value | The original value |
+| Value | The original value. A character that cannot be seen is shown as `<U+XXXX>`, for example `tirvo<U+00AD>platide` for a soft hyphen |
 | Occurrences | How many times the value is replaced in the file |
-| Context | About 40 characters on each side of the first occurrence, the value in brackets |
+| Context | About 40 characters on each side of the first occurrence, the value in brackets; invisible characters shown as in Value |
 | Decision | `accept`, `reject`, or empty |
 
-- An empty decision means **accepted**: by default, everything proposed is replaced (decision Q4). Reject what is not data, in particular short fragments (a single letter, "and"): an accepted value of 4 letters or digits or more is replaced everywhere in the file.
+- An empty decision means **accepted**: by default, everything proposed is replaced (decision Q4). Reject what is not data, in particular short fragments (a single letter, "and"): an accepted value of 4 letters or digits or more is replaced everywhere in the file. Never clear or delete a row to reject a value: write `reject` in its Decision cell.
 - `reject` keeps the value in clear text everywhere in the file. Reject only what you are sure is not confidential and not personal data (for example a medical eponym taken for a name).
 - Denylist matches show `accept (denylist)`: they are listed for information and cannot be rejected. To stop replacing a denylist term, change the denylist (see [lists](lists.md)).
 
@@ -27,11 +29,16 @@ One row per proposed code, in order of first appearance:
 
 To replace a value that Secretum missed, add a row with the term and its category (for example `Hôpital Saint-Aurèle` and `SITE`). The term is then replaced wherever it appears in the file. A term has 1 to 200 characters and no `{`, `}`, tab or line break.
 
+## Save under its own name
+
+Secretum reads only `review.xlsx` in the run folder. Save your decisions in that file, under that name: in Numbers, export to Excel and replace `review.xlsx` in the run folder. A copy or an export under another name is never read. If another spreadsheet in the run folder is newer than `review.xlsx`, applying the review stops, because your decisions may be in that copy; an older copy is reported as a warning. Copies hold original values: delete them, or purge the run, which deletes them (SR-05).
+
 ## What stops the run
 
 Secretum reads the file strictly. The run stops, and nothing is replaced or exported, if:
 
 - the file cannot be read (damaged, saved in another format);
+- another spreadsheet in the run folder is newer than `review.xlsx`;
 - the Review sheet or its columns were renamed, or the Add sheet's columns were changed;
 - a row was deleted, duplicated or added, or its ID, category, methods, code, value or number of occurrences was changed (only the Decision column is yours to fill);
 - a decision is not `accept`, `reject` or empty, or a denylist match is rejected;
@@ -41,4 +48,4 @@ The message names the sheet and row, never a value of the file.
 
 ## Confidentiality
 
-The review file holds original values. It is created only in the run folder, with mode 0600, never in the outputs folder (SR-05), and it is deleted with the run's mapping table by `secretum purge` (FR-24). Values are written as text, unchanged: a value that starts with `=`, `+`, `-` or `@` never becomes a formula, and can be copied as it is. The outputs folder is recognised by its identity, not its name, so a run folder placed inside it is refused too. An error message gives the real row number in the spreadsheet, never a value. Until the export, the run folder also holds a copy of the source (`source/`), deleted after the export, and `state.json`, which records where the run stands and the hash of the checked file, without any value.
+The review file holds original values. It is created only in the run folder, with mode 0600, never in the outputs folder (SR-05), and it is deleted with the run's mapping table by `secretum purge` (FR-24), together with any copy of it saved in the run folder. Values are written as text: a value that starts with `=`, `+`, `-` or `@` never becomes a formula, and can be copied as it is, unless it holds a character shown as `<U+XXXX>` (write such a term on the Add sheet without the mark). The outputs folder is recognised by its identity, not its name, so a run folder placed inside it is refused too. An error message gives the real row number in the spreadsheet, never a value. Until the export, the run folder also holds a copy of the source (`source/`), deleted after the export, and `state.json`, which records where the run stands and the hash of the checked file, without any value.
