@@ -69,7 +69,7 @@ Fictitious reference test set for Secretum (SRS TR-10). Every organisation, prod
 - `method` is `denylist` when the value comes from the study denylist (FR-03), with the code it shall receive, or `detection` when it shall be found by patterns or Presidio (FR-01, FR-02).
 - `release` is `v1.1` for values that v1.0 is not required to detect (ages).
 - `note` gives the requirement that covers a less common value (see below).
-- `must_keep` lists values that shall not be replaced (allowlist and traps). In `protocol-synopsis.docx`, it also lists the false positives seen by the system owner on the reference Mac (18 December 2026): week numbers `S12` and `S24`, the phase numeral `I`, the nouns `Critère`, `Critères`, `Centres` and `Signatures`, and the title `Président` (anomaly #59).
+- `must_keep` lists values that shall not be replaced (allowlist and traps).
 - `expected/restore-returned.json` gives the expected restore result and the anomalies that FR-23 shall report.
 
 ## Requirements added after this test set
