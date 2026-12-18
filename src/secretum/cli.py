@@ -42,7 +42,7 @@ from secretum.io.ooxml import UnsupportedContent
 from secretum.io.textfile import EncodingError
 from secretum.notice import notice_text, select_language
 from secretum.replace.engine import SourceHasCodes
-from secretum.review import ReviewError
+from secretum.review import REVIEW_NAME, ReviewError
 from secretum.runlog import append_entry, system_user
 from secretum.runner import (
     MAX_JUSTIFICATION,
@@ -74,6 +74,11 @@ class CommandResult:
     detections: tuple[dict[str, str], ...] | None = None
     """Listed in the ``--json`` summary (check --run): category, method and part
     of each new detection, never its value."""
+    finder: str | None = None
+    """Shorter text for the Finder notification (``--dialog``), without the terminal
+    steps of ``message``; also fixed text, never data."""
+    reveal: Path | None = None
+    """File to show selected in a Finder window after success (``--dialog``)."""
 
 
 class _Parser(argparse.ArgumentParser):
@@ -181,6 +186,12 @@ def build_parser() -> _Parser:
         metavar="RUN_ID",
         help="apply the review decisions of this run, then replace, check and export."
         + _HUMAN_ONLY,
+    )
+    neutralise.add_argument(
+        "--review-file",
+        metavar="REVIEW",
+        help="the file review.xlsx of a run folder: same as --run with that run (used by"
+        " the Finder Quick Action Apply review)." + _HUMAN_ONLY,
     )
 
     check = _subparser(
@@ -290,7 +301,35 @@ def _check_summary(check: CheckResult) -> str:
     return f"{hits} denylist finding(s), {detections} detection finding(s)"
 
 
+REVIEW_FILE_ONLY = (
+    "Apply review works only on the file review.xlsx of a run folder"
+    " (runs/<run ID>/review.xlsx). Write the decisions in that file and save it under"
+    " its own name: a copy, an export or a source document is never read; nothing was"
+    " applied"
+)
+
+
+def _run_of_review_file(review_file: str) -> str | None:
+    """The run of ``runs/<run ID>/review.xlsx``; None for any other file."""
+    path = Path(review_file)
+    if path.name != REVIEW_NAME or path.parent.parent.name != "runs":
+        return None
+    return path.parent.name if RUN_ID.fullmatch(path.parent.name) else None
+
+
 def _neutralise(args: argparse.Namespace, context: Context) -> CommandResult:
+    if args.review_file is not None:
+        if args.run is not None or args.study is not None or args.file is not None:
+            return CommandResult(
+                ExitStatus.USAGE, "neutralise --review-file takes no --run, --study or FILE"
+            )
+        run_id = _run_of_review_file(args.review_file)
+        if run_id is None:
+            return CommandResult(ExitStatus.USAGE, REVIEW_FILE_ONLY)
+        _, run_dir = find_run(context.layout, run_id)
+        if Path(args.review_file).resolve() != (run_dir / REVIEW_NAME).resolve():
+            return CommandResult(ExitStatus.USAGE, REVIEW_FILE_ONLY)
+        args.run = run_id
     if args.run is not None:
         if args.study is not None or args.file is not None:
             return CommandResult(ExitStatus.USAGE, "neutralise --run takes no --study or FILE")
@@ -306,12 +345,16 @@ def _neutralise(args: argparse.Namespace, context: Context) -> CommandResult:
         today=context.today,
     )
     _show_warnings(prepared.list_warnings, args, context)
+    _, run_dir = find_run(context.layout, prepared.run_id)
     return CommandResult(
         ExitStatus.OK,
         f"run {prepared.run_id}: {prepared.items} value(s) proposed for replacement; nothing"
         " was replaced yet. Review the file review.xlsx in the run folder, then run"
         f" 'secretum neutralise --run {prepared.run_id}' in a terminal",
         prepared.run_id,
+        finder=f"{prepared.run_id}: {prepared.items} value(s) to review in review.xlsx,"
+        " then use Apply review on that file",
+        reveal=run_dir / REVIEW_NAME,
     )
 
 
@@ -547,7 +590,9 @@ def _complete_from_finder(
 ) -> CommandResult | None:
     """Fill in what a Quick Action cannot pass: the study, or the run of a returned file."""
     needs_study = args.command in ("neutralise", "check") and (
-        getattr(args, "run", None) is None and getattr(args, "override", None) is None
+        getattr(args, "run", None) is None
+        and getattr(args, "override", None) is None
+        and getattr(args, "review_file", None) is None
     )
     if needs_study and args.study is None and args.file is not None:
         studies = _studies(layout)
@@ -658,11 +703,16 @@ def main(
         result = _log(prepared[0], args.command, result)
     _emit(result, args.command, args.json, out, err)
     if shown is not None:  # the message never holds an original value (SR-04)
+        success = result.status is ExitStatus.OK
         shown.report(
             f"Secretum {args.command}",
-            f"{DESCRIPTIONS[result.status]}: {result.message}",
-            success=result.status is ExitStatus.OK,
+            result.finder
+            if success and result.finder is not None
+            else f"{DESCRIPTIONS[result.status]}: {result.message}",
+            success=success,
         )
+        if success and result.reveal is not None:
+            shown.reveal(result.reveal)
     return int(result.status)
 
 

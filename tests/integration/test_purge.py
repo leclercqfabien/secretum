@@ -138,3 +138,20 @@ def test_purge_deletes_the_override_justification(
     assert (folder / "override.txt").exists()
     assert purge(run_id, home)[0] == ExitStatus.OK
     assert sorted(p.name for p in folder.iterdir()) == ["report.md", "run.json", "state.json"]
+
+
+@pytest.mark.req("FR-24")
+@pytest.mark.req("SR-05")
+def test_purge_deletes_copies_of_the_review(home: Path) -> None:  # noqa: F811
+    # Found on the reference Mac (18/12/2026): copies of the review saved in the run
+    # folder (an Excel export, a Numbers document) were left after the run.
+    run_id = prepare(home / NARRATIVE, home)
+    folder = run_folder(home)
+    (folder / "review2.xlsx").write_bytes((folder / "review.xlsx").read_bytes())
+    numbers = folder / "review.numbers"
+    (numbers / "Data").mkdir(parents=True)  # a Numbers document can be a folder
+    (numbers / "Index.zip").write_bytes(b"x")
+    (folder / "notes.txt").write_text("kept: not a spreadsheet")
+    assert purge(run_id, home)[0] == ExitStatus.OK
+    assert not (folder / "review2.xlsx").exists() and not numbers.exists()
+    assert (folder / "notes.txt").exists()

@@ -28,12 +28,12 @@ class QuickAction:
     """A Finder Quick Action: its menu name and the command run on each file."""
 
     name: str
-    arguments: str  # the secretum arguments before the file; "{run}" = folder name
+    arguments: str  # the secretum arguments before the selected file
 
 
 QUICK_ACTIONS = (
     QuickAction("Secretum – Neutralise", "neutralise --dialog"),
-    QuickAction("Secretum – Apply review", "neutralise --dialog --run {run}"),
+    QuickAction("Secretum – Apply review", "neutralise --dialog --review-file"),
     QuickAction("Secretum – Check", "check --dialog"),
     QuickAction("Secretum – Restore", "restore --dialog"),
 )
@@ -42,12 +42,10 @@ QUICK_ACTIONS = (
 def shell_script(action: QuickAction, secretum: Path) -> str:
     """The zsh script of *action*: the selected files arrive as arguments."""
     command = shlex.quote(str(secretum))
-    if "{run}" in action.arguments:
-        # Right click on review.xlsx in a run folder: the run ID is the folder name.
-        arguments = action.arguments.replace("{run}", '"$(basename "$(dirname "$f")")"')
-        line = f"{command} {arguments}"
-    else:
-        line = f'{command} {action.arguments} "$f"'
+    # The selected file is passed as it is; for Apply review, Secretum itself checks
+    # that it is the review.xlsx of a run folder (found on the reference Mac,
+    # 18/12/2026: the folder name alone let another file be taken for the review).
+    line = f'{command} {action.arguments} "$f"'
     return f'for f in "$@"; do\n  {line}\ndone\n'
 
 

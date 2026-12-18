@@ -8,6 +8,7 @@ shown in a macOS dialog, then confirmed by macOS authentication.
 
 import io
 import json
+import os
 import shutil
 from collections.abc import Sequence
 from pathlib import Path
@@ -41,6 +42,7 @@ class FakeDialogs:
         self.shown: list[str] = []
         self.choices: list[Sequence[str]] = []
         self.reports: list[tuple[str, bool]] = []
+        self.revealed: list[Path] = []
 
     def confirm(self, title: str, text: str) -> bool:
         self.shown.append(text)
@@ -56,6 +58,9 @@ class FakeDialogs:
 
     def report(self, title: str, text: str, *, success: bool) -> None:
         self.reports.append((text, success))
+
+    def reveal(self, path: Path) -> None:
+        self.revealed.append(path)
 
 
 def _finder(
@@ -170,6 +175,13 @@ def test_neutralise_from_the_finder_asks_for_the_study(home: Path) -> None:  # n
     assert dialogs.choices == [["STUDY-99"]]
     assert (run_folder(home) / "review.xlsx").exists()
     assert dialogs.shown == [], "the first step is not human-only: no confirmation"
+    # Found on the reference Mac (18/12/2026): a short notification, without the
+    # terminal steps, and a Finder window on the review file.
+    ((text, success),) = dialogs.reports
+    run_id = run_folder(home).name
+    assert success and text.startswith(f"{run_id}: ") and "to review in review.xlsx" in text
+    assert "terminal" not in text and len(text) <= 120
+    assert dialogs.revealed == [run_folder(home) / "review.xlsx"]
 
 
 def test_no_study_chosen_does_nothing(home: Path) -> None:  # noqa: F811
@@ -192,3 +204,96 @@ def test_override_from_a_dialog(home: Path, monkeypatch: pytest.MonkeyPatch) -> 
     assert status == ExitStatus.OK, summary
     assert len(outputs(home)) == 1
     assert (run_folder(home) / "override.txt").exists()
+
+
+def _prepared(home: Path) -> Path:  # noqa: F811
+    status, summary = _finder(
+        ["neutralise", str(home / NARRATIVE)], home, FakeDialogs(choice="STUDY-99")
+    )
+    assert status == ExitStatus.OK, summary
+    return run_folder(home) / "review.xlsx"
+
+
+@pytest.mark.req("SR-06")
+@pytest.mark.req("FR-40")
+def test_apply_review_from_the_finder_on_the_review_file(home: Path) -> None:  # noqa: F811
+    review = _prepared(home)
+    dialogs = FakeDialogs()
+    host = FakeHost()
+    status, summary = _finder(["neutralise", "--review-file", str(review)], home, dialogs, host)
+    assert status == ExitStatus.OK, summary
+    run_id = review.parent.name
+    assert host.reasons == [f"Secretum: apply the review decisions for run {run_id}"]
+    assert len(outputs(home)) == 1
+
+
+@pytest.mark.req("FR-40")
+@pytest.mark.parametrize(
+    "other",
+    [
+        "review2.xlsx",  # an export saved next to the review, under another name
+        "review.numbers",
+        "source",  # the source document of the run
+        "elsewhere",  # a file named review.xlsx outside the run folder
+    ],
+)
+def test_apply_review_refuses_any_other_file(home: Path, other: str) -> None:  # noqa: F811
+    # Found on the reference Mac (18/12/2026): Apply review on an exported copy
+    # applied the untouched review.xlsx of the run without a word.
+    review = _prepared(home)
+    if other == "source":
+        target = home / NARRATIVE
+    elif other == "elsewhere":
+        target = home / "Downloads/review.xlsx"
+        target.parent.mkdir()
+        shutil.copy(review, target)
+    else:
+        target = review.with_name(other)
+        shutil.copy(review, target)
+    dialogs = FakeDialogs()
+    host = FakeHost()
+    status, summary = _finder(["neutralise", "--review-file", str(target)], home, dialogs, host)
+    assert status == ExitStatus.USAGE
+    assert "works only on the file review.xlsx of a run folder" in str(summary["message"])
+    assert dialogs.shown == [] and host.reasons == [], "refused before any confirmation"
+    assert outputs(home) == []
+    ((text, success),) = dialogs.reports[-1:]
+    assert not success and "review.xlsx" in text
+
+
+@pytest.mark.req("FR-40")
+@pytest.mark.req("SR-05")
+def test_a_newer_copy_of_the_review_stops_the_run(home: Path) -> None:  # noqa: F811
+    review = _prepared(home)
+    copy = review.with_name("review2.xlsx")
+    shutil.copy(review, copy)
+    later = review.stat().st_mtime + 60
+    os.utime(copy, (later, later))
+    status, summary = _finder(["neutralise", "--review-file", str(review)], home, FakeDialogs())
+    assert status == ExitStatus.REFUSED
+    assert "newer than review.xlsx" in str(summary["message"])
+    assert outputs(home) == []
+
+
+@pytest.mark.req("SR-05")
+def test_an_older_copy_of_the_review_is_reported(home: Path) -> None:  # noqa: F811
+    review = _prepared(home)
+    copy = review.with_name("review copy.numbers")
+    copy.mkdir()  # a Numbers document can be a folder
+    earlier = review.stat().st_mtime - 60
+    os.utime(copy, (earlier, earlier))
+    status, summary = _finder(["neutralise", "--review-file", str(review)], home, FakeDialogs())
+    assert status == ExitStatus.OK, summary
+    report = (review.parent / "report.md").read_text()
+    assert "1 other spreadsheet(s) in the run folder may hold original values" in report
+
+
+@pytest.mark.req("FR-40")
+def test_a_copy_without_the_review_file_stops_the_run(home: Path) -> None:  # noqa: F811
+    review = _prepared(home)
+    run_id = review.parent.name
+    review.rename(review.with_name("review copy.xlsx"))
+    (review.parent / "~$review.xlsx").write_bytes(b"lock file of an open document")
+    status, summary = _finder(["neutralise", "--run", run_id], home, FakeDialogs())
+    assert status == ExitStatus.REFUSED
+    assert "newer than review.xlsx" in str(summary["message"])

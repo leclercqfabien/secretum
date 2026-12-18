@@ -120,4 +120,4 @@ This assessment is reviewed when the SRS changes, after any deviation that revea
 | 0.5 | 16 December 2026 | R-37: the macOS CI job runs on demand on the release commit and on release tags, no longer on every push to `main` (DEV-2026-004) |
 | 0.6 | 16 December 2026 | R-31: residual risk of a pre-written approval in the draft merge commit message, and its mitigations (change-control 0.5) |
 | 0.7 | 16 December 2026 | R-24: a passing `check --run` read as "safe to send" while new detections remain (FR-45, decision of 16/12/2026) |
-| 0.10 | 17 December 2026 | R-08: human-only operations confirmed in a macOS dialog from a Finder Quick Action. Versions 0.7 to 0.9 are the changes of PR #34, PR #44 and PR #51 |
+| 0.10 | 17 December 2026 | R-08: human-only operations confirmed in a macOS dialog from a Finder Quick Action. After the trial on the reference Mac (18/12/2026): a review saved in a copy was not read and the untouched review file was applied; controlled by FR-40 (only `review.xlsx` read, a newer copy stops the run) and SR-05 (copies deleted by purge); R-08 and its ratings unchanged. Versions 0.7 to 0.9 are the changes of PR #34, PR #44 and PR #51 |

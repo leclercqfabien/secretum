@@ -271,3 +271,23 @@ def test_seeded_codes_are_kept_and_numbers_are_not_reused() -> None:
     assert "{DATE_0001}" not in book.table("2027-01-12_R0001", "STUDY-99").codes
     with pytest.raises(ValueError, match="category"):
         book.seed("x", "PERSON", "{DATE_0004}")
+
+
+@pytest.mark.req("FR-40")
+def test_only_decisions_can_be_written_and_the_file_says_how(run_dir: Path) -> None:
+    # Found on the reference Mac (18/12/2026): rows were cleared to reject values.
+    items = review_items(OCCURRENCES)
+    path = write_review(run_dir, items, outputs=OUTPUTS)
+    workbook = load_workbook(path)
+    assert workbook.sheetnames == ["Review", "Add", "How to review"]
+    sheet = workbook["Review"]
+    assert sheet.protection.sheet
+    for row, item in enumerate(items, start=2):
+        assert sheet.cell(row=row, column=8).protection.locked is item.locked
+        assert all(sheet.cell(row=row, column=c).protection.locked for c in range(1, 8))
+    assert "reject" in sheet["H1"].comment.text
+    how_to = "\n".join(str(c.value) for c in workbook["How to review"]["A"])
+    assert "Never clear, delete, sort or add a row" in how_to
+    assert "review.xlsx" in how_to
+    assert not workbook["Add"].protection.sheet
+    assert read_review(path, items).rejected == frozenset()

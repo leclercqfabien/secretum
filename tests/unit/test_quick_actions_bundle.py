@@ -62,10 +62,11 @@ def test_scripts_pass_each_file_unchanged(tmp_path: Path) -> None:
 
 
 @pytest.mark.req("TR-02")
-def test_apply_review_takes_the_run_from_the_folder(tmp_path: Path) -> None:
+def test_apply_review_passes_the_selected_file(tmp_path: Path) -> None:
+    # Secretum checks the file itself (found on the reference Mac, 18/12/2026).
     review = tmp_path / "STUDY-99/runs/2026-12-17_R0003/review.xlsx"
     calls = _run_script("Secretum – Apply review", [str(review)], tmp_path)
-    assert calls == ["neutralise|--dialog|--run|2026-12-17_R0003|"]
+    assert calls == [f"neutralise|--dialog|--review-file|{review}|"]
 
 
 def test_install_replaces_and_remove_keeps_other_services(tmp_path: Path) -> None:

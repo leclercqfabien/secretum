@@ -18,6 +18,7 @@ folder (SR-11).
 
 import hashlib
 import json
+import shutil
 from collections.abc import Callable, Collection, Sequence
 from dataclasses import asdict, dataclass
 from datetime import UTC, date, datetime
@@ -311,6 +312,51 @@ def _transformed(run_dir: Path, run_id: str) -> list[Path]:
     return [p for p in run_dir.iterdir() if p.is_file() and p.name.split(".")[-2:-1] == [run_id]]
 
 
+REVIEW_COPY_SUFFIXES = (".xlsx", ".xlsm", ".xls", ".numbers", ".ods", ".csv", ".tsv")
+"""Spreadsheets that a user may save next to ``review.xlsx`` (a copy, an export)."""
+
+
+def _review_copies(run_dir: Path, run_id: str) -> list[Path]:
+    """Spreadsheets in the run folder other than its own files: copies of the review.
+
+    They hold original values like ``review.xlsx`` (SR-05). A Numbers document may
+    be a folder. Hidden files and the lock file of an open document are left out.
+    """
+    own = {REVIEW_NAME, *(p.name for p in _transformed(run_dir, run_id))}
+    return sorted(
+        p
+        for p in run_dir.iterdir()
+        if p.suffix.lower() in REVIEW_COPY_SUFFIXES
+        and p.name not in own
+        and not p.name.startswith((".", "~$"))
+    )
+
+
+def _check_review_copies(run_dir: Path, run_id: str) -> tuple[str, ...]:
+    """Refuse a review whose decisions may be in a newer copy; warn of older copies.
+
+    Found on the reference Mac (18/12/2026): a review saved under another name was
+    not read, and the untouched ``review.xlsx`` was applied.
+    """
+    copies = _review_copies(run_dir, run_id)
+    if not copies:
+        return ()
+    try:
+        review_time = (run_dir / REVIEW_NAME).stat().st_mtime
+    except OSError:  # no review file: any copy is newer, and the run stops
+        review_time = 0.0
+    if any(copy.stat().st_mtime > review_time for copy in copies):
+        raise EnvironmentRefused(
+            "a spreadsheet in the run folder is newer than review.xlsx: the decisions may"
+            " be in a copy, which is never read. Write them in review.xlsx itself and"
+            " delete the copy; nothing was applied"
+        )
+    return (
+        f"{len(copies)} other spreadsheet(s) in the run folder may hold original values;"
+        " delete them, or purge the run, which deletes them",
+    )
+
+
 def _checked_file(run_dir: Path, run_id: str, state: RunState) -> tuple[Path, bytes]:
     """The transformed file, refused unless it is the file that was checked."""
     files = _transformed(run_dir, run_id)
@@ -355,6 +401,7 @@ def apply_review(
         )
     detector = _detector(lists, layout, study, ner=ner)
     items = _propose(data, copy.name, file_format, detector, lists.denylist)
+    copy_warnings = _check_review_copies(run_dir, run_id)
     try:
         decisions = read_review(run_dir / REVIEW_NAME, items)
     except ReviewError as error:
@@ -426,7 +473,7 @@ def apply_review(
         check=result,
         export_allowed=result.passed,
         participant_pattern_defined=neutralised.participant_pattern_defined,
-        list_warnings=_warnings(lists),
+        list_warnings=(*_warnings(lists), *copy_warnings),
     )
     atomic_write_bytes(run_dir / REPORT, render_run_report(report).encode("utf-8"))
     state = RunState(
@@ -439,7 +486,12 @@ def apply_review(
     if result.passed:
         _export(neutralised.data, config.outputs, out_name)
         _finish(run_dir, transformed, state, overridden=False)
-    return RunOutcome(run_id, result, exported=result.passed, list_warnings=_warnings(lists))
+    return RunOutcome(
+        run_id,
+        result,
+        exported=result.passed,
+        list_warnings=(*_warnings(lists), *copy_warnings),
+    )
 
 
 def _remove_source_copy(run_dir: Path) -> None:
@@ -553,8 +605,9 @@ PURGED = ("mapping.json", "date-keys.json", REVIEW_NAME, OVERRIDE_FILE)
 def purge_run(run_id: str, layout: DataRootLayout) -> int:
     """Delete the files of *run_id* that hold original values (human-only, FR-24).
 
-    Deleted: the mapping table, the date keys, the review file, the copy of the
-    source and any transformed file left in the run folder (a failed check may
+    Deleted: the mapping table, the date keys, the review file and any copy of it
+    saved in the run folder (another spreadsheet, a Numbers document), the copy of
+    the source and any transformed file left in the run folder (a failed check may
     have left values in it). Kept: ``run.json``, ``report.md`` and the state,
     which hold no value, so that the run stays on record and its number is never
     given again. Restore is no longer possible for the run. Returns the number of
@@ -575,6 +628,12 @@ def purge_run(run_id: str, layout: DataRootLayout) -> int:
             deleted += 1
     for path in _transformed(run_dir, run_id):
         path.unlink()
+        deleted += 1
+    for path in _review_copies(run_dir, run_id):  # copies of the review (SR-05)
+        if path.is_dir() and not path.is_symlink():
+            shutil.rmtree(path)
+        else:
+            path.unlink()
         deleted += 1
     copy_dir = run_dir / SOURCE_DIR
     if copy_dir.is_dir():

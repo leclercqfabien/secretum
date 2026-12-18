@@ -5,7 +5,7 @@ The installer adds four Quick Actions to the Finder (SRS section 6.2). Right cli
 | Quick Action | On | What it does |
 | --- | --- | --- |
 | Secretum – Neutralise | a source document in the sources folder | First step of `neutralise`: you choose the study in a list; Secretum creates the run and its review file `review.xlsx`, and replaces nothing yet. |
-| Secretum – Apply review | the `review.xlsx` of a run, once you have filled it in | Second step of `neutralise`: applies your decisions, checks the result and exports it. Human-only. |
+| Secretum – Apply review | the file `review.xlsx` of a run folder, once you have filled it in and saved it under that name | Second step of `neutralise`: applies your decisions, checks the result and exports it. Human-only. On any other file (a copy, an export such as `review2.xlsx`, a Numbers document, the source document) it stops with a message before asking anything. |
 | Secretum – Check | any file before you send it | `check` with the study's lists; you choose the study in a list. |
 | Secretum – Restore | a file returned from outside, whose name still holds the run ID (`….2026-12-17_R0003.docx`; if the name holds several, the last one is used) | `restore` with that run's mapping table. Human-only. |
 
@@ -22,7 +22,7 @@ To override a failed check, run `secretum check --override RUN_ID --dialog` (or 
 
 ## Results
 
-When the command succeeds, a macOS notification gives the result. When it fails, is refused or finds something (for example a failed check), an alert gives the reason. Neither ever shows a value of your documents (SR-04); the details are in the run report (`report.md` in the run folder).
+After **Neutralise**, a short notification gives the run ID and the number of values to review, and a Finder window opens on the run folder with `review.xlsx` selected. When a command succeeds, a macOS notification gives the result. When it fails, is refused or finds something (for example a failed check), an alert gives the reason. Neither ever shows a value of your documents (SR-04); the details are in the run report (`report.md` in the run folder).
 
 ## If a Quick Action is missing
 

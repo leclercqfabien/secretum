@@ -32,3 +32,19 @@ None.
 ## Conclusion
 
 No regression. Conclusion to be confirmed by the system owner at the human review of the pull request.
+
+## Update after the trial on the reference Mac (18 December 2026)
+
+Fabien Leclercq tried the installer and the four Quick Actions on the reference Mac. Install, uninstall and reinstall, Neutralise with the study chooser, Apply review with the dialog and Touch ID, and Check worked. The findings were fixed in this pull request:
+
+| Finding | Fix | Tests |
+| --- | --- | --- |
+| Apply review on an exported copy (`review2.xlsx`) applied the untouched `review.xlsx` without a word | The Quick Action passes the selected file (`--review-file`); any file other than the run's own `review.xlsx` is refused before any confirmation | `test_apply_review_refuses_any_other_file` (4 cases), `test_apply_review_from_the_finder_on_the_review_file`, `test_apply_review_passes_the_selected_file` |
+| A newer spreadsheet next to `review.xlsx` was ignored | Applying the review stops; an older copy gives a warning in the report | `test_a_newer_copy_of_the_review_stops_the_run`, `test_an_older_copy_of_the_review_is_reported`, `test_a_copy_without_the_review_file_stops_the_run` |
+| Copies of the review (0644) stayed after purge | Purge deletes spreadsheets saved in the run folder, Numbers documents included | `test_purge_deletes_copies_of_the_review` |
+| Apply review on the source document gave "invalid run identifier" | A clear message: Apply review works only on `review.xlsx` of a run folder | `test_apply_review_refuses_any_other_file[source]` |
+| After Neutralise, the notification was cut and pointed to a terminal | Short notification (run ID, number of values to review); a Finder window opens with `review.xlsx` selected | `test_neutralise_from_the_finder_asks_for_the_study`, `test_reveal_shows_the_file_in_the_finder` |
+| Rows were cleared to reject values | "How to review" sheet, note on the Decision header, sheet protected except the decision cells | `test_only_decisions_can_be_written_and_the_file_says_how` |
+| The installer kept the old code on update | In the installer pull request (#50): `--reinstall-package secretum` | `test_a_second_run_updates_in_place` |
+
+Detection and replacement are unchanged: the STUDY-99 measurement of this report still applies. Restore from the Finder is still to be tried on the Mac.

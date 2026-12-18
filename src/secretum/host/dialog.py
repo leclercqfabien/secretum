@@ -14,11 +14,13 @@ The dialog is not the barrier: the macOS authentication that follows it is
 
 import subprocess
 from collections.abc import Callable, Sequence
+from pathlib import Path
 from typing import Protocol
 
-__all__ = ["DIALOG_SECONDS", "Dialogs", "MacOSDialogs", "run_osascript"]
+__all__ = ["DIALOG_SECONDS", "Dialogs", "MacOSDialogs", "reveal_in_finder", "run_osascript"]
 
 OSASCRIPT = "/usr/bin/osascript"
+OPEN = "/usr/bin/open"
 DIALOG_SECONDS = 300
 
 Runner = Callable[[Sequence[str]], str | None]
@@ -42,6 +44,24 @@ class Dialogs(Protocol):
     def report(self, title: str, text: str, *, success: bool) -> None:
         """Show the result: a notification on success, an alert otherwise."""
         ...
+
+    def reveal(self, path: Path) -> None:
+        """Open a Finder window on the folder of *path*, with *path* selected."""
+        ...
+
+
+def reveal_in_finder(path: Path) -> None:
+    """``open -R``: a Finder window with *path* selected; a failure is ignored."""
+    try:
+        subprocess.run(  # noqa: S603 - fixed program, absolute path, no shell
+            [OPEN, "-R", str(path)],
+            capture_output=True,
+            timeout=30,
+            check=False,
+            env={"PATH": "/usr/bin:/bin"},
+        )
+    except (OSError, subprocess.SubprocessError):
+        return
 
 
 def run_osascript(arguments: Sequence[str]) -> str | None:
@@ -76,8 +96,13 @@ _GIVING_UP = f"giving up after {DIALOG_SECONDS}"
 class MacOSDialogs:
     """Dialogs shown by macOS through ``osascript``."""
 
-    def __init__(self, runner: Runner = run_osascript) -> None:
+    def __init__(
+        self,
+        runner: Runner = run_osascript,
+        revealer: Callable[[Path], None] = reveal_in_finder,
+    ) -> None:
         self._runner = runner
+        self._revealer = revealer
 
     def confirm(self, title: str, text: str) -> bool:
         output = self._runner(
@@ -142,3 +167,6 @@ class MacOSDialogs:
                 f"display alert (item 2 of argv) message (item 1 of argv) as warning {_GIVING_UP}"
             )
         self._runner([*_script(line), text, title])
+
+    def reveal(self, path: Path) -> None:
+        self._revealer(path)

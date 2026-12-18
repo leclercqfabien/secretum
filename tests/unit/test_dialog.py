@@ -3,6 +3,7 @@
 """macOS dialogs for the Finder Quick Actions (SR-06, SR-07)."""
 
 from collections.abc import Sequence
+from pathlib import Path
 
 import pytest
 
@@ -79,3 +80,19 @@ def test_osascript_failures_are_none(monkeypatch: pytest.MonkeyPatch) -> None:
     assert dialog.run_osascript([]) is None
     monkeypatch.setattr(dialog, "OSASCRIPT", "/bin/echo")
     assert dialog.run_osascript(["hello"]) == "hello"
+
+
+def test_reveal_shows_the_file_in_the_finder(monkeypatch: pytest.MonkeyPatch) -> None:
+    shown: list[Path] = []
+    MacOSDialogs(_Osascript(), shown.append).reveal(Path("/runs/R/review.xlsx"))
+    assert shown == [Path("/runs/R/review.xlsx")]
+    calls: list[list[str]] = []
+    monkeypatch.setattr(dialog.subprocess, "run", lambda args, **_: calls.append(list(args)))
+    dialog.reveal_in_finder(Path("/runs/R/review.xlsx"))
+    assert calls == [["/usr/bin/open", "-R", "/runs/R/review.xlsx"]]
+
+    def fail(*_: object, **__: object) -> None:
+        raise OSError
+
+    monkeypatch.setattr(dialog.subprocess, "run", fail)
+    dialog.reveal_in_finder(Path("/x"))  # a failure is ignored: the run is done
