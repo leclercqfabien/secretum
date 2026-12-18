@@ -47,7 +47,7 @@ def test_check_of_a_source_file_fails_without_quoting_values(host: Host, name: s
 
 # Issue #57: on some days only, the date of the run ID in the exported file name is
 # taken for a place. Not strict here, because the result depends on today's date; the
-# deterministic case below is strict.
+# deterministic case below is strict. Deviation DEV-2026-005.
 RUN_DATE_TAKEN_FOR_A_PLACE = pytest.mark.xfail(
     strict=False, reason="issue #57: on some days the run ID date in the name is a place"
 )

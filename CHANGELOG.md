@@ -40,7 +40,7 @@ Only a version with a signed tag and an approved validation summary report is a 
 ### Changed
 
 - Automatic, advisory Gemini review of each pull request, kept in one comment, with the SRS, `CLAUDE.md` and change control as context (change control 0.6, section 3; VMP 0.8, section 5).
-- Acceptance tests: anomaly #57 (the date of the run ID in an exported file name is taken for a place on some days, so the check of that file fails) pinned by a strict xfail on a fixed date; the date-dependent case no longer turns the acceptance job red.
+- Acceptance tests: anomaly #57 (the date of the run ID in an exported file name is taken for a place on some days, so the check of that file fails) pinned by a strict xfail on a fixed date; the date-dependent case no longer turns the acceptance job red (deviation DEV-2026-005).
 
 ### Fixed
 
