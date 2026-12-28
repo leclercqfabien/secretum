@@ -7,7 +7,10 @@ language model whose whole span is a country: denylists, patterns, name columns 
 terms added in the review are never filtered.
 
 Safeguard: a country can also be a first name or a surname ("Mme France", "France
-Martin"). The proposal is kept when what stands beside it looks like a name. A few
+Martin", "MARTIN France"). The proposal is kept when what stands beside it looks like
+a name: a title, an initial, a word with a capital letter just before or after, a
+surname in capitals and a comma, or a label such as "Prénom :". In doubt, the place
+is proposed, and the reviewer can reject it. A few
 countries whose name is above all a first name are left out of the list, and so
 are still proposed: Chad, Dominique, Georgia, Jordan, Maurice, and Saint Lucia,
 which is also the name of hospitals.
@@ -88,6 +91,34 @@ COUNTRIES = frozenset(
 _NEXT_WORD = re.compile(r"[ \u00a0\u202f]*-?[ \u00a0\u202f]*([^\W\d_][\w'’-]*)")
 _INITIAL_BEFORE = re.compile(r"\b[A-Z]\.[ \u00a0\u202f-]*$")
 
+_SPACE = r"[ \t\u00a0\u202f]"
+_WORD_BEFORE = re.compile(rf"(?<![\w'’-])([^\W\d_][\w'’-]*){_SPACE}+$")
+_LIST_BEFORE = re.compile(rf"(?<![\w'’-])([^\W\d_][\w'’-]*){_SPACE}*[,;]{_SPACE}*$")
+_SMALL_WORDS = frozenset(
+    "a à au aux d' dans de des du en et l' la le les ou vers"
+    " and at for from in of or outside the to within".split()
+)
+"""Before a country, in a title written in capitals: "EN FRANCE"."""
+_NAME_LABEL = re.compile(
+    rf"\b(?:(?:pr[ée])?nom|(?:first|last|given|family|middle)?{_SPACE}?name|surname|forename)"
+    rf"(?:s|\(s\))?{_SPACE}*(?:[:=]{_SPACE}*)?$",
+    re.IGNORECASE,
+)
+
+
+def _after_a_name(before: str) -> bool:
+    """True if *before* ends with what may be a surname, or with the label of a name."""
+    if _NAME_LABEL.search(before):
+        return True
+    word = _WORD_BEFORE.search(before)
+    if word is not None:
+        return word.group(1)[0].isupper() and word.group(1).casefold() not in _SMALL_WORDS
+    listed = _LIST_BEFORE.search(before)  # "MARTIN, France", but not "BELGIQUE, FRANCE"
+    if listed is None:
+        return False
+    name = listed.group(1)
+    return len(name) > 1 and name.isupper() and _key(name) not in COUNTRIES
+
 
 def is_country(text: str, start: int, end: int, persons: list[tuple[int, int]]) -> bool:
     """True if the place ``text[start:end]`` is only a country, used as such.
@@ -98,6 +129,8 @@ def is_country(text: str, start: int, end: int, persons: list[tuple[int, int]]) 
         return False
     before, after = text[max(0, start - 40) : start], text[end : end + 40]
     if after_title(before) or _INITIAL_BEFORE.search(before) or before.endswith("-"):
+        return False
+    if _after_a_name(before):
         return False
     if any(
         (s < end and start < e) or not text[min(e, end) : max(s, start)].strip(" \u00a0\u202f")

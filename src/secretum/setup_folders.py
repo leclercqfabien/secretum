@@ -202,7 +202,9 @@ def _save(folders: dict[str, str], home: Path, host: Host, say: Say, texts: dict
 
 
 def _say(text: str) -> None:
-    print(wrap(text, terminal_width(sys.stdout)) if is_terminal(sys.stdout) else text)
+    if is_terminal(sys.stdout):
+        text = wrap(text[:1].upper() + text[1:], terminal_width(sys.stdout))
+    print(text)
 
 
 def choose(home: Path, host: Host, ask: Ask, say: Say, language: Language = "en") -> None:

@@ -44,6 +44,10 @@ def _found(text: str, *spans: tuple[str, str], denylist: Denylist | None = None)
         ("Lyon (Royaume-Uni)", "Royaume-Uni"),
         ("Pays : Belgique, Suisse", "Belgique"),
         ("sites in The Netherlands", "The Netherlands"),
+        ("BELGIQUE, FRANCE", "FRANCE"),
+        ("CENTRES DE FRANCE", "FRANCE"),
+        ("Pays : France", "France"),
+        ("Essai mené en 2027, France", "France"),
     ],
 )
 def test_a_country_is_not_proposed_as_a_place(text: str, span: str) -> None:
@@ -59,6 +63,15 @@ def test_a_country_is_not_proposed_as_a_place(text: str, span: str) -> None:
         ("vu par France Martin", "France"),
         ("vu par FRANCE MARTIN", "FRANCE"),
         ("Marie-France", "France"),
+        # A surname that the model does not find (independent review of PR 2).
+        ("Infirmière : MARTIN France", "France"),
+        ("Infirmière : Martin France", "France"),
+        ("MARTIN, France, infirmière", "France"),
+        ("LE GOFF ; France", "France"),
+        ("Prénom : France", "France"),
+        ("PRÉNOM(S) FRANCE", "FRANCE"),
+        ("Nom : France", "France"),
+        ("First name: France", "France"),
         ("vu par J. France", "France"),
         ("Jordan est venu", "Jordan"),
         ("Maurice est venu", "Maurice"),

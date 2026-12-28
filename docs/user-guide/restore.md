@@ -28,7 +28,7 @@ With the Quick Action, the message gives the number of codes restored and what t
 
 ## Restore report (FR-27)
 
-The report is written to the run folder, as `restore-<date and time>.md` (UTC). It gives the run ID, the number of codes restored per category the list of anomalies, and the codes absent with the document properties. It names codes only, never an original value. An empty section says so ("None.", "No anomalies found.").
+The report is written to the run folder, as `restore-<date and time>.md` (UTC). It gives the run ID, the number of codes restored per category, the list of anomalies, and the codes absent with the document properties. It names codes only, never an original value. An empty section says so ("None.", "No anomalies found.").
 
 ## Formats and destination (FR-26, SR-13)
 

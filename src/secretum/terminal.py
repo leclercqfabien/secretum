@@ -18,7 +18,7 @@ __all__ = ["block", "is_terminal", "sentences", "terminal_width", "wrap"]
 MAX_WIDTH = 88
 """Longer lines are hard to read, even in a wide window."""
 MIN_WIDTH = 40
-_RULE = 72
+_RULE = 80
 _INDENT = re.compile(r"\s*(?:- )?")
 
 

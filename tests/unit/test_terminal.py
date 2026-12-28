@@ -84,7 +84,7 @@ def _launch(tmp_path: Path, stream: io.StringIO, *argv: str) -> str:
 @pytest.mark.req("FR-63")
 def test_notice_and_result_are_blocks_in_a_terminal_and_plain_elsewhere(tmp_path: Path) -> None:
     shown = _launch(tmp_path, Screen(), "purge")
-    rule = "-" * 72
+    rule = "-" * 80
     assert f"{rule}\nSecretum – Avertissement\n{rule}\nSecretum aide" in shown
     assert " ".join(shown.split()).count(NOTICE["fr"]) == 1
     assert f"{rule}\nsecretum purge – invalid command line\n{rule}\npurge needs --run\n" in shown

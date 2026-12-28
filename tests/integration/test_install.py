@@ -131,6 +131,20 @@ def test_a_second_run_updates_in_place(host: dict[str, str]) -> None:
 
 
 @pytest.mark.req("TR-02")
+@pytest.mark.req("SR-16")
+def test_a_refused_update_leaves_no_command(host: dict[str, str]) -> None:
+    """Independent review of PR 2: the link of the first installation still started
+    the refused code."""
+    assert _install(host).returncode == 0
+    link = Path(host["HOME"]) / ".local/bin/secretum"
+    assert link.exists()
+    result = _install({**host, "STALE_BUILD": "1"})
+    assert result.returncode == 1 and "not the one in this folder" in result.stderr
+    assert not link.exists()
+    assert _install(host).returncode == 0 and link.exists()
+
+
+@pytest.mark.req("TR-02")
 @pytest.mark.parametrize(
     ("change", "message"),
     [
