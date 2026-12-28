@@ -9,9 +9,12 @@ qualified on the reference workstation (IQ).
 import os
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
+
+from secretum import __version__
 
 BASH = shutil.which("bash") or "/bin/bash"
 SCRIPT = Path(__file__).resolve().parents[2] / "scripts" / "install.sh"
@@ -24,7 +27,20 @@ mkdir -p "$UV_PROJECT_ENVIRONMENT/bin" "$site"
 touch "$site/_secretum.pth"
 printf '#!/bin/sh\\necho "secretum 0.0.1"\\n' > "$UV_PROJECT_ENVIRONMENT/bin/secretum"
 python="$UV_PROJECT_ENVIRONMENT/bin/python"
-printf '#!/bin/sh\\necho "$@" >> "$FAKE_LOG/python"\\n[ -z "$SETUP_FAIL" ]\\n' > "$python"
+rm -rf "$site/secretum"
+cp -R "$FAKE_REPO/src/secretum" "$site/secretum"
+[ -n "$STALE_BUILD" ] && rm "$site/secretum/setup_folders.py"
+cat > "$python" <<END
+#!/bin/sh
+[ "\\$2" = "-c" ] && { echo "$site/secretum"; exit; }
+if [ "\\$3" = "secretum" ]; then
+    [ -n "\\$REAL_PYTHON" ] && exec "\\$REAL_PYTHON" "\\$@"
+    echo "secretum 0.0.1"
+    exit
+fi
+echo "\\$@" >> "$FAKE_LOG/python"
+[ -z "\\$SETUP_FAIL" ]
+END
 chmod +x "$UV_PROJECT_ENVIRONMENT/bin/secretum" "$UV_PROJECT_ENVIRONMENT/bin/python"
 """
 
@@ -50,7 +66,29 @@ def host(tmp_path: Path) -> dict[str, str]:
         "HOME": str(home),
         "PATH": f"{tools}:/usr/bin:/bin",
         "FAKE_LOG": str(log),
+        "FAKE_REPO": str(SCRIPT.parents[1]),
     }
+
+
+@pytest.mark.req("TR-02")
+def test_an_installed_code_that_is_not_the_copy_is_refused(host: dict[str, str]) -> None:
+    result = _install({**host, "STALE_BUILD": "1"})
+    assert result.returncode == 1 and "not the one in this folder" in result.stderr
+    assert not (Path(host["HOME"]) / ".local/bin/secretum").is_symlink()
+
+
+@pytest.mark.req("TR-02")
+def test_an_incomplete_copy_is_refused_before_the_build(
+    host: dict[str, str], tmp_path: Path
+) -> None:
+    copy = tmp_path / "copy"
+    (copy / "scripts").mkdir(parents=True)
+    shutil.copy(SCRIPT, copy / "scripts/install.sh")
+    result = subprocess.run(
+        [BASH, str(copy / "scripts/install.sh")], env=host, capture_output=True, text=True
+    )
+    assert result.returncode == 1 and "incomplete" in result.stderr
+    assert not (Path(host["FAKE_LOG"]) / "uv").exists()
 
 
 def _install(env: dict[str, str], *args: str) -> subprocess.CompletedProcess[str]:
@@ -75,8 +113,8 @@ def test_installs_from_the_lock_file_into_the_user_account(host: dict[str, str])
     assert "installed: secretum 0.0.1" in result.stdout
     services = home / "Library/Services"
     assert (log / "python").read_text().splitlines() == [
-        "-m secretum.setup_folders",
-        f"-m secretum.host.quickactions install {services} {link}",
+        "-I -m secretum.setup_folders",
+        f"-I -m secretum.host.quickactions install {services} {link}",
     ]
     assert "add " in result.stdout, "~/.local/bin is not on PATH here"
     assert not (home / "IA").exists(), "the data folder is never created by the installer"
@@ -132,7 +170,7 @@ def test_uninstall_keeps_the_data_folder(host: dict[str, str]) -> None:
     result = _install(host, "--uninstall")
     assert result.returncode == 0, result.stderr
     calls = (Path(host["FAKE_LOG"]) / "python").read_text().splitlines()
-    assert calls[-1] == f"-m secretum.host.quickactions remove {home / 'Library/Services'}"
+    assert calls[-1] == f"-I -m secretum.host.quickactions remove {home / 'Library/Services'}"
     assert not (home / ".local/bin/secretum").exists()
     assert not (home / ".local/share/secretum").exists()
     assert (data / "denylist.txt").read_text() == "fictitious\n"
@@ -161,10 +199,55 @@ def test_folders_given_as_options_reach_the_configuration_step(host: dict[str, s
     result = _install(host, "--data-root", "/w/My data", "--outputs", "/w/out")
     assert result.returncode == 0, result.stderr
     calls = (Path(host["FAKE_LOG"]) / "python").read_text().splitlines()
-    assert calls[0] == "-m secretum.setup_folders --data-root=/w/My data --outputs=/w/out"
+    assert calls[0] == "-I -m secretum.setup_folders --data-root=/w/My data --outputs=/w/out"
 
 
 @pytest.mark.req("TR-02")
 def test_refused_folders_stop_the_installation(host: dict[str, str]) -> None:
     result = _install({**host, "SETUP_FAIL": "1"})
     assert result.returncode == 1 and "folders were not recorded" in result.stderr
+
+
+@pytest.mark.req("SR-16")
+@pytest.mark.req("TR-02")
+def test_the_installed_command_ignores_the_python_variables(
+    host: dict[str, str], tmp_path: Path
+) -> None:
+    # Reference Mac, 28/12/2026: PYTHONPATH led to an older copy of Secretum.
+    other = tmp_path / "older copy"
+    (other / "secretum").mkdir(parents=True)
+    for name in ("__init__", "__main__", "cli"):
+        (other / f"secretum/{name}.py").write_text('raise SystemExit("OTHER CODE")\n')
+    home = tmp_path / "it's home"
+    home.mkdir()
+    env = {
+        **host,
+        "HOME": str(home),
+        "PYTHONPATH": str(other),
+        "REAL_PYTHON": sys.executable,
+    }
+    hijacked = subprocess.run(
+        [sys.executable, "-m", "secretum", "--version"], env=env, capture_output=True, text=True
+    )
+    assert "OTHER CODE" in hijacked.stderr, "the variable does change the code of plain Python"
+    assert _install(env).returncode == 0
+    done = subprocess.run(
+        [home / ".local/bin/secretum", "--version"],
+        env=env,
+        cwd=other,
+        capture_output=True,
+        text=True,
+    )
+    assert done.returncode == 0, done.stderr
+    assert done.stdout == f"secretum {__version__}\n" and "OTHER CODE" not in done.stderr
+
+
+@pytest.mark.req("FR-76")
+@pytest.mark.req("TR-02")
+def test_the_installer_speaks_french_on_a_french_system(host: dict[str, str]) -> None:
+    done = _install({**host, "LANG": "fr_FR.UTF-8"})
+    assert "Étape 1 sur 3" in done.stdout and "installé : secretum" in done.stdout
+    refused = _install({**host, "LANG": "fr_FR.UTF-8"}, "--force")
+    assert "erreur : option inconnue : --force" in refused.stderr
+    # The first variable that is set decides, as for the notice of use.
+    assert "Step 1" in _install({**host, "LANG": "fr_FR.UTF-8", "LC_ALL": "C.UTF-8"}).stdout

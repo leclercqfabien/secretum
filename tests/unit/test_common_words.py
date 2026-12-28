@@ -126,6 +126,8 @@ def test_names_of_word_styles_are_kept_and_names_given_by_users_are_read() -> No
         _style("Brévannes Car", "C", custom=CUSTOM, link="A"),  # linked to a custom style
         _style("Titre Car,Brévannes Car", "D", custom=CUSTOM, link="Quote"),
         _style("heading 1", "E", alias="Style Brévannes"),
+        _style("Jeanne Morvan", "F"),  # not marked as custom, but not a name of Word
+        _style("Morvan Char", "G", custom=CUSTOM, link="F"),
     ]
     styles = f'<w:styles xmlns:w="{W_NS}">{"".join(kept + read)}</w:styles>'
     data = package("<w:p/>", extra_types=STYLES_TYPE, members={"word/styles.xml": styles.encode()})
@@ -140,5 +142,5 @@ def test_names_of_word_styles_are_kept_and_names_given_by_users_are_read() -> No
     detector = Detector(EMPTY_DENYLIST, ALLOWLIST, ner=EverythingIsAName())
     result = neutralise_docx(data, detector, CodeBook(EMPTY_DENYLIST))
     written = document_xml(zipfile.ZipFile(io.BytesIO(result.data)), "word/styles.xml")
-    assert "Brévannes" not in written
+    assert "Brévannes" not in written and "Morvan" not in written
     assert 'w:val="Strong"' in written and 'w:val="Quote Char"' in written

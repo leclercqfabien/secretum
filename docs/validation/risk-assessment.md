@@ -3,7 +3,7 @@
 | Item | Value |
 | --- | --- |
 | Document | `docs/validation/risk-assessment.md` |
-| Version | 0.12, draft for review |
+| Version | 0.13, draft for review |
 | Date | 28 December 2026 |
 | Author | Fabien Leclercq, with Claude (AI development tool) |
 | Status | Not approved. To be approved together with the VMP |
@@ -49,6 +49,7 @@ The priority sets the depth of verification (VMP section 3.1). The requirements 
 | R-22 | An unsupported part or file is processed silently | Content left unprocessed | H | M | 1 | M | High | FR-52, FR-54 (a CSV file whose encoding cannot be determined is refused), FR-61, SR-11 |
 | R-23 | The user relies on the tool and skips the review (automation bias) | Missed detections reach the outside | H | M | 1 | M | High | FR-63 (notice), FR-40 (review file), user guide FR-64 |
 | R-24 | A passing `check --run` is read as "safe to send" while new detections, not covered by the run's review, remain in the file | Personal data sent outside | H | L | 2 | M | Medium | FR-45: the message of a pass says it covers the denylist and the run's values only and counts the detections to look at; each detection is listed (category, method, part) on screen and in the `--json` summary; FR-40 review of the run's values; guide `command-line.md` |
+| R-25 | The installed command runs other code than the verified one, because a variable of the user account (`PYTHONPATH`) leads to another copy of Secretum | Missed values or skipped checks, with no visible sign | H | L | 2 | M | Medium | SR-16 (Python in isolated mode), TR-02 (installed code compared with the copy), SR-09 |
 
 ## 3. Development and lifecycle risks
 
@@ -68,7 +69,7 @@ The priority sets the depth of verification (VMP section 3.1). The requirements 
 | Priority | Risks |
 | --- | --- |
 | High | R-01 to R-06, R-08 to R-10, R-12 to R-14, R-17, R-18, R-22, R-23, R-30, R-31, R-33, R-37 |
-| Medium | R-07, R-11, R-15, R-16, R-19, R-20, R-32, R-34 to R-36 |
+| Medium | R-07, R-11, R-15, R-16, R-19, R-20, R-24, R-25, R-32, R-34 to R-36 |
 | Low | R-21 |
 
 ### 4.1 High-priority modules
@@ -125,3 +126,4 @@ This assessment is reviewed when the SRS changes, after any deviation that revea
 | 0.10 | 17 December 2026 | R-08: human-only operations confirmed in a macOS dialog from a Finder Quick Action. After the trial on the reference Mac (18/12/2026): a review saved in a copy was not read and the untouched review file was applied; controlled by FR-40 (only `review.xlsx` read, a newer copy stops the run) and SR-05 (copies deleted by purge); R-08 and its ratings unchanged |
 | 0.11 | 18 December 2026 | Reviewed for FR-41 (anomaly #57): the part left out of the detection on a file name matches only a date and a run number at the end of the stem, so it cannot hold an original value; the denylist search (R-06) still covers the whole name. No new risk, no rating changed |
 | 0.12 | 28 December 2026 | R-03: residual risk of the common words set aside (FR-74). R-06: reviewed for FR-41 and FR-45, the values of the run are searched for in the readable text, read by the format readers and separately from them for Word; the raw XML search stays for denylist terms. `check --run` no longer searches the technical XML for the values of the run. No rating changed |
+| 0.13 | 28 December 2026 | R-25 added after the trial on the reference Mac: `PYTHONPATH` made the installed command load an older copy of Secretum; controlled by SR-16. R-03: closed list of Word style names (FR-74), no rating changed |

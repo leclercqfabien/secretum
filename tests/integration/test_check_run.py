@@ -282,3 +282,22 @@ def test_an_added_term_fails_check_run_like_a_denylist_term(home: Path) -> None:
     for left in ("Qx", "domicile"):
         exported.write_text(f"{clean}{left}\n", encoding="utf-8")
         assert _check_run(run_id, home)[0] == ExitStatus.FINDINGS
+
+
+@pytest.mark.req("FR-76")
+def test_a_success_and_its_check_are_shown_in_a_terminal(home: Path) -> None:  # noqa: F811
+    assert neutralise(home / NARRATIVE, home)[0] == ExitStatus.OK
+    screens = (Terminal(), Terminal())
+    status = main(
+        ["check", "--run", run_folder(home).name],
+        environ={},
+        home=home,
+        host=FakeHost(),
+        stdout=screens[0],
+        stderr=screens[1],
+        stdin=io.StringIO(),
+    )
+    assert status == ExitStatus.OK
+    assert "Check of the file\n---" in screens[0].getvalue()
+    assert "secretum check – success\n---" in screens[1].getvalue()
+    assert "outputs folder passed" in screens[1].getvalue()

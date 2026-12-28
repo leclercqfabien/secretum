@@ -18,6 +18,10 @@
 
 set -euo pipefail
 
+# PYTHONPATH and the other PYTHON* variables can make Python load other code than the
+# code installed here (found on the reference Mac, 28/12/2026): ignored (SR-16).
+unset ${!PYTHON*}
+
 readonly MIN_MACOS=15
 readonly PREFIX="${HOME}/.local/share/secretum"
 readonly BIN="${HOME}/.local/bin"
@@ -26,26 +30,65 @@ readonly SERVICES="${HOME}/Library/Services"
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 readonly REPO
 
-say() { printf 'secretum install: %s\n' "$*"; }
+# Language of the messages: French on a French system, otherwise English, by the same
+# rule as the notice of use (FR-63, FR-76). say and fail take both texts.
+readonly LOCALE="${LC_ALL:-${LC_MESSAGES:-${LANG:-}}}"
+case "${LOCALE}" in
+    [fF][rR]*) readonly FRENCH=1 ;;
+    *) readonly FRENCH=0 ;;
+esac
+
+# In a terminal: a blank line before each message, wrapped on whole words, and errors
+# between lines of dashes (FR-76). Elsewhere: one plain line per message.
+readonly RULE="------------------------------------------------------------------------"
+say() {
+    local text="$1"
+    [ "${FRENCH}" = 0 ] || text="$2"
+    if [ -t 1 ]; then
+        printf '\n%s\n' "${text}" | fold -s -w 80
+    else
+        printf 'secretum install: %s\n' "${text}"
+    fi
+}
 fail() {
-    printf 'secretum install: error: %s\n' "$*" >&2
+    local text="$1" title="Installation stopped" label="error:"
+    if [ "${FRENCH}" = 1 ]; then
+        text="$2" title="Installation interrompue" label="erreur :"
+    fi
+    if [ -t 2 ]; then
+        printf '\n%s\n%s\n%s\n%s\n\n' "${RULE}" "${title}" "${RULE}" "${text}" | fold -s -w 80 >&2
+    else
+        printf 'secretum install: %s %s\n' "${label}" "${text}" >&2
+    fi
     exit 1
 }
 
 check_host() {
-    [ "$(id -u)" != "0" ] || fail "run this script as yourself, not with sudo or as root."
-    [ "$(uname -s)" = "Darwin" ] || fail "Secretum runs on macOS only."
+    [ "$(id -u)" != "0" ] || fail "run this script as yourself, not with sudo or as root." \
+        "lancez ce script avec votre compte, sans sudo ni compte root."
+    [ "$(uname -s)" = "Darwin" ] || fail "Secretum runs on macOS only." \
+        "Secretum fonctionne uniquement sous macOS."
     local version major
     version="$(sw_vers -productVersion)"
     major="${version%%.*}"
     case "${major}" in
-        '' | *[!0-9]*) fail "cannot read the macOS version (${version})." ;;
+        '' | *[!0-9]*) fail "cannot read the macOS version (${version})." \
+        "la version de macOS est illisible (${version})." ;;
     esac
-    [ "${major}" -ge "${MIN_MACOS}" ] || fail "macOS ${MIN_MACOS} or later is required (found ${version})."
+    [ "${major}" -ge "${MIN_MACOS}" ] || fail "macOS ${MIN_MACOS} or later is required (found ${version})." \
+        "macOS ${MIN_MACOS} ou plus récent est nécessaire (version trouvée : ${version})."
     command -v uv >/dev/null 2>&1 ||
-        fail "uv is not installed. Install it first (see docs/user-guide/installation.md), then run this script again."
+        fail "uv is not installed. Install it first (see docs/user-guide/installation.md), then run this script again." \
+        "uv n'est pas installé. Installez-le d'abord (voir docs/user-guide/installation.md), puis relancez ce script."
+    local module
+    for module in cli setup_folders host/quickactions; do
+        [ -f "${REPO}/src/secretum/${module}.py" ] ||
+            fail "this copy of Secretum is incomplete (src/secretum/${module}.py is missing). Delete this folder, download Secretum again and run the script of the new folder." \
+        "cette copie de Secretum est incomplète (il manque src/secretum/${module}.py). Supprimez ce dossier, téléchargez de nouveau Secretum et lancez le script du nouveau dossier."
+    done
     [ -f "${REPO}/uv.lock" ] && [ -f "${REPO}/pyproject.toml" ] ||
-        fail "run this script from a complete copy of Secretum (uv.lock not found)."
+        fail "run this script from a complete copy of Secretum (uv.lock not found)." \
+        "lancez ce script depuis une copie complète de Secretum (uv.lock introuvable)."
 }
 
 # uv writes .pth files that macOS may flag as hidden when the folder is under
@@ -60,9 +103,38 @@ unhide_pth() {
     done
 }
 
+# The command: Python in isolated mode, which ignores the PYTHON* variables, the
+# current folder and the packages of the user account (SR-16).
+write_command() {
+    local python="${VENV}/bin/python" quote="'\\''"
+    rm -f "${VENV}/bin/secretum"
+    printf "#!/bin/sh\nexec '%s' -I -m secretum \"\$@\"\n" "${python//\'/${quote}}" >"${VENV}/bin/secretum"
+    chmod 0755 "${VENV}/bin/secretum"
+}
+
+# Prints the folder of the package, or fails if it is not inside the environment.
+readonly WHERE_INSTALLED='
+import pathlib, sys, secretum
+folder = pathlib.Path(secretum.__file__).resolve().parent
+sys.exit(1) if not folder.is_relative_to(pathlib.Path(sys.prefix).resolve()) else print(folder)
+'
+
+# The installed code must be the code of this copy: a build that reuses older or
+# incomplete code is stopped here, before anything is linked.
+check_installed_code() {
+    local installed
+    installed="$("${VENV}/bin/python" -I -c "${WHERE_INSTALLED}")" ||
+        fail "the installed program cannot be read; nothing was linked." \
+        "le programme installé est illisible ; la commande n'a pas été créée."
+    diff -rq -x __pycache__ -x .DS_Store "${REPO}/src/secretum" "${installed}" >/dev/null ||
+        fail "the installed program is not the one in this folder; nothing was linked. Run 'uv cache clean secretum', then this script again." \
+        "le programme installé n'est pas celui de ce dossier ; la commande n'a pas été créée. Lancez « uv cache clean secretum », puis de nouveau ce script."
+}
+
 install() {
     check_host
-    say "building the environment in ${VENV} from uv.lock (hashes verified)..."
+    say "Step 1 of 3: building the environment in ${VENV} from uv.lock (hashes verified). This can take a few minutes..." \
+        "Étape 1 sur 3 : installation des composants dans ${VENV} d'après uv.lock (empreintes vérifiées). Cela peut prendre quelques minutes..."
     mkdir -p "${PREFIX}" "${BIN}"
     chmod 0700 "${PREFIX}"
     # The secretum wheel is rebuilt from the checkout at each run: without
@@ -71,39 +143,56 @@ install() {
     UV_PROJECT_ENVIRONMENT="${VENV}" uv sync \
         --project "${REPO}" --frozen --no-dev --no-editable \
         --reinstall-package secretum --quiet ||
-        fail "uv could not build the environment; nothing was linked."
+        fail "uv could not build the environment; nothing was linked." \
+        "uv n'a pas pu installer les composants ; la commande n'a pas été créée."
     unhide_pth
-    [ -x "${VENV}/bin/secretum" ] || fail "the secretum command was not built."
+    [ -x "${VENV}/bin/secretum" ] || fail "the secretum command was not built." \
+        "la commande secretum n'a pas été construite."
+    check_installed_code
+    write_command
     ln -sfn "${VENV}/bin/secretum" "${BIN}/secretum"
-    "${BIN}/secretum" --version >/dev/null || fail "the installed command does not start."
+    local version # the notice of use is shown once, by this command (FR-63)
+    version="$("${BIN}/secretum" --version)" || fail "the installed command does not start." \
+        "la commande installée ne démarre pas."
+    say "Step 2 of 3: choosing the folders." \
+        "Étape 2 sur 3 : choix des dossiers."
     # Folders: asked in the terminal, or given as options; same checks as the command.
-    "${VENV}/bin/python" -m secretum.setup_folders "$@" ||
-        fail "the folders were not recorded. Run this script again to choose them."
+    "${VENV}/bin/python" -I -m secretum.setup_folders "$@" ||
+        fail "the folders were not recorded; the cause is shown just above. Correct it, then run this script again." \
+        "les dossiers n'ont pas été enregistrés ; la cause est affichée juste au-dessus. Corrigez-la, puis relancez ce script."
     # Finder Quick Actions (right click on a file): they run secretum with --dialog.
+    say "Step 3 of 3: creating the Finder Quick Actions." \
+        "Étape 3 sur 3 : création des actions rapides du Finder."
     mkdir -p "${SERVICES}"
-    "${VENV}/bin/python" -m secretum.host.quickactions install "${SERVICES}" "${BIN}/secretum" ||
-        fail "the Finder Quick Actions could not be written."
-    say "installed: $("${BIN}/secretum" --version)"
-    say "Finder Quick Actions: right click on a file > Quick Actions > Secretum."
+    "${VENV}/bin/python" -I -m secretum.host.quickactions install "${SERVICES}" "${BIN}/secretum" ||
+        fail "the Finder Quick Actions could not be written." \
+        "les actions rapides du Finder n'ont pas pu être créées."
+    say "installed: ${version}" \
+        "installé : ${version}"
+    say "Finder Quick Actions: right click on a file > Quick Actions > Secretum." \
+        "Actions rapides du Finder : clic droit sur un fichier > Actions rapides > Secretum."
     case ":${PATH}:" in
         *":${BIN}:"*) ;;
-        *) say "add ${BIN} to your PATH to type 'secretum' in a terminal (see the installation guide)." ;;
+        *) say "add ${BIN} to your PATH to type 'secretum' in a terminal (see the installation guide)." \
+        "ajoutez ${BIN} à votre PATH pour taper « secretum » dans un terminal (voir le guide d'installation)." ;;
     esac
 }
 
 uninstall() {
     if [ -x "${VENV}/bin/python" ] && [ -d "${SERVICES}" ]; then
-        "${VENV}/bin/python" -m secretum.host.quickactions remove "${SERVICES}" || true
+        "${VENV}/bin/python" -I -m secretum.host.quickactions remove "${SERVICES}" || true
     fi
     if [ -L "${BIN}/secretum" ] && [ "$(readlink "${BIN}/secretum")" = "${VENV}/bin/secretum" ]; then
         rm -f "${BIN}/secretum"
     fi
     rm -rf "${PREFIX}"
-    say "removed. Your folders and ~/.config/secretum/config.toml were not touched."
+    say "removed. Your folders and ~/.config/secretum/config.toml were not touched." \
+        "désinstallé. Vos dossiers et ~/.config/secretum/config.toml n'ont pas été modifiés."
 }
 
 if [ "${1:-}" = "--uninstall" ]; then
-    [ "$#" -eq 1 ] || fail "--uninstall takes no other option."
+    [ "$#" -eq 1 ] || fail "--uninstall takes no other option." \
+        "--uninstall s'utilise sans autre option."
     uninstall
     exit 0
 fi
@@ -112,11 +201,13 @@ folders=()
 while [ "$#" -gt 0 ]; do
     case "$1" in
         --data-root | --sources | --outputs)
-            [ "$#" -ge 2 ] && [ -n "$2" ] || fail "option $1 needs a folder."
+            [ "$#" -ge 2 ] && [ -n "$2" ] || fail "option $1 needs a folder." \
+        "l'option $1 demande un dossier."
             folders+=("$1=$2")
             shift 2
             ;;
-        *) fail "unknown option $1 (use --data-root, --sources, --outputs or --uninstall)." ;;
+        *) fail "unknown option $1 (use --data-root, --sources, --outputs or --uninstall)." \
+        "option inconnue : $1 (utilisez --data-root, --sources, --outputs ou --uninstall)." ;;
     esac
 done
 # macOS ships bash 3.2, where an empty array is an error under "set -u".

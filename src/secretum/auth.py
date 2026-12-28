@@ -23,6 +23,7 @@ from typing import TextIO
 
 from secretum.host import Host
 from secretum.host.dialog import Dialogs
+from secretum.terminal import block, is_terminal, terminal_width, wrap
 
 __all__ = [
     "HumanConfirmationRefused",
@@ -61,7 +62,7 @@ def ask_human(operation: str, question: str, *, stdin: TextIO, prompt: TextIO) -
     history or the process list.
     """
     require_terminal(operation, stdin)
-    prompt.write(question)
+    prompt.write(wrap(question, terminal_width(prompt)) if is_terminal(prompt) else question)
     prompt.flush()
     try:
         line = stdin.readline()
@@ -89,7 +90,13 @@ def confirm_human(
     """
     require_terminal(operation, stdin)
     lines = [f"Secretum is about to {operation} for run {run_id}.", *details]
-    prompt.write("\n".join(lines) + "\nConfirm with Touch ID or your session password.\n")
+    lines.append("Confirm with Touch ID or your session password.")
+    text = "\n".join(lines)
+    if is_terminal(prompt):
+        text = block("Secretum – Confirmation", text, terminal_width(prompt))
+    else:
+        text += "\n"
+    prompt.write(text)
     prompt.flush()
     if not host.authenticate_user(f"Secretum: {operation} for run {run_id}"):
         raise HumanConfirmationRefused(

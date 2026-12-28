@@ -40,7 +40,7 @@ from secretum.io.csvfile import CsvError
 from secretum.io.formats import UnsupportedFile
 from secretum.io.ooxml import UnsupportedContent
 from secretum.io.textfile import EncodingError
-from secretum.notice import notice_text, select_language
+from secretum.notice import NOTICE, notice_text, notice_title, select_language
 from secretum.replace.engine import SourceHasCodes
 from secretum.review import REVIEW_NAME, ReviewError
 from secretum.runlog import append_entry, system_user
@@ -57,6 +57,7 @@ from secretum.runner import (
     restore_run,
 )
 from secretum.runs import RUN_ID, RunInfoError
+from secretum.terminal import block, is_terminal, sentences, terminal_width
 
 __all__ = ["CommandResult", "build_parser", "entry", "main"]
 
@@ -288,11 +289,16 @@ def _presidio() -> NerBackend | None:
     return PresidioNer()
 
 
+def _show(title: str, text: str, out: TextIO) -> None:
+    """Write *text*, as a block with its *title* when a person reads it in a terminal
+    (FR-76), otherwise as it is."""
+    out.write(block(title, text, terminal_width(out)) if is_terminal(out) else text + "\n")
+
+
 def _show_warnings(warnings: Sequence[str], args: argparse.Namespace, context: Context) -> None:
     """List warnings on the terminal (FR-05, FR-16): list and line, never the term."""
-    if not args.json:
-        for warning in warnings:
-            context.out.write(f"Warning: {warning}\n")
+    if warnings and not args.json:
+        _show("Warnings", "\n".join(f"Warning: {warning}" for warning in warnings), context.out)
 
 
 def _check_summary(check: CheckResult) -> str:
@@ -371,7 +377,7 @@ def _apply_review(run_id: str, args: argparse.Namespace, context: Context) -> Co
     outcome = apply_review(run_id, context.config, context.layout, ner=context.ner())
     _show_warnings(outcome.list_warnings, args, context)
     if outcome.check is not None and not args.json:
-        context.out.write(render_check(outcome.check) + "\n")
+        _show("Check of the file", render_check(outcome.check), context.out)
     if outcome.exported:
         return CommandResult(
             ExitStatus.OK,
@@ -399,7 +405,7 @@ def _check(args: argparse.Namespace, context: Context) -> CommandResult:
     outcome = check_path(Path(args.file), args.study, context.layout, ner=context.ner())
     _show_warnings(outcome.list_warnings, args, context)
     if not args.json:
-        context.out.write(render_check(outcome.check) + "\n")
+        _show("Check of the file", render_check(outcome.check), context.out)
     if outcome.check.passed:
         return CommandResult(ExitStatus.OK, "check passed")
     return CommandResult(ExitStatus.FINDINGS, f"check failed ({_check_summary(outcome.check)})")
@@ -416,7 +422,7 @@ def _check_run(args: argparse.Namespace, context: Context) -> CommandResult:
         if noted:
             lines.append("New detections, for information (the run was reviewed):")
             lines += [f"  - {f.category} ({f.method}) in {f.where}" for f in outcome.detections]
-        context.out.write("\n".join(lines) + "\n")
+        _show("Check of the file", "\n".join(lines), context.out)
     where = "in the run folder" if outcome.file_kept_in_run_folder else "in the outputs folder"
     note = f"; {noted} new detection(s) to look at" if noted else ""
     listed = tuple(
@@ -661,7 +667,11 @@ def _emit(result: CommandResult, command: str, as_json: bool, out: TextIO, err: 
         if result.detections is not None:
             summary["detections"] = list(result.detections)
         out.write(json.dumps(summary, ensure_ascii=False) + "\n")
-    if result.status is not ExitStatus.OK:
+    if is_terminal(err):  # a person: the result is always shown, one statement per line
+        title = f"secretum {command} – {DESCRIPTIONS[result.status]}"
+        text = result.message.replace("; ", ";\n")
+        err.write(block(title, sentences(text), terminal_width(err)))
+    elif result.status is not ExitStatus.OK:
         err.write(f"secretum {command}: {result.message}\n")
 
 
@@ -688,7 +698,11 @@ def main(
     err = sys.stderr if stderr is None else stderr
     stdin = sys.stdin if stdin is None else stdin
 
-    err.write(notice_text(select_language(environ)) + "\n")
+    language = select_language(environ)
+    if is_terminal(err):
+        err.write(block(notice_title(language), sentences(NOTICE[language]), terminal_width(err)))
+    else:
+        err.write(notice_text(language) + "\n")
     err.flush()
 
     parser = build_parser()

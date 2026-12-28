@@ -8,6 +8,20 @@ Only a version with a signed tag and an approved validation summary report is a 
 
 ## [Unreleased]
 
+### Added
+
+- In a terminal, messages are laid out in blocks (notice of use, confirmation, check, result, error), wrapped at its width, and the result of a command is shown also when it succeeds; plain text everywhere else (FR-76, SRS 0.8).
+- Installer: messages in French on a French system (FR-76), steps numbered, notice of use shown once, incomplete copy of Secretum refused, and installed code compared with the copy (TR-02).
+
+### Fixed
+
+- The installed command and the installer ignore `PYTHONPATH` and the other `PYTHON*` variables: they could load another copy of Secretum than the installed one (SR-16, R-25, risk assessment 0.13).
+
+### Changed
+
+- Names of Word styles are recognised by a closed list, no longer only by the mark in the file (FR-74).
+- User guide: `check --run` and allowlisted occurrences (FR-45).
+
 ## [0.1.0b1] - 2026-12-28
 
 First beta, called "0.1 beta". Not a validated version.
