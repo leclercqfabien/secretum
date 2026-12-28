@@ -25,11 +25,11 @@ import re
 import urllib.parse
 import zipfile
 from collections import Counter
-from collections.abc import Iterable, Iterator
+from collections.abc import Iterable, Iterator, Sequence
 from dataclasses import dataclass
 
-from secretum.check.denylist import find_terms, fold
-from secretum.detect.lists import Denylist
+from secretum.check.denylist import find_terms, find_terms_outside, fold
+from secretum.detect.lists import Allowlist, Denylist
 from secretum.detect.pipeline import TITLE_ARTICLES, TITLE_WORDS, Detector
 from secretum.io.csvfile import parse_csv
 from secretum.io.docx import WordPackage
@@ -37,7 +37,7 @@ from secretum.io.formats import FileFormat
 from secretum.io.textfile import decode
 from secretum.io.xlsx import ExcelPackage
 
-__all__ = ["CheckResult", "Finding", "check_file", "fold", "render_check"]
+__all__ = ["CheckResult", "Finding", "RunValue", "check_file", "fold", "render_check"]
 
 _CODE = re.compile(r"\{[A-Z]+(?:_[0-9]+)?\}")
 _TAG = re.compile(r"<[^>]*>")
@@ -48,6 +48,11 @@ _ATTRIBUTE = re.compile(r"""=\s*(?:"([^"]*)"|'([^']*)')""")
 _BLOCK_TAG = re.compile(
     r"</(?:[\w]+:)?(?:p|tc|tr|si|c|row|is|comment|t)>|<(?:[\w]+:)?(?:br|cr|tab)\b[^>]*/?>"
 )
+# Tags that end a paragraph, a cell or a string, but not a run: the text of a value
+# split over several runs is joined.
+_PARAGRAPH_TAG = re.compile(
+    r"</(?:[\w]+:)?(?:p|tc|tr|si|comment)>|<(?:[\w]+:)?(?:br|cr|tab)\b[^>]*/?>"
+)
 # What may stand next to a code in a detection without being data: courtesy titles,
 # with an article between them (``M. le Dr``), spaces and punctuation
 # (``Dr {INVESTIGATOR_01}``). Same titles as detection (FR-70).
@@ -55,6 +60,8 @@ _AROUND_CODE = re.compile(
     rf"(?:\b(?:{'|'.join((*TITLE_WORDS, *TITLE_ARTICLES))})\b|[\W_])*",
     re.IGNORECASE,
 )
+# Drawing positions and sizes are numbers in element text, not data.
+_POSITION = re.compile(r"<(wp\w*:(?:posOffset|pctWidth|pctHeight))\b[^>]*>[^<]*</\1>")
 _FEATURE_PATTERNS = {
     "comments": re.compile(rb"<(?:w:comment|comment|threadedComment)[\s>]"),
     "tracked changes": re.compile(rb"<w:(?:ins|del|moveFrom|moveTo)[\s>]"),
@@ -85,6 +92,16 @@ class Finding:
     category: str
     where: str
     method: str
+
+
+@dataclass(frozen=True)
+class RunValue:
+    """A value replaced in a run. *everywhere* is False when it was replaced only where
+    it was detected (FR-40): left elsewhere, it is counted without failing the check."""
+
+    value: str
+    category: str
+    everywhere: bool = True
 
 
 @dataclass(frozen=True)
@@ -144,19 +161,19 @@ def _strings(data: bytes, file_format: FileFormat) -> Iterator[tuple[str, str]]:
         yield "text", _decode_any(data)
 
 
-def _units(data: bytes, file_format: FileFormat) -> Iterator[tuple[str, str]]:
-    """(part, text) units for detection, read by the format readers."""
+def _units(data: bytes, file_format: FileFormat) -> Iterator[tuple[str, str, bool]]:
+    """(part, text, look for names) units for detection, read by the format readers."""
     if file_format is FileFormat.DOCX:
         for unit in WordPackage(data).units():
-            yield unit.part, unit.text
+            yield unit.part, unit.text, unit.names
     elif file_format is FileFormat.XLSX:
         for unit in ExcelPackage(data).units():
-            yield unit.part, unit.text
+            yield unit.part, unit.text, unit.names
     elif file_format is FileFormat.CSV:
         for field in parse_csv(decode(data).text).fields:
-            yield "cells", field.value
+            yield "cells", field.value, True
     else:
-        yield "text", decode(data).text
+        yield "text", decode(data).text, True
 
 
 def _features(data: bytes, file_format: FileFormat) -> dict[str, int]:
@@ -188,6 +205,46 @@ def _denylist_hits(
     found = find_terms([("file name", file_name), *strings], terms)
     hits = {Finding("denylist", category, where, "denylist") for where, category in found}
     return sorted(hits, key=lambda f: (f.where, f.category))
+
+
+def _readable_xml(data: bytes, file_format: FileFormat) -> Iterator[tuple[str, str]]:
+    """(part name, text) of the XML members that hold the text a reader sees.
+
+    Read without the format readers, so that a text they miss is still searched.
+    Attributes, positions and worksheet cells (string numbers, dates stored as
+    numbers) are left out: they are technical, or read by the format readers.
+    """
+    if file_format not in (FileFormat.DOCX, FileFormat.XLSX):
+        return
+    with zipfile.ZipFile(io.BytesIO(data)) as archive:
+        for info in archive.infolist():
+            name = info.filename
+            if (
+                name.endswith(".xml")
+                and name.startswith(("word/", "xl/"))
+                and not name.startswith("xl/worksheets/")
+            ):
+                raw = _POSITION.sub("", _decode_any(archive.read(info)))
+                yield name, html.unescape(_TAG.sub("", _PARAGRAPH_TAG.sub("\n", raw)))
+
+
+def _run_value_hits(
+    places: Sequence[tuple[str, str]], values: Sequence[RunValue], allowlist: Allowlist
+) -> tuple[list[Finding], int]:
+    """Values replaced in the run that are left in *places* (FR-41, FR-45).
+
+    Same rule as the replacement (FR-40): an occurrence wholly inside an allowlisted
+    term does not count (one that only overlaps it does), and a value replaced only
+    where it was detected is counted (second result) without failing.
+    """
+    blocking = [(v.value, v.category) for v in values if v.everywhere]
+    counted = [(v.value, v.category) for v in values if not v.everywhere]
+    hits = {
+        Finding("run value", category, where, "run value")
+        for where, category in find_terms_outside(places, blocking, allowlist.terms)
+    }
+    left = sum(bool(find_terms_outside(places, [value], allowlist.terms)) for value in counted)
+    return sorted(hits, key=lambda f: (f.where, f.category)), left
 
 
 def _code_spans(text: str) -> list[tuple[int, int]]:
@@ -240,6 +297,7 @@ def check_file(
     denylist: Denylist,
     detector: Detector,
     accepted: Iterable[str] | None = None,
+    run_values: Sequence[RunValue] = (),
 ) -> CheckResult:
     """Check *data* (FR-41, FR-45). Raises the format readers' errors if unreadable.
 
@@ -250,6 +308,11 @@ def check_file(
     values by codes changes the text the model reads, and the reviewer has already
     seen the source (decision of 17/12/2026, anomaly #45, risk R-06). Denylist terms
     and accepted values still block.
+
+    *run_values* are the values of the mapping table of the run: one of them that was
+    replaced everywhere and is left in the readable text fails the check. The check before the
+    export and ``check --run`` both give them, so that they have the same verdict
+    on the same file (FR-45).
     """
     reviewed = None if accepted is None else _accepted_pattern(accepted)
     review_done = accepted is not None
@@ -257,19 +320,29 @@ def check_file(
     hits = _denylist_hits(strings, file_name, denylist)
     detections: set[Finding] = set()
     near_codes: set[Finding] = set()
-    seen: dict[str, tuple[tuple[tuple[str, str], ...], int, tuple[tuple[str, str, int], ...]]] = {}
+    seen: dict[
+        tuple[str, bool], tuple[tuple[tuple[str, str], ...], int, tuple[tuple[str, str, int], ...]]
+    ] = {}
     numbers: Counter[str] = Counter()
     signals = 0
     content_units = list(_units(data, file_format))
-    units = [*content_units, ("file name", _name_for_detection(file_name))]
-    for part, text in units:
+    units = [*content_units, ("file name", _name_for_detection(file_name), True)]
+    short_left = 0
+    if run_values:
+        readable = [(part, text) for part, text, _ in units]
+        readable += _readable_xml(data, file_format)
+        listed = {fold(form).strip() for entry in denylist.entries for form in entry.forms}
+        run_values = [v for v in run_values if fold(v.value).strip() not in listed]
+        left, short_left = _run_value_hits(readable, run_values, detector.allowlist)
+        hits += left
+    for part, text, names in units:
         numbers[part] += 1
         if not text.strip():
             continue
-        cached = seen.get(text)
+        cached = seen.get((text, names))
         if cached is None:
             codes = _code_spans(text)
-            result = detector.detect(text)
+            result = detector.detect(text, names=names)
             # A detection that touches a code is kept unless, once the codes are taken
             # out, only titles, spaces or punctuation remain (fail safe).
             kept = [d for d in result.detections if not _only_codes(text, d.start, d.end, codes)]
@@ -282,7 +355,7 @@ def check_file(
                 else:
                     blocking.append((d.category, d.method))
             cached = (tuple(blocking), len(result.signals), tuple(reported))
-            seen[text] = cached
+            seen[text, names] = cached
         found, signalled, near = cached
         signals += signalled
         for category, method in found:
@@ -299,7 +372,9 @@ def check_file(
     if signals:
         # Possible RPPS numbers: reported for a check by hand, never blocking (FR-68).
         features["possible RPPS numbers, not replaced"] = signals
-    residual = sum(len(_CODE.findall(text)) for _, text in content_units)
+    if short_left:
+        features["values replaced only where detected, left elsewhere"] = short_left
+    residual = sum(len(_CODE.findall(text)) for _, text, _ in content_units)
     return CheckResult(
         tuple(hits),
         tuple(sorted(detections, key=lambda f: (f.where, f.category, f.method))),
@@ -325,7 +400,7 @@ def render_check(result: CheckResult) -> str:
     """A plain-text summary of the check, without any value of the file."""
     lines = [f"Check: {'passed' if result.passed else 'FAILED'}"]
     if result.denylist_hits:
-        lines.append("Denylist terms found:")
+        lines.append("Denylist terms or values of the run found:")
         lines += [f"  - {f.category} in {f.where}" for f in result.denylist_hits]
     if result.detections:
         lines.append("Detections:")

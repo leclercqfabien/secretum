@@ -9,8 +9,9 @@ from datetime import date
 import secretum
 from tests.conftest import REPO_ROOT
 
-# MAJOR.MINOR.PATCH, with the PEP 440 spelling rcN for a pre-release (change-control.md, section 5).
-_VERSION = re.compile(r"\d+\.\d+\.\d+(?:rc\d+)?")
+# MAJOR.MINOR.PATCH, with the PEP 440 spellings bN for a beta and rcN for a release
+# candidate (change-control.md, section 5).
+_VERSION = re.compile(r"\d+\.\d+\.\d+(?:(?:b|rc)\d+)?")
 
 
 def _project_version() -> str:
@@ -24,7 +25,7 @@ def test_package_and_project_versions_are_equal_and_well_formed() -> None:
 
 
 def test_version_spelling() -> None:
-    for good in ("0.0.1", "1.0.0", "1.0.0rc1", "12.3.40"):
+    for good in ("0.0.1", "1.0.0", "0.1.0b1", "1.0.0rc1", "12.3.40"):
         assert _VERSION.fullmatch(good), good
     for bad in ("1.0", "1.0.0-rc.1", "1.0.0a1", "1.0.0\n", "v1.0.0", "1.0.0.post1"):
         assert not _VERSION.fullmatch(bad), repr(bad)

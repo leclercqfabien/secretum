@@ -235,8 +235,9 @@ denylist.txt
 allowlist.txt
 IA/
 .DS_Store
-# The fictitious STUDY-99 test set is the only data allowed in the repository
+# The fictitious test set (one folder per study) is the only data allowed in the repository
 !tests/fixtures/study99/**
+!tests/fixtures/ortolan/**
 
 # Mutation testing work folder (mutmut)
 mutants/

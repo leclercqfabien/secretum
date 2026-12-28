@@ -3,7 +3,8 @@
 """Detection pipeline (FR-04, FR-05, FR-07, FR-08, FR-70).
 
 1. Denylist (FR-03), regular expressions (FR-01, FR-02, FR-67 to FR-69) and named
-   entity recognition (FR-01) run on the same text.
+   entity recognition (FR-01) run on the same text. Named entities that are only
+   a listed common word are set aside (FR-74).
 2. The allowlist excludes pattern and NER detections inside allowlisted terms;
    denylist detections are kept and conflicts reported (FR-05).
 3. Overlaps are resolved (FR-70): an NER span that adds only a courtesy title
@@ -19,6 +20,12 @@ from collections.abc import Collection, Sequence
 from dataclasses import dataclass
 from typing import Protocol
 
+from secretum.detect.common_words import (
+    TITLE_ARTICLES,
+    TITLE_WORDS,
+    is_common_word,
+    only_titles,
+)
 from secretum.detect.lists import Allowlist, Denylist
 from secretum.detect.matching import (
     ACCEPTED_METHOD,
@@ -68,25 +75,6 @@ class DetectionResult:
     """Values to check by hand, never replaced (possible RPPS numbers, FR-68)."""
     yielded: tuple[Detection, ...] = ()
     """NER spans set aside because they only add a courtesy title to a denylist term."""
-
-
-TITLE_WORDS = (
-    "dr", "pr", "prof", "docteur", "professeur", "m", "mme", "mlle", "mr", "mrs", "ms",
-    "monsieur", "madame", "mademoiselle",
-)  # fmt: skip
-"""Courtesy titles, in lower case without the full stop (FR-70; also used by the check)."""
-TITLE_ARTICLES = ("le", "la")
-"""Articles that may stand between two titles (``M. le Dr``)."""
-
-_TITLES = re.compile(
-    rf"\s*(?:(?:{'|'.join(TITLE_WORDS)})\b\.?\s*(?:(?:{'|'.join(TITLE_ARTICLES)})\b\s*)?)*",
-    re.IGNORECASE,
-)
-
-
-def only_titles(text: str) -> bool:
-    """True if *text* is only courtesy titles (each a whole word) and spaces."""
-    return _TITLES.fullmatch(text) is not None
 
 
 def yields_to_term(text: str, start: int, end: int, terms: Sequence[Detection]) -> bool:
@@ -232,7 +220,9 @@ class Detector:
     def _ner(self, ner: "NerBackend", text: str) -> list[Detection]:
         cached = self._ner_cache.get(text)
         if cached is None:
-            cached = self._ner_cache[text] = list(ner.detect(text))
+            cached = self._ner_cache[text] = [
+                d for d in ner.detect(text) if not is_common_word(text, d.start, d.end)
+            ]
         return list(cached)
 
     def reviewed(self, text: str, detections: Sequence[Detection]) -> list[Detection]:
@@ -266,10 +256,15 @@ class Detector:
         """False when the study defines no participant pattern (reported, FR-67)."""
         return self.participant is not None
 
-    def detect(self, text: str) -> DetectionResult:
+    def detect(self, text: str, *, names: bool = True) -> DetectionResult:
+        """The values to replace in *text*.
+
+        Without *names*, the language model does not read the text: it is a name
+        that Word gives to a built-in style (FR-74). Everything else still applies.
+        """
         found = detect_denylist(text, self.denylist)
         found += detect_patterns(text, self.participant)
-        if self.ner is not None:
+        if names and self.ner is not None:
             found += self._ner(self.ner, text)
         # A value accepted in the review file is replaced at every occurrence, not
         # only where it was detected; the allowlist still applies (FR-05, FR-40).

@@ -16,6 +16,7 @@ import stat
 import pytest
 
 from tests.acceptance.host import (
+    CIP_FIXTURES,
     CIP_PATTERN,
     CIP_STUDY,
     FINDINGS,
@@ -105,7 +106,7 @@ def test_cancelled_authentication_changes_nothing(host: Host) -> None:
 
 
 def _failed_run(host: Host) -> str:
-    host.install_study(CIP_STUDY, lists=FIXTURES / "cip" / "lists", pattern=CIP_PATTERN)
+    host.install_study(CIP_STUDY, lists=CIP_FIXTURES / "lists", pattern=CIP_PATTERN)
     run_id = host.first_step(host.add_source(FAILING), CIP_STUDY)
     result = host.second_step(run_id)
     assert result.status == FINDINGS, "precondition: this run's check fails"

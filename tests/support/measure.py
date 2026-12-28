@@ -119,8 +119,8 @@ class RecordingDetector(Detector):
         super().__init__(denylist, allowlist, participant_pattern=PARTICIPANT_PATTERN, ner=ner)
         self.seen: list[tuple[str, str, str]] = []
 
-    def detect(self, text: str) -> DetectionResult:
-        result = super().detect(text)
+    def detect(self, text: str, *, names: bool = True) -> DetectionResult:
+        result = super().detect(text, names=names)
         self.seen.extend((text[d.start : d.end], d.category, d.method) for d in result.detections)
         return result
 

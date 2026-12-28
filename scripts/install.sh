@@ -5,12 +5,16 @@
 # Install Secretum for the current user, without administrator rights (TR-02).
 #
 #   scripts/install.sh             install, or update to the version of this copy
+#                                  of Secretum; asks for the working folder
+#   scripts/install.sh [--data-root DIR] [--sources DIR] [--outputs DIR]
+#                                  the same, with these folders, asking nothing
 #   scripts/install.sh --uninstall remove the program and its Quick Actions; never
 #                                  touches the data folder
 #
 # The environment is built by uv from uv.lock, with the hash of every package and
 # of the spaCy model verified (SR-09). This is the only time Secretum downloads
-# anything (SR-08). The data folder (~/IA) is never created, read or changed here.
+# anything (SR-08). The folders are recorded in ~/.config/secretum/config.toml (TR-08);
+# they are never created, read or changed here.
 
 set -euo pipefail
 
@@ -72,6 +76,9 @@ install() {
     [ -x "${VENV}/bin/secretum" ] || fail "the secretum command was not built."
     ln -sfn "${VENV}/bin/secretum" "${BIN}/secretum"
     "${BIN}/secretum" --version >/dev/null || fail "the installed command does not start."
+    # Folders: asked in the terminal, or given as options; same checks as the command.
+    "${VENV}/bin/python" -m secretum.setup_folders "$@" ||
+        fail "the folders were not recorded. Run this script again to choose them."
     # Finder Quick Actions (right click on a file): they run secretum with --dialog.
     mkdir -p "${SERVICES}"
     "${VENV}/bin/python" -m secretum.host.quickactions install "${SERVICES}" "${BIN}/secretum" ||
@@ -92,11 +99,25 @@ uninstall() {
         rm -f "${BIN}/secretum"
     fi
     rm -rf "${PREFIX}"
-    say "removed. Your data folder (~/IA) was not touched."
+    say "removed. Your folders and ~/.config/secretum/config.toml were not touched."
 }
 
-case "${1:-}" in
-    '') install ;;
-    --uninstall) uninstall ;;
-    *) fail "unknown option ${1} (use no option, or --uninstall)." ;;
-esac
+if [ "${1:-}" = "--uninstall" ]; then
+    [ "$#" -eq 1 ] || fail "--uninstall takes no other option."
+    uninstall
+    exit 0
+fi
+# Options are checked before anything is installed.
+folders=()
+while [ "$#" -gt 0 ]; do
+    case "$1" in
+        --data-root | --sources | --outputs)
+            [ "$#" -ge 2 ] && [ -n "$2" ] || fail "option $1 needs a folder."
+            folders+=("$1=$2")
+            shift 2
+            ;;
+        *) fail "unknown option $1 (use --data-root, --sources, --outputs or --uninstall)." ;;
+    esac
+done
+# macOS ships bash 3.2, where an empty array is an error under "set -u".
+install ${folders[@]+"${folders[@]}"}

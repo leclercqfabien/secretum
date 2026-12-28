@@ -16,7 +16,16 @@ from pathlib import Path
 
 import pytest
 
-from tests.acceptance.host import CIP_PATTERN, CIP_STUDY, FIXTURES, REAL_MACOS, STUDY, Host, Result
+from tests.acceptance.host import (
+    CIP_FIXTURES,
+    CIP_PATTERN,
+    CIP_STUDY,
+    FIXTURES,
+    REAL_MACOS,
+    STUDY,
+    Host,
+    Result,
+)
 from tests.acceptance.oracle import CIP_SOURCE, read_review
 
 
@@ -56,7 +65,7 @@ def host(tmp_path: Path) -> Host:
 def study_host(tmp_path_factory: pytest.TempPathFactory) -> Host:
     new = Host(tmp_path_factory.mktemp("acceptance"))
     new.install_study()
-    new.install_study(CIP_STUDY, lists=FIXTURES / "cip" / "lists", pattern=CIP_PATTERN)
+    new.install_study(CIP_STUDY, lists=CIP_FIXTURES / "lists", pattern=CIP_PATTERN)
     return new
 
 

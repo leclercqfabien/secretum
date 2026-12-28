@@ -3,8 +3,8 @@
 | Item | Value |
 | --- | --- |
 | Document | `docs/validation/change-control.md` |
-| Version | 0.6, draft for review |
-| Date | 17 December 2026 |
+| Version | 0.7, draft for review |
+| Date | 28 December 2026 |
 | Status | Not approved. Part of the validation package (VMP section 9) |
 
 ## 1. Scope
@@ -57,10 +57,10 @@ The author proposes the class in the pull request. The human reviewer confirms i
 Secretum follows semantic versioning, `MAJOR.MINOR.PATCH`:
 
 - **MAJOR**: a change that breaks compatibility of the command line, the lists or the mapping tables;
-- **MINOR**: a new function, in line with the roadmap of the SRS (v1.1, v1.2);
+- **MINOR**: a new function, in line with the roadmap of the SRS (v1.1 to v1.7, SRS section 1.3; the planned releases stay in 1.x, decision of 28 December 2026);
 - **PATCH**: a correction without a new function.
 
-Version numbers are written `MAJOR.MINOR.PATCH`, with an `rcN` suffix for a pre-release (`1.0.0rc1`, the PEP 440 spelling that Python packaging requires). Only a version with a signed tag and an approved validation summary report is a validated version. The version is set in one place, `pyproject.toml`; `secretum.__version__` reads it from the installed package metadata. `CHANGELOG.md` lists the changes of each version: every pull request that changes behaviour, a component or the validation package adds a line under "Unreleased"; only an editorial change outside the validation package (section 2) needs none. At a release, the lines under "Unreleased" move to a new dated section for the version, and an empty "Unreleased" heading stays at the top. `tests/unit/test_version.py` checks the version number and the changelog.
+Version numbers are written `MAJOR.MINOR.PATCH`, with a `bN` suffix for a beta (`0.1.0b1`, called "0.1 beta") or an `rcN` suffix for a release candidate (`1.0.0rc1`), the PEP 440 spellings that Python packaging requires. A beta is given to testers before v1.0; it is not a validated version. Only a version with a signed tag and an approved validation summary report is a validated version. The version is set in one place, `pyproject.toml`; `secretum.__version__` reads it from the installed package metadata. `CHANGELOG.md` lists the changes of each version: every pull request that changes behaviour, a component or the validation package adds a line under "Unreleased"; only an editorial change outside the validation package (section 2) needs none. At a release, the lines under "Unreleased" move to a new dated section for the version, and an empty "Unreleased" heading stays at the top. `tests/unit/test_version.py` checks the version number and the changelog.
 
 The signed tag is created by Fabien Leclercq with his own key; the AI development tool does not hold a signing key and never creates a release tag.
 
@@ -96,3 +96,4 @@ The signed tag is created by Fabien Leclercq with his own key; the AI developmen
 | 0.4 | 16 December 2026 | Section 3, steps 6 and 7: the human review record is the merge commit message, drafted by the author with the decision left open (DEV-2026-003); section 6, step 3: the macOS run is an on-demand CI run on the release commit (DEV-2026-004); section 3, step 6: the author updates the draft after each review and hands it to the system owner, ready to copy |
 | 0.5 | 16 December 2026 | Section 3, step 6: the draft merge commit message carries `Human review: approved` (decision of the system owner, 16 December 2026, after two merges kept the placeholder); the `Reviewed:` line is left for the reviewer; the draft is withdrawn while a blocking finding is open |
 | 0.6 | 17 December 2026 | Section 3, step 4: automatic Gemini comment, advisory, not the independent review; data sent to Google; section 7: the automatic review as a configuration item |
+| 0.7 | 28 December 2026 | Section 5: beta versions (`bN`), roadmap kept in 1.x |

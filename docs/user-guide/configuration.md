@@ -21,7 +21,7 @@ The data root follows Appendix B of the SRS:
 
 ## Changing the folders
 
-Each folder can be changed (TR-08). Paths must be absolute; `~/` stands for the home folder.
+The installer asks for the working folder that holds the three folders ([installation](installation.md)). Each folder can also be changed later (TR-08). Paths must be absolute; `~/` stands for the home folder.
 
 1. In the configuration file `~/.config/secretum/config.toml`:
 

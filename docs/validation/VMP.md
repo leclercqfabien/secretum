@@ -3,11 +3,11 @@
 | Item | Value |
 | --- | --- |
 | Document | `docs/validation/VMP.md` |
-| Version | 0.8, draft for review |
-| Date | 17 December 2026 |
+| Version | 0.9, draft for review |
+| Date | 28 December 2026 |
 | Author | Fabien Leclercq, with Claude (AI development tool, section 6) |
 | Status | Not approved. To be approved together with the SRS |
-| System | Secretum v1.0 (planned 26 March 2027) |
+| System | Secretum v1.0 (planned 26 March 2027), preceded by the 0.1 beta |
 
 ## 1. Purpose and scope
 
@@ -88,7 +88,7 @@ The depth of verification follows the priority of each risk in `risk-assessment.
 
 ### 3.3 Test data
 
-Only the fictitious STUDY-99 test set is used in the repository (TR-06, TR-10). Its ground truth (`tests/fixtures/study99/expected/`) is the reference for detection and replacement. Because the generator and the ground truth were written with the AI development tool, the ground truth shall be **reviewed and approved by a person** before OQ, using `reviews/study99-ground-truth-review.md`. Every later change to the ground truth requires the same review, and a run of the independent acceptance tests (`tests/acceptance/`), which use it as their oracle.
+Only the fictitious test set is used in the repository (TR-06, TR-10), with one folder per study: STUDY-99 and ORTOLAN. Its ground truth (`tests/fixtures/study99/expected/` and `tests/fixtures/ortolan/expected/`) is the reference for detection and replacement. Because the generator and the ground truth were written with the AI development tool, the ground truth shall be **reviewed and approved by a person** before OQ, using `reviews/study99-ground-truth-review.md`. Every later change to the ground truth requires the same review, and a run of the independent acceptance tests (`tests/acceptance/`), which use it as their oracle.
 
 ## 4. Roles and responsibilities
 
@@ -198,6 +198,8 @@ On the reference workstation, following `test-protocols/OQ-001.md`: the full aut
 
 The PQ is performed by each user organisation in its own environment, on documents it is authorised to use, under its own procedures. Its records stay outside the repository (TR-06). Secretum supplies: the IQ and OQ protocols, the automated OQ suite, the STUDY-99 test set, the validation summary report and the user guide, so that a user organisation can repeat IQ and OQ and focus its PQ on its own documents.
 
+Before v1.0, the 0.1 beta is tried by beta testers in their own environment, as a first PQ (decision of Fabien Leclercq, 18 December 2026). The beta is not a validated version; the findings of the testers, without any value from their documents, are handled as anomalies before v1.0.
+
 ## 9. Change control and configuration management
 
 Summarised here; detailed in `change-control.md`.
@@ -233,3 +235,4 @@ Summarised here; detailed in `change-control.md`.
 | 0.6 | 16 December 2026 | Section 9.2: the draft merge commit message already reads `Human review: approved` (change-control 0.5); section 6.1: the common-mode risk is R-30 (was wrongly R-18) |
 | 0.7 | 17 December 2026 | Section 3.3: a change of the ground truth is followed by a run of the acceptance tests; section 8.2: the acceptance cases that need the person's macOS authentication are run by hand in OQ (independent review of PR #43) |
 | 0.8 | 17 December 2026 | Section 5: change control is at draft 0.6 (automatic, advisory Gemini review); version 0.7 is taken by the acceptance tests pull request |
+| 0.9 | 28 December 2026 | Section 3.3: one folder per study in the test set; section 8.3: 0.1 beta tried by beta testers before v1.0 |
