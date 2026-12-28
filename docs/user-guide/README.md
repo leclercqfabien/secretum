@@ -2,7 +2,7 @@
 
 This guide is versioned with the code. It describes the version of Secretum in the same commit.
 
-> **Status: pre-alpha.** The command line, its environment checks and its network block are in place. The commands themselves (`propose`, `neutralise`, `check`, `restore`, `purge`) are not available yet and exit with status 5.
+> **Status: 0.1 beta, not a validated version.** `neutralise`, `check`, `restore` and `purge` are available; `propose` is not available yet and exits with status 5.
 
 ## Notice of use
 

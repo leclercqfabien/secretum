@@ -12,6 +12,10 @@ Only a version with a signed tag and an approved validation summary report is a 
 
 First beta, called "0.1 beta". Not a validated version.
 
+### Added
+
+- Installer: asks for the working folder (default `~/IA`), or takes `--data-root`, `--sources` and `--outputs` without asking; same checks as the commands, existing configuration kept unless the user says otherwise (TR-02, TR-08, SR-03).
+
 ### Changed
 
 - Test set: one folder per fictitious study; ORTOLAN moves from `tests/fixtures/study99/cip/` to `tests/fixtures/ortolan/`, its document, lists and ground truth unchanged (TR-10).
