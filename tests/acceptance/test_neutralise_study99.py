@@ -326,7 +326,7 @@ def test_log_records_both_steps_without_file_or_study_name(runs: Runs, name: str
 DEFAULT_PATH = ["patient-information-sheet.docx", CIP_SOURCE.name]
 CIP_DEFAULT_CHECK_FAILS = pytest.mark.xfail(
     strict=True,
-    reason="issue #37: with every proposal accepted, values are left and the check fails",
+    reason="with every proposal accepted, detections away from any code fail the check",
 )
 
 
@@ -336,16 +336,9 @@ def _style_names(path: Path) -> set[str]:
     return set(re.findall(r'<w:name w:val="([^"]*)"', styles))
 
 
-STYLE_NAMES_REPLACED = pytest.mark.xfail(
-    strict=True, reason="issue #46: style names taken for names and places by Presidio"
-)
-
-
 @pytest.mark.req("FR-40")
 @pytest.mark.req("FR-50")
-@pytest.mark.parametrize(
-    "name", [pytest.param(n, marks=STYLE_NAMES_REPLACED) for n in DEFAULT_PATH]
-)
+@pytest.mark.parametrize("name", DEFAULT_PATH)
 def test_default_decisions_leave_names_without_data_unchanged(runs: Runs, name: str) -> None:
     """Every proposal accepted, as a person who writes no decision: the style names of
     the document, which hold no value of the ground truth, stay as they were."""
@@ -377,9 +370,6 @@ def test_default_decisions_pass_the_check_and_export(runs: Runs, name: str) -> N
 SYNOPSIS = "protocol-synopsis.docx"
 
 
-@pytest.mark.xfail(
-    strict=True, reason="issue #59: week numbers, a phase numeral, nouns and titles proposed"
-)
 @pytest.mark.req("FR-01")
 @pytest.mark.req("FR-07")
 @pytest.mark.parametrize("name", [SYNOPSIS, "ae-narrative.md"])
@@ -396,7 +386,6 @@ def test_values_to_keep_are_not_proposed_for_review(runs: Runs, name: str) -> No
     assert not proposed, f"values to keep proposed, as: {sorted(proposed)}"
 
 
-@STYLE_NAMES_REPLACED
 @pytest.mark.req("FR-01")
 @pytest.mark.req("FR-07")
 def test_style_names_are_not_proposed_for_review(runs: Runs) -> None:
