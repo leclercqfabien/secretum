@@ -52,7 +52,8 @@ class TextUnit:
     *label* is the text of the first cell of the row in a two-column Word table
     that may be a key/value table (``Initiales | MB``). *beside_participant* marks
     a table cell next to a cell holding a participant number, where initials are
-    looked for as in an initials column (FR-69).
+    looked for as in an initials column (FR-69). *names* is False for a name given
+    by Word itself, where no person or place is looked for (FR-74).
     """
 
     part: str
@@ -60,6 +61,7 @@ class TextUnit:
     column: str | None = None
     beside_participant: bool = False
     label: str | None = None
+    names: bool = True
 
 
 @dataclass(frozen=True)
@@ -76,20 +78,20 @@ class _Cache:
 
     def __init__(self, detector: Detector) -> None:
         self.detector = detector
-        self.results: dict[str, DetectionResult] = {}
+        self.results: dict[tuple[str, bool], DetectionResult] = {}
 
-    def detect(self, text: str) -> DetectionResult:
-        result = self.results.get(text)
+    def detect(self, text: str, *, names: bool = True) -> DetectionResult:
+        result = self.results.get((text, names))
         if result is None:
-            result = self.detector.detect(text)
-            self.results[text] = result
+            result = self.detector.detect(text, names=names)
+            self.results[text, names] = result
         return result
 
 
 def _detections(unit: TextUnit, cache: _Cache) -> tuple[Detection, ...]:
     if not unit.text.strip():
         return ()
-    detections = cache.detect(unit.text).detections
+    detections = cache.detect(unit.text, names=unit.names).detections
     found: list[Detection] = []
     initials_column = (
         is_initials_header(unit.column) or is_initials_header(unit.label)
@@ -253,7 +255,8 @@ def _neutralise_package(
     package_units: list[Unit], detector: Detector, book: CodeBook
 ) -> Counter[tuple[str, str]]:
     units = [
-        TextUnit(unit.part, unit.text, unit.column, label=unit.label) for unit in package_units
+        TextUnit(unit.part, unit.text, unit.column, label=unit.label, names=unit.names)
+        for unit in package_units
     ]
     plans, counts = plan_units(units, detector, book)
     for unit, plan in zip(package_units, plans, strict=True):

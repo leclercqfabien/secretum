@@ -4,7 +4,7 @@ These tests are the double programming of VMP section 6.2, control 4 (FQ-HARNAIS
 
 - the SRS (`docs/validation/SRS.md`) and the VMP;
 - the user guide (`docs/user-guide/`) and `secretum --help`;
-- the STUDY-99 ground truth (`tests/fixtures/study99/expected/`, `cip/expected/`) and its sources and lists.
+- the STUDY-99 ground truth (`tests/fixtures/study99/expected/`, `tests/fixtures/ortolan/expected/`) and its sources and lists.
 
 They never import Secretum and were written without reading `src/`, `tests/unit/`, `tests/integration/` or `tests/support/`. The session that writes the implementation does not change them (`CLAUDE.md`, rule 5): when one fails, it fixes the code or reports a deviation.
 

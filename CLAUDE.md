@@ -4,7 +4,7 @@ Secretum est un outil local pour macOS. Il neutralise les contenus confidentiels
 
 ## Règles impératives (à ne jamais enfreindre)
 
-1. **Aucune donnée réelle, jamais.** Utiliser uniquement les études fictives du jeu de test `STUDY-99` (`tests/fixtures/study99/`) : noms, dates et centres inventés pour les tests. Ne jamais demander, ouvrir ni coller un document d'étude réel, une liste réelle, une mapping table ou un journal réel. Si un fichier semble réel, s'arrêter et le signaler.
+1. **Aucune donnée réelle, jamais.** Utiliser uniquement les études fictives du jeu de test (un dossier par étude : `tests/fixtures/study99/` et `tests/fixtures/ortolan/`) : noms, dates et centres inventés pour les tests. Ne jamais demander, ouvrir ni coller un document d'étude réel, une liste réelle, une mapping table ou un journal réel. Si un fichier semble réel, s'arrêter et le signaler.
 2. **Le modèle ne décide jamais.** La détection peut s'appuyer sur un modèle (eds-pseudo, ou Ollama pour les propositions). Le remplacement, le restore et les contrôles (check) doivent être du code déterministe. Un agent ne doit jamais pouvoir :
    - valider une denylist ;
    - lever un check bloquant ;
@@ -45,7 +45,7 @@ src/secretum/
   propose/          propositions de denylist/allowlist par Ollama (suggestions seulement)
   replace/          codes, mapping, dates (décalage par participant, v1.1)
   restore.py, check.py, report.py, auth.py (confirmation Touch ID des gestes humains), runlog.py
-tests/              unit/, integration/, acceptance/ (tests indépendants), fixtures/study99/ (fictif uniquement)
+tests/              unit/, integration/, acceptance/ (tests indépendants), fixtures/ (un dossier par étude fictive : study99/, ortolan/)
 integrations/       anythingllm/agent-skills/secretum-{propose,neutralise,check}/handler.js
                     macos/quick-actions/ (clic droit dans le Finder, créé par l'installateur)
 docs/user-guide/    documentation d'utilisation versionnée
@@ -94,10 +94,13 @@ Claude est un outil de développement, sans pouvoir d'approbation (VMP, section 
 3. Chaque pull request suit `.github/pull_request_template.md` (exigences, classe de modification, risques, requalification, liste de contrôle) et ajoute une ligne sous « Unreleased » dans `CHANGELOG.md` quand elle modifie un comportement, un composant ou le dossier de validation (seule une modification de forme hors du dossier de validation en est dispensée).
 4. **Revue indépendante.** Chaque pull request est relue sans le contexte de l'auteur, avant la revue humaine : soit par une autre session (par exemple avec `/code-review`), qui publie ses constats en commentaire ; soit par un relecteur externe (autre modèle, comme Gemini, ou une personne) dont Fabien transmet la revue, que l'auteur archive en commentaire intitulé « External review (<relecteur>) ». L'auteur répond à chaque constat.
 5. **Tests d'acceptation indépendants.** Les tests de `tests/acceptance/` sont écrits par une session distincte, à partir de la SRS, de la vérité terrain STUDY-99 et de l'interface en ligne de commande seulement, sans lire l'implémentation. La session qui écrit l'implémentation ne les modifie pas ; si l'un d'eux échoue, elle corrige le code ou signale un écart.
-6. **Vérité terrain.** Toute modification de `tests/fixtures/study99/expected/` est signalée dans la pull request ; elle demande une nouvelle revue humaine (`docs/validation/reviews/study99-ground-truth-review.md`).
+6. **Vérité terrain.** Toute modification de `tests/fixtures/*/expected/` est signalée dans la pull request ; elle demande une nouvelle revue humaine (`docs/validation/reviews/study99-ground-truth-review.md`).
 
 ## Méthode de travail (pour limiter la consommation de jetons)
 
+- Ouvrir une pull request par lot de travail cohérent, pas une par tâche. Lancer les tests en local d'abord, puis pousser une seule fois ; ni mise à jour de branche sans conflit, ni relance inutile de la CI.
+- Changer la version de la SRS, du VMP et de l'analyse de risques une seule fois par version publiée ; les pull requests suivantes complètent la même ligne d'historique.
+- Proportionner les tests au changement : pour de la documentation, lancer seulement les tests concernés (traçabilité, version, composants).
 - Traiter une seule tâche par session et indiquer les identifiants d'exigences de la SRS qu'elle couvre.
 - Pour un lot ou une modification touchant plusieurs fichiers, commencer en mode plan (plan mode) : proposer un plan court et attendre l'accord.
 - Ne lire que les fichiers nécessaires. Ne pas ouvrir en entier les gros jeux de test (fixtures) ni les journaux ; utiliser `head` ou des recherches ciblées.
@@ -107,7 +110,7 @@ Claude est un outil de développement, sans pouvoir d'approbation (VMP, section 
 
 ## Périmètre de la v1.0 (mode léger)
 
-La v1.0 couvre U1 (neutraliser les documents du promoteur et les rétablir) et U4 (contrôler avant envoi). La détection repose sur la denylist, des expressions régulières (regex) et Presidio avec le modèle français de spaCy. Elle n'utilise ni PyTorch, ni eds-pseudo, ni compte Hugging Face. Le décalage des dates, le module eds-pseudo et les tables de participants arrivent en v1.1. L'interface de relecture dans le navigateur arrive en v1.2, et le serveur MCP en v2.0. Ne pas intégrer en v1.0 des fonctions prévues en v1.1 ou après sans modification de la SRS.
+La v1.0 couvre U1 (neutraliser les documents du promoteur et les rétablir) et U4 (contrôler avant envoi). La détection repose sur la denylist, des expressions régulières (regex) et Presidio avec le modèle français de spaCy. Elle n'utilise ni PyTorch, ni eds-pseudo, ni compte Hugging Face. Le décalage des dates, le module eds-pseudo et les tables de participants arrivent en v1.1. L'interface de relecture dans le navigateur arrive en v1.2, et le serveur MCP en v1.3. La version en cours est la 0.1 bêta (`0.1.0b1`) ; toutes les versions à venir restent en 1.x (SRS, section 1.3, décision de Fabien du 28 décembre 2026). Ne pas intégrer en v1.0 des fonctions prévues en v1.1 ou après sans modification de la SRS.
 
 ## Piège Word (.docx)
 

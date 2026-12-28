@@ -8,6 +8,17 @@ Only a version with a signed tag and an approved validation summary report is a 
 
 ## [Unreleased]
 
+## [0.1.0b1] - 2026-12-28
+
+First beta, called "0.1 beta". Not a validated version.
+
+### Changed
+
+- Test set: one folder per fictitious study; ORTOLAN moves from `tests/fixtures/study99/cip/` to `tests/fixtures/ortolan/`, its document, lists and ground truth unchanged (TR-10).
+- Versions: the current version is 0.1 beta; the releases to come stay in 1.x (former v2.0, v2.1, v3.0, v4.0 and v5.0 become v1.3, v1.4, v1.5, v1.6 and v1.7; SRS 0.7, section 1.3; change control 0.7; VMP 0.9). The entries below keep the former numbers.
+- `check --run` and the check before the export search for the values of the run by the same rule, in the readable text, and give the same verdict; values replaced only where they were detected are counted without failing (FR-41, FR-45, anomaly #66). Risk assessment 0.12.
+- Common words ("Centres", "Signatures"), visit numbers, courtesy titles alone and the names of Word's own styles are no longer proposed as names or places (FR-74, anomalies #46 and #59, DEV-2026-006). Replay report `2026-12-28_beta-0.1-replay.md`.
+
 ### Changed
 
 - Test set: the ORTOLAN sponsor SIREN and the two test RPPS numbers, found in the public registers, are replaced by numbers absent from them, and the test NIR uses a commune code that does not exist; ground truth updated (TR-10, FR-68, DEV-2026-007).

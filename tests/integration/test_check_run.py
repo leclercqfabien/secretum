@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from secretum import runner
+from secretum import cli, runner
 from secretum.cli import main
 from secretum.exitcodes import ExitStatus
 from secretum.replace.mapping import MappingTable
@@ -22,7 +22,7 @@ from tests.integration.test_neutralise_command import (  # noqa: F401
     run,
     run_folder,
 )
-from tests.integration.test_review_flow import NARRATIVE, _decide, _failed_run
+from tests.integration.test_review_flow import NARRATIVE, _decide, _failed_run, _FirstOnlyNer
 from tests.unit.test_cli import FakeHost
 
 
@@ -233,3 +233,29 @@ def test_text_output_lists_new_detections_without_values(home: Path) -> None:  #
     assert "DATE" in text
     for item in mapping["codes"].values():
         assert item["value"] not in text + err.getvalue()
+
+
+@pytest.mark.req("FR-45")
+@pytest.mark.req("FR-41")
+@pytest.mark.req("FR-49")
+def test_a_value_found_only_after_the_decisions_is_counted_in_both_checks(
+    home: Path,  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # The reviewer rejects the longer span; the shorter one, hidden by it, is then
+    # replaced where it is, but it was never accepted: elsewhere it is left.
+    ner = _FirstOnlyNer(("; ", "sortie au domicile", "PERSON"), ("; ", "sortie", "LOCATION"))
+    monkeypatch.setattr(cli, "_presidio", lambda: ner)
+    run_id = prepare(home / NARRATIVE, home)
+    _decide(run_folder(home), {"{PERSON_0001}": "reject"}, [])
+    status, _, err = apply(run_id, home)
+    assert status == ExitStatus.OK, err
+    mapping = json.loads((run_folder(home) / "mapping.json").read_text(encoding="utf-8"))
+    (code,) = [c for c, item in mapping["codes"].items() if item["value"] == "sortie"]
+    state = json.loads((run_folder(home) / "state.json").read_text(encoding="utf-8"))
+    assert code in state["local_codes"] and "sortie" not in str(state)
+    (exported,) = outputs(home)
+    assert "date de sortie" in exported.read_text(encoding="utf-8")
+    report = (run_folder(home) / "report.md").read_text(encoding="utf-8")
+    assert "values replaced only where detected, left elsewhere: 1" in report
+    assert _check_run(run_id, home)[0] == ExitStatus.OK

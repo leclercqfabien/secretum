@@ -16,6 +16,7 @@ which keeps its formatting, and the covered text of later runs is removed
 Messages never quote a value of the document.
 """
 
+import re
 from collections.abc import Iterator
 
 from lxml import etree
@@ -428,11 +429,37 @@ def _settings_units(part: Part) -> list[Unit]:
     return units
 
 
+_LINKED_STYLE_NAME = re.compile(r"[^,]+ (?:Char|Car)\d*")
+"""Name that Word gives to the character style of a paragraph style (``Quote Char``)."""
+
+
+def _built_in(style: etree._Element) -> bool:
+    return style.get(f"{{{W}}}customStyle", "0") in ("0", "false", "off")
+
+
 def _style_units(part: Part) -> list[Unit]:
-    """Style names and aliases (shown in Word's Styles pane); style ids are kept."""
+    """Style names and aliases (shown in Word's Styles pane); style ids are kept.
+
+    The name of a built-in style, or of the character style that Word links to it,
+    is Word's own: no person or place is looked for in it (FR-74). Names chosen by
+    a user (custom styles, aliases) are read like any text.
+    """
     units: list[Unit] = []
-    for style in part.root.iter(f"{{{W}}}style"):
+    styles = list(part.root.iter(f"{{{W}}}style"))
+    built_in = {style.get(f"{{{W}}}styleId") for style in styles if _built_in(style)}
+    for style in styles:
+        link = style.find(f"{{{W}}}link")
+        linked = link is not None and link.get(f"{{{W}}}val") in built_in
         for tag in ("name", "aliases"):
             for element in style.iterfind(f"{{{W}}}{tag}"):
-                units += attribute_unit(part, "styles", element, f"{{{W}}}val")
+                own = tag == "name" and (
+                    _built_in(style)
+                    or (
+                        linked
+                        and _LINKED_STYLE_NAME.fullmatch(element.get(f"{{{W}}}val", "")) is not None
+                    )
+                )
+                for unit in attribute_unit(part, "styles", element, f"{{{W}}}val"):
+                    unit.names = not own
+                    units.append(unit)
     return units

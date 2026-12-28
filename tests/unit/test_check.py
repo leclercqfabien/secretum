@@ -11,7 +11,7 @@ from pathlib import Path
 import pytest
 
 from secretum import check as check_module
-from secretum.check import check_file, fold, render_check
+from secretum.check import RunValue, check_file, fold, render_check
 from secretum.detect.lists import combine, parse_allowlist, parse_denylist
 from secretum.detect.matching import Detection
 from secretum.detect.pipeline import DetectionResult, Detector
@@ -203,7 +203,7 @@ def test_detection_next_to_a_code_is_kept_when_data_remains() -> None:
 class _FirstWordDetector:
     """Reports the first word of each text as a person: a NER false positive."""
 
-    def detect(self, text: str) -> DetectionResult:
+    def detect(self, text: str, *, names: bool = True) -> DetectionResult:
         end = next((i for i, char in enumerate(text) if char.isspace()), -1)
         found = (Detection(0, end, "PERSON", "presidio:PERSON"),) if end > 0 else ()
         return DetectionResult(found, (), (), ())
@@ -268,7 +268,7 @@ class _SpanDetector:
     def __init__(self, span: str) -> None:
         self.span = span
 
-    def detect(self, text: str) -> DetectionResult:
+    def detect(self, text: str, *, names: bool = True) -> DetectionResult:
         start = text.find(self.span)
         found = (
             ()
@@ -341,7 +341,7 @@ def test_detections_next_to_codes_are_listed_part_by_part() -> None:
     data = neutralise_docx(
         (SOURCE / "investigator-agreement.docx").read_bytes(), detector(), CodeBook(DENYLIST)
     ).data
-    paragraphs = [text for _, text in check_module._units(data, FileFormat.DOCX)]
+    paragraphs = [text for _, text, _ in check_module._units(data, FileFormat.DOCX)]
     target = next(i for i, text in enumerate(paragraphs) if "{" in text and len(text) > 20)
     span = paragraphs[target][:5]
     result = check_file(
@@ -360,7 +360,7 @@ def test_detections_next_to_codes_are_listed_part_by_part() -> None:
 class _DateAsPlaceDetector:
     """Reports every ISO date as a place: the NER false positive of anomaly #57."""
 
-    def detect(self, text: str) -> DetectionResult:
+    def detect(self, text: str, *, names: bool = True) -> DetectionResult:
         found = tuple(
             Detection(m.start(), m.end(), "LOCATION", "presidio:LOCATION")
             for m in re.finditer(r"\d{4}-\d{2}-\d{2}", text)
@@ -392,3 +392,76 @@ def test_run_id_of_a_transformed_name_is_not_data(name: str, passed: bool) -> No
         _DateAsPlaceDetector(),  # type: ignore[arg-type]
     )
     assert result.passed is passed, render_check(result)
+
+
+def _check_values(
+    text: str, values: list[check_module.RunValue], *, allowlist: bytes = b""
+) -> check_module.CheckResult:
+    _, allowed, _ = combine([], [parse_allowlist(allowlist, "STUDY-99/allowlist.txt")])
+    return check_file(
+        text.encode(),
+        "note.txt",
+        FileFormat.TEXT,
+        DENYLIST,
+        Detector(DENYLIST, allowed),
+        run_values=values,
+    )
+
+
+@pytest.mark.req("FR-41")
+@pytest.mark.req("FR-45")
+def test_a_value_of_the_run_left_in_the_text_fails_whatever_its_case() -> None:
+    result = _check_values("Liste des centres {STUDY_0001}", [RunValue("Centres", "LOCATION")])
+    assert [(h.kind, h.category, h.where) for h in result.denylist_hits] == [
+        ("run value", "LOCATION", "text")
+    ]
+    assert "centres" not in render_check(result).lower()
+
+
+@pytest.mark.req("FR-40")
+@pytest.mark.req("FR-45")
+def test_occurrences_that_the_replacement_leaves_do_not_fail() -> None:
+    short = _check_values("Dr {PERSON_0001}, visite du Dr", [RunValue("Dr", "LOCATION", False)])
+    assert short.passed
+    assert short.features["values replaced only where detected, left elsewhere"] == 1
+    allowed = _check_values(
+        "signe de Babinski", [RunValue("Babinski", "PERSON")], allowlist=b"Babinski\n"
+    )
+    assert allowed.passed and not allowed.features
+    # Another occurrence, outside the allowlisted term, still fails.
+    both = _check_values(
+        "signe de Babinski, vu par Babinski",
+        [RunValue("Babinski", "PERSON")],
+        allowlist=b"signe de Babinski\n",
+    )
+    assert not both.passed
+
+
+@pytest.mark.req("FR-45")
+def test_run_values_are_searched_in_readable_text_not_in_technical_xml() -> None:
+    archive = zipfile.ZipFile(SOURCE / "protocol-synopsis.docx")
+    out = io.BytesIO()
+    with zipfile.ZipFile(out, "w") as written:
+        for info in archive.infolist():
+            data = archive.read(info)
+            if info.filename == "word/document.xml":
+                data = data.replace(
+                    b"</w:body>",
+                    b"<w:p><w:r><w:t>Zylo</w:t></w:r><w:r><w:t>phane</w:t></w:r></w:p></w:body>",
+                )
+            written.writestr(info, data)
+
+    def places(value: str) -> set[str]:
+        result = check_file(
+            out.getvalue(),
+            "a.docx",
+            FileFormat.DOCX,
+            DENYLIST,
+            detector(),
+            run_values=[RunValue(value, "PERSON")],
+        )
+        return {h.where for h in result.denylist_hits if h.kind == "run value"}
+
+    # Split over two runs: found by the format reader and by the separate reading.
+    assert places("Zylophane") == {"body", "word/document.xml"}
+    assert places("schemas.openxmlformats.org") == set()

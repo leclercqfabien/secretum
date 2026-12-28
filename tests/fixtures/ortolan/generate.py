@@ -34,7 +34,7 @@ from docx.oxml.ns import nsdecls, qn
 
 HERE = Path(__file__).resolve().parent
 sys.dont_write_bytecode = True  # no __pycache__ next to the STUDY-99 generator
-_spec = importlib.util.spec_from_file_location("study99_generate", HERE.parent / "generate.py")
+_spec = importlib.util.spec_from_file_location("study99_generate", HERE.parent / "study99" / "generate.py")
 assert _spec is not None and _spec.loader is not None
 base: Any = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(base)

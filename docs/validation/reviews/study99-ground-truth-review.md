@@ -20,6 +20,8 @@ For the restore case, the folder `tests/fixtures/study99/source/restore/` (`mapp
 7. The `restored` counts give, for each code, the number of times it appears intact in `returned.md`.
 8. The `anomalies` list every altered code (with its likely code), every unknown code, and every code of `neutralised.md` missing from `returned.md` (FR-23, FR-27), and nothing else.
 
+*Note on paths: since 28 December 2026, the ORTOLAN study is in `tests/fixtures/ortolan/`. The rows below name its former folder, `cip/`; its files were moved without change.*
+
 ## Review
 
 | Ground truth version (git commit of `expected/`) | Files reviewed | Findings | Decision | Reviewer | Date |

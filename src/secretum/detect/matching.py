@@ -19,11 +19,13 @@ from secretum.detect.normalise import NormalisedText, normalise, normalise_term
 __all__ = [
     "ACCEPTED_METHOD",
     "ADDED_METHOD",
+    "MIN_EVERYWHERE",
     "AllowlistResult",
     "Detection",
     "TermMatcher",
     "apply_allowlist",
     "detect_denylist",
+    "searched_everywhere",
 ]
 
 DENYLIST_METHOD = "denylist"
@@ -33,6 +35,16 @@ ACCEPTED_METHOD = "review:accepted"
 """Method of an occurrence of a value accepted in the review file (FR-40)."""
 ALLOWLIST_CUT = "allowlist-cut"
 """Suffix of the method of a named-entity span cut by the allowlist (FR-05)."""
+MIN_EVERYWHERE = 4
+"""An accepted value with fewer letters or digits is replaced only where it was
+detected, not at every occurrence (FR-40, anomaly #37)."""
+
+
+def searched_everywhere(value: str) -> bool:
+    """True when an accepted *value* is replaced at every occurrence (FR-40)."""
+    return sum(c.isalnum() for c in value) >= MIN_EVERYWHERE
+
+
 _WORD = re.compile(r"[^\W\d_]{2,}")
 
 

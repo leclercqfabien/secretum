@@ -26,7 +26,7 @@ from pathlib import Path
 
 import openpyxl
 
-from tests.acceptance.host import FIXTURES
+from tests.acceptance.host import CIP_FIXTURES, FIXTURES
 
 CODE = re.compile(r"\{[A-Z]+(?:_\d+)?\}")
 TWO_DIGIT_CATEGORIES = {"SITE", "INVESTIGATOR"}
@@ -42,7 +42,7 @@ NAMES_AND_DATES = {"PERSON", "LOCATION", "DATE", "ADDRESS", "INITIALS"}
 THRESHOLD_V10 = 0.90
 
 STUDY99_SOURCES = sorted(path.name for path in (FIXTURES / "source").iterdir() if path.is_file())
-CIP_SOURCE = FIXTURES / "cip" / "source" / "protocol-cip.docx"
+CIP_SOURCE = CIP_FIXTURES / "source" / "protocol-cip.docx"
 
 
 # Ground truth ----------------------------------------------------------------------
@@ -59,7 +59,7 @@ class Entity:
 
 
 def truth(name: str, cip: bool = False) -> dict[str, object]:
-    folder = FIXTURES / "cip" / "expected" if cip else FIXTURES / "expected"
+    folder = CIP_FIXTURES / "expected" if cip else FIXTURES / "expected"
     data = json.loads((folder / f"{name}.json").read_text("utf-8"))
     assert data.get("fictitious", True) is True
     assert isinstance(data, dict)

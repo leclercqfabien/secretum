@@ -17,6 +17,7 @@ from importlib.metadata import PackageNotFoundError, version
 
 from secretum import __version__
 from secretum.check import CheckResult, render_check
+from secretum.detect.matching import MIN_EVERYWHERE
 
 __all__ = ["COMPONENTS", "ReviewCounts", "RunReport", "component_versions", "render_run_report"]
 
@@ -36,16 +37,6 @@ def component_versions(model: str | None) -> dict[str, str]:
             versions[name] = "not installed"
     versions["spaCy model"] = model or "not used"
     return versions
-
-
-MIN_EVERYWHERE = 4
-"""An accepted value with fewer letters or digits is replaced only where it was
-detected, not at every occurrence (FR-40, anomaly #37)."""
-
-
-def searched_everywhere(value: str) -> bool:
-    """True when an accepted *value* is replaced at every occurrence (FR-40)."""
-    return sum(c.isalnum() for c in value) >= MIN_EVERYWHERE
 
 
 @dataclass(frozen=True)

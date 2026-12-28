@@ -16,6 +16,7 @@ import openpyxl
 import pytest
 
 from tests.acceptance.host import (
+    CIP_FIXTURES,
     CIP_PATTERN,
     CIP_STUDY,
     FINDINGS,
@@ -216,7 +217,7 @@ def test_after_human_review_every_value_is_replaced_and_kept_values_stay(
     study = CIP_STUDY if cip else STUDY
     host = Host(tmp_path)
     host.install_study()
-    host.install_study(CIP_STUDY, lists=FIXTURES / "cip" / "lists", pattern=CIP_PATTERN)
+    host.install_study(CIP_STUDY, lists=CIP_FIXTURES / "lists", pattern=CIP_PATTERN)
     run_id = host.first_step(
         host.add_source(CIP_SOURCE if cip else FIXTURES / "source" / name), study
     )

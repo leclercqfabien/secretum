@@ -20,7 +20,7 @@ from pathlib import Path
 import pytest
 
 from tests.acceptance.conftest import Runs
-from tests.acceptance.host import FINDINGS, FIXTURES, OK, RUN_ID
+from tests.acceptance.host import CIP_FIXTURES, FINDINGS, FIXTURES, OK, RUN_ID
 from tests.acceptance.oracle import (
     CIP_SOURCE,
     KNOWN_FORMAT,
@@ -185,7 +185,7 @@ def test_names_places_and_dates_reach_the_v10_threshold(runs: Runs, kind: str) -
 
 
 def _allowlisted(name: str) -> set[str]:
-    lists = FIXTURES / "cip" / "lists" if _cip(name) else FIXTURES / "lists"
+    lists = CIP_FIXTURES / "lists" if _cip(name) else FIXTURES / "lists"
     terms = set()
     for path in (lists / "allowlist.txt", FIXTURES / "lists" / "common-allowlist.txt"):
         for line in path.read_text("utf-8").splitlines():

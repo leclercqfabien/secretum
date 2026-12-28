@@ -100,6 +100,8 @@ class Unit:
     label: str | None = None
     raw: "Unit | None" = field(default=None, repr=False)
     """For a path view, the unit with the text as stored (restore writes there)."""
+    names: bool = True
+    """False for a name given by Word itself (built-in style): no names are looked for."""
 
 
 def _parser() -> etree.XMLParser:

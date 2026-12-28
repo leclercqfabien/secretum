@@ -21,14 +21,15 @@ import json
 import shutil
 from collections import Counter
 from collections.abc import Callable, Collection, Sequence
-from dataclasses import asdict, dataclass, replace
+from dataclasses import asdict, dataclass, field, replace
 from datetime import UTC, date, datetime
 from pathlib import Path
 
 from secretum import __version__
-from secretum.check import CheckResult, Finding, check_file
+from secretum.check import CheckResult, Finding, RunValue, check_file
 from secretum.config import Config, DataRootLayout, load_study_config
 from secretum.detect.lists import Denylist, DenylistEntry
+from secretum.detect.matching import searched_everywhere
 from secretum.detect.normalise import normalise_term
 from secretum.detect.pipeline import Detector, NerBackend
 from secretum.environment import EnvironmentRefused
@@ -55,7 +56,6 @@ from secretum.report import (
     RunReport,
     component_versions,
     render_run_report,
-    searched_everywhere,
 )
 from secretum.restore import (
     RestoreResult,
@@ -227,6 +227,8 @@ class RunState:
     *detection* fingerprints what the proposals depend on (FR-49): Secretum and
     model versions, list versions and participant pattern. *transformed_sha256*
     is the hash of the file that was checked; it is verified before any export.
+    *local_codes* are the codes of values replaced only where they were detected
+    (FR-40): short values, and values found once the decisions were applied.
     """
 
     stage: str
@@ -234,6 +236,7 @@ class RunState:
     transformed_sha256: str = ""
     check_passed: bool = False
     overridden: bool = False
+    local_codes: list[str] = field(default_factory=list)
 
 
 def _write_state(run_dir: Path, state: RunState) -> None:
@@ -246,7 +249,10 @@ def _read_state(run_dir: Path) -> RunState:
         data = json.loads((run_dir / STATE).read_bytes().decode("utf-8"))
     except (OSError, UnicodeDecodeError, json.JSONDecodeError):
         raise EnvironmentRefused("the state of this run is missing or malformed") from None
+    if isinstance(data, dict):  # runs of 0.0.1 have no list of codes
+        data.setdefault("local_codes", [])
     fields = {"stage", "detection", "transformed_sha256", "check_passed", "overridden"}
+    fields.add("local_codes")
     detection = data.get("detection") if isinstance(data, dict) else None
     if (
         not isinstance(data, dict)
@@ -257,6 +263,8 @@ def _read_state(run_dir: Path) -> RunState:
         or not isinstance(data["transformed_sha256"], str)
         or not isinstance(data["check_passed"], bool)
         or not isinstance(data["overridden"], bool)
+        or not isinstance(data["local_codes"], list)
+        or not all(isinstance(code, str) for code in data["local_codes"])
     ):
         raise EnvironmentRefused("the state of this run is missing or malformed")
     return RunState(**data)
@@ -493,7 +501,26 @@ def apply_review(
     # After the review, detections next to codes that the review did not accept are
     # reported without blocking (decision of 17/12/2026, anomaly #45).
     accepted_values = [item.value for item in items if item.code not in rejected]
-    result = check_file(neutralised.data, name, file_format, searched, reviewed, accepted_values)
+    table = book.table(run_id, study)
+    everywhere_terms = {
+        normalise_term(value)
+        for value in (*(v for v, _ in everywhere), *(a.term for a in decisions.additions))
+    }
+    denylist_codes = {entry.code for entry in lists.denylist.entries}
+    local_codes = [
+        code
+        for code, value in table.codes.items()
+        if code not in denylist_codes and normalise_term(value) not in everywhere_terms
+    ]
+    result = check_file(
+        neutralised.data,
+        name,
+        file_format,
+        searched,
+        reviewed,
+        accepted_values,
+        run_values=_run_values(table, local_codes),
+    )
 
     # Files of an interrupted earlier attempt are replaced; the state is written
     # last, so the run moves on only once everything else is on disk.
@@ -501,7 +528,7 @@ def apply_review(
         stale.unlink()
     transformed = run_dir / out_name
     atomic_write_bytes(transformed, neutralised.data)
-    mapping_sha256 = save_mapping(book.table(run_id, study), run_dir / "mapping.json")
+    mapping_sha256 = save_mapping(table, run_dir / "mapping.json")
     write_run_info(
         run_dir, RunInfo(run_id, study, info.source_sha256, mapping_sha256, lists.versions)
     )
@@ -533,6 +560,7 @@ def apply_review(
         state.detection,
         hashlib.sha256(neutralised.data).hexdigest(),
         check_passed=result.passed,
+        local_codes=local_codes,
     )
     _write_state(run_dir, state)
     if result.passed:
@@ -560,9 +588,7 @@ def _finish(run_dir: Path, transformed: Path, state: RunState, *, overridden: bo
     of the source from the run folder (FR-47)."""
     _write_state(
         run_dir,
-        RunState(
-            "exported", state.detection, state.transformed_sha256, state.check_passed, overridden
-        ),
+        replace(state, stage="exported", overridden=overridden),
     )
     transformed.unlink()
     _remove_source_copy(run_dir)
@@ -695,13 +721,7 @@ def purge_run(run_id: str, layout: DataRootLayout) -> int:
     sync_dir(run_dir)
     _write_state(
         run_dir,
-        RunState(
-            "purged",
-            state.detection,
-            state.transformed_sha256,
-            state.check_passed,
-            state.overridden,
-        ),
+        replace(state, stage="purged"),
     )
     return deleted
 
@@ -833,6 +853,17 @@ def _run_file(run_dir: Path, run_id: str, outputs: Path) -> tuple[Path, bool]:
     return files[0]
 
 
+def _run_values(table: MappingTable, local_codes: Collection[str]) -> list[RunValue]:
+    """The values of a mapping table, searched for by the check. Those replaced only
+    where they were detected (*local_codes*, or short values) do not fail it."""
+    return [
+        RunValue(
+            value, table.categories[code], code not in local_codes and searched_everywhere(value)
+        )
+        for code, value in table.codes.items()
+    ]
+
+
 def check_run(
     run_id: str,
     config: Config,
@@ -844,7 +875,8 @@ def check_run(
 
     The file is the exported file in the outputs folder, or the transformed file
     left in the run folder after a failed check. The study's denylist terms and
-    every value of the run's mapping table are searched for and fail the check;
+    the values of the run's mapping table are searched for and fail the check, by
+    the same rule as before the export (decision of 28/12/2026);
     new detections are reported for information only, because the values of the
     run were reviewed by a person (FR-40). Nothing is changed or recorded.
     """
@@ -862,22 +894,17 @@ def check_run(
     except OSError:
         raise EnvironmentRefused("the file of this run cannot be read") from None
     lists = load_lists(layout, study)
-    searched = Denylist(
-        (
-            *lists.denylist.entries,
-            *(
-                DenylistEntry(value, mapping.categories[code], code, (), "mapping.json", 0)
-                for code, value in mapping.codes.items()
-            ),
-        ),
-        lists.denylist.versions,
-    )
     # The run ID added to the name is not data: the name is checked without it.
     # output_name() adds ".<run ID>" just before the extension: remove that one only.
     stem, _, extension = path.name.rsplit(".", 2)
     name = f"{stem}.{extension}"
     result = check_file(
-        data, name, identify(path), searched, _detector(lists, layout, study, ner=ner)
+        data,
+        name,
+        identify(path),
+        lists.denylist,
+        _detector(lists, layout, study, ner=ner),
+        run_values=_run_values(mapping, _read_state(run_dir).local_codes),
     )
     blocking = CheckResult(result.denylist_hits, (), result.residual_codes, result.features)
     return RunCheckOutcome(blocking, result.detections, kept, _warnings(lists))

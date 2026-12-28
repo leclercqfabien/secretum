@@ -81,6 +81,7 @@ def test_a_review_file_that_cannot_be_written_leaves_no_copy(
 @pytest.mark.parametrize(
     "state",
     [
+        [],
         {"stage": "review", "detection": [], "transformed_sha256": "", "check_passed": False},
         {
             "stage": "review",
@@ -110,9 +111,25 @@ def test_a_review_file_that_cannot_be_written_leaves_no_copy(
             "check_passed": False,
             "overridden": None,
         },
+        {
+            "stage": "review",
+            "detection": {},
+            "transformed_sha256": "",
+            "check_passed": False,
+            "overridden": False,
+            "local_codes": "{DATE_0001}",
+        },
+        {
+            "stage": "review",
+            "detection": {},
+            "transformed_sha256": "",
+            "check_passed": False,
+            "overridden": False,
+            "local_codes": [1],
+        },
     ],
 )
-def test_a_malformed_state_is_refused(home: Path, state: dict[str, object]) -> None:  # noqa: F811
+def test_a_malformed_state_is_refused(home: Path, state: object) -> None:  # noqa: F811
     run_id = prepare(home / NARRATIVE, home)
     (run_folder(home) / "state.json").write_text(json.dumps(state), encoding="utf-8")
     status, summary, _ = apply(run_id, home)
