@@ -154,7 +154,12 @@ def test_messages_follow_the_language_of_the_system(tmp_path: Path) -> None:
     (tmp_path / "Library/Mobile Documents/com~apple~CloudDocs/Documents").mkdir(parents=True)
     answers = ("~/Documents/IA", "work", "~/a\tb", "~/Work")
     status, said = _run(tmp_path, answers=answers, lang="fr_FR.UTF-8")
-    assert status == 0 and "dossiers enregistrés" in said and "sources confidentielles :" in said
+    assert (
+        status == 0
+        and "dossiers enregistrés" in said
+        and "fichiers rétablis, confidentiels :" in said
+    )
+    assert "Vos documents peuvent rester où ils sont" in said
     for reason in ("synchronisé par iCloud", "un chemin complet", "caractère invisible"):
         assert reason in said
     assert said.count("impossible : ") == 3

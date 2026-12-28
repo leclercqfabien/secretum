@@ -161,3 +161,70 @@ def test_file_in_the_outputs_folder_is_refused(home: Path) -> None:
     shutil.copy(SOURCE / "ae-narrative.txt", copy)
     status, _, _ = run(["neutralise", "--study", "STUDY-99", str(copy)], home)
     assert status == ExitStatus.REFUSED
+
+
+@pytest.mark.req("FR-78")
+@pytest.mark.req("SR-04")
+def test_a_document_in_icloud_gives_a_warning_that_does_not_stop(home: Path) -> None:
+    class DocumentInICloud(FakeHost):
+        def is_cloud_synchronised(self, path: Path) -> bool:
+            return "Documents" in path.parts
+
+    source = home / "Documents/Zylophane.txt"
+    source.parent.mkdir()
+    source.write_text("Texte sans valeur.\n", encoding="utf-8")
+    argv = ["neutralise", "--study", "STUDY-99", str(source)]
+    status, summary, _ = run(argv, home, host=DocumentInICloud())
+    assert status == ExitStatus.OK
+    assert "Warning: the source document is in a folder" in str(summary["message"])
+    assert "Zylophane" not in str(summary)
+    out = io.StringIO()
+    status = main(
+        argv, environ={}, home=home, host=DocumentInICloud(), stdout=out, stderr=io.StringIO()
+    )
+    assert status == ExitStatus.OK
+    assert out.getvalue().startswith("Warning: the source document") and "Zyl" not in out.getvalue()
+    _, summary, _ = run(argv, home)
+    assert "Warning" not in str(summary["message"])
+
+
+@pytest.mark.req("SR-13")
+def test_the_confidential_folder_is_not_created_by_neutralise(home: Path) -> None:
+    source = home / "elsewhere.txt"
+    source.write_text("Texte sans valeur.\n", encoding="utf-8")
+    shutil.rmtree(home / "IA/Confidentiel", ignore_errors=True)
+    assert neutralise(source, home)[0] == ExitStatus.OK
+    assert not (home / "IA/Confidentiel").exists()
+
+
+@pytest.mark.req("FR-61")
+@pytest.mark.req("FR-43")
+@pytest.mark.req("SR-04")
+@pytest.mark.parametrize(
+    ("suffix", "advice"),
+    [("pages", "Export To > Word"), ("NUMBERS", "Export To > Excel"), ("pdf", ".docx and .xlsx")],
+)
+@pytest.mark.parametrize("command", ["neutralise", "check", "restore"])
+def test_unsupported_documents_are_refused_before_touch_id(
+    command: str, suffix: str, advice: str, home: Path
+) -> None:
+    file = home / f"Zylophane.2026-12-28_R0001.{suffix}"
+    file.mkdir()  # a Pages document may be a folder
+    host = FakeHost()
+    out, screen = io.StringIO(), Terminal()
+    option = ["--run", "2026-12-28_R0001"] if command == "restore" else ["--study", "STUDY-99"]
+    status = main(
+        [command, *option, str(file)],
+        environ={},
+        home=home,
+        host=host,
+        stdout=out,
+        stderr=screen,
+        stdin=Terminal(),
+    )
+    assert status == ExitStatus.REFUSED and host.reasons == []
+    shown = screen.getvalue()
+    assert f"secretum {command} – unsupported file format" in shown and advice in shown
+    log = (home / "IA/Secretum/logs/secretum.log").read_text(encoding="utf-8")
+    assert "unsupported file format" in log and "Zylophane" not in log + shown
+    assert ("2026-12-28_R0001" in log) is (command == "restore")

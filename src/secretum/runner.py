@@ -60,6 +60,8 @@ from secretum.report import (
 from secretum.restore import (
     RestoreResult,
     UnsupportedFormat,
+    information_apart,
+    property_only_codes,
     restore_report,
     restore_text_file,
     restored_path,
@@ -218,7 +220,7 @@ STATE = "state.json"
 """Structured state of a two-step run, the only source of truth for the next step."""
 
 _STAGES = ("review", "checked", "exported", "purged")
-_CODE_LISTS = ("local_codes", "added_codes")
+_CODE_LISTS = ("local_codes", "added_codes", "property_codes")
 
 
 @dataclass(frozen=True)
@@ -231,7 +233,9 @@ class RunState:
     *local_codes* are the codes of values replaced only where they were detected
     (FR-40): short values, and values found once the decisions were applied.
     *added_codes* are the codes of the terms added in the review: both checks search
-    for them like denylist terms (FR-41 b, FR-45).
+    for them like denylist terms (FR-41 b, FR-45). *property_codes* are the codes
+    that stand only in the document properties: restore gives them as information
+    when they are absent (FR-23). A run of an earlier version records none.
     """
 
     stage: str
@@ -241,6 +245,7 @@ class RunState:
     overridden: bool = False
     local_codes: list[str] = field(default_factory=list)
     added_codes: list[str] = field(default_factory=list)
+    property_codes: list[str] = field(default_factory=list)
 
 
 def _write_state(run_dir: Path, state: RunState) -> None:
@@ -253,7 +258,7 @@ def _read_state(run_dir: Path) -> RunState:
         data = json.loads((run_dir / STATE).read_bytes().decode("utf-8"))
     except (OSError, UnicodeDecodeError, json.JSONDecodeError):
         raise EnvironmentRefused("the state of this run is missing or malformed") from None
-    if isinstance(data, dict):  # runs of 0.0.1 have no list of codes
+    if isinstance(data, dict):  # runs of earlier versions lack some lists
         for name in _CODE_LISTS:
             data.setdefault(name, [])
     fields = {"stage", "detection", "transformed_sha256", "check_passed", "overridden"}
@@ -561,6 +566,7 @@ def apply_review(
         check_passed=result.passed,
         local_codes=local_codes,
         added_codes=added_codes,
+        property_codes=property_only_codes(neutralised.data, copy.suffix.lower(), table.codes),
     )
     _write_state(run_dir, state)
     if result.passed:
@@ -771,7 +777,7 @@ def restore_run(
     """Restore the original values of *run_id* into a returned file (human-only, FR-23).
 
     The mapping table is used only if its SHA-256 is the one recorded for the run
-    (SR-01). The restored file goes to ``restored/`` in the sources folder, never
+    (SR-01). The restored file goes to ``restored/`` in the confidential folder, never
     to the outputs folder (SR-13), and never replaces a file. The codes of the
     neutralised file are the codes of the mapping table: every code in it was
     written into that file. The restore report, in the run folder, names codes
@@ -791,6 +797,7 @@ def restore_run(
         result = restore_text_file(
             returned, destination, mapping.codes, mapping.codes.keys(), config.outputs
         )
+        result = information_apart(result, _read_state(run_dir).property_codes)
     except UnsupportedFormat as error:
         raise EnvironmentRefused(str(error)) from None
     except FileExistsError:

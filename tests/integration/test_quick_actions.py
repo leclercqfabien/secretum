@@ -9,14 +9,20 @@ shown in a macOS dialog, then confirmed by macOS authentication.
 import io
 import json
 import os
+import re
 import shutil
+import zipfile
 from collections.abc import Sequence
 from pathlib import Path
 
 import pytest
 
+from secretum import runner
+from secretum.check import CheckResult, Finding
 from secretum.cli import main
 from secretum.exitcodes import ExitStatus
+from secretum.io.docx import WordPackage
+from secretum.restore import codes_in
 from tests.integration.test_neutralise_command import (  # noqa: F401
     Terminal,
     home,
@@ -43,6 +49,7 @@ class FakeDialogs:
         self.choices: list[Sequence[str]] = []
         self.reports: list[tuple[str, bool]] = []
         self.revealed: list[Path] = []
+        self.events: list[str] = []
 
     def confirm(self, title: str, text: str) -> bool:
         self.shown.append(text)
@@ -58,9 +65,11 @@ class FakeDialogs:
 
     def report(self, title: str, text: str, *, success: bool) -> None:
         self.reports.append((text, success))
+        self.events.append("reported")
 
     def reveal(self, path: Path) -> None:
         self.revealed.append(path)
+        self.events.append("revealed")
 
 
 def _finder(
@@ -184,7 +193,7 @@ def test_neutralise_from_the_finder_asks_for_the_study(home: Path) -> None:  # n
     # terminal steps, and a Finder window on the review file.
     ((text, success),) = dialogs.reports
     run_id = run_folder(home).name
-    assert success and text.startswith(f"{run_id}: ") and "to review in review.xlsx" in text
+    assert success and run_id in text and "value(s) to review. Next: fill in" in text
     assert "terminal" not in text and len(text) <= 120
     assert dialogs.revealed == [run_folder(home) / "review.xlsx"]
 
@@ -232,6 +241,23 @@ def test_apply_review_from_the_finder_on_the_review_file(home: Path) -> None:  #
     assert len(outputs(home)) == 1
     # Asked on the reference Mac (18/12/2026): the Finder shows the exported file.
     assert dialogs.revealed == outputs(home)
+    assert dialogs.events == ["revealed", "reported"]
+    assert "Next: send the selected file" in dialogs.reports[0][0]
+
+
+@pytest.mark.req("FR-41")
+def test_a_failed_check_shows_the_report(home: Path, monkeypatch: pytest.MonkeyPatch) -> None:  # noqa: F811
+    review = _prepared(home)
+    failing = CheckResult((Finding("denylist", "SPONSOR", "text", "denylist"),), (), 0, {})
+    monkeypatch.setattr(runner, "check_file", lambda *args, **kwargs: failing)
+    dialogs = FakeDialogs()
+    status, _ = _finder(["neutralise", "--review-file", str(review)], home, dialogs)
+    assert status == ExitStatus.FINDINGS and outputs(home) == []
+    assert dialogs.revealed == [review.parent / "report.md"]
+    ((text, success),) = dialogs.reports
+    assert not success and "Next: read the selected report.md" in text
+    # The alert waits for an answer: the Finder window opens before it.
+    assert dialogs.events == ["revealed", "reported"]
 
 
 @pytest.mark.req("FR-45")
@@ -330,3 +356,117 @@ def test_a_copy_without_the_review_file_stops_the_run(home: Path) -> None:  # no
     status, summary = _finder(["neutralise", "--run", run_id], home, FakeDialogs())
     assert status == ExitStatus.REFUSED
     assert "newer than review.xlsx" in str(summary["message"])
+
+
+@pytest.mark.req("FR-61")
+@pytest.mark.req("SR-06")
+def test_a_pages_document_is_refused_before_any_dialog(home: Path) -> None:  # noqa: F811
+    returned = home / "Note.2026-12-28_R0007.pages"
+    returned.write_bytes(b"PK")
+    for command in ("restore", "neutralise", "check"):
+        dialogs, host = FakeDialogs(), FakeHost()
+        status, _ = _finder([command, str(returned)], home, dialogs, host)
+        assert status == ExitStatus.REFUSED
+        assert dialogs.shown == [] and dialogs.choices == [] and host.reasons == []
+        ((text, success),) = dialogs.reports
+        assert not success and text.startswith("unsupported file format: Pages documents")
+    first = (home / "IA/Secretum/logs/secretum.log").read_text(encoding="utf-8").splitlines()[0]
+    assert "unsupported file format" in first and "2026-12-28_R0007" in first
+    returned = returned.rename(home / "Note.pages")
+    assert _finder(["restore", str(returned)], home, FakeDialogs())[0] == ExitStatus.REFUSED
+
+
+def _with_title(data: bytes, title: str) -> bytes:
+    """The document with *title* in its properties, where nothing else holds it."""
+    out = io.BytesIO()
+    with zipfile.ZipFile(io.BytesIO(data)) as read, zipfile.ZipFile(out, "w") as written:
+        for info in read.infolist():
+            content = read.read(info)
+            if info.filename == "docProps/core.xml":
+                content = re.sub(rb"<dc:title>[^<]*</dc:title>|<dc:title/>", b"", content)
+                added = f"<dc:title>{title}</dc:title></cp:coreProperties>".encode()
+                content = content.replace(b"</cp:coreProperties>", added)
+            written.writestr(info, content)
+    return out.getvalue()
+
+
+def _without_properties(data: bytes) -> bytes:
+    """The document as Pages exports it: without its properties."""
+    out = io.BytesIO()
+    with zipfile.ZipFile(io.BytesIO(data)) as read, zipfile.ZipFile(out, "w") as written:
+        for info in read.infolist():
+            content = read.read(info)
+            if info.filename.startswith("docProps/"):
+                continue
+            if info.filename in ("[Content_Types].xml", "_rels/.rels"):
+                content = re.sub(rb"<(?:Override|Relationship) [^>]*docProps/[^>]*>", b"", content)
+            written.writestr(info, content)
+    return out.getvalue()
+
+
+def _word_run_with_a_title(home: Path) -> Path:  # noqa: F811
+    """The exported file of a run whose title holds a value found nowhere else."""
+    source = home / "IA/Confidentiel/word-fragmentation-traps.docx"
+    source.write_bytes(_with_title(source.read_bytes(), "zoe@example.org"))
+    status, _, err = neutralise(source, home)
+    assert status == ExitStatus.OK, err
+    (exported,) = outputs(home)
+    return exported
+
+
+@pytest.mark.req("FR-23")
+@pytest.mark.req("FR-27")
+def test_codes_lost_with_the_document_properties_are_information(home: Path) -> None:  # noqa: F811
+    """Decision of 28/12/2026: Pages removes the properties of the files it exports."""
+    exported = _word_run_with_a_title(home)
+    returned = home / exported.name
+    returned.write_bytes(_without_properties(exported.read_bytes()))
+    dialogs = FakeDialogs()
+    status, summary = _finder(["restore", str(returned)], home, dialogs)
+    assert status == ExitStatus.OK, summary
+    ((text, success),) = dialogs.reports
+    assert success and "absent with the document properties, for information" in text
+    (restored,) = (home / "IA/Confidentiel/restored").iterdir()
+    assert dialogs.revealed == [restored]
+    (report,) = run_folder(home).glob("restore-*.md")
+    content = report.read_text(encoding="utf-8")
+    assert "- Anomalies: 0" in content and "- `{EMAIL_0001}`" in content
+    assert "zoe@example.org" not in content
+
+
+@pytest.mark.req("FR-23")
+def test_a_code_lost_from_the_text_stays_an_anomaly(home: Path) -> None:  # noqa: F811
+    exported = _word_run_with_a_title(home)
+    package = WordPackage(_without_properties(exported.read_bytes()))
+    lost = {code for unit in package.units() for code in codes_in((unit.raw or unit).text)}
+    for unit in package.units():
+        text = (unit.raw or unit).text
+        if codes_in(text):
+            (unit.raw or unit).apply([(0, len(text), "removed")])
+    returned = home / exported.name
+    returned.write_bytes(package.to_bytes())
+    dialogs = FakeDialogs()
+    status, _ = _finder(["restore", str(returned)], home, dialogs)
+    assert status == ExitStatus.FINDINGS
+    ((text, success),) = dialogs.reports
+    assert not success and text.startswith("File restored: 0 code(s).")
+    assert f"{len(lost)} code(s) of the run not found in the returned file" in text
+    assert "for information" in text and "check found" not in text
+    (restored,) = (home / "IA/Confidentiel/restored").iterdir()
+    assert dialogs.revealed == [restored]
+    log = (home / "IA/Secretum/logs/secretum.log").read_text(encoding="utf-8")
+    assert "file restored, some codes to look at" in log.splitlines()[-1]
+
+
+@pytest.mark.req("FR-23")
+def test_a_run_that_did_not_record_the_property_codes_keeps_the_anomaly(
+    home: Path,  # noqa: F811
+) -> None:
+    exported = _word_run_with_a_title(home)
+    path = run_folder(home) / "state.json"
+    state = json.loads(path.read_text(encoding="utf-8"))
+    assert "{EMAIL_0001}" in state.pop("property_codes")
+    path.write_text(json.dumps(state), encoding="utf-8")
+    returned = home / exported.name
+    returned.write_bytes(_without_properties(exported.read_bytes()))
+    assert _finder(["restore", str(returned)], home, FakeDialogs())[0] == ExitStatus.FINDINGS

@@ -45,7 +45,7 @@ DEFAULTS = {
 }
 TEXTS: dict[Language, dict[str, str]] = {
     "en": {
-        "sources": "confidential sources",
+        "sources": "restored files, confidential",
         "data_root": "Secretum data (lists, runs)",
         "outputs": "outputs, ready to send",
         "colon": ":",
@@ -58,6 +58,8 @@ TEXTS: dict[Language, dict[str, str]] = {
         "kept": "configuration kept, unchanged.",
         "intro": "Secretum keeps three separate folders inside one working folder:",
         "enter": "Press Enter for {default}, or type another folder.",
+        "documents": "Your own documents can stay where they are. The folders are created when they"
+        " are first needed.",
         "question": "Working folder [{default}]: ",
         "refused": "not possible: {error}. Choose another folder.",
         "no terminal": "no terminal to ask for the folders: the default folders under ~/IA are"
@@ -67,7 +69,7 @@ TEXTS: dict[Language, dict[str, str]] = {
         "no answer": "no answer",
     },
     "fr": {
-        "sources": "sources confidentielles",
+        "sources": "fichiers rétablis, confidentiels",
         "data_root": "données de Secretum (listes, traitements)",
         "outputs": "sorties, prêtes à envoyer",
         "colon": " :",
@@ -81,6 +83,8 @@ TEXTS: dict[Language, dict[str, str]] = {
         "intro": "Secretum range ses fichiers dans trois dossiers séparés, à l'intérieur d'un"
         " dossier de travail :",
         "enter": "Appuyez sur Entrée pour {default}, ou tapez un autre dossier.",
+        "documents": "Vos documents peuvent rester où ils sont. Les dossiers sont créés au moment"
+        " où ils servent.",
         "question": "Dossier de travail [{default}] : ",
         "refused": "impossible : {error}. Choisissez un autre dossier.",
         "no terminal": "pas de terminal pour demander les dossiers : les dossiers par défaut,"
@@ -217,6 +221,7 @@ def choose(home: Path, host: Host, ask: Ask, say: Say, language: Language = "en"
                 return
     say(texts["intro"])
     say(f"  {', '.join(Path(folder).name for folder in DEFAULTS.values())}.")
+    say(texts["documents"])
     say(texts["enter"].format(default=DEFAULT_WORKING_FOLDER))
     while True:
         typed = working_folder(ask(texts["question"].format(default=DEFAULT_WORKING_FOLDER)))

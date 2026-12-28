@@ -110,7 +110,7 @@ Claude est un outil de développement, sans pouvoir d'approbation (VMP, section 
 
 ## Périmètre de la v1.0 (mode léger)
 
-La v1.0 couvre U1 (neutraliser les documents du promoteur et les rétablir) et U4 (contrôler avant envoi). La détection repose sur la denylist, des expressions régulières (regex) et Presidio avec le modèle français de spaCy. Elle n'utilise ni PyTorch, ni eds-pseudo, ni compte Hugging Face. Le décalage des dates, le module eds-pseudo et les tables de participants arrivent en v1.1. L'interface de relecture dans le navigateur arrive en v1.2, et le serveur MCP en v1.3. La version en cours est la 0.1 bêta (`0.1.0b1`) ; toutes les versions à venir restent en 1.x (SRS, section 1.3, décision de Fabien du 28 décembre 2026). Ne pas intégrer en v1.0 des fonctions prévues en v1.1 ou après sans modification de la SRS.
+La v1.0 couvre U1 (neutraliser les documents du promoteur et les rétablir) et U4 (contrôler avant envoi). La détection repose sur la denylist, des expressions régulières (regex) et Presidio avec le modèle français de spaCy. Elle n'utilise ni PyTorch, ni eds-pseudo, ni compte Hugging Face. Le décalage des dates, le module eds-pseudo et les tables de participants arrivent en v1.1. L'interface de relecture dans le navigateur arrive en v1.2, et le serveur MCP en v1.3. La version en cours est la 0.1 bêta (`0.1.0b2`) ; toutes les versions à venir restent en 1.x (SRS, section 1.3, décision de Fabien du 28 décembre 2026). Ne pas intégrer en v1.0 des fonctions prévues en v1.1 ou après sans modification de la SRS.
 
 ## Piège Word (.docx)
 

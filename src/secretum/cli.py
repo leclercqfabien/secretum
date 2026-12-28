@@ -14,6 +14,7 @@ import argparse
 import json
 import os
 import sys
+from collections import Counter
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date
@@ -33,15 +34,23 @@ from secretum.config import Config, ConfigError, DataRootLayout, load_config
 from secretum.detect.lists import ListError
 from secretum.detect.pipeline import NerBackend
 from secretum.environment import EnvironmentRefused, prepare
-from secretum.exitcodes import DESCRIPTIONS, ExitStatus, help_table
+from secretum.exitcodes import (
+    DESCRIPTIONS,
+    FILE_RESTORED,
+    UNSUPPORTED_FILE,
+    ExitStatus,
+    help_table,
+)
 from secretum.host import Host, current_host
 from secretum.host.dialog import Dialogs, MacOSDialogs
 from secretum.io.csvfile import CsvError
-from secretum.io.formats import UnsupportedFile
+from secretum.io.formats import UnsupportedFile, require_supported_extension
 from secretum.io.ooxml import UnsupportedContent
 from secretum.io.textfile import EncodingError
 from secretum.notice import NOTICE, notice_text, notice_title, select_language
 from secretum.replace.engine import SourceHasCodes
+from secretum.report import REPORT
+from secretum.restore import AnomalyKind
 from secretum.review import REVIEW_NAME, ReviewError
 from secretum.runlog import append_entry, system_user
 from secretum.runner import (
@@ -78,8 +87,11 @@ class CommandResult:
     finder: str | None = None
     """Shorter text for the Finder notification (``--dialog``), without the terminal
     steps of ``message``; also fixed text, never data."""
+    title: str | None = None
+    """Fixed text shown and logged instead of the description of the status, when that
+    one would mislead."""
     reveal: Path | None = None
-    """File to show selected in a Finder window after success (``--dialog``)."""
+    """File written, to show selected in a Finder window (``--dialog``)."""
 
 
 class _Parser(argparse.ArgumentParser):
@@ -225,7 +237,7 @@ def build_parser() -> _Parser:
         "put the original values back into a returned text",
         "Restore the original values of a run into a text returned from outside, and "
         "report altered, unknown and missing codes. The restored file is written to the "
-        "sources folder, never to the outputs folder." + _HUMAN_ONLY,
+        "confidential folder, never to the outputs folder." + _HUMAN_ONLY,
     )
     restore.add_argument("--run", metavar="RUN_ID", help="run whose mapping table is used")
     restore.add_argument("file", nargs="?", metavar="FILE", help="returned file to restore")
@@ -307,6 +319,12 @@ def _check_summary(check: CheckResult) -> str:
     return f"{hits} denylist finding(s), {detections} detection finding(s)"
 
 
+IN_ICLOUD = (
+    "the source document is in a folder synchronised by iCloud Drive: its confidential"
+    " content is copied outside this Mac"
+)
+"""Shown, never blocking, by the first step of ``neutralise`` (FR-78)."""
+
 REVIEW_FILE_ONLY = (
     "Apply review works only on the file review.xlsx of a run folder"
     " (runs/<run ID>/review.xlsx). Write the decisions in that file and save it under"
@@ -350,16 +368,20 @@ def _neutralise(args: argparse.Namespace, context: Context) -> CommandResult:
         ner=context.ner(),
         today=context.today,
     )
-    _show_warnings(prepared.list_warnings, args, context)
+    in_icloud = context.host.is_cloud_synchronised(Path(args.file))
+    _show_warnings((*prepared.list_warnings, *([IN_ICLOUD] if in_icloud else [])), args, context)
     _, run_dir = find_run(context.layout, prepared.run_id)
     return CommandResult(
         ExitStatus.OK,
         f"run {prepared.run_id}: {prepared.items} value(s) proposed for replacement; nothing"
         " was replaced yet. Review the file review.xlsx in the run folder, then run"
-        f" 'secretum neutralise --run {prepared.run_id}' in a terminal",
+        f" 'secretum neutralise --run {prepared.run_id}' in a terminal"
+        # The warnings above are not shown with --json.
+        + (f". Warning: {IN_ICLOUD}" if in_icloud and args.json else ""),
         prepared.run_id,
-        finder=f"{prepared.run_id}: {prepared.items} value(s) to review in review.xlsx,"
-        " then use Apply review on that file",
+        finder=f"{prepared.items} value(s) to review. Next: fill in and save review.xlsx,"
+        f" then use Apply review on it ({prepared.run_id})"
+        + (f". Warning: {IN_ICLOUD}" if in_icloud else ""),
         reveal=run_dir / REVIEW_NAME,
     )
 
@@ -383,15 +405,20 @@ def _apply_review(run_id: str, args: argparse.Namespace, context: Context) -> Co
             ExitStatus.OK,
             f"run {outcome.run_id}: check passed; file exported to the outputs folder",
             outcome.run_id,
-            finder=f"{outcome.run_id}: check passed; file exported to the outputs folder",
+            finder="Check passed, file exported. Next: send the selected file, and keep"
+            f" {outcome.run_id} in its name for Restore",
             reveal=outcome.exported_to,
         )
     summary = "" if outcome.check is None else f" ({_check_summary(outcome.check)})"
+    _, run_dir = find_run(context.layout, outcome.run_id)
     return CommandResult(
         ExitStatus.FINDINGS,
         f"run {outcome.run_id}: check failed{summary}; nothing was exported, the file stays"
         " in the run folder; to export it anyway, use 'secretum check --override'",
         outcome.run_id,
+        finder=f"Check failed{summary}: nothing was exported. Next: read the selected"
+        f" report.md ({outcome.run_id})",
+        reveal=run_dir / REPORT,
     )
 
 
@@ -510,6 +537,13 @@ def _purge(args: argparse.Namespace, context: Context) -> CommandResult:
     )
 
 
+_ANOMALIES: tuple[tuple[AnomalyKind, str], ...] = (
+    ("missing", "code(s) of the run not found in the returned file"),
+    ("altered", "altered code(s)"),
+    ("unknown", "unknown code(s)"),
+)
+
+
 def _restore(args: argparse.Namespace, context: Context) -> CommandResult:
     if args.run is None or args.file is None:
         return CommandResult(ExitStatus.USAGE, "restore needs --run and a FILE")
@@ -520,29 +554,39 @@ def _restore(args: argparse.Namespace, context: Context) -> CommandResult:
             f"- Returned file: {Path(args.file).name}",
             "- The codes of this run found in the returned file are replaced by their"
             " original values.",
-            "- The restored file is written to the 'restored' folder of the sources folder,"
+            "- The restored file is written to the 'restored' folder of the confidential"
+            " folder,"
             " never to the outputs folder; altered codes are left as they are and reported.",
         ],
     )
     outcome = restore_run(args.run, Path(args.file), context.config, context.layout)
     restored = sum(outcome.result.restored.values())
-    anomalies = len(outcome.result.anomalies)
+    anomalies = outcome.result.anomalies
     where = (
-        "restored file written to the 'restored' folder of the sources folder; restore"
+        "restored file written to the 'restored' folder of the confidential folder; restore"
         f" report {outcome.report_name} in the run folder"
     )
+    absent = len(outcome.result.absent_properties)
+    note = f"; {absent} absent with the document properties, for information" if absent else ""
     if anomalies:
+        kinds = Counter(anomaly.kind for anomaly in anomalies)
+        details = ", ".join(f"{kinds[kind]} {text}" for kind, text in _ANOMALIES if kinds[kind])
         return CommandResult(
             ExitStatus.FINDINGS,
-            f"run {args.run}: {restored} code(s) restored, {anomalies} anomaly(ies) to"
-            f" correct by hand (altered, unknown or missing codes); {where}",
+            f"run {args.run}: file restored, {restored} code(s);"
+            f" to look at: {details}{note}; {where}",
             args.run,
+            finder=f"File restored: {restored} code(s). To look at: {details}{note}."
+            f" Next: open the selected file and correct it with {outcome.report_name},"
+            f" in the folder of run {args.run}",
+            title=FILE_RESTORED,
+            reveal=outcome.restored_to,
         )
     return CommandResult(
         ExitStatus.OK,
-        f"run {args.run}: {restored} code(s) restored; {where}",
+        f"run {args.run}: {restored} code(s) restored{note}; {where}",
         args.run,
-        finder=f"{args.run}: {restored} code(s) restored",
+        finder=f"{restored} code(s) restored{note}. Next: open the selected file ({args.run})",
         reveal=outcome.restored_to,
     )
 
@@ -577,6 +621,9 @@ def _run(
     host = host if host is not None else current_host(home)
     layout = prepare(config, host)
     prepared.append(layout)
+    if getattr(args, "file", None) is not None:
+        # Before any question or authentication: nobody confirms for nothing.
+        require_supported_extension(Path(args.file))
     context = Context(config, layout, _presidio, date.today(), out, host, stdin, prompt, dialogs)
     if dialogs is not None:
         missing = _complete_from_finder(args, config, layout, dialogs)
@@ -654,6 +701,16 @@ def _run_of_exported_file(
     return parts[-2]
 
 
+def _run_named(args: argparse.Namespace) -> str | None:
+    """The run named by the command line, or by the file to restore, for the log: only
+    a string that has the shape of a run ID, never another text."""
+    run = getattr(args, "run", None)
+    if run is None and args.command == "restore":
+        found = list(RUN_ID.finditer(Path(args.file).name))
+        run = found[-1].group(0) if found else None
+    return run if run is not None and RUN_ID.fullmatch(run) else None
+
+
 def _emit(result: CommandResult, command: str, as_json: bool, out: TextIO, err: TextIO) -> None:
     if as_json:
         summary = {
@@ -668,7 +725,7 @@ def _emit(result: CommandResult, command: str, as_json: bool, out: TextIO, err: 
             summary["detections"] = list(result.detections)
         out.write(json.dumps(summary, ensure_ascii=False) + "\n")
     if is_terminal(err):  # a person: the result is always shown, one statement per line
-        title = f"secretum {command} – {DESCRIPTIONS[result.status]}"
+        title = f"secretum {command} – {result.title or DESCRIPTIONS[result.status]}"
         text = result.message.replace("; ", ";\n")
         err.write(block(title, sentences(text), terminal_width(err)))
     elif result.status is not ExitStatus.OK:
@@ -719,11 +776,17 @@ def main(
     shown = (dialogs or MacOSDialogs()) if args.dialog else None
     try:
         result = _run(args, environ, home, host, out, stdin, err, prepared, shown)
+    except UnsupportedFile as refusal:
+        result = CommandResult(
+            ExitStatus.REFUSED,
+            f"{refusal}; nothing was exported",
+            _run_named(args),
+            title=UNSUPPORTED_FILE,
+        )
     except (
         ConfigError,
         EnvironmentRefused,
         ListError,
-        UnsupportedFile,
         UnsupportedContent,
         SourceHasCodes,
         CsvError,
@@ -751,15 +814,15 @@ def main(
     _emit(result, args.command, args.json, out, err)
     if shown is not None:  # the message never holds an original value (SR-04)
         success = result.status is ExitStatus.OK
+        if result.reveal is not None:  # before the alert, which waits for an answer
+            shown.reveal(result.reveal)
         shown.report(
             f"Secretum {args.command}",
             result.finder
-            if success and result.finder is not None
-            else f"{DESCRIPTIONS[result.status]}: {result.message}",
+            if result.finder is not None
+            else f"{result.title or DESCRIPTIONS[result.status]}: {result.message}",
             success=success,
         )
-        if success and result.reveal is not None:
-            shown.reveal(result.reveal)
     return int(result.status)
 
 
@@ -776,7 +839,8 @@ def _log(layout: DataRootLayout, command: str, result: CommandResult) -> Command
             layout.logs,
             command,
             result.status.name.lower(),
-            DESCRIPTIONS[result.status] + (f"; {result.log_note}" if result.log_note else ""),
+            (result.title or DESCRIPTIONS[result.status])
+            + (f"; {result.log_note}" if result.log_note else ""),
             result.run_id,
         )
     except (OSError, EnvironmentRefused):

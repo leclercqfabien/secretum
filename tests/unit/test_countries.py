@@ -1,0 +1,89 @@
+# SPDX-License-Identifier: EUPL-1.2
+# Copyright (c) Fabien Leclercq
+"""Country names are not proposed as places (FR-77)."""
+
+import pytest
+
+from secretum.detect.lists import Denylist, combine, parse_denylist
+from secretum.detect.matching import Detection
+from secretum.detect.pipeline import Detector
+
+
+class Model:
+    """A model that proposes the given spans."""
+
+    model_version = "fake"
+
+    def __init__(self, *spans: tuple[str, str]) -> None:
+        self.spans = spans
+
+    def detect(self, text: str) -> list[Detection]:
+        return [
+            Detection(text.index(span), text.index(span) + len(span), kind, f"presidio:{kind}")
+            for span, kind in self.spans
+        ]
+
+
+def _found(text: str, *spans: tuple[str, str], denylist: Denylist | None = None) -> list[str]:
+    empty, allowlist, _ = combine([], [])
+    detector = Detector(denylist or empty, allowlist, ner=Model(*spans))
+    return [text[d.start : d.end] for d in detector.detect(text).detections]
+
+
+@pytest.mark.req("FR-77")
+@pytest.mark.parametrize(
+    ("text", "span"),
+    [
+        ("Essai mené en France et ailleurs", "France"),
+        ("ESSAI MENÉ EN FRANCE", "FRANCE"),
+        ("Centres de la France.", "la France"),
+        ("aux États-Unis d'Amérique", "États-Unis d'Amérique"),
+        ("aux Etats Unis", "Etats Unis"),
+        ("en Côte d’Ivoire", "Côte d’Ivoire"),
+        ("sites in the UK and the USA", "UK"),
+        ("Lyon (Royaume-Uni)", "Royaume-Uni"),
+        ("Pays : Belgique, Suisse", "Belgique"),
+        ("sites in The Netherlands", "The Netherlands"),
+    ],
+)
+def test_a_country_is_not_proposed_as_a_place(text: str, span: str) -> None:
+    assert _found(text, (span, "LOCATION")) == []
+
+
+@pytest.mark.req("FR-77")
+@pytest.mark.parametrize(
+    ("text", "span"),
+    [
+        ("vu par Mme France", "France"),
+        ("vu par M. le Dr France", "France"),
+        ("vu par France Martin", "France"),
+        ("vu par FRANCE MARTIN", "FRANCE"),
+        ("Marie-France", "France"),
+        ("vu par J. France", "France"),
+        ("Jordan est venu", "Jordan"),
+        ("Maurice est venu", "Maurice"),
+        ("né en Île-de-France", "Île-de-France"),  # a region
+        ("né à Lyon, France", "Lyon, France"),  # not the whole span
+        ("né à Toulouse", "Toulouse"),
+    ],
+)
+def test_names_cities_and_regions_are_still_proposed(text: str, span: str) -> None:
+    assert _found(text, (span, "LOCATION")) == [span]
+
+
+@pytest.mark.req("FR-77")
+def test_a_country_taken_for_a_person_or_beside_one_is_still_proposed() -> None:
+    assert _found("vu par France", ("France", "PERSON")) == ["France"]
+    beside = _found("vu par Martin France", ("Martin", "PERSON"), ("France", "LOCATION"))
+    assert beside == ["Martin", "France"]
+    apart = _found("Martin, en France", ("Martin", "PERSON"), ("France", "LOCATION"))
+    assert apart == ["Martin"]
+
+
+@pytest.mark.req("FR-77")
+@pytest.mark.req("FR-03")
+def test_a_country_of_the_denylist_is_still_replaced() -> None:
+    denylist, _, _ = combine(
+        [parse_denylist(b"France ; LOCATION ; {LOCATION_0001}\n", "STUDY-99/denylist.txt")], []
+    )
+    assert _found("en France", ("France", "LOCATION"), denylist=denylist) == ["France"]
