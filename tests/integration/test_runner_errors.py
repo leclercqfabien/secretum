@@ -127,6 +127,14 @@ def test_a_review_file_that_cannot_be_written_leaves_no_copy(
             "overridden": False,
             "local_codes": [1],
         },
+        {
+            "stage": "review",
+            "detection": {},
+            "transformed_sha256": "",
+            "check_passed": False,
+            "overridden": False,
+            "added_codes": "{DATE_0001}",
+        },
     ],
 )
 def test_a_malformed_state_is_refused(home: Path, state: object) -> None:  # noqa: F811

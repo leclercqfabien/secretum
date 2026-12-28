@@ -9,9 +9,9 @@ apostrophes (FR-06), and it receives the terms as plain strings.
 
 import re
 import unicodedata
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 
-__all__ = ["find_terms", "fold"]
+__all__ = ["find_terms", "find_terms_outside", "fold"]
 
 _DASHES = {"\u2010", "\u2011", "\u2012", "\u2013", "\u2014", "\u2212", "\ufe63", "\uff0d"}
 _APOSTROPHES = {"\u2018", "\u2019", "\u02bc", "\u00b4", "`", "\u2032"}
@@ -36,8 +36,9 @@ def fold(text: str) -> str:
     return re.sub(r" +", " ", "".join(pieces).casefold())
 
 
-def _occurs(term: str, text: str) -> bool:
-    """True if *term* occurs in *text* (both folded) between non-alphanumerics."""
+def _occurs(term: str, text: str, allowed: Sequence[tuple[int, int]] = ()) -> bool:
+    """True if *term* occurs in *text* (both folded) between non-alphanumerics, at a
+    place that does not lie wholly inside one of the *allowed* spans."""
     if not term:
         return False
     start = text.find(term)
@@ -45,7 +46,8 @@ def _occurs(term: str, text: str) -> bool:
         end = start + len(term)
         before = text[start - 1] if start > 0 else " "
         after = text[end] if end < len(text) else " "
-        if not before.isalnum() and not after.isalnum():
+        inside = any(first <= start and end <= last for first, last in allowed)
+        if not before.isalnum() and not after.isalnum() and not inside:
             return True
         start = text.find(term, start + 1)
     return False
@@ -63,4 +65,22 @@ def find_terms(
         for term, category in folded_terms:
             if _occurs(term, folded):
                 found.add((place, category))
+    return found
+
+
+def find_terms_outside(
+    places: Iterable[tuple[str, str]],
+    terms: Iterable[tuple[str, str]],
+    allowlist: Iterable[str],
+) -> set[tuple[str, str]]:
+    """Like :func:`find_terms`, but an occurrence wholly inside an allowlisted term does
+    not count (FR-05). One that only overlaps an allowlisted term does."""
+    folded_terms = [(fold(term).strip(), category) for term, category in terms]
+    listed = sorted({fold(term).strip() for term in allowlist} - {""}, key=len, reverse=True)
+    pattern = re.compile(rf"(?<!\w)(?:{'|'.join(map(re.escape, listed))})(?!\w)")
+    found: set[tuple[str, str]] = set()
+    for place, text in places:
+        folded = fold(text)
+        allowed = [match.span() for match in pattern.finditer(folded)] if listed else []
+        found |= {(place, cat) for term, cat in folded_terms if _occurs(term, folded, allowed)}
     return found

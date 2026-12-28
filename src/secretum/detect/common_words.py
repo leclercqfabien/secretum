@@ -40,8 +40,10 @@ _WORDS = frozenset(
 )  # fmt: skip
 """Headings and form labels seen as false names or places on the test set."""
 
-_VISIT = re.compile(r"[SVJMDW]\d{1,3}")
-"""Week, visit, day or month number (``S12``, ``V3``, ``J28``)."""
+_VISIT = re.compile(r"[SVJMDW](?!0\d\d)\d{1,3}")
+"""Week, visit, day or month number (``S12``, ``V3``, ``J28``); ``S001`` has the usual
+shape of a subject number and is kept."""
+_ARTICLE_LAST = re.compile(rf"\b(?:{'|'.join(TITLE_ARTICLES)})\s*$", re.IGNORECASE)
 _NUMERAL = re.compile(r"(?:I|II|III|IV)[ab]?")
 _PHASE_BEFORE = re.compile(r"\bphases?\s+$", re.IGNORECASE)
 _TITLE_BEFORE = re.compile(
@@ -51,7 +53,11 @@ _TITLE_BEFORE = re.compile(
 
 
 def only_titles(text: str) -> bool:
-    """True if *text* is only courtesy titles (each a whole word) and spaces."""
+    """True if *text* is only courtesy titles (each a whole word) and spaces.
+
+    An article may follow each title, also the last one: *text* may be what stands
+    before a term ("M. le " before "Dr Martin", FR-70).
+    """
     return _TITLES.fullmatch(text) is not None
 
 
@@ -59,7 +65,8 @@ def is_common_word(text: str, start: int, end: int) -> bool:
     """True if ``text[start:end]`` is wholly a listed common word, used as such."""
     span = text[start:end]
     if only_titles(span):
-        return True
+        # After a title, a last "Le" or "La" may be a surname ("Mme Le").
+        return _ARTICLE_LAST.search(span) is None
     before = text[max(0, start - 40) : start]
     if _TITLE_BEFORE.search(before):
         return False

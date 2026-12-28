@@ -437,6 +437,25 @@ def test_occurrences_that_the_replacement_leaves_do_not_fail() -> None:
     assert not both.passed
 
 
+@pytest.mark.req("FR-05")
+@pytest.mark.req("FR-45")
+@pytest.mark.parametrize(
+    ("text", "value", "passed"),
+    [
+        ("Vu par Marie Babinski hier", "Marie Babinski", False),  # only overlaps the term
+        ("écrire à a.babinski@example.org", "a.babinski@example.org", False),
+        ("signe de BABINSKI", "Babinski", True),  # wholly inside
+        ("signe de Babinski positif", "signe de Babinski", True),
+    ],
+)
+def test_only_an_occurrence_wholly_inside_an_allowlisted_term_is_ignored(
+    text: str, value: str, passed: bool
+) -> None:
+    allowlist = b"Babinski\nsigne de Babinski\n"
+    result = _check_values(text, [RunValue(value, "PERSON")], allowlist=allowlist)
+    assert any(h.kind == "run value" for h in result.denylist_hits) is not passed
+
+
 @pytest.mark.req("FR-45")
 def test_run_values_are_searched_in_readable_text_not_in_technical_xml() -> None:
     archive = zipfile.ZipFile(SOURCE / "protocol-synopsis.docx")

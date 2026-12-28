@@ -28,10 +28,8 @@ from collections import Counter
 from collections.abc import Iterable, Iterator, Sequence
 from dataclasses import dataclass
 
-from secretum.check.denylist import find_terms, fold
+from secretum.check.denylist import find_terms, find_terms_outside, fold
 from secretum.detect.lists import Allowlist, Denylist
-from secretum.detect.matching import TermMatcher
-from secretum.detect.normalise import normalise
 from secretum.detect.pipeline import TITLE_ARTICLES, TITLE_WORDS, Detector
 from secretum.io.csvfile import parse_csv
 from secretum.io.docx import WordPackage
@@ -231,27 +229,21 @@ def _readable_xml(data: bytes, file_format: FileFormat) -> Iterator[tuple[str, s
 
 
 def _run_value_hits(
-    places: Iterable[tuple[str, str]], values: Iterable[RunValue], allowlist: Allowlist
+    places: Sequence[tuple[str, str]], values: Sequence[RunValue], allowlist: Allowlist
 ) -> tuple[list[Finding], int]:
     """Values replaced in the run that are left in *places* (FR-41, FR-45).
 
-    Same rule as the replacement (FR-40): an occurrence inside an allowlisted term
-    does not count, and a value replaced only where it was detected is counted
-    (second result) without failing.
+    Same rule as the replacement (FR-40): an occurrence wholly inside an allowlisted
+    term does not count (one that only overlaps it does), and a value replaced only
+    where it was detected is counted (second result) without failing.
     """
-    matcher = TermMatcher((term, 0) for term in allowlist.terms)
-    searched: list[tuple[str, str]] = []
-    for place, text in places:
-        for start, end, _ in reversed(matcher.find(normalise(text))):
-            text = f"{text[:start]}\n|\n{text[end:]}"
-        searched.append((place, text))
     blocking = [(v.value, v.category) for v in values if v.everywhere]
     counted = [(v.value, v.category) for v in values if not v.everywhere]
     hits = {
         Finding("run value", category, where, "run value")
-        for where, category in find_terms(searched, blocking)
+        for where, category in find_terms_outside(places, blocking, allowlist.terms)
     }
-    left = sum(bool(find_terms(searched, [value])) for value in counted)
+    left = sum(bool(find_terms_outside(places, [value], allowlist.terms)) for value in counted)
     return sorted(hits, key=lambda f: (f.where, f.category)), left
 
 

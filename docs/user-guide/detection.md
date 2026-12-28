@@ -26,7 +26,7 @@ Each detection records its category, its method (`denylist`, `pattern:<name>`, `
 The language model takes some headings and labels for names or places. Secretum does not propose them when they stand alone:
 
 - `Audit`, `Centre(s)`, `Champ(s)`, `Critère(s)`, `List(e)`, `Montant`, `Président(e)`, `Signature(s)`, `Téléphone`;
-- visit numbers (`S12`, `V3`, `J28`), a phase numeral after "phase" ("phase II") and courtesy titles alone (`Dr`, `Monsieur`);
+- visit numbers (`S12`, `V3`, `J28`), a phase numeral after "phase" ("phase II") and courtesy titles alone (`Dr`, `Monsieur`), but not `S001`, which may be a subject number, nor `Mme Le`, which may be a name;
 - the names that Word gives to its own styles (`Quote Char`, `Strong`). Styles named by a user are still read.
 
 After a courtesy title, the word is still proposed: "M. Champ" may be a person. A denylist term is always replaced, even if it is one of these words. If someone in your study bears one of these names, add it to the study denylist.

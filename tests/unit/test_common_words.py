@@ -53,6 +53,7 @@ def _common(text: str, span: str) -> bool:
         ("essai de phases IIb", "IIb"),
         ("Rédigé pour Dr", "Dr"),
         ("Rédigé pour M. le Dr", "M. le Dr"),
+        ("Visite V100", "V100"),
     ],
 )
 def test_common_words_are_set_aside(text: str, span: str) -> None:
@@ -67,6 +68,11 @@ def test_common_words_are_set_aside(text: str, span: str) -> None:
         ("vu par Mme Centre", "Centre"),
         ("M. le Pr Montant", "Montant"),
         ("M. Champ", "M. Champ"),
+        ("vu par Mme Le", "Mme Le"),  # "Le" and "La" are surnames too
+        ("vu par M. Le", "M. Le"),
+        ("vu par Dr La", "Dr La"),
+        ("vu par Mme Le", "Le"),
+        ("patient S001", "S001"),  # the usual shape of a subject number
         ("Centre Val-Fleuri", "Centre Val-Fleuri"),  # not the whole span
         ("Jean Champ", "Jean Champ"),
         ("patient I", "I"),  # no "phase" before it

@@ -259,3 +259,26 @@ def test_a_value_found_only_after_the_decisions_is_counted_in_both_checks(
     report = (run_folder(home) / "report.md").read_text(encoding="utf-8")
     assert "values replaced only where detected, left elsewhere: 1" in report
     assert _check_run(run_id, home)[0] == ExitStatus.OK
+
+
+@pytest.mark.req("FR-40")
+@pytest.mark.req("FR-41")
+@pytest.mark.req("FR-45")
+def test_an_added_term_fails_check_run_like_a_denylist_term(home: Path) -> None:  # noqa: F811
+    allowlist = home / "IA/Secretum/STUDY-99/allowlist.txt"
+    allowlist.write_text(allowlist.read_text(encoding="utf-8") + "\ndomicile\n", encoding="utf-8")
+    source = home / "IA/Confidentiel/added.txt"
+    source.write_text("Zorg Qx, retour au domicile.\n", encoding="utf-8")
+    run_id = prepare(source, home)
+    _decide(run_folder(home), {}, [("Qx", "PERSON"), ("domicile", "LOCATION")])
+    status, _, err = apply(run_id, home)
+    assert status == ExitStatus.OK, err
+    state = json.loads((run_folder(home) / "state.json").read_text(encoding="utf-8"))
+    assert len(state["added_codes"]) == 2 and state["local_codes"] == []
+    assert _check_run(run_id, home)[0] == ExitStatus.OK
+    (exported,) = outputs(home)
+    clean = exported.read_text(encoding="utf-8")
+    # A short term, then a term that the allowlist covers: both checks refuse them.
+    for left in ("Qx", "domicile"):
+        exported.write_text(f"{clean}{left}\n", encoding="utf-8")
+        assert _check_run(run_id, home)[0] == ExitStatus.FINDINGS

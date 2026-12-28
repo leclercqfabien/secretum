@@ -20,7 +20,7 @@ import hashlib
 import json
 import shutil
 from collections import Counter
-from collections.abc import Callable, Collection, Sequence
+from collections.abc import Callable, Collection, Iterable, Sequence
 from dataclasses import asdict, dataclass, field, replace
 from datetime import UTC, date, datetime
 from pathlib import Path
@@ -218,6 +218,7 @@ STATE = "state.json"
 """Structured state of a two-step run, the only source of truth for the next step."""
 
 _STAGES = ("review", "checked", "exported", "purged")
+_CODE_LISTS = ("local_codes", "added_codes")
 
 
 @dataclass(frozen=True)
@@ -229,6 +230,8 @@ class RunState:
     is the hash of the file that was checked; it is verified before any export.
     *local_codes* are the codes of values replaced only where they were detected
     (FR-40): short values, and values found once the decisions were applied.
+    *added_codes* are the codes of the terms added in the review: both checks search
+    for them like denylist terms (FR-41 b, FR-45).
     """
 
     stage: str
@@ -237,6 +240,7 @@ class RunState:
     check_passed: bool = False
     overridden: bool = False
     local_codes: list[str] = field(default_factory=list)
+    added_codes: list[str] = field(default_factory=list)
 
 
 def _write_state(run_dir: Path, state: RunState) -> None:
@@ -250,9 +254,10 @@ def _read_state(run_dir: Path) -> RunState:
     except (OSError, UnicodeDecodeError, json.JSONDecodeError):
         raise EnvironmentRefused("the state of this run is missing or malformed") from None
     if isinstance(data, dict):  # runs of 0.0.1 have no list of codes
-        data.setdefault("local_codes", [])
+        for name in _CODE_LISTS:
+            data.setdefault(name, [])
     fields = {"stage", "detection", "transformed_sha256", "check_passed", "overridden"}
-    fields.add("local_codes")
+    fields.update(_CODE_LISTS)
     detection = data.get("detection") if isinstance(data, dict) else None
     if (
         not isinstance(data, dict)
@@ -263,8 +268,8 @@ def _read_state(run_dir: Path) -> RunState:
         or not isinstance(data["transformed_sha256"], str)
         or not isinstance(data["check_passed"], bool)
         or not isinstance(data["overridden"], bool)
-        or not isinstance(data["local_codes"], list)
-        or not all(isinstance(code, str) for code in data["local_codes"])
+        or not all(isinstance(data[name], list) for name in _CODE_LISTS)
+        or not all(isinstance(code, str) for name in _CODE_LISTS for code in data[name])
     ):
         raise EnvironmentRefused("the state of this run is missing or malformed")
     return RunState(**data)
@@ -487,30 +492,24 @@ def apply_review(
     out_name = output_name(name, run_id)
 
     # Added terms are searched for by the check like denylist terms (FR-41 b).
-    searched = Denylist(
-        (
-            *lists.denylist.entries,
-            *(
-                DenylistEntry(a.term, a.category, "{ADDED}", (), REVIEW_NAME, 0)
-                for a in decisions.additions
-            ),
-        ),
-        lists.denylist.versions,
-    )
+    searched = _with_added(lists.denylist, [(a.term, a.category) for a in decisions.additions])
     # The run ID added to the name is not data: the name is checked without it.
     # After the review, detections next to codes that the review did not accept are
     # reported without blocking (decision of 17/12/2026, anomaly #45).
     accepted_values = [item.value for item in items if item.code not in rejected]
     table = book.table(run_id, study)
-    everywhere_terms = {
-        normalise_term(value)
-        for value in (*(v for v, _ in everywhere), *(a.term for a in decisions.additions))
-    }
+    added_terms = {normalise_term(a.term) for a in decisions.additions}
+    everywhere_terms = {normalise_term(value) for value, _ in everywhere} | added_terms
     denylist_codes = {entry.code for entry in lists.denylist.entries}
     local_codes = [
         code
         for code, value in table.codes.items()
         if code not in denylist_codes and normalise_term(value) not in everywhere_terms
+    ]
+    added_codes = [
+        code
+        for code, value in table.codes.items()
+        if code not in denylist_codes and normalise_term(value) in added_terms
     ]
     result = check_file(
         neutralised.data,
@@ -561,6 +560,7 @@ def apply_review(
         hashlib.sha256(neutralised.data).hexdigest(),
         check_passed=result.passed,
         local_codes=local_codes,
+        added_codes=added_codes,
     )
     _write_state(run_dir, state)
     if result.passed:
@@ -853,6 +853,13 @@ def _run_file(run_dir: Path, run_id: str, outputs: Path) -> tuple[Path, bool]:
     return files[0]
 
 
+def _with_added(denylist: Denylist, added: Iterable[tuple[str, str]]) -> Denylist:
+    """*denylist* with the terms *added* in the review, searched for in the same way
+    by the check before the export and by ``check --run`` (FR-41 b, FR-45)."""
+    entries = (DenylistEntry(term, cat, "{ADDED}", (), REVIEW_NAME, 0) for term, cat in added)
+    return Denylist((*denylist.entries, *entries), denylist.versions)
+
+
 def _run_values(table: MappingTable, local_codes: Collection[str]) -> list[RunValue]:
     """The values of a mapping table, searched for by the check. Those replaced only
     where they were detected (*local_codes*, or short values) do not fail it."""
@@ -874,7 +881,8 @@ def check_run(
     """Check the file of a run again (FR-45; decision of 16/12/2026).
 
     The file is the exported file in the outputs folder, or the transformed file
-    left in the run folder after a failed check. The study's denylist terms and
+    left in the run folder after a failed check. The study's denylist terms, the
+    terms added in the review (those that got a code) and
     the values of the run's mapping table are searched for and fail the check, by
     the same rule as before the export (decision of 28/12/2026);
     new detections are reported for information only, because the values of the
@@ -894,6 +902,12 @@ def check_run(
     except OSError:
         raise EnvironmentRefused("the file of this run cannot be read") from None
     lists = load_lists(layout, study)
+    state = _read_state(run_dir)
+    added = [
+        (value, mapping.categories[code])
+        for code, value in mapping.codes.items()
+        if code in state.added_codes
+    ]
     # The run ID added to the name is not data: the name is checked without it.
     # output_name() adds ".<run ID>" just before the extension: remove that one only.
     stem, _, extension = path.name.rsplit(".", 2)
@@ -902,9 +916,9 @@ def check_run(
         data,
         name,
         identify(path),
-        lists.denylist,
+        _with_added(lists.denylist, added),
         _detector(lists, layout, study, ner=ner),
-        run_values=_run_values(mapping, _read_state(run_dir).local_codes),
+        run_values=_run_values(mapping, state.local_codes),
     )
     blocking = CheckResult(result.denylist_hits, (), result.residual_codes, result.features)
     return RunCheckOutcome(blocking, result.detections, kept, _warnings(lists))
