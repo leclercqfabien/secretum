@@ -23,7 +23,8 @@ site="$UV_PROJECT_ENVIRONMENT/lib/python3.13/site-packages"
 mkdir -p "$UV_PROJECT_ENVIRONMENT/bin" "$site"
 touch "$site/_secretum.pth"
 printf '#!/bin/sh\\necho "secretum 0.0.1"\\n' > "$UV_PROJECT_ENVIRONMENT/bin/secretum"
-printf '#!/bin/sh\\necho "$@" >> "$FAKE_LOG/python"\\n' > "$UV_PROJECT_ENVIRONMENT/bin/python"
+python="$UV_PROJECT_ENVIRONMENT/bin/python"
+printf '#!/bin/sh\\necho "$@" >> "$FAKE_LOG/python"\\n[ -z "$SETUP_FAIL" ]\\n' > "$python"
 chmod +x "$UV_PROJECT_ENVIRONMENT/bin/secretum" "$UV_PROJECT_ENVIRONMENT/bin/python"
 """
 
@@ -74,7 +75,8 @@ def test_installs_from_the_lock_file_into_the_user_account(host: dict[str, str])
     assert "installed: secretum 0.0.1" in result.stdout
     services = home / "Library/Services"
     assert (log / "python").read_text().splitlines() == [
-        f"-m secretum.host.quickactions install {services} {link}"
+        "-m secretum.setup_folders",
+        f"-m secretum.host.quickactions install {services} {link}",
     ]
     assert "add " in result.stdout, "~/.local/bin is not on PATH here"
     assert not (home / "IA").exists(), "the data folder is never created by the installer"
@@ -137,6 +139,32 @@ def test_uninstall_keeps_the_data_folder(host: dict[str, str]) -> None:
 
 
 @pytest.mark.req("TR-02")
-def test_unknown_options_are_refused(host: dict[str, str]) -> None:
-    result = _install(host, "--force")
-    assert result.returncode == 1 and "unknown option" in result.stderr
+@pytest.mark.parametrize(
+    ("args", "message"),
+    [
+        (["--force"], "unknown option"),
+        (["--outputs"], "needs a folder"),
+        (["--uninstall", "--outputs"], "takes no other option"),
+    ],
+)
+def test_wrong_options_are_refused_before_anything_is_installed(
+    host: dict[str, str], args: list[str], message: str
+) -> None:
+    result = _install(host, *args)
+    assert result.returncode == 1 and message in result.stderr
+    assert not (Path(host["HOME"]) / ".local").exists()
+
+
+@pytest.mark.req("TR-02")
+@pytest.mark.req("TR-08")
+def test_folders_given_as_options_reach_the_configuration_step(host: dict[str, str]) -> None:
+    result = _install(host, "--data-root", "/w/My data", "--outputs", "/w/out")
+    assert result.returncode == 0, result.stderr
+    calls = (Path(host["FAKE_LOG"]) / "python").read_text().splitlines()
+    assert calls[0] == "-m secretum.setup_folders --data-root=/w/My data --outputs=/w/out"
+
+
+@pytest.mark.req("TR-02")
+def test_refused_folders_stop_the_installation(host: dict[str, str]) -> None:
+    result = _install({**host, "SETUP_FAIL": "1"})
+    assert result.returncode == 1 and "folders were not recorded" in result.stderr
