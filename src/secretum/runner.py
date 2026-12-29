@@ -296,6 +296,7 @@ class PreparedRun:
     run_id: str
     items: int
     list_warnings: tuple[str, ...] = ()
+    participant_pattern_defined: bool = True
 
 
 def prepare_review(
@@ -332,7 +333,8 @@ def prepare_review(
         # No full copy of a confidential document is left behind a failed step.
         _remove_source_copy(run_dir)
         raise
-    return PreparedRun(run_id, len(items), _warnings(lists))
+    pattern = load_study_config(layout, study).participant_pattern
+    return PreparedRun(run_id, len(items), _warnings(lists), pattern is not None)
 
 
 def find_run(layout: DataRootLayout, run_id: str) -> tuple[str, Path]:

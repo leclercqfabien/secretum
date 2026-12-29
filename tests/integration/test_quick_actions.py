@@ -186,7 +186,7 @@ def test_neutralise_from_the_finder_asks_for_the_study(home: Path) -> None:  # n
     dialogs = FakeDialogs(choice="STUDY-99")
     status, summary = _finder(["neutralise", str(home / NARRATIVE)], home, dialogs)
     assert status == ExitStatus.OK, summary
-    assert dialogs.choices == [["STUDY-99"]]
+    assert dialogs.choices == [["STUDY-99", "New study\u2026"]]
     assert (run_folder(home) / "review.xlsx").exists()
     assert dialogs.shown == [], "the first step is not human-only: no confirmation"
     # Found on the reference Mac (18/12/2026): a short notification, without the

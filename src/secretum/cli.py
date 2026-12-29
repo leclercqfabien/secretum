@@ -66,6 +66,8 @@ from secretum.runner import (
     restore_run,
 )
 from secretum.runs import RUN_ID, RunInfoError
+from secretum.studies import ask_study, create_study, find_studies
+from secretum.studies import summary as study_summary
 from secretum.terminal import block, is_terminal, sentences, terminal_width
 
 __all__ = ["CommandResult", "build_parser", "entry", "main"]
@@ -251,6 +253,17 @@ def build_parser() -> _Parser:
     )
     purge.add_argument("--run", metavar="RUN_ID", help="run to purge")
 
+    new_study = _subparser(
+        commands,
+        "new-study",
+        "create the folder, the lists and the settings of a study",
+        "Create a study: Secretum asks for its name, the format of its participant numbers "
+        "and the first terms of its denylist (sponsor, product, study, sites, "
+        "investigators), then creates its folder. The terms are typed at the terminal or in "
+        "a dialog, never on the command line. An existing study is never changed." + _HUMAN_ONLY,
+    )
+    new_study.add_argument("--study", metavar="STUDY", help="study identifier, e.g. STUDY-99")
+
     return parser
 
 
@@ -282,7 +295,7 @@ class Context:
             return ask_in_dialog(operation, question, dialogs=self.dialogs)
         return ask_human(operation, question, stdin=self.stdin, prompt=self.prompt)
 
-    def authenticate(self, operation: str, run_id: str, details: Sequence[str]) -> None:
+    def authenticate(self, operation: str, run_id: str | None, details: Sequence[str]) -> None:
         """Show *details*, then ask for macOS authentication (SR-06)."""
         if self.dialogs is not None:
             confirm_in_dialog(operation, run_id, details, dialogs=self.dialogs, host=self.host)
@@ -324,6 +337,9 @@ IN_ICLOUD = (
     " content is copied outside this Mac"
 )
 """Shown, never blocking, by the first step of ``neutralise`` (FR-78)."""
+
+NO_PATTERN = "participant numbers are not detected (no participant_pattern in study.toml)"
+"""Shown, never blocking, by the first step of ``neutralise`` (FR-67)."""
 
 REVIEW_FILE_ONLY = (
     "Apply review works only on the file review.xlsx of a run folder"
@@ -369,7 +385,10 @@ def _neutralise(args: argparse.Namespace, context: Context) -> CommandResult:
         today=context.today,
     )
     in_icloud = context.host.is_cloud_synchronised(Path(args.file))
-    _show_warnings((*prepared.list_warnings, *([IN_ICLOUD] if in_icloud else [])), args, context)
+    notes = [IN_ICLOUD] if in_icloud else []
+    if not prepared.participant_pattern_defined:
+        notes.append(NO_PATTERN)
+    _show_warnings((*prepared.list_warnings, *notes), args, context)
     _, run_dir = find_run(context.layout, prepared.run_id)
     return CommandResult(
         ExitStatus.OK,
@@ -377,11 +396,11 @@ def _neutralise(args: argparse.Namespace, context: Context) -> CommandResult:
         " was replaced yet. Review the file review.xlsx in the run folder, then run"
         f" 'secretum neutralise --run {prepared.run_id}' in a terminal"
         # The warnings above are not shown with --json.
-        + (f". Warning: {IN_ICLOUD}" if in_icloud and args.json else ""),
+        + ("".join(f". Warning: {note}" for note in notes) if args.json else ""),
         prepared.run_id,
         finder=f"{prepared.items} value(s) to review. Next: fill in and save review.xlsx,"
         f" then use Apply review on it ({prepared.run_id})"
-        + (f". Warning: {IN_ICLOUD}" if in_icloud else ""),
+        + "".join(f". Warning: {note}" for note in notes),
         reveal=run_dir / REVIEW_NAME,
     )
 
@@ -591,6 +610,33 @@ def _restore(args: argparse.Namespace, context: Context) -> CommandResult:
     )
 
 
+NEW_STUDY = "New study\u2026"
+"""Last item of the list of studies of Neutralise; not a valid study name."""
+
+
+def _create_study(name: str | None, context: Context) -> tuple[str, int]:
+    """Ask for a new study, confirm (human-only) and create it: its name and the number
+    of terms of its denylist."""
+    operation = "create a study"
+    draft = ask_study(
+        context.layout, lambda question: context.ask(operation, f"{question}\n"), name
+    )
+    context.authenticate(operation, None, study_summary(draft))
+    return draft.name, create_study(context.layout, draft)
+
+
+def _new_study(args: argparse.Namespace, context: Context) -> CommandResult:
+    name, count = _create_study(args.study, context)
+    return CommandResult(
+        ExitStatus.OK,
+        f"study created, with {count} term(s) in its denylist; read denylist.txt in the study"
+        " folder, and complete it before the first document",
+        finder=f"Study created, {count} term(s) in its denylist. Next: read and complete the"
+        " selected denylist.txt, then use Neutralise on a document",
+        reveal=context.layout.denylist(name),
+    )
+
+
 def _not_implemented(_args: argparse.Namespace, _context: Context) -> CommandResult:
     return CommandResult(
         ExitStatus.NOT_IMPLEMENTED, "this command is not available in this build of Secretum"
@@ -603,6 +649,7 @@ HANDLERS: dict[str, Handler] = {
     "check": _check,
     "restore": _restore,
     "purge": _purge,
+    "new-study": _new_study,
 }
 
 
@@ -626,28 +673,17 @@ def _run(
         require_supported_extension(Path(args.file))
     context = Context(config, layout, _presidio, date.today(), out, host, stdin, prompt, dialogs)
     if dialogs is not None:
-        missing = _complete_from_finder(args, config, layout, dialogs)
+        missing = _complete_from_finder(args, context, dialogs)
         if missing is not None:
             return missing
     return HANDLERS[args.command](args, context)
 
 
-def _studies(layout: DataRootLayout) -> list[str]:
-    """The studies of the data root: folders with a study denylist."""
-    names = []
-    for folder in sorted(layout.root.iterdir()):
-        try:
-            if folder.is_dir() and layout.denylist(folder.name).is_file():
-                names.append(folder.name)
-        except ConfigError:  # "common", "logs" or a name that is not a study
-            continue
-    return names
-
-
 def _complete_from_finder(
-    args: argparse.Namespace, config: Config, layout: DataRootLayout, dialogs: Dialogs
+    args: argparse.Namespace, context: Context, dialogs: Dialogs
 ) -> CommandResult | None:
     """Fill in what a Quick Action cannot pass: the study, or the run of a file."""
+    config, layout = context.config, context.layout
     exported_run = _run_of_exported_file(args, config, layout)
     if exported_run is not None:
         # A file that Secretum exported was reviewed: check it as the file of its run
@@ -659,12 +695,26 @@ def _complete_from_finder(
         and getattr(args, "review_file", None) is None
     )
     if needs_study and args.study is None and args.file is not None:
-        studies = _studies(layout)
-        if not studies:
-            return CommandResult(ExitStatus.REFUSED, "no study found in the data folder")
-        chosen = dialogs.choose("Secretum", f"Study of {Path(args.file).name}:", studies)
+        studies, set_aside = find_studies(layout)
+        note = (
+            f"\n\n{set_aside} folder(s) of the data folder not listed: no denylist.txt, or a"
+            " name with a space, an accent or another character that is not allowed."
+            if set_aside
+            else ""
+        )
+        # Only the first step can wait for a study to be created (FR-79).
+        items = [*studies, NEW_STUDY] if args.command == "neutralise" else studies
+        if not items:
+            return CommandResult(
+                ExitStatus.REFUSED,
+                "no study found in the data folder; create one with Neutralise, New study"
+                + note.replace("\n\n", "; "),
+            )
+        chosen = dialogs.choose("Secretum", f"Study of {Path(args.file).name}:{note}", items)
         if chosen is None:
             return CommandResult(ExitStatus.NOT_CONFIRMED, "no study chosen; nothing was done")
+        if chosen == NEW_STUDY:
+            return _new_study_for_a_document(args, context)
         args.study = chosen
     if args.command == "restore" and args.run is None and args.file is not None:
         # The run ID is the last one in the name (FR-62: name, run ID, extension); a
@@ -676,6 +726,26 @@ def _complete_from_finder(
                 "the run ID is not in the file name; run 'secretum restore --run RUN_ID FILE'",
             )
         args.run = found.group(0)
+    return None
+
+
+def _new_study_for_a_document(args: argparse.Namespace, context: Context) -> CommandResult | None:
+    """Create a study, then go on with the document; stop there if the denylist is empty,
+    because nothing of the sponsor would be found."""
+    name, count = _create_study(None, context)
+    created = CommandResult(ExitStatus.OK, "study created")
+    logged = _log(context.layout, "new-study", created)
+    if logged.status is not ExitStatus.OK:
+        return logged
+    if count == 0:
+        return CommandResult(
+            ExitStatus.OK,
+            "study created with an empty denylist; the document was not processed",
+            finder="Study created with an empty denylist, document not processed. Next: write"
+            " the terms in the selected denylist.txt, then use Neutralise again",
+            reveal=context.layout.denylist(name),
+        )
+    args.study = name
     return None
 
 
