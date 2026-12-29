@@ -14,13 +14,14 @@ import os
 import re
 import shutil
 import tempfile
+import time
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
 from pathlib import Path
 
 from secretum.codes import TWO_DIGIT_CATEGORIES
 from secretum.config import ConfigError, DataRootLayout, is_participant_pattern
-from secretum.detect.lists import Denylist, ListError, combine, parse_denylist
+from secretum.detect.lists import Denylist, ListError, ListIssue, combine, parse_denylist
 from secretum.detect.normalise import normalise_term
 from secretum.environment import EnvironmentRefused
 from secretum.liststore import save_list
@@ -56,14 +57,19 @@ class InvalidAnswer(Exception):
     """An answer that cannot be used. The message says why and quotes nothing."""
 
 
+Term = tuple[str, str, tuple[str, ...]]
+"""Category, term and variants."""
+
+
 @dataclass(frozen=True)
 class StudyDraft:
     """What a person typed for a new study."""
 
     name: str
     participant_pattern: str | None
-    terms: tuple[tuple[str, str, tuple[str, ...]], ...]
-    """Category, term and variants."""
+    terms: tuple[Term, ...]
+    already_common: int = 0
+    """Terms typed that the common denylist already holds: not written again."""
 
 
 # ---------------------------------------------------------------- existing studies
@@ -110,6 +116,22 @@ def check_new_name(layout: DataRootLayout, name: str) -> str:
     return name
 
 
+_NO_VALUE = frozenset(
+    normalise_term(word)
+    for word in (
+        *("aucun", "aucune", "non", "n\u00e9ant", "rien", "sans", "sans objet", "s/o", "inconnu"),
+        *("non applicable", "none", "no", "nil", "nothing", "not applicable", "unknown"),
+        *("n/a", "n.a.", "n.a", "na"),
+    )
+)
+"""Answers that mean that there is nothing to give."""
+
+
+def _refuse_no_value(text: str) -> None:
+    if normalise_term(text) in _NO_VALUE:
+        raise InvalidAnswer("if there is nothing to give, leave the answer empty")
+
+
 _DASHES = re.compile("[\u2010-\u2015\u2212]")
 
 
@@ -117,16 +139,20 @@ def _pattern(answer: str) -> str | None:
     pattern = _DASHES.sub("-", answer.strip()).strip("\"'\u201c\u201d\u00ab\u00bb ")
     if not pattern:
         return None
+    _refuse_no_value(pattern)
     pattern = pattern.replace("n", "N").replace("a", "A")  # not .upper(): "patients" is refused
-    if not is_participant_pattern(pattern):
+    # A word in capitals ("INCONNU") also holds N: a digit then a letter, nothing else.
+    word = pattern.isalpha() and re.search("N[B-MO-Z]", pattern) is not None
+    if not is_participant_pattern(pattern) or pattern.count("N") < 2 or word:
         raise InvalidAnswer(
-            "the format must hold N for each digit, and may hold A for a capital letter,"
-            " digits, spaces, dots, hyphens, slashes or underscores, for example 202-NN-NNN"
+            "the format must hold N for each digit, at least two, and may hold A for a"
+            " capital letter, digits, spaces, dots, hyphens, slashes or underscores, for"
+            " example 202-NN-NNN"
         )
     return pattern
 
 
-def _terms(category: str, answer: str) -> list[tuple[str, str, tuple[str, ...]]]:
+def _terms(category: str, answer: str) -> list[Term]:
     """``term | variant ; term | variant``; a line break counts as a semicolon."""
     found = []
     for item in re.split(r"[;\r\n]+", answer):
@@ -134,13 +160,18 @@ def _terms(category: str, answer: str) -> list[tuple[str, str, tuple[str, ...]]]
         forms = [form for form in forms if form]
         if not forms:
             continue
-        if any(not normalise_term(form) or form.startswith("#") for form in forms):
-            raise InvalidAnswer("a term must hold letters or digits, and not start with #")
+        for form in forms:
+            _refuse_no_value(form)
+            if form.startswith("#") or not any(char.isalnum() for char in form):
+                raise InvalidAnswer("a term must hold letters or digits, and not start with #")
         found.append((category, forms[0], tuple(forms[1:])))
     return found
 
 
-_SEVERAL = "Separate several with ; and give the other spellings of a term after |"
+_SEVERAL = (
+    "Separate several with ; (a comma does not separate) and give the other spellings of a"
+    " term after |"
+)
 _QUESTIONS: tuple[tuple[str, str], ...] = (
     (
         "SPONSOR",
@@ -199,7 +230,13 @@ def ask_study(layout: DataRootLayout, ask: Ask, name: str | None = None) -> Stud
     for number, (category, question) in enumerate(_QUESTIONS, start=3):
 
         def read(answer: str, draft: StudyDraft = draft, category: str = category) -> StudyDraft:
-            longer = replace(draft, terms=(*draft.terms, *_terms(category, answer)))
+            typed = _terms(category, answer)
+            new = [term for term in typed if not _is_common(term, common)]
+            longer = replace(
+                draft,
+                terms=(*draft.terms, *new),
+                already_common=draft.already_common + len(typed) - len(new),
+            )
             try:
                 _denylist(longer, common)
             except ListError:
@@ -249,34 +286,66 @@ def _common_denylist(layout: DataRootLayout) -> Denylist:
         raise EnvironmentRefused("the common denylist cannot be read") from None
 
 
+def _spellings(term: Term) -> dict[str, str]:
+    """The spellings of a term by normalised form, each once, the term itself first."""
+    _, name, variants = term
+    found: dict[str, str] = {}
+    for form in (name, *variants):
+        found.setdefault(normalise_term(form), form)
+    return found
+
+
+def _is_common(term: Term, common: Denylist) -> bool:
+    """Whether one line of the common denylist holds every spelling of *term*."""
+    keys = _spellings(term).keys()
+    return any(keys <= {normalise_term(form) for form in entry.forms} for entry in common.entries)
+
+
 def _denylist(draft: StudyDraft, common: Denylist) -> tuple[bytes, int]:
     """The first study denylist, valid with the common one, and its number of terms.
 
-    A term whose every spelling is already given for one other term is written once.
-    A spelling shared by two terms is refused (:class:`ListError`, FR-16), never
-    dropped: restore would put back the wrong name.
+    A term of the common denylist is not written again. A spelling given for two terms
+    is refused (:class:`ListError`), also when the terms are the same, never dropped:
+    restore could put back the wrong name.
     """
-    known = [{normalise_term(form) for form in entry.forms} for entry in common.entries]
-    kept: list[tuple[str, str, tuple[str, ...]]] = []
-    for category, term, variants in draft.terms:
-        forms = {normalise_term(form): form for form in reversed((term, *variants))}
-        if any(forms.keys() <= spellings for spellings in known):
+    seen: set[str] = set()
+    kept: list[Term] = []
+    for term in draft.terms:
+        if _is_common(term, common):
             continue
-        known.append(set(forms))
-        others = [form for form in variants if forms.pop(normalise_term(form), None) == form]
-        kept.append((category, term, tuple(others)))
+        forms = _spellings(term)
+        if not seen.isdisjoint(forms):
+            raise ListError([ListIssue("study denylist", 0, "one spelling for two terms")])
+        seen.update(forms)
+        name, *variants = forms.values()
+        kept.append((term[0], name, tuple(variants)))
     taken = {entry.code for entry in common.entries}
     lines: list[str] = []
     for category in dict.fromkeys(category for category, _, _ in kept):
         group = [item for item in kept if item[0] == category]
-        for (_, term, variants), code in zip(
-            group, _codes(category, len(group), taken), strict=True
-        ):
-            line = f"{term} ; {category} ; {code}"
-            lines.append(line + (f" ; {' | '.join(variants)}" if variants else ""))
+        for (_, name, others), code in zip(group, _codes(category, len(group), taken), strict=True):
+            line = f"{name} ; {category} ; {code}"
+            lines.append(line + (f" ; {' | '.join(others)}" if others else ""))
     data = (_DENYLIST_HEADER + "".join(f"{line}\n" for line in lines)).encode("utf-8")
     combine([common, parse_denylist(data, "study denylist")], [])
     return data, len(lines)
+
+
+_PREFIX = ".new-study-"
+_STALE_SECONDS = 3600
+
+
+def _remove_unfinished(layout: DataRootLayout) -> None:
+    """Remove the temporary folders that a crash left behind: they can hold terms.
+
+    One less than an hour old may belong to a creation in progress."""
+    limit = time.time() - _STALE_SECONDS
+    for folder in layout.root.glob(f"{_PREFIX}*"):
+        try:
+            if not folder.is_symlink() and folder.is_dir() and folder.stat().st_mtime < limit:
+                shutil.rmtree(folder)
+        except OSError:
+            continue
 
 
 def create_study(layout: DataRootLayout, draft: StudyDraft) -> int:
@@ -290,12 +359,16 @@ def create_study(layout: DataRootLayout, draft: StudyDraft) -> int:
         check_new_name(layout, draft.name)
     except InvalidAnswer as error:
         raise EnvironmentRefused(f"{error}; no study was created") from None
-    data, count = _denylist(draft, _common_denylist(layout))
+    try:
+        data, count = _denylist(draft, _common_denylist(layout))
+    except ListError as error:
+        raise EnvironmentRefused(f"{error}; no study was created") from None
+    _remove_unfinished(layout)
     settings = _STUDY_CONFIG
     if draft.participant_pattern is not None:
         settings += f'participant_pattern = "{draft.participant_pattern}"\n'
     try:
-        folder = Path(tempfile.mkdtemp(dir=layout.root, prefix=".new-study-"))  # mode 0700
+        folder = Path(tempfile.mkdtemp(dir=layout.root, prefix=_PREFIX))  # mode 0700
     except OSError:
         raise EnvironmentRefused("the study folder cannot be created") from None
     try:
@@ -333,9 +406,15 @@ def summary(draft: StudyDraft) -> Sequence[str]:
         )
     ]
     pattern = draft.participant_pattern
+    common = (
+        [f"- Already in the common denylist, not written again: {draft.already_common} term(s)."]
+        if draft.already_common
+        else []
+    )
     return [
         f"- Study folder: {draft.name}, in the data folder. No existing folder is changed.",
         f"- First denylist, terms always replaced: {', '.join(counts)} term(s).",
+        *common,
         "- Participant numbers: "
         + (
             f"format {pattern}."

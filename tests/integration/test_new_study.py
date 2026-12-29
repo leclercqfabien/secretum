@@ -93,6 +93,19 @@ def test_an_empty_denylist_stops_before_the_document(home: Path) -> None:  # noq
     assert status == ExitStatus.OK
     assert dialogs.revealed == [home / ROOT / "STUDY-77/denylist.txt"]
     assert not (home / ROOT / "STUDY-77/runs").exists()
+    log = (home / ROOT / "logs/secretum.log").read_text(encoding="utf-8")
+    assert "study created, document not processed" in log.splitlines()[-1]
+
+
+@pytest.mark.req("FR-79")
+def test_terms_of_the_common_denylist_are_enough_to_go_on(home: Path) -> None:  # noqa: F811
+    common = home / ROOT / "common"
+    common.mkdir(mode=0o700, exist_ok=True)
+    (common / "denylist.txt").write_text("Velmorance ; SPONSOR ; {SPONSOR}\n", encoding="utf-8")
+    dialogs = Answers(["STUDY-77", "77-NN-NNN", "Velmorance", "", "", "", ""])
+    status, summary = _finder(["neutralise", str(home / NARRATIVE)], home, dialogs)
+    assert status == ExitStatus.OK, summary
+    assert (home / ROOT / "STUDY-77/runs").exists()
 
 
 @pytest.mark.req("FR-80")

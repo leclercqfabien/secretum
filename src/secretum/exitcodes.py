@@ -58,7 +58,8 @@ DESCRIPTIONS: dict[ExitStatus, str] = {
 
 UNSUPPORTED_FILE = "unsupported file format"
 FILE_RESTORED = "file restored, some codes to look at"
-SPECIFIC_DESCRIPTIONS = frozenset({UNSUPPORTED_FILE, FILE_RESTORED})
+STUDY_ONLY = "study created, document not processed"
+SPECIFIC_DESCRIPTIONS = frozenset({UNSUPPORTED_FILE, FILE_RESTORED, STUDY_ONLY})
 """Shown and logged instead of the description of the status, where it would mislead:
 fixed text too, never data (SR-04)."""
 

@@ -37,6 +37,7 @@ from secretum.environment import EnvironmentRefused, prepare
 from secretum.exitcodes import (
     DESCRIPTIONS,
     FILE_RESTORED,
+    STUDY_ONLY,
     UNSUPPORTED_FILE,
     ExitStatus,
     help_table,
@@ -66,7 +67,7 @@ from secretum.runner import (
     restore_run,
 )
 from secretum.runs import RUN_ID, RunInfoError
-from secretum.studies import ask_study, create_study, find_studies
+from secretum.studies import StudyDraft, ask_study, create_study, find_studies
 from secretum.studies import summary as study_summary
 from secretum.terminal import block, is_terminal, sentences, terminal_width
 
@@ -614,26 +615,26 @@ NEW_STUDY = "New study\u2026"
 """Last item of the list of studies of Neutralise; not a valid study name."""
 
 
-def _create_study(name: str | None, context: Context) -> tuple[str, int]:
-    """Ask for a new study, confirm (human-only) and create it: its name and the number
-    of terms of its denylist."""
+def _create_study(name: str | None, context: Context) -> tuple[StudyDraft, int]:
+    """Ask for a new study, confirm (human-only) and create it: what was typed and the
+    number of terms of its denylist."""
     operation = "create a study"
     draft = ask_study(
         context.layout, lambda question: context.ask(operation, f"{question}\n"), name
     )
     context.authenticate(operation, None, study_summary(draft))
-    return draft.name, create_study(context.layout, draft)
+    return draft, create_study(context.layout, draft)
 
 
 def _new_study(args: argparse.Namespace, context: Context) -> CommandResult:
-    name, count = _create_study(args.study, context)
+    draft, count = _create_study(args.study, context)
     return CommandResult(
         ExitStatus.OK,
         f"study created, with {count} term(s) in its denylist; read denylist.txt in the study"
         " folder, and complete it before the first document",
         finder=f"Study created, {count} term(s) in its denylist. Next: read and complete the"
         " selected denylist.txt, then use Neutralise on a document",
-        reveal=context.layout.denylist(name),
+        reveal=context.layout.denylist(draft.name),
     )
 
 
@@ -732,20 +733,21 @@ def _complete_from_finder(
 def _new_study_for_a_document(args: argparse.Namespace, context: Context) -> CommandResult | None:
     """Create a study, then go on with the document; stop there if the denylist is empty,
     because nothing of the sponsor would be found."""
-    name, count = _create_study(None, context)
+    draft, count = _create_study(None, context)
     created = CommandResult(ExitStatus.OK, "study created")
     logged = _log(context.layout, "new-study", created)
     if logged.status is not ExitStatus.OK:
         return logged
-    if count == 0:
+    if count == 0 and not draft.already_common:
         return CommandResult(
             ExitStatus.OK,
             "study created with an empty denylist; the document was not processed",
             finder="Study created with an empty denylist, document not processed. Next: write"
             " the terms in the selected denylist.txt, then use Neutralise again",
-            reveal=context.layout.denylist(name),
+            title=STUDY_ONLY,
+            reveal=context.layout.denylist(draft.name),
         )
-    args.study = name
+    args.study = draft.name
     return None
 
 

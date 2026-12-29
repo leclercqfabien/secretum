@@ -141,7 +141,6 @@ def test_the_first_denylist_agrees_with_the_common_one(layout: DataRootLayout) -
             ("SPONSOR", "orvance pharma", ()),  # already in the common denylist
             ("SPONSOR", "Lumbert SA", ("Lumbert", "lumbert")),
             ("SITE", "Centre Vauban", ()),
-            ("SITE", "CENTRE VAUBAN", ()),
         ),
     )
     assert create_study(layout, draft) == 2
@@ -164,6 +163,85 @@ def test_a_spelling_of_two_terms_is_refused_never_dropped(layout: DataRootLayout
     assert [term for _, term, _ in draft.terms] == ["Orvance", "Anne Petit", "Luc Petit"]
     refused = [question for question in asked if "a spelling is given for two terms" in question]
     assert len(refused) == 2 and not any("Lumbert" in question for question in refused)
+
+
+@pytest.mark.req("FR-79")
+@pytest.mark.parametrize(
+    ("number", "answer"),
+    [
+        (6, "Jean Petit | Dr Petit ; Dr Petit"),
+        (6, "Dr Petit ; Dr Petit"),
+        (3, "Orvance"),  # the sponsor given as the product too
+    ],
+)
+def test_a_spelling_given_again_is_refused(
+    layout: DataRootLayout, number: int, answer: str
+) -> None:
+    """Independent review of PR 3: the second term was merged without a word."""
+    answers = ["STUDY-77", "", "Orvance Pharma | Orvance", "", "", "", ""]
+    answers[number:number] = [answer]
+    asked: list[str] = []
+    draft = ask_study(layout, _answering(answers, asked))
+    assert "a spelling is given for two terms" in asked[number + 1]
+    assert [term for _, term, _ in draft.terms] == ["Orvance Pharma"]
+    two = StudyDraft("STUDY-77", None, (("SITE", "Centre A", ()), ("SITE", "centre a", ())))
+    with pytest.raises(EnvironmentRefused, match="one spelling for two terms"):
+        create_study(layout, two)
+
+
+@pytest.mark.req("FR-79")
+@pytest.mark.req("FR-67")
+@pytest.mark.parametrize(
+    "answer", ["N/A", "NA", "n/a", "NON", "Aucun", "n\u00e9ant", "INCONNU", "UNKNOWN", "N", "202-N"]
+)
+def test_an_answer_without_a_format_is_never_a_format(layout: DataRootLayout, answer: str) -> None:
+    asked: list[str] = []
+    draft = ask_study(layout, _answering(["STUDY-77", answer, *[""] * 6], asked))
+    assert draft.participant_pattern is None and asked[2].startswith("Not accepted: ")
+
+
+@pytest.mark.req("FR-79")
+@pytest.mark.parametrize("answer", ["N/A", "aucun", "None", "Orvance | n/a", "-", ".", "a ; -"])
+def test_an_answer_without_a_term_is_never_a_term(layout: DataRootLayout, answer: str) -> None:
+    asked: list[str] = []
+    draft = ask_study(layout, _answering(["STUDY-77", "", answer, *[""] * 5], asked))
+    assert draft.terms == () and asked[3].startswith("Not accepted: ")
+
+
+@pytest.mark.req("FR-79")
+def test_the_summary_counts_what_is_written(layout: DataRootLayout) -> None:
+    layout.denylist().write_text("Orvance ; SPONSOR ; {SPONSOR}\n", encoding="utf-8")
+    answers = ["STUDY-77", "", "Orvance ; Lumbert SA", "", "", "", ""]
+    draft = ask_study(layout, _answering(answers))
+    text = "\n".join(summary(draft))
+    assert "1 sponsor," in text and "common denylist, not written again: 1 term(s)" in text
+    assert create_study(layout, draft) == 1
+
+
+@pytest.mark.req("FR-79")
+def test_the_folder_left_by_a_crash_is_removed(layout: DataRootLayout) -> None:
+    old, recent = layout.root / ".new-study-old", layout.root / ".new-study-recent"
+    for folder in (old, recent):
+        folder.mkdir()
+        (folder / "denylist.txt").touch()
+    os.utime(old, (0, 0))
+    create_study(layout, StudyDraft("STUDY-77", None, ()))
+    assert not old.exists() and recent.exists()
+
+
+@pytest.mark.req("FR-79")
+def test_an_old_folder_that_cannot_be_removed_does_not_stop_the_creation(
+    layout: DataRootLayout, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    old = layout.root / ".new-study-old"
+    old.mkdir()
+    os.utime(old, (0, 0))
+
+    def failing(*args: object, **kwargs: object) -> None:
+        raise OSError("busy")
+
+    monkeypatch.setattr(studies.shutil, "rmtree", failing)
+    assert create_study(layout, StudyDraft("STUDY-77", None, ())) == 0
 
 
 @pytest.mark.req("FR-79")

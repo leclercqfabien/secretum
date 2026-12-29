@@ -6,7 +6,7 @@ Each study has a folder of its own in the data folder (`~/IA/Secretum` by defaul
 
 1. Right click on a document of the study, then **Quick Actions > Secretum – Neutralise**.
 2. In the list of studies, choose the last item, **New study…**.
-3. Answer the seven questions. Leave an answer empty if you have nothing to give; **Cancel** stops, and nothing is created.
+3. Answer the seven questions. Leave an answer empty if you have nothing to give (`N/A` or "none" is not accepted); **Cancel** stops, and nothing is created.
 4. Read the summary, choose **Continue**, then confirm with Touch ID.
 
 Secretum creates the study and goes on with your document. If you gave no term at all, it stops there instead, and the Finder shows the empty denylist: nothing of the sponsor would be found.
@@ -24,18 +24,18 @@ The questions are the same. The terms are confidential: they are typed when Secr
 | Question | Example | What it becomes |
 | --- | --- | --- |
 | Name of the study folder | `STUDY-99` | The folder. Letters without accent, digits, `.`, `-` and `_`, no space; it starts with a letter or a digit. |
-| Format of the participant numbers | `202-NN-NNN` | `participant_pattern` in `study.toml`: `N` for a digit, `A` for a capital letter. Without it, participant numbers are not detected. |
+| Format of the participant numbers | `202-NN-NNN` | `participant_pattern` in `study.toml`: `N` for a digit, at least two, `A` for a capital letter. Without it, participant numbers are not detected. |
 | Sponsor | `Velmorance Pharma \| Velmorance` | `{SPONSOR}` |
 | Product | `VLM-2817 ; tirvoplatide` | `{PRODUCT_0001}`, `{PRODUCT_0002}` |
 | Study number and acronym | `VLM-2817-202 \| PERSÉE` | `{STUDY}` |
 | Sites | `Clinique des Tilleuls ; Hôpital Sainte-Aldegonde` | `{SITE_01}`, `{SITE_02}` |
 | Investigators | `Jean-Baptiste Petit \| Pr Petit` | `{INVESTIGATOR_01}` |
 
-Separate several terms with `;`, and the other spellings of the same term with `|`. All the spellings of a term get the same code, and restore puts back the first one.
+Separate several terms with `;` (a comma does not separate: `Petit, Martin` is one term), and the other spellings of the same term with `|`. All the spellings of a term get the same code, and restore puts back the first one.
 
 An answer that cannot be used is asked again with the reason, three times at most. In particular, one spelling cannot belong to two terms: with two investigators named Petit, `Dr Petit` would not say which one to put back.
 
-A term already in the common denylist is not written again.
+A term already in the common denylist is not written again; the summary says how many.
 
 ## What is created
 
