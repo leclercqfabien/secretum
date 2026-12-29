@@ -91,7 +91,7 @@ def test_anomalies_are_reported_by_code_only(home: Path) -> None:  # noqa: F811
     returned.write_text(text + "\n{SITE_99}\n", encoding="utf-8")
     status, summary, err = _restore(run_id, returned, home)
     assert status == ExitStatus.FINDINGS, err
-    assert "anomaly" in str(summary["message"])
+    assert "file restored" in str(summary["message"]) and "to look at" in str(summary["message"])
     (report_path,) = run_folder(home).glob("restore-*.md")
     report = report_path.read_text(encoding="utf-8")
     assert f"`{dropped}`" in report and f"`{altered}`" in report and "`{SITE_99}`" in report

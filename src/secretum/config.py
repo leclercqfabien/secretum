@@ -41,7 +41,7 @@ _KEYS: dict[str, tuple[str, str]] = {
 
 SETTING_NAMES: dict[str, str] = {
     "data_root": "data root",
-    "sources": "sources folder",
+    "sources": "confidential folder",
     "outputs": "outputs folder",
 }
 
@@ -56,6 +56,7 @@ class Config:
 
     data_root: Path
     sources: Path
+    """The confidential folder: restored files (SR-13). Source documents may be anywhere."""
     outputs: Path
 
     def folders(self) -> dict[str, Path]:

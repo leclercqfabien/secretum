@@ -9,9 +9,9 @@ from pathlib import Path
 
 import pytest
 
-from secretum.config import load_config
+from secretum.config import ConfigError, load_config
 from secretum.host.macos import MacOSHost
-from secretum.setup_folders import main, working_folder
+from secretum.setup_folders import TEXTS, _refusal, main, working_folder
 
 CONFIG = ".config/secretum/config.toml"
 
@@ -27,10 +27,19 @@ def _answers(*answers: str) -> Callable[[str], str]:
     return ask
 
 
-def _run(home: Path, *argv: str, answers: tuple[str, ...] | None = None) -> tuple[int, str]:
+def _run(
+    home: Path, *argv: str, answers: tuple[str, ...] | None = None, lang: str = "en_GB.UTF-8"
+) -> tuple[int, str]:
     said: list[str] = []
     ask = None if answers is None else _answers(*answers)
-    status = main(list(argv), home=home, host=MacOSHost(home), ask=ask, say=said.append)
+    status = main(
+        list(argv),
+        home=home,
+        host=MacOSHost(home),
+        ask=ask,
+        say=said.append,
+        environ={"LANG": lang},
+    )
     return status, "\n".join(said)
 
 
@@ -133,6 +142,38 @@ def test_no_terminal_uses_the_defaults(
 ) -> None:
     monkeypatch.setattr(sys, "stdin", io.StringIO())
     monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("LC_ALL", "C.UTF-8")
     assert main([]) == 0
     assert "default folders under ~/IA" in capsys.readouterr().out
     assert not (tmp_path / CONFIG).exists()
+
+
+@pytest.mark.req("FR-76")
+def test_messages_follow_the_language_of_the_system(tmp_path: Path) -> None:
+    assert TEXTS["en"].keys() == TEXTS["fr"].keys()
+    (tmp_path / "Library/Mobile Documents/com~apple~CloudDocs/Documents").mkdir(parents=True)
+    answers = ("~/Documents/IA", "work", "~/a\tb", "~/Work")
+    status, said = _run(tmp_path, answers=answers, lang="fr_FR.UTF-8")
+    assert (
+        status == 0
+        and "dossiers enregistrés" in said
+        and "fichiers rétablis, confidentiels :" in said
+    )
+    assert "Vos documents peuvent rester où ils sont" in said
+    for reason in ("synchronisé par iCloud", "un chemin complet", "caractère invisible"):
+        assert reason in said
+    assert said.count("impossible : ") == 3
+    status, said = _run(tmp_path, "--outputs", "~/Work/Secretum/x", lang="fr_FR.UTF-8")
+    assert status == 1 and "ils doivent être séparés (SR-03)" in said
+    for content, reason in (
+        ("not toml", "est illisible"),
+        ("other = 1", "clés inconnues : other"),
+        ("sources = 1", "la clé sources"),
+    ):
+        (tmp_path / CONFIG).write_text(content)
+        assert reason in _run(tmp_path, answers=("",), lang="fr_FR.UTF-8")[1]
+
+
+@pytest.mark.req("FR-76")
+def test_a_refusal_without_translation_stays_as_it_is() -> None:
+    assert _refusal(ConfigError("something else"), "fr") == "something else"

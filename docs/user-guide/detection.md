@@ -31,6 +31,12 @@ The language model takes some headings and labels for names or places. Secretum 
 
 After a courtesy title, the word is still proposed: "M. Champ" may be a person. A denylist term is always replaced, even if it is one of these words. If someone in your study bears one of these names, add it to the study denylist.
 
+## Countries (FR-77)
+
+Country names, in French or in English ("France", "États-Unis", "UK"), are not proposed as places. Cities, regions and addresses still are; a place that holds more than the country ("Lyon, France") is proposed whole.
+
+A country name that may be the name of a person is still proposed: after a title ("Mme France"), just before or after a word with a capital letter ("France Martin", "MARTIN France"), after a surname in capitals and a comma ("MARTIN, France"), after a label ("Prénom : France"), or beside a name. After a surname in small letters and a comma ("Martin, France"), it is not, because a city is written the same way ("Lyon, France"): look at the names of your document. Chad, Dominique, Georgia, Jordan and Maurice are always proposed, because they are above all first names. To replace a country in a study, add it to the study denylist, which always wins.
+
 ## Participant numbers (FR-67)
 
 Each study defines the shape of its participant numbers in `<STUDY>/study.toml`:

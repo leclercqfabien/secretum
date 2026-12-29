@@ -8,6 +8,31 @@ Only a version with a signed tag and an approved validation summary report is a 
 
 ## [Unreleased]
 
+## [0.1.0b2] - 2026-12-28
+
+Corrections after the installation trial on the reference Mac. Not a validated version.
+
+### Added
+
+- In a terminal, messages are laid out in blocks (notice of use, confirmation, check, result, error), wrapped at its width, and the result of a command is shown also when it succeeds; plain text everywhere else (FR-76, SRS 0.8).
+- Installer: messages in French on a French system (FR-76), steps numbered, a closing block "Installation complete", notice of use shown once, incomplete copy of Secretum refused, and installed code compared with the copy; a refused installation or update leaves no command (TR-02).
+
+### Fixed
+
+- The installed command and the installer ignore `PYTHONPATH` and the other `PYTHON*` variables: they could load another copy of Secretum than the installed one (SR-16, R-25, risk assessment 0.13).
+
+### Changed
+
+- Unsupported files are refused before any question or Touch ID, under the title "unsupported file format"; the message says how to export a Pages or Numbers document, and the log gives the reason and the run (FR-61, FR-43).
+- A restore that finds missing, altered or unknown codes is announced as a restored file with codes to look at, no longer as a failed check, and the Finder shows the file; the exit status is still 1 (FR-23).
+- A code absent from the returned file that stood only in the document properties is given as information, not as an anomaly, since Pages removes them; `state.json` records these codes. Runs of earlier versions keep the anomaly (FR-23, FR-27, decision of 28/12/2026).
+- Quick Actions: the Finder shows the file just written in every case (the report when the check failed), before any alert, and the message gives the next step (SRS section 6.2).
+- Replay report `2026-12-28_beta-0.1.0b2-replay.md`.
+- Country names, in French and in English, are no longer proposed as places, unless they may be the name of a person, for example beside a word with a capital letter or after "Prénom :" (FR-77, decision of 28/12/2026).
+- `Confidentiel` is presented as the folder of restored files, created at the first restore; source documents may be in any folder, with a warning when iCloud Drive synchronises it (FR-78, SR-13, TR-08). The key `sources` and the option `--sources` keep their names.
+- Names of Word styles are recognised by a closed list, no longer only by the mark in the file (FR-74).
+- User guide: `check --run` and allowlisted occurrences (FR-45).
+
 ## [0.1.0b1] - 2026-12-28
 
 First beta, called "0.1 beta". Not a validated version.

@@ -6,9 +6,11 @@ Secretum keeps three separate folders (SR-03).
 
 | Folder | Default | Content |
 | --- | --- | --- |
-| Sources | `~/IA/Confidentiel/` | Original documents. Restored files go to its `restored/` sub-folder. |
+| Confidential folder | `~/IA/Confidentiel/` | Restored files, in its `restored/` sub-folder: they hold the original values again, so they never go to the outputs folder. Created at the first restore. You may keep your source documents here, but it is not required. |
 | Data root | `~/IA/Secretum/` | Lists, proposals, runs, mapping tables, review files and the log. Confidential. |
 | Outputs | `~/IA/Sorties-IA/` | The only folder from which files may be sent outside, after a passed check. |
+
+Your source documents can stay in any folder, except the outputs folder. If a document is in a folder synchronised by iCloud Drive, `neutralise` works but shows a warning, because its confidential content is copied outside your Mac (FR-78).
 
 The data root follows Appendix B of the SRS:
 
@@ -21,7 +23,7 @@ The data root follows Appendix B of the SRS:
 
 ## Changing the folders
 
-The installer asks for the working folder that holds the three folders ([installation](installation.md)). Each folder can also be changed later (TR-08). Paths must be absolute; `~/` stands for the home folder.
+The installer asks for the working folder that holds the three folders ([installation](installation.md)). Each folder can also be changed later (TR-08). In the configuration file and the options, the confidential folder is named `sources`. Paths must be absolute; `~/` stands for the home folder.
 
 1. In the configuration file `~/.config/secretum/config.toml`:
 

@@ -10,7 +10,7 @@ import zipfile
 from enum import Enum
 from pathlib import Path
 
-__all__ = ["AVAILABLE", "FileFormat", "UnsupportedFile", "identify"]
+__all__ = ["AVAILABLE", "FileFormat", "UnsupportedFile", "identify", "require_supported_extension"]
 
 
 class FileFormat(Enum):
@@ -43,6 +43,31 @@ class UnsupportedFile(Exception):
     """The file cannot be processed. The message quotes no file name."""
 
 
+_APPLE = {
+    ".pages": "Pages documents are not supported. In Pages, choose File > Export To > Word,"
+    " then use the exported .docx file",
+    ".numbers": "Numbers documents are not supported. In Numbers, choose File > Export To >"
+    " Excel, then use the exported .xlsx file",
+}
+"""What to do with the documents of Apple's applications, common on a Mac."""
+
+
+def require_supported_extension(path: Path) -> FileFormat:
+    """The format that the extension of *path* announces, or raise
+    :class:`UnsupportedFile` with what to do (FR-61). The file is not opened."""
+    suffix = path.suffix.lower()
+    file_format = _EXTENSIONS.get(suffix)
+    if file_format is None:
+        raise UnsupportedFile(
+            _APPLE.get(
+                suffix,
+                "this file format is not supported; Secretum reads .txt, .md, .csv, .docx and"
+                " .xlsx files",
+            )
+        )
+    return file_format
+
+
 def _zip_has(path: Path, member: str) -> bool:
     try:
         with zipfile.ZipFile(path) as archive:
@@ -54,9 +79,7 @@ def _zip_has(path: Path, member: str) -> bool:
 
 def identify(path: Path, available: frozenset[FileFormat] = AVAILABLE) -> FileFormat:
     """Return the format of *path*, or raise :class:`UnsupportedFile` (FR-61)."""
-    file_format = _EXTENSIONS.get(path.suffix.lower())
-    if file_format is None:
-        raise UnsupportedFile("this file format is not supported")
+    file_format = require_supported_extension(path)
     try:
         with path.open("rb") as handle:
             head = handle.read(4096)

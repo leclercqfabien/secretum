@@ -38,7 +38,11 @@ def select_language(environ: Mapping[str, str]) -> Language:
     return "en"
 
 
+def notice_title(language: Language) -> str:
+    """Return the title that makes the notice recognisable in any output."""
+    return f"Secretum – {'Notice of use' if language == 'en' else 'Avertissement'}"
+
+
 def notice_text(language: Language) -> str:
-    """Return the notice, prefixed so that it is recognisable in any output."""
-    label = "Notice of use" if language == "en" else "Avertissement"
-    return f"Secretum – {label}: {NOTICE[language]}"
+    """Return the notice on one line, after its title."""
+    return f"{notice_title(language)}: {NOTICE[language]}"

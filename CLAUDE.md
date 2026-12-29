@@ -17,7 +17,7 @@ Secretum est un outil local pour macOS. Il neutralise les contenus confidentiels
    Le module de reconnaissance des adresses électroniques de Presidio télécharge la liste publique des suffixes de domaines au premier usage (via tldextract). Livrer une copie locale de cette liste et désactiver le téléchargement.
 4. **Aucune valeur d'origine ne sort du dossier de données.** Les valeurs d'origine n'apparaissent jamais dans les journaux, rapports, messages d'erreur, exceptions, fichiers temporaires ou instantanés de test. Les mapping tables et les clés de dates ne sont pas chiffrées par l'outil (décision du 16 décembre 2026) : comme les listes, elles ont le statut de documents confidentiels, protégées par FileVault et par les droits du dossier de données (SRS, SR-01 et SR-02).
 5. **Licences.** N'utiliser que des dépendances compatibles avec l'EUPL-1.2. Aucun code sous AGPL (par exemple PyMuPDF). Consigner chaque nouvelle dépendance, avec sa version et sa licence, dans `docs/validation/components.md`.
-6. **Langue.** Tout le projet est rédigé en anglais : code, commentaires, messages de la ligne de commande, documentation, documents de validation, noms de fichiers et de dossiers. Orthographe britannique (neutralise, pseudonymise). Seul ce fichier d'instructions pour Claude est en français ; ce que Claude écrit dans le dépôt reste en anglais.
+6. **Langue.** Tout le projet est rédigé en anglais : code, commentaires, messages de la ligne de commande, documentation, documents de validation, noms de fichiers et de dossiers. Orthographe britannique (neutralise, pseudonymise). L'avertissement et les messages de l'installateur existent aussi en français, affichés sur un système en français (décision de Fabien du 28 décembre 2026) ; les commandes restent en anglais. Hors de cela, seul ce fichier d'instructions pour Claude est en français ; ce que Claude écrit dans le dépôt reste en anglais.
 
 ## Vocabulaire
 
@@ -110,7 +110,7 @@ Claude est un outil de développement, sans pouvoir d'approbation (VMP, section 
 
 ## Périmètre de la v1.0 (mode léger)
 
-La v1.0 couvre U1 (neutraliser les documents du promoteur et les rétablir) et U4 (contrôler avant envoi). La détection repose sur la denylist, des expressions régulières (regex) et Presidio avec le modèle français de spaCy. Elle n'utilise ni PyTorch, ni eds-pseudo, ni compte Hugging Face. Le décalage des dates, le module eds-pseudo et les tables de participants arrivent en v1.1. L'interface de relecture dans le navigateur arrive en v1.2, et le serveur MCP en v1.3. La version en cours est la 0.1 bêta (`0.1.0b1`) ; toutes les versions à venir restent en 1.x (SRS, section 1.3, décision de Fabien du 28 décembre 2026). Ne pas intégrer en v1.0 des fonctions prévues en v1.1 ou après sans modification de la SRS.
+La v1.0 couvre U1 (neutraliser les documents du promoteur et les rétablir) et U4 (contrôler avant envoi). La détection repose sur la denylist, des expressions régulières (regex) et Presidio avec le modèle français de spaCy. Elle n'utilise ni PyTorch, ni eds-pseudo, ni compte Hugging Face. Le décalage des dates, le module eds-pseudo et les tables de participants arrivent en v1.1. L'interface de relecture dans le navigateur arrive en v1.2, et le serveur MCP en v1.3. La version en cours est la 0.1 bêta (`0.1.0b2`) ; toutes les versions à venir restent en 1.x (SRS, section 1.3, décision de Fabien du 28 décembre 2026). Ne pas intégrer en v1.0 des fonctions prévues en v1.1 ou après sans modification de la SRS.
 
 ## Piège Word (.docx)
 

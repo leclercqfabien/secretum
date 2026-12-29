@@ -3,7 +3,7 @@
 | Item | Value |
 | --- | --- |
 | Document | `docs/validation/risk-assessment.md` |
-| Version | 0.12, draft for review |
+| Version | 0.13, draft for review |
 | Date | 28 December 2026 |
 | Author | Fabien Leclercq, with Claude (AI development tool) |
 | Status | Not approved. To be approved together with the VMP |
@@ -27,14 +27,14 @@ The priority sets the depth of verification (VMP section 3.1). The requirements 
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | R-01 | A denylist term is not replaced (variant, case, accent, line break, punctuation) | Sponsor-confidential content sent outside | H | M | 1 | M | High | FR-03, FR-06, FR-10, FR-17, FR-70; output file name replaced by the same rules as the content, FR-62; independent check FR-41 b |
 | R-02 | A personal identifier of known format is not detected (NIR, telephone, e-mail, participant number, SIREN, IBAN, RPPS, initials, dates) | Personal data sent outside | H | M | 1 | M | High | FR-01 a, FR-02, FR-36, FR-67 (study pattern in the study configuration), FR-68, FR-69; review FR-40; check FR-41 a |
-| R-03 | A name or place in free text is not detected | Personal data sent outside | H | H | 1 | M | High | FR-01 a, FR-04; name columns of tables FR-71; review FR-40, where an accepted value is replaced at every occurrence and the review file gives that number (anomaly #37); *residual risk: a surname that is also a word of the closed list of FR-74, without a courtesy title before it, is not proposed (list in the user guide; study denylist for such a name); an accepted value of fewer than 4 letters or digits (a short surname or place) is replaced only where detected; the run report counts these values, threshold decided by the system owner*; acceptance threshold VMP 7.1; notice FR-63 |
+| R-03 | A name or place in free text is not detected | Personal data sent outside | H | H | 1 | M | High | FR-01 a, FR-04; name columns of tables FR-71; review FR-40, where an accepted value is replaced at every occurrence and the review file gives that number (anomaly #37); *residual risk: a surname that is also a word of the closed list of FR-74, without a courtesy title before it, is not proposed (list in the user guide; study denylist for such a name); a first name or surname that is also a country ("France"), alone and without a sign that it is a person, and proposed as a place by the model, is not proposed (FR-77); an accepted value of fewer than 4 letters or digits (a short surname or place) is replaced only where detected; the run report counts these values, threshold decided by the system owner*; acceptance threshold VMP 7.1; notice FR-63 |
 | R-04 | A term split over several Word runs, or in a field, hyperlink or tracked change, is not replaced | Confidential content left in the file | H | H | 1 | M | High | FR-50, FR-51; check of the raw XML FR-41 b |
 | R-05 | Hidden content is left in the file: comments, tracked deletions, document properties, hidden sheets, rows or columns, alternative text | Confidential or personal data sent outside, unseen by the user | H | M | 1 | L | High | FR-50, FR-52, FR-53, FR-45, FR-41 b |
 | R-06 | The check shares a defect with the replacement (common mode) and passes a file that still holds a term | Confidential content sent outside despite a passed check | H | M | 1 | L | High | FR-41 b (independent implementation), enforced by an import rule; acceptance tests VMP 6.2. Residual risk (decision of 17/12/2026, anomaly #45): after the review, a new detection in a part that holds a code does not fail the check unless it holds an accepted value as a whole word, so a value the reviewer missed and the model flags only in the transformed text can pass; it is listed in the report by part and category for a look (replay of 17/12/2026: 22 such detections on STUDY-99 and OSA, none a value of the ground truth), denylist and added terms still block, and the reviewer saw every proposal in the source |
 | R-07 | The transformed file reaches the outputs folder before or despite a failed check | File sent without control | H | L | 2 | M | Medium | FR-47, SR-11, FR-46 |
 | R-08 | A failed check is overridden, or another human-only operation is performed, by an agent | Uncontrolled export or restore | H | M | 1 | L | High | SR-06, SR-07, FR-44, FR-46. From a Finder Quick Action (`--dialog`, decision of 17/12/2026) the terminal is replaced by a macOS dialog that shows the operation; an agent could start a command with `--dialog`, so the macOS authentication that follows stays the barrier, and a cancelled dialog or authentication refuses the operation |
 | R-09 | Restore puts a wrong value into a code (wrong mapping, code collision, code-like string already in the source) | Wrong site, investigator or participant identifier in a trial document | H | M | 1 | L | High | FR-20, FR-21, FR-23, FR-25, FR-27, FR-49 |
-| R-10 | A code altered or dropped by the external model is silently ignored at restore | Information missing or wrong in the restored document | M | H | 1 | M | High | FR-23, FR-27 (alert on altered or missing codes) |
+| R-10 | A code altered or dropped by the external model is silently ignored at restore | Information missing or wrong in the restored document | M | H | 1 | M | High | FR-23, FR-27 (alert on altered or missing codes; a code absent only with the document properties is still listed, as information, decision of 28/12/2026) |
 | R-11 | Restore uses a mapping table that was altered or belongs to another run | Wrong values in the restored document | H | L | 2 | M | Medium | SR-01 (SHA-256 verified), FR-22 |
 | R-12 | An original value is written to a log, report, message, exception, temporary file or test snapshot | Confidential data outside the data root | H | M | 1 | L | High | SR-04, SR-05, FR-42, FR-43, FR-48; override justification typed at the terminal and kept in the run folder only, never on the command line or in the report and the log (FR-46) |
 | R-13 | A network connection is opened at run time (component download, telemetry, update) | Data sent outside without the user's knowledge | H | M | 1 | L | High | SR-08 (run-time block), SR-09; demonstration with the network monitored |
@@ -49,6 +49,7 @@ The priority sets the depth of verification (VMP section 3.1). The requirements 
 | R-22 | An unsupported part or file is processed silently | Content left unprocessed | H | M | 1 | M | High | FR-52, FR-54 (a CSV file whose encoding cannot be determined is refused), FR-61, SR-11 |
 | R-23 | The user relies on the tool and skips the review (automation bias) | Missed detections reach the outside | H | M | 1 | M | High | FR-63 (notice), FR-40 (review file), user guide FR-64 |
 | R-24 | A passing `check --run` is read as "safe to send" while new detections, not covered by the run's review, remain in the file | Personal data sent outside | H | L | 2 | M | Medium | FR-45: the message of a pass says it covers the denylist and the run's values only and counts the detections to look at; each detection is listed (category, method, part) on screen and in the `--json` summary; FR-40 review of the run's values; guide `command-line.md` |
+| R-25 | The installed command runs other code than the verified one, because a variable of the user account (`PYTHONPATH`) leads to another copy of Secretum | Missed values or skipped checks, with no visible sign | H | L | 2 | M | Medium | SR-16 (Python in isolated mode), TR-02 (installed code compared with the copy), SR-09 |
 
 ## 3. Development and lifecycle risks
 
@@ -68,7 +69,7 @@ The priority sets the depth of verification (VMP section 3.1). The requirements 
 | Priority | Risks |
 | --- | --- |
 | High | R-01 to R-06, R-08 to R-10, R-12 to R-14, R-17, R-18, R-22, R-23, R-30, R-31, R-33, R-37 |
-| Medium | R-07, R-11, R-15, R-16, R-19, R-20, R-32, R-34 to R-36 |
+| Medium | R-07, R-11, R-15, R-16, R-19, R-20, R-24, R-25, R-32, R-34 to R-36 |
 | Low | R-21 |
 
 ### 4.1 High-priority modules
@@ -125,3 +126,4 @@ This assessment is reviewed when the SRS changes, after any deviation that revea
 | 0.10 | 17 December 2026 | R-08: human-only operations confirmed in a macOS dialog from a Finder Quick Action. After the trial on the reference Mac (18/12/2026): a review saved in a copy was not read and the untouched review file was applied; controlled by FR-40 (only `review.xlsx` read, a newer copy stops the run) and SR-05 (copies deleted by purge); R-08 and its ratings unchanged |
 | 0.11 | 18 December 2026 | Reviewed for FR-41 (anomaly #57): the part left out of the detection on a file name matches only a date and a run number at the end of the stem, so it cannot hold an original value; the denylist search (R-06) still covers the whole name. No new risk, no rating changed |
 | 0.12 | 28 December 2026 | R-03: residual risk of the common words set aside (FR-74). R-06: reviewed for FR-41 and FR-45, the values of the run are searched for in the readable text, read by the format readers and separately from them for Word; the raw XML search stays for denylist terms. `check --run` no longer searches the technical XML for the values of the run. No rating changed |
+| 0.13 | 28 December 2026 | R-25 added after the trial on the reference Mac: `PYTHONPATH` made the installed command load an older copy of Secretum; controlled by SR-16. R-03: closed list of Word style names (FR-74) and residual risk of country names (FR-77), no rating changed |

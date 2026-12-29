@@ -4,10 +4,10 @@ The installer adds four Quick Actions to the Finder (SRS section 6.2). Right cli
 
 | Quick Action | On | What it does |
 | --- | --- | --- |
-| Secretum – Neutralise | a source document in the sources folder | First step of `neutralise`: you choose the study in a list; Secretum creates the run and its review file `review.xlsx`, and replaces nothing yet. |
+| Secretum – Neutralise | a source document, in any folder except the outputs folder | First step of `neutralise`: you choose the study in a list; Secretum creates the run and its review file `review.xlsx`, and replaces nothing yet. |
 | Secretum – Apply review | the file `review.xlsx` of a run folder, once you have filled it in and saved it under that name | Second step of `neutralise`: applies your decisions, checks the result and exports it. Human-only. When the check passes, a Finder window opens on the outputs folder with the exported file selected. On any other file (a copy, an export such as `review2.xlsx`, a Numbers document, the source document) it stops with a message before asking anything. |
 | Secretum – Check | any file before you send it | `check` with the study's lists; you choose the study in a list. On a file that Secretum exported, in the outputs folder and named with the run ID of an existing run, it checks that file as the file of its run (`check --run`): the values you rejected in the review do not fail it, and new detections are listed for you to look at. |
-| Secretum – Restore | a file returned from outside, whose name still holds the run ID (`….2026-12-17_R0003.docx`; if the name holds several, the last one is used) | `restore` with that run's mapping table. Human-only. A Finder window opens with the restored file selected, in `restored/` of the sources folder. |
+| Secretum – Restore | a file returned from outside, whose name still holds the run ID (`….2026-12-17_R0003.docx`; if the name holds several, the last one is used) | `restore` with that run's mapping table. Human-only. A Finder window opens with the restored file selected, in `restored/` of the confidential folder. |
 
 ## Human-only operations
 
@@ -21,6 +21,8 @@ Cancelling either step stops the operation before anything is read or changed. A
 To override a failed check, run `secretum check --override RUN_ID --dialog` (or in a terminal without `--dialog`): the justification is typed in a dialog, then the same confirmation follows.
 
 ## Results
+
+As soon as an action has written a file, a Finder window opens with that file selected, and the message says what to do next in one sentence: `review.xlsx` after Neutralise, the exported file after Apply review (the run report `report.md` if the check failed), the restored file after Restore, also when some codes need a look. Check writes no file.
 
 After **Neutralise**, a short notification gives the run ID and the number of values to review, and a Finder window opens on the run folder with `review.xlsx` selected. When a command succeeds, a macOS notification gives the result. When it fails, is refused or finds something (for example a failed check), an alert gives the reason. Neither ever shows a value of your documents (SR-04); the details are in the run report (`report.md` in the run folder).
 

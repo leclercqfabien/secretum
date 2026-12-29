@@ -12,6 +12,10 @@ reported and left as it is, never corrected by guess (FR-23):
 - **missing**: a code of the neutralised file that appears neither exactly nor in
   an altered form in the returned text.
 
+A missing code that stood only in the document properties is listed as information,
+not as an anomaly: some applications, such as Pages, remove the properties of the
+files they export (decision of 28/12/2026).
+
 The restore report names codes only, never an original value (FR-27).
 """
 
@@ -19,7 +23,7 @@ import re
 import unicodedata
 from collections import Counter
 from collections.abc import Collection, Mapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Literal
@@ -37,6 +41,8 @@ __all__ = [
     "RestoreResult",
     "UnsupportedFormat",
     "codes_in",
+    "information_apart",
+    "property_only_codes",
     "restore_csv",
     "restore_package",
     "restore_report",
@@ -109,11 +115,16 @@ class Anomaly:
 
 @dataclass(frozen=True)
 class RestoreResult:
-    """Restored text, counts of restored codes, and anomalies."""
+    """Restored text, counts of restored codes, and anomalies.
+
+    *absent_properties* are the codes that stood only in the properties of the
+    neutralised document and are absent from the returned file: information only.
+    """
 
     text: str
     restored: dict[str, int]
     anomalies: tuple[Anomaly, ...] = field(default_factory=tuple)
+    absent_properties: tuple[str, ...] = ()
 
     def restored_by_category(self) -> dict[str, int]:
         counts: Counter[str] = Counter()
@@ -245,6 +256,35 @@ def restore_units(
     return RestoreResult("", dict(sorted(restored.items())), tuple(anomalies))
 
 
+def property_only_codes(data: bytes, suffix: str, codes: Collection[str]) -> list[str]:
+    """The *codes* that the neutralised file holds in its document properties and
+    nowhere else in its content (FR-23). Always empty for a text or CSV file.
+
+    A code also written without its braces (a defined name of a workbook) counts as
+    present there, so that in doubt a missing code stays an anomaly.
+    """
+    if suffix not in OFFICE_SUFFIXES:
+        return []
+    package = WordPackage(data) if suffix == ".docx" else ExcelPackage(data)
+    properties: list[str] = []
+    elsewhere: list[str] = []
+    for view in package.units():
+        unit = view.raw or view
+        (properties if unit.part == "properties" else elsewhere).append(unit.text)
+    in_properties, content = "\n".join(properties), "\n".join(elsewhere)
+    return sorted(code for code in codes if code in in_properties and code[1:-1] not in content)
+
+
+def information_apart(result: RestoreResult, property_codes: Collection[str]) -> RestoreResult:
+    """*result* with the missing *property_codes* as information, not as anomalies."""
+    absent = {a.code for a in result.anomalies if a.kind == "missing" and a.code in property_codes}
+    return replace(
+        result,
+        anomalies=tuple(a for a in result.anomalies if a.code is None or a.code not in absent),
+        absent_properties=tuple(sorted(code for code in absent if code is not None)),
+    )
+
+
 def restore_report(result: RestoreResult, run_id: str, now: datetime | None = None) -> str:
     """Restore report in Markdown (FR-27): codes and counts only."""
     when = (now or datetime.now(UTC)).astimezone(UTC).isoformat(timespec="seconds")
@@ -255,6 +295,8 @@ def restore_report(result: RestoreResult, run_id: str, now: datetime | None = No
         f"- Date (UTC): {when}",
         f"- Codes restored: {sum(result.restored.values())}",
         f"- Anomalies: {len(result.anomalies)}",
+        f"- Codes absent with the document properties (information): "
+        f"{len(result.absent_properties)}",
         "",
         "## Codes restored per category",
         "",
@@ -268,7 +310,7 @@ def restore_report(result: RestoreResult, run_id: str, now: datetime | None = No
     lines += ["", "## Anomalies", ""]
     if not result.anomalies:
         lines.append("No anomalies found.")
-        return "\n".join(lines) + "\n"
+        return "\n".join(lines + _information(result)) + "\n"
     lines += [
         "Altered codes are left as they are in the restored text; correct them by hand.",
         "",
@@ -279,7 +321,23 @@ def restore_report(result: RestoreResult, run_id: str, now: datetime | None = No
         cells = (anomaly.found, anomaly.likely_code, anomaly.code)
         shown = [f"`{c}`" if c else "" for c in cells]
         lines.append(f"| {anomaly.kind} | {' | '.join(shown)} | {anomaly.reason} |")
-    return "\n".join(lines) + "\n"
+    return "\n".join(lines + _information(result)) + "\n"
+
+
+def _information(result: RestoreResult) -> list[str]:
+    if not result.absent_properties:
+        return []
+    return [
+        "",
+        "## Information",
+        "",
+        "These codes stood only in the document properties (title, author, company, …) of"
+        " the neutralised file, and the returned file no longer has them. Some"
+        " applications, such as Pages, remove the properties. Nothing to correct in the"
+        " text.",
+        "",
+        *(f"- `{code}`" for code in result.absent_properties),
+    ]
 
 
 TEXT_SUFFIXES = frozenset({".txt", ".md", ".markdown"})

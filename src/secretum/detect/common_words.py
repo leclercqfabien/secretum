@@ -16,7 +16,7 @@ import re
 
 from secretum.detect.normalise import normalise_term
 
-__all__ = ["TITLE_ARTICLES", "TITLE_WORDS", "is_common_word", "only_titles"]
+__all__ = ["TITLE_ARTICLES", "TITLE_WORDS", "after_title", "is_common_word", "only_titles"]
 
 TITLE_WORDS = (
     "dr", "pr", "prof", "docteur", "professeur", "m", "mme", "mlle", "mr", "mrs", "ms",
@@ -61,6 +61,11 @@ def only_titles(text: str) -> bool:
     return _TITLES.fullmatch(text) is not None
 
 
+def after_title(before: str) -> bool:
+    """True if *before*, the text that stands before a word, ends with a courtesy title."""
+    return _TITLE_BEFORE.search(before) is not None
+
+
 def is_common_word(text: str, start: int, end: int) -> bool:
     """True if ``text[start:end]`` is wholly a listed common word, used as such."""
     span = text[start:end]
@@ -68,7 +73,7 @@ def is_common_word(text: str, start: int, end: int) -> bool:
         # After a title, a last "Le" or "La" may be a surname ("Mme Le").
         return _ARTICLE_LAST.search(span) is None
     before = text[max(0, start - 40) : start]
-    if _TITLE_BEFORE.search(before):
+    if after_title(before):
         return False
     if normalise_term(span) in _WORDS or _VISIT.fullmatch(span):
         return True

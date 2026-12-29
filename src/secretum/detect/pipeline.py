@@ -26,6 +26,7 @@ from secretum.detect.common_words import (
     is_common_word,
     only_titles,
 )
+from secretum.detect.countries import is_country
 from secretum.detect.lists import Allowlist, Denylist
 from secretum.detect.matching import (
     ACCEPTED_METHOD,
@@ -220,8 +221,12 @@ class Detector:
     def _ner(self, ner: "NerBackend", text: str) -> list[Detection]:
         cached = self._ner_cache.get(text)
         if cached is None:
+            found = [d for d in ner.detect(text) if not is_common_word(text, d.start, d.end)]
+            persons = [(d.start, d.end) for d in found if d.category == "PERSON"]
             cached = self._ner_cache[text] = [
-                d for d in ner.detect(text) if not is_common_word(text, d.start, d.end)
+                d
+                for d in found
+                if d.category != "LOCATION" or not is_country(text, d.start, d.end, persons)
             ]
         return list(cached)
 

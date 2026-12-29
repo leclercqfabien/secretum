@@ -33,6 +33,7 @@ from secretum.io.ooxml import (
     segment_writer,
     segments_of,
 )
+from secretum.io.word_styles import is_built_in_name
 
 __all__ = ["Span", "UnsupportedContent", "WordPackage", "WordUnit"]
 
@@ -434,7 +435,13 @@ _LINKED_STYLE_NAME = re.compile(r"[^,]+ (?:Char|Car)\d*")
 
 
 def _built_in(style: etree._Element) -> bool:
-    return style.get(f"{{{W}}}customStyle", "0") in ("0", "false", "off")
+    """A style not marked as custom whose name is on the closed list of Word's own names."""
+    name = style.find(f"{{{W}}}name")
+    return (
+        style.get(f"{{{W}}}customStyle", "0") in ("0", "false", "off")
+        and name is not None
+        and is_built_in_name(name.get(f"{{{W}}}val", ""))
+    )
 
 
 def _style_units(part: Part) -> list[Unit]:

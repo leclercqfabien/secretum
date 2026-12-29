@@ -56,6 +56,13 @@ DESCRIPTIONS: dict[ExitStatus, str] = {
 }
 
 
+UNSUPPORTED_FILE = "unsupported file format"
+FILE_RESTORED = "file restored, some codes to look at"
+SPECIFIC_DESCRIPTIONS = frozenset({UNSUPPORTED_FILE, FILE_RESTORED})
+"""Shown and logged instead of the description of the status, where it would mislead:
+fixed text too, never data (SR-04)."""
+
+
 def help_table() -> str:
     """Return the exit statuses as lines for ``--help``."""
     return "\n".join(f"  {int(status):>3}  {DESCRIPTIONS[status]}" for status in ExitStatus)

@@ -10,6 +10,8 @@
 
 Any other file is refused, and so is a file whose content does not match its extension, for example a Word file renamed `.txt` or a PDF renamed `.csv` (FR-61). The message never repeats the file name.
 
+**Pages and Numbers** documents (`.pages`, `.numbers`) are not supported. In Pages, choose **File > Export To > Word**; in Numbers, **File > Export To > Excel**; then use the exported file. Secretum refuses the document before any question or Touch ID request.
+
 ## Text and Markdown (FR-55)
 
 The whole text is processed. The encoding and the line endings (Windows CRLF or Unix LF) are kept. Markdown syntax is left as it is.

@@ -13,7 +13,7 @@ import pytest
 
 from secretum.check import CheckResult, Finding
 from secretum.environment import EnvironmentRefused
-from secretum.exitcodes import DESCRIPTIONS, ExitStatus
+from secretum.exitcodes import DESCRIPTIONS, SPECIFIC_DESCRIPTIONS, ExitStatus
 from secretum.report import ReviewCounts, RunReport, component_versions, render_run_report
 from secretum.runlog import LOG_NAME, append_entry, read_entries
 from tests.integration.test_neutralise_command import (  # noqa: F401
@@ -182,7 +182,7 @@ def test_refusals_are_logged_with_fixed_messages(home: Path) -> None:  # noqa: F
     run(["purge", "--run", "2027-01-12_R0001"], home)  # no such run
     entries = read_entries(home / "IA/Secretum/logs")
     assert [e.result for e in entries] == ["refused", "refused", "refused"]
-    assert {e.message for e in entries} <= set(DESCRIPTIONS.values())
+    assert {e.message for e in entries} <= {*DESCRIPTIONS.values(), *SPECIFIC_DESCRIPTIONS}
     text = (home / "IA/Secretum/logs" / LOG_NAME).read_text(encoding="utf-8")
     assert "Velmorance" not in text and ".pdf" not in text and "STUDY-99" not in text
 
