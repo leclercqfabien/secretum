@@ -8,6 +8,14 @@ Only a version with a signed tag and an approved validation summary report is a 
 
 ## [Unreleased]
 
+### Added
+
+- `Secretum.app`: installs, updates and uninstalls Secretum without the Terminal and without uv on the Mac. Not signed by Apple during the beta: the installation guide explains how to allow it (TR-02, SRS 0.9, R-36, risk assessment 0.14, change control 0.8).
+
+### Fixed
+
+- Installer: the tool that builds the `secretum` package (hatchling) was downloaded without a version or a hash check. It is now locked in `uv.lock`, and the build runs without network access (SR-09).
+
 ## [0.1.0b2] - 2026-12-28
 
 Corrections after the installation trial on the reference Mac. Not a validated version.

@@ -99,6 +99,14 @@ Direct and indirect, as installed from `uv.lock` on 16 December 2026:
 
 `tests/unit/test_components.py` checks that every package of `uv.lock` is listed in this file with its locked version.
 
+## Installation only
+
+| Component | Version | Licence | Use |
+| --- | --- | --- | --- |
+| uv | 0.11.32 in `Secretum.app`; 0.11 or later for `scripts/install.sh` | MIT or Apache-2.0 | Environment and lock file. Distributed, unmodified except for its signature, inside `Secretum.app`, with its MIT licence; version and SHA-256 set in `integrations/macos/app/build.sh` (TR-02) |
+
+`Secretum.app` installs Python 3.13.14 (python-build-standalone, PSF-2.0), downloaded by uv, which holds its hash.
+
 ## Development and validation only
 
 These components are not distributed with Secretum and are not loaded at run time.
@@ -110,8 +118,7 @@ These components are not distributed with Secretum and are not loaded at run tim
 | mypy | 2.4.1 | MIT | Static type checker (`--strict`) |
 | lxml-stubs | 0.5.1 | Apache-2.0 | Type annotations of lxml for mypy |
 | types-openpyxl | 3.1.5.20261216 | Apache-2.0 | Type annotations of openpyxl for mypy |
-| hatchling | build only | MIT | Build back end |
-| uv | 0.11 or later | MIT or Apache-2.0 | Environment and lock file |
+| hatchling | 1.33.0 | MIT | Build back end. Locked in `uv.lock`; installed by the installer to build the `secretum` package, then removed (SR-09) |
 | hypothesis | 6.177.0 | MPL-2.0 | Property-based tests (VMP section 6.2) |
 | mutmut | 3.10.0 | BSD-3-Clause | Mutation testing of the high-priority modules (VMP section 7.2) |
 | pytest-cov | 7.1.0 | MIT | Branch coverage measurement (VMP section 7.2) |
@@ -152,6 +159,8 @@ Indirect development dependencies, pinned in `uv.lock`:
 | textual | 8.2.8 | MIT | mutmut |
 | tomli | 2.5.0 | MIT | pip-audit |
 | tomli-w | 1.2.0 | MIT | pip-audit |
+| tomlkit | 0.15.3 | MIT | hatchling |
+| trove-classifiers | 2026.9.21.13 | Apache-2.0 | hatchling |
 | typing_extensions | 4.16.0 | PSF-2.0 | mypy |
 
 *MPL-2.0 (pathspec, hypothesis) is a file-level copyleft licence, compatible with EUPL-1.2; these packages are used during development only and are not distributed with Secretum.*

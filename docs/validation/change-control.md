@@ -3,8 +3,8 @@
 | Item | Value |
 | --- | --- |
 | Document | `docs/validation/change-control.md` |
-| Version | 0.7, draft for review |
-| Date | 28 December 2026 |
+| Version | 0.8, draft for review |
+| Date | 29 December 2026 |
 | Status | Not approved. Part of the validation package (VMP section 9) |
 
 ## 1. Scope
@@ -70,10 +70,10 @@ The signed tag is created by Fabien Leclercq with his own key; the AI developmen
 2. Update `CHANGELOG.md` (move the "Unreleased" lines to a dated section for the version, keep an empty "Unreleased" heading), update the version in `pyproject.toml`, and run `uv sync` so that the installed package metadata, which `secretum.__version__` reads, carries the new version (`tests/unit/test_version.py` checks both).
 3. Run the full automated suite on Linux and macOS, and the test set replay; store the dated report in `test-reports/`. The macOS run is the `macos` job of the CI workflow, started on demand (`workflow_dispatch`) on the release commit; it shall pass, and the report gives its run number. A CI run triggered by the tag (step 8) comes after the tag and does not replace it.
 4. Execute IQ and OQ on the reference workstation (major and minor releases).
-5. Build the package (`uv build`) and record the SHA-256 of each file in the test report.
+5. Build the package (`uv build`) and, on a Mac, `Secretum.app` from the release commit (`integrations/macos/app/build.sh`), and record the SHA-256 of each file in the test report.
 6. Write the validation summary report `test-reports/VSR-<version>.md`: results against VMP section 7, deviations, conclusion.
 7. Approval of the report by the system owner (and the independent quality reviewer before a release to clients).
-8. Create a signed, annotated tag `v<version>` on the approved commit. Publish the release with the package and its hashes.
+8. Create a signed, annotated tag `v<version>` on the approved commit. Publish the release with the package, `Secretum.app` and their hashes.
 
 ## 7. Configuration items
 
@@ -97,3 +97,4 @@ The signed tag is created by Fabien Leclercq with his own key; the AI developmen
 | 0.5 | 16 December 2026 | Section 3, step 6: the draft merge commit message carries `Human review: approved` (decision of the system owner, 16 December 2026, after two merges kept the placeholder); the `Reviewed:` line is left for the reviewer; the draft is withdrawn while a blocking finding is open |
 | 0.6 | 17 December 2026 | Section 3, step 4: automatic Gemini comment, advisory, not the independent review; data sent to Google; section 7: the automatic review as a configuration item |
 | 0.7 | 28 December 2026 | Section 5: beta versions (`bN`), roadmap kept in 1.x |
+| 0.8 | 29 December 2026 | Section 6: `Secretum.app` built, hashed and published with the release (TR-02) |

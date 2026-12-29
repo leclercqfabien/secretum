@@ -87,3 +87,17 @@ def test_no_listed_component_is_under_gpl_or_agpl() -> None:
 )
 def test_licence_guard_spellings(licence: str, forbidden: bool) -> None:
     assert bool(FORBIDDEN_LICENCE.search(licence)) is forbidden
+
+
+@pytest.mark.req("SR-09")
+def test_the_build_tool_is_locked_with_its_hash() -> None:
+    """An isolated build would take the build tool from outside the lock file."""
+    project = tomllib.loads((REPO_ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+    required = project["build-system"]["requires"]
+    assert project["dependency-groups"]["build"] == required
+    lock = tomllib.loads(LOCK.read_text(encoding="utf-8"))
+    packages = {package["name"]: package for package in lock["package"]}
+    for requirement in required:
+        name, version = requirement.split("==")
+        assert packages[name]["version"] == version
+        assert all(wheel["hash"].startswith("sha256:") for wheel in packages[name]["wheels"])

@@ -1,0 +1,54 @@
+#!/bin/bash
+# SPDX-License-Identifier: EUPL-1.2
+# Copyright (c) Fabien Leclercq
+#
+# What Secretum.app runs to install, update or remove Secretum (TR-02).
+#
+#   engine.sh install                  keep the folders already recorded, or use the defaults
+#   engine.sh install WORKING_FOLDER   record the three folders inside WORKING_FOLDER
+#   engine.sh uninstall                remove the program and its Quick Actions
+#
+# It only prepares the environment of scripts/install.sh, which does the work: the uv
+# of the application is used, never one of the user, and Python and the uv cache stay
+# in the program folder, so that uninstalling leaves nothing behind.
+
+set -euo pipefail
+
+RESOURCES="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+readonly RESOURCES
+readonly INSTALLER="${RESOURCES}/secretum/scripts/install.sh"
+readonly PREFIX="${HOME}/.local/share/secretum"
+
+# Settings of the user for uv (index, cache, Python) must not change what is installed.
+unset ${!UV_*}
+export PATH="${RESOURCES}/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+export UV_NO_CONFIG=1
+export UV_CACHE_DIR="${PREFIX}/cache"
+export UV_PYTHON_INSTALL_DIR="${PREFIX}/python"
+export UV_PYTHON_PREFERENCE=only-managed
+export UV_PYTHON=3.13.14 # its hash is in uv, whose version is set by build.sh
+# Certificates of the Mac, so that the proxy of a company network is accepted.
+export UV_SYSTEM_CERTS=1
+
+case "${1:-}" in
+    install)
+        if [ "$#" -ge 2 ]; then
+            working="${2%/}"
+            /bin/bash "${INSTALLER}" \
+                --data-root "${working}/Secretum" \
+                --sources "${working}/Confidentiel" \
+                --outputs "${working}/Sorties-IA"
+        else
+            /bin/bash "${INSTALLER}"
+        fi
+        # Needed only during the installation; the environment does not depend on it.
+        rm -rf "${UV_CACHE_DIR}"
+        ;;
+    uninstall)
+        /bin/bash "${INSTALLER}" --uninstall
+        ;;
+    *)
+        echo "usage: engine.sh install [WORKING_FOLDER] | uninstall" >&2
+        exit 2
+        ;;
+esac
