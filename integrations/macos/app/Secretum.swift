@@ -83,8 +83,8 @@ final class Installer: ObservableObject {
         start(
             ["install"] + (keepFolders ? [] : [folder.path]),
             message: tr(
-                "Downloading and checking the components. This takes a few minutes.",
-                "Téléchargement et vérification des composants. Cela prend quelques minutes."),
+                "Downloading and checking the components. This takes a few minutes. Keep your Mac open and connected to the Internet.",
+                "Téléchargement et vérification des composants. Cela prend quelques minutes. Gardez votre Mac ouvert et connecté à Internet."),
             success: .installed)
     }
 

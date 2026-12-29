@@ -32,6 +32,11 @@ export UV_SYSTEM_CERTS=1
 
 case "${1:-}" in
     install)
+        # No automatic sleep while downloading: it cuts the network (reference Mac,
+        # 29/12/2026). A closed lid still puts the Mac to sleep.
+        if [ -x /usr/bin/caffeinate ]; then
+            /usr/bin/caffeinate -i -w $$ >/dev/null 2>&1 &
+        fi
         if [ "$#" -ge 2 ]; then
             working="${2%/}"
             /bin/bash "${INSTALLER}" \
