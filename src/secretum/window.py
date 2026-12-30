@@ -1,17 +1,24 @@
 # SPDX-License-Identifier: EUPL-1.2
 # Copyright (c) Fabien Leclercq
-"""What the window of Secretum.app asks for (FR-84, FR-85): ``secretum window ACTION``.
+"""What the window of Secretum.app asks for (FR-84 to FR-88): ``secretum window ACTION``.
 
 The window holds no rule of its own: it sends a request, one JSON object on the
 standard input, and shows the answer, one JSON object on the standard output.
 
-- ``studies``: the studies, with the number of terms of each family;
+- ``studies``: the studies, with the number of terms of each family, and the reviews
+  that wait;
 - ``study``: the terms and the settings of one study;
 - ``propose``: the terms found in the documents chosen by the person;
 - ``create`` and ``complete``: write what the person ticked and typed. They are
-  human-only operations: macOS authenticates the person each time (SR-06, SR-07).
+  human-only operations: macOS authenticates the person each time (SR-06, SR-07);
+- ``neutralise``: the first step for a document, which replaces nothing: its text and
+  the values proposed; ``review`` gives them again for a review that was not finished;
+- ``locate``: where a term that the person adds stands in the text shown;
+- ``decide``: keep the decisions taken so far in ``review.xlsx``; nothing is applied;
+- ``apply``: replace, check and export (human-only);
+- ``discard``: delete a review that is not applied, with its copies (human-only).
 
-The answers of ``study`` and ``propose`` hold original values: they go through a pipe to
+The answers hold original values: they go through a pipe to
 the window, never to a terminal, a file or the log (SR-04).
 """
 
@@ -19,19 +26,37 @@ import json
 from collections import Counter
 from collections.abc import Callable
 from dataclasses import asdict, dataclass
+from datetime import date
 from pathlib import Path
 from typing import TextIO
 
 from secretum.auth import confirm_in_window
 from secretum.codes import CATEGORIES
-from secretum.config import ConfigError, DataRootLayout, load_study_config
+from secretum.config import Config, ConfigError, DataRootLayout, load_study_config
 from secretum.detect.lists import Denylist, ListError
+from secretum.detect.normalise import normalise_term
 from secretum.detect.pipeline import NerBackend
 from secretum.environment import EnvironmentRefused
 from secretum.host import Host
 from secretum.io.formats import identify
 from secretum.notice import NOTICE, Language
-from secretum.propose.document import FAMILIES, propose_terms
+from secretum.propose.document import FAMILIES, propose_terms, terms_of_review
+from secretum.replace.mapping import clean_value
+from secretum.report import REPORT
+from secretum.review import MAX_TERM, Addition, ReviewError, ReviewProgress, visible
+from secretum.review_text import find_term
+from secretum.runner import (
+    OpenReview,
+    RunOutcome,
+    apply_review,
+    awaits_export,
+    find_run,
+    open_review,
+    pending_reviews,
+    prepare_review,
+    purge_run,
+    save_review,
+)
 from secretum.studies import (
     InvalidAnswer,
     StudyChange,
@@ -52,6 +77,8 @@ __all__ = ["ACTIONS", "FRENCH", "WindowRequestError", "answer", "read_request"]
 
 MAX_REQUEST = 4 * 1024 * 1024
 MAX_DOCUMENTS = 20
+REMINDED = ("SPONSOR", "CRO", "VENDOR", "PRODUCT", "SITE", "INVESTIGATOR")
+"""Families whose absence is recalled, without blocking anything (FR-86, FR-88)."""
 
 FRENCH = {
     "the name must have 1 to 64 letters without accent, digits, dots, hyphens or"
@@ -86,6 +113,47 @@ FRENCH = {
     "this study does not exist": "cette étude n'existe pas",
     "one of the documents cannot be read": "l'un des documents ne peut pas être lu",
     "too many documents at once: 20 at most": "trop de documents à la fois : 20 au plus",
+    "a term must hold letters or digits, and hold no semicolon nor start with #": "un terme doit"
+    " contenir des lettres ou des chiffres, sans point-virgule, et ne pas commencer par #",
+    "a term cannot be both always neutralised and always kept in clear text; nothing was"
+    " changed": "un terme ne peut pas être à la fois toujours neutralisé et toujours gardé en"
+    " clair ; rien n'a été modifié",
+    "the file is in the outputs folder; process the source file": "ce fichier est dans le dossier"
+    " des fichiers neutralisés ; choisissez le document d'origine",
+    "the file does not exist or is not a regular file": "ce fichier n'existe pas",
+    "the file cannot be read": "ce fichier ne peut pas être lu",
+    "select whole words of one paragraph, 200 characters at most, without braces": "sélectionnez"
+    " des mots entiers d'un seul paragraphe, 200 caractères au plus, sans accolades",
+    "some names or places have no decision yet": "des noms ou des lieux n'ont pas encore de"
+    " décision",
+    "the lists, the participant pattern or another setting of the study, the model or Secretum"
+    " changed since the review file was written; start a new run": "les listes ou les réglages de"
+    " l'étude, ou Secretum, ont changé depuis cette relecture ; neutralisez de nouveau le"
+    " document",
+    "the review decisions of this run were already applied": "les décisions de cette relecture ont"
+    " déjà été appliquées",
+    "this run was purged; start a new run": "cette relecture a été supprimée ; neutralisez de"
+    " nouveau le document",
+    "the source file already contains strings shaped like Secretum codes; the run is stopped"
+    " because restore would be ambiguous (FR-25)": "ce document contient déjà des codes de"
+    " Secretum : il a sans doute déjà été neutralisé ; choisissez le document d'origine",
+    "no such run": "cette relecture n'existe plus",
+    "the copy of the source is missing from the run folder": "la copie du document d'origine"
+    " n'est plus dans le dossier de la relecture",
+    "the copy of the source in the run folder was changed": "la copie du document d'origine a été"
+    " modifiée depuis le début de la relecture",
+    "the review file cannot be read": "le fichier review.xlsx ne peut pas être lu",
+    "a spreadsheet in the run folder is newer than review.xlsx: the decisions may be in a copy,"
+    " which is never read. Write them in review.xlsx itself and delete the copy; nothing was"
+    " applied": "un tableur du dossier de la relecture est plus récent que review.xlsx : les"
+    " décisions sont peut-être dans cette copie, qui n'est jamais lue. Supprimez-la ; rien n'a"
+    " été appliqué",
+    "the outputs folder cannot be written; nothing was exported, the transformed file and the"
+    " report stay in the run folder": "le dossier des fichiers neutralisés n'accepte pas"
+    " l'écriture ; rien n'a été exporté",
+    "a file of the same name already exists in the outputs folder; nothing was exported, the"
+    " transformed file and the report stay in the run folder": "un fichier du même nom existe"
+    " déjà dans le dossier des fichiers neutralisés ; rien n'a été exporté",
 }
 """The messages that a person can meet in the window, in French (FR-76)."""
 
@@ -101,7 +169,9 @@ Request = dict[str, object]
 class Needs:
     """What the actions need besides the request."""
 
+    config: Config
     layout: DataRootLayout
+    today: date
     ner: Callable[[], NerBackend | None]
     host: Host
     language: Language
@@ -188,11 +258,26 @@ def _studies(_request: Request, needs: Needs) -> Request:
             study = read_study(needs.layout, name)
         except (EnvironmentRefused, ConfigError, ListError):
             # One study that cannot be read does not hide the others (FR-80).
-            listed.append({"name": name, "readable": False, "families": {}})
+            listed.append({"name": name, "readable": False, "families": {}, "not_applicable": []})
             continue
         families = Counter(entry.category for entry in study.entries)
-        listed.append({"name": name, "readable": True, "families": dict(families)})
-    return {"studies": listed, "set_aside": set_aside, "notice": NOTICE[needs.language]}
+        listed.append(
+            {
+                "name": name,
+                "readable": True,
+                "families": dict(families),
+                "not_applicable": list(study.not_applicable),
+            }
+        )
+    return {
+        "studies": listed,
+        "set_aside": set_aside,
+        "notice": NOTICE[needs.language],
+        "reviews": [
+            {"run": r.run_id, "study": r.study, "document": r.name, "undecided": r.undecided}
+            for r in pending_reviews(needs.layout)
+        ],
+    }
 
 
 def _study(request: Request, needs: Needs) -> Request:
@@ -253,12 +338,36 @@ _REASON: dict[str, dict[Language, str]] = {
         "en": "complete the study {name}: {count} term(s) added or completed",
         "fr": "compléter l'étude {name} : {count} terme(s) ajouté(s) ou complété(s)",
     },
+    "complete-allowing": {
+        "en": "complete the study {name}: {count} term(s) added or completed, and {allowed}"
+        " always kept in clear text",
+        "fr": "compléter l'étude {name} : {count} terme(s) ajouté(s) ou complété(s), et {allowed}"
+        " toujours gardé(s) en clair",
+    },
+    "apply": {
+        "en": "neutralise the document of run {name} (study {study}): {count} value(s) replaced,"
+        " {allowed} kept in clear text",
+        "fr": "neutraliser le document {name} (étude {study}) : {count} valeur(s) remplacée(s),"
+        " {allowed} gardée(s) en clair",
+    },
+    "export": {
+        "en": "export the neutralised document of run {name} (study {study})",
+        "fr": "exporter le document neutralisé {name} (étude {study})",
+    },
+    "discard": {
+        "en": "delete the review {name} (study {study}), without neutralising the document",
+        "fr": "supprimer la relecture {name} (étude {study}), sans neutraliser le document",
+    },
 }
 
 
-def _confirm(action: str, name: str, count: int, needs: Needs) -> None:
-    reason = _REASON[action][needs.language].format(name=name, count=count)
-    confirm_in_window(f"{action} a study", reason, host=needs.host)
+def _confirm(
+    action: str, name: str, count: int, needs: Needs, *, study: str = "", allowed: int = 0
+) -> None:
+    reason = _REASON[action][needs.language].format(
+        name=name, count=count, study=study, allowed=allowed
+    )
+    confirm_in_window(action, reason, host=needs.host)
 
 
 def _create(request: Request, needs: Needs) -> Request:
@@ -287,10 +396,182 @@ def _complete(request: Request, needs: Needs) -> Request:
         tuple(spellings),
         pattern,
         _flag(request, "sites_in_france"),
+        _texts(request.get("allowed", []), "allowed"),
+        _texts(request.get("not_applicable", []), "not_applicable"),
     )
+    if not set(change.not_applicable) <= set(FAMILIES):
+        raise WindowRequestError("unknown category")
     complete_study(needs.layout, change, write=False)
-    _confirm("complete", name, len(terms) + len(spellings), needs)
+    _confirm(
+        "complete-allowing" if change.allowed else "complete",
+        name,
+        len(terms) + len(spellings),
+        needs,
+        allowed=len(change.allowed),
+    )
     return {"name": name, "terms": complete_study(needs.layout, change)}
+
+
+# ---------------------------------------------------------------- review of a document
+
+
+def _shown(review: OpenReview) -> Request:
+    rejected, accepted = review.decisions.rejected, review.decisions.accepted
+    text = review.text
+    return {
+        "run": review.run_id,
+        "study": review.study,
+        "document": review.name,
+        "text": text.text,
+        "sections": [asdict(section) for section in text.sections],
+        "marks": [asdict(mark) for mark in text.marks],
+        "items": [
+            {
+                "id": item.item_id,
+                "category": item.category,
+                "code": item.code,
+                "value": visible(" ".join(item.value.split())),
+                "occurrences": item.occurrences,
+                "locked": item.locked,
+                "to_decide": item.to_decide,
+                "decision": "reject"
+                if item.code in rejected
+                else "accept"
+                if item.code in accepted
+                else "",
+            }
+            for item in review.items
+        ],
+        "additions": [
+            {
+                "term": addition.term,
+                "category": addition.category,
+                "places": find_term(addition.term, text.text),
+            }
+            for addition in review.decisions.additions
+        ],
+    }
+
+
+def _neutralise(request: Request, needs: Needs) -> Request:
+    source = Path(_text(request, "file"))
+    study = read_study(needs.layout, _text(request, "study")).name
+    prepared = prepare_review(
+        source, study, needs.config, needs.layout, ner=needs.ner(), today=needs.today
+    )
+    assert prepared.review is not None  # noqa: S101 - always given by the first step
+    return {
+        **_shown(prepared.review),
+        "in_icloud": needs.host.is_cloud_synchronised(source),
+        "no_pattern": not prepared.participant_pattern_defined,
+        "list_warnings": len(prepared.list_warnings),
+    }
+
+
+def _review(request: Request, needs: Needs) -> Request:
+    return _shown(open_review(_text(request, "run"), needs.layout, ner=needs.ner()))
+
+
+def _locate(request: Request, _needs: Needs) -> Request:
+    """Where a term selected by the person stands. The window sends back the text that it
+    shows, so that the document is not read again and the positions are its own."""
+    term = " ".join(_text(request, "term").split())
+    places = find_term(term, _text(request, "text")) if normalise_term(term) else []
+    if not places or len(term) > MAX_TERM or any(char in term for char in "{}"):
+        raise InvalidAnswer(
+            "select whole words of one paragraph, 200 characters at most, without braces"
+        )
+    return {"term": term, "places": places}
+
+
+def _keep(request: Request, needs: Needs) -> ReviewProgress:
+    decisions, additions = request.get("decisions", {}), request.get("additions", [])
+    if not isinstance(decisions, dict) or not all(
+        key.isdecimal() and isinstance(value, str) for key, value in decisions.items()
+    ):
+        raise WindowRequestError("decisions must be texts by row number")
+    if not isinstance(additions, list) or not all(isinstance(item, dict) for item in additions):
+        raise WindowRequestError("additions must be a list of JSON objects")
+    return save_review(
+        _text(request, "run"),
+        {int(key): value for key, value in decisions.items()},
+        [Addition(_text(item, "term"), _text(item, "category")) for item in additions],
+        needs.layout,
+    )
+
+
+def _decide(request: Request, needs: Needs) -> Request:
+    return {"undecided": _keep(request, needs).undecided}
+
+
+def _for_the_lists(outcome: RunOutcome, study: str, needs: Needs) -> Request:
+    """What the person decided in this review, proposed for the lists of the study (FR-14,
+    FR-75), and the families that the study still lacks (FR-88). Nothing is written."""
+    content = read_study(needs.layout, study)
+    common, allowlist = study_lists(needs.layout, study)
+    known = Denylist(content.entries)
+    listed = {normalise_term(f) for e in (*known.entries, *common.entries) for f in e.forms}
+    listed |= {normalise_term(term) for term in allowlist.terms}
+    values: list[tuple[str, str, bool]] = []
+    kept: dict[str, Request] = {}
+    if outcome.decisions is not None:
+        for item in outcome.items:
+            value, key = clean_value(item.value), normalise_term(item.value)
+            if item.code in outcome.decisions.accepted:
+                values.append((item.category, value, item.everywhere))
+            elif item.code in outcome.decisions.rejected and item.category in FAMILIES:
+                if key not in listed and ";" not in value and not value.startswith("#"):
+                    kept.setdefault(key, {"category": item.category, "term": value})
+        values += [(a.category, clean_value(a.term), True) for a in outcome.decisions.additions]
+    terms = terms_of_review(values, known=known, common=common)
+    found = {entry.category for entry in (*known.entries, *common.entries)}
+    found |= {item.category for item in terms if item.ticked}
+    return {
+        "version": content.version,
+        "terms": [{**asdict(item), "forms": list(item.forms)} for item in terms],
+        "kept": list(kept.values()),
+        "empty": [f for f in REMINDED if f not in found and f not in content.not_applicable],
+    }
+
+
+def _apply(request: Request, needs: Needs) -> Request:
+    run_id = _text(request, "run")
+    study, run_dir = find_run(needs.layout, run_id)
+    if awaits_export(run_id, needs.layout):
+        _confirm("export", run_id, 0, needs, study=study)
+    else:
+        progress = _keep(request, needs)  # what is applied is what the window shows
+        if progress.undecided:
+            raise EnvironmentRefused("some names or places have no decision yet")
+        additions = request.get("additions", [])
+        added = len(additions) if isinstance(additions, list) else 0
+        count = progress.accepted + added
+        _confirm("apply", run_id, count, needs, study=study, allowed=progress.rejected)
+    outcome = apply_review(run_id, needs.config, needs.layout, ner=needs.ner())
+    check = outcome.check
+    findings = () if check is None else (*check.denylist_hits, *check.detections)
+    return {
+        "run": run_id,
+        "study": study,
+        "exported": outcome.exported,
+        "shown": str(outcome.exported_to or run_dir / REPORT),
+        "findings": [{"category": f.category, "part": f.where} for f in findings],
+        "near_codes": 0 if check is None else len(check.near_codes),
+        "list_warnings": len(outcome.list_warnings),
+        **_for_the_lists(outcome, study, needs),
+    }
+
+
+def _discard(request: Request, needs: Needs) -> Request:
+    """Delete a review that is not applied: the copy of the document and the review file.
+    A run already applied has a mapping table: it is purged from the terminal only."""
+    run_id = _text(request, "run")
+    study, _ = find_run(needs.layout, run_id)
+    if run_id not in {review.run_id for review in pending_reviews(needs.layout)}:
+        raise EnvironmentRefused("the review decisions of this run were already applied")
+    _confirm("discard", run_id, 0, needs, study=study)
+    purge_run(run_id, needs.layout)
+    return {"run": run_id}
 
 
 ACTIONS: dict[str, Callable[[Request, Needs], Request]] = {
@@ -299,9 +580,18 @@ ACTIONS: dict[str, Callable[[Request, Needs], Request]] = {
     "propose": _propose,
     "create": _create,
     "complete": _complete,
+    "neutralise": _neutralise,
+    "review": _review,
+    "locate": _locate,
+    "decide": _decide,
+    "apply": _apply,
+    "discard": _discard,
 }
 
 
 def answer(action: str, request: Request, needs: Needs) -> Request:
     """The answer to one request of the window."""
-    return ACTIONS[action](request, needs)
+    try:
+        return ACTIONS[action](request, needs)
+    except ReviewError as error:  # a sentence without any value, like the others
+        raise EnvironmentRefused(str(error)) from None

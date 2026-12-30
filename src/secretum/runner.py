@@ -20,7 +20,7 @@ import hashlib
 import json
 import shutil
 from collections import Counter
-from collections.abc import Collection, Iterable, Sequence
+from collections.abc import Collection, Iterable, Mapping, Sequence
 from dataclasses import asdict, dataclass, field, replace
 from datetime import UTC, date, datetime
 from pathlib import Path
@@ -64,26 +64,38 @@ from secretum.restore import (
 )
 from secretum.review import (
     REVIEW_NAME,
+    Addition,
+    ReviewDecisions,
     ReviewError,
     ReviewItem,
+    ReviewProgress,
     read_review,
     review_items,
+    review_progress,
+    save_decisions,
     write_review,
 )
+from secretum.review_text import ReviewText, review_text
 from secretum.runs import RUN_ID, RunInfo, create_run, output_name, read_run_info, write_run_info
 from secretum.storage import atomic_write_bytes, sync_dir, write_new_bytes
 
 __all__ = [
     "SOURCE_DIR",
     "CheckOutcome",
+    "OpenReview",
+    "PendingReview",
     "PreparedRun",
     "RunOutcome",
     "apply_review",
+    "awaits_export",
     "check_path",
     "find_run",
+    "open_review",
     "override_check",
+    "pending_reviews",
     "prepare_review",
     "purge_run",
+    "save_review",
 ]
 
 SOURCE_DIR = "source"
@@ -99,6 +111,10 @@ class RunOutcome:
     list_warnings: tuple[str, ...] = ()
     exported_to: Path | None = None
     """The exported file in the outputs folder, to show it in the Finder."""
+    items: tuple[ReviewItem, ...] = field(default=(), repr=False)
+    decisions: ReviewDecisions | None = field(default=None, repr=False)
+    """What was applied, for the additions proposed to the lists of the study (FR-14,
+    FR-75). They hold original values."""
 
 
 @dataclass(frozen=True)
@@ -173,8 +189,9 @@ def _detector(
 
 def _propose(
     data: bytes, name: str, file_format: FileFormat, detector: Detector, denylist: Denylist
-) -> list[ReviewItem]:
-    """The replacements proposed for a file and its name, as review items (FR-40).
+) -> tuple[list[ReviewItem], ReviewText]:
+    """The replacements proposed for a file and its name, as review items (FR-40), and
+    the text of the file with a mark on each place that an accept replaces (FR-87).
 
     The number of occurrences of an item is the number that an accept replaces:
     an accepted value is replaced at every occurrence (anomaly #37), also where
@@ -194,7 +211,7 @@ def _propose(
     NEUTRALISERS[file_format](data, widened, accepted)
     neutralise_name(name, widened, accepted)
     counts = Counter(occurrence.code for occurrence in accepted.occurrences)
-    return [
+    counted = [
         replace(
             item,
             occurrences=counts[item.code],
@@ -204,6 +221,7 @@ def _propose(
         else item
         for item in items
     ]
+    return counted, review_text(accepted.units, accepted.occurrences)
 
 
 STATE = "state.json"
@@ -296,6 +314,20 @@ class PreparedRun:
     """Items that need a decision before the review can be applied (FR-40)."""
     list_warnings: tuple[str, ...] = ()
     participant_pattern_defined: bool = True
+    review: "OpenReview | None" = field(default=None, repr=False)
+
+
+@dataclass(frozen=True)
+class OpenReview:
+    """A review that is not applied yet, as the window shows it (FR-87)."""
+
+    run_id: str
+    study: str
+    name: str = field(repr=False)
+    """Name of the source file."""
+    items: tuple[ReviewItem, ...] = field(repr=False)
+    text: ReviewText = field(repr=False)
+    decisions: ReviewDecisions = field(repr=False)
 
 
 def prepare_review(
@@ -319,7 +351,7 @@ def prepare_review(
         ner=ner,
         texts=document_texts(data, file_format),
     )
-    items = _propose(data, source.name, file_format, detector, lists.denylist)
+    items, text = _propose(data, source.name, file_format, detector, lists.denylist)
 
     run_id, run_dir = create_run(layout, study, today)
     copy_dir = run_dir / SOURCE_DIR
@@ -346,6 +378,9 @@ def prepare_review(
         sum(item.to_decide for item in items),
         _warnings(lists),
         pattern is not None,
+        OpenReview(
+            run_id, study, source.name, tuple(items), text, ReviewDecisions(frozenset(), ())
+        ),
     )
 
 
@@ -441,6 +476,112 @@ def _checked_file(run_dir: Path, run_id: str, state: RunState) -> tuple[Path, by
     return files[0], data
 
 
+@dataclass(frozen=True)
+class _Proposed:
+    """The proposals of a run whose review is not applied yet, found again."""
+
+    copy: Path
+    data: bytes
+    file_format: FileFormat
+    lists: LoadedLists
+    language: str
+    texts: Sequence[DocumentText]
+    items: list[ReviewItem]
+    text: ReviewText
+
+
+def _propose_again(
+    study: str,
+    run_dir: Path,
+    state: RunState,
+    layout: DataRootLayout,
+    ner: NerBackend | None,
+) -> _Proposed:
+    """Read the copy of the source again; refused if it, or what the proposals depend on,
+    changed since the review file was written (FR-49)."""
+    copy, data = _source_copy(run_dir, read_run_info(run_dir))
+    file_format = identify(copy)
+    lists = load_lists(layout, study)
+    if _fingerprint(lists, layout, study, ner) != state.detection:
+        raise EnvironmentRefused(
+            "the lists, the participant pattern or another setting of the study, the model or"
+            " Secretum changed since the review file was written; start a new run"
+        )
+    language = file_language(data, file_format)
+    texts = document_texts(data, file_format)
+    detector = _detector(lists, layout, study, language, ner=ner, texts=texts)
+    items, text = _propose(data, copy.name, file_format, detector, lists.denylist)
+    return _Proposed(copy, data, file_format, lists, language, texts, items, text)
+
+
+def _in_review(layout: DataRootLayout, run_id: str) -> tuple[str, Path, RunState]:
+    study, run_dir = find_run(layout, run_id)
+    state = _read_state(run_dir)
+    if state.stage == "purged":
+        raise EnvironmentRefused("this run was purged; start a new run")
+    if state.stage != "review":
+        raise EnvironmentRefused("the review decisions of this run were already applied")
+    return study, run_dir, state
+
+
+def open_review(run_id: str, layout: DataRootLayout, *, ner: NerBackend | None) -> OpenReview:
+    """Open again a review that was not finished, with its decisions (FR-87)."""
+    study, run_dir, state = _in_review(layout, run_id)
+    again = _propose_again(study, run_dir, state, layout, ner)
+    decisions = read_review(run_dir / REVIEW_NAME, again.items, unfinished=True)
+    return OpenReview(run_id, study, again.copy.name, tuple(again.items), again.text, decisions)
+
+
+def awaits_export(run_id: str, layout: DataRootLayout) -> bool:
+    """Whether the review was applied and the check passed, but the export failed: a
+    second :func:`apply_review` only exports the checked file."""
+    state = _read_state(find_run(layout, run_id)[1])
+    return state.stage == "checked" and state.check_passed
+
+
+def save_review(
+    run_id: str,
+    decisions: Mapping[int, str],
+    additions: Sequence[Addition],
+    layout: DataRootLayout,
+) -> ReviewProgress:
+    """Keep the decisions taken in the window in the review file of the run (FR-87)."""
+    _, run_dir, _ = _in_review(layout, run_id)
+    return save_decisions(run_dir / REVIEW_NAME, decisions, additions)
+
+
+@dataclass(frozen=True)
+class PendingReview:
+    """A review that waits for decisions, or to be applied (FR-87)."""
+
+    run_id: str
+    study: str
+    name: str = field(repr=False)
+    undecided: int
+
+
+def pending_reviews(layout: DataRootLayout) -> list[PendingReview]:
+    """The reviews not applied yet, the latest first. A run that cannot be read is left
+    out: the reason is given when it is applied."""
+    found: list[PendingReview] = []
+    folders = [*layout.root.glob(f"*/runs/*/{STATE}")] if layout.root.is_dir() else []
+    for state_file in folders:
+        run_dir = state_file.parent
+        if not RUN_ID.fullmatch(run_dir.name) or run_dir.is_symlink():
+            continue
+        try:
+            if _read_state(run_dir).stage != "review":
+                continue
+            copies = [p.name for p in (run_dir / SOURCE_DIR).iterdir() if p.is_file()]
+            undecided = review_progress(run_dir / REVIEW_NAME).undecided
+        except (EnvironmentRefused, ReviewError, OSError):
+            continue
+        if len(copies) == 1:
+            study = run_dir.parent.parent.name
+            found.append(PendingReview(run_dir.name, study, copies[0], undecided))
+    return sorted(found, key=lambda review: review.run_id, reverse=True)
+
+
 def apply_review(
     run_id: str, config: Config, layout: DataRootLayout, *, ner: NerBackend | None
 ) -> RunOutcome:
@@ -462,18 +603,9 @@ def apply_review(
         return RunOutcome(run_id, None, exported=True, exported_to=config.outputs / path.name)
     if state.stage != "review":
         raise EnvironmentRefused("the review decisions of this run were already applied")
-    copy, data = _source_copy(run_dir, info)
-    file_format = identify(copy)
-    lists = load_lists(layout, study)
-    if _fingerprint(lists, layout, study, ner) != state.detection:
-        raise EnvironmentRefused(
-            "the lists, the participant pattern or another setting of the study, the model or"
-            " Secretum changed since the review file was written; start a new run"
-        )
-    language = file_language(data, file_format)
-    texts = document_texts(data, file_format)
-    detector = _detector(lists, layout, study, language, ner=ner, texts=texts)
-    items = _propose(data, copy.name, file_format, detector, lists.denylist)
+    again = _propose_again(study, run_dir, state, layout, ner)
+    copy, data, file_format, items = again.copy, again.data, again.file_format, again.items
+    lists, language, texts = again.lists, again.language, again.texts
     copy_warnings = _check_review_copies(run_dir, run_id)
     try:
         decisions = read_review(run_dir / REVIEW_NAME, items)
@@ -595,6 +727,8 @@ def apply_review(
         exported=result.passed,
         list_warnings=(*_warnings(lists), *copy_warnings),
         exported_to=config.outputs / out_name if result.passed else None,
+        items=tuple(items),
+        decisions=decisions,
     )
 
 

@@ -67,12 +67,23 @@ struct StudyItem: Decodable, Identifiable {
     let name: String
     let readable: Bool
     let families: [String: Int]
+    let not_applicable: [String]
     var id: String { name }
     var count: Int { families.values.reduce(0, +) }
 }
 
+/// A review that waits for decisions, or to be applied (FR-87).
+struct WaitingReview: Decodable, Identifiable {
+    let run: String
+    let study: String
+    let document: String
+    let undecided: Int
+    var id: String { run }
+}
+
 struct StudyList: Decodable {
     let studies: [StudyItem]
+    let reviews: [WaitingReview]
     let set_aside: Int
     let notice: String
 }

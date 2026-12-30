@@ -19,7 +19,7 @@ SHA-256 is returned when it is saved and checked when it is read.
 
 import hashlib
 import json
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from secretum.codes import CATEGORIES, TWO_DIGIT_CATEGORIES, code_category, is_valid_code
@@ -73,6 +73,16 @@ class MappingTable:
     categories: dict[str, str]
 
 
+@dataclass(frozen=True)
+class UnitStart:
+    """A text of the file, and the index of the first occurrence that stands in it."""
+
+    part: str
+    text: str = field(repr=False)
+    names: bool
+    first: int
+
+
 class CodeBook:
     """Codes of one run."""
 
@@ -80,6 +90,7 @@ class CodeBook:
         """With *record*, every replacement is kept in :attr:`occurrences`, for the
         review file (FR-40)."""
         self.occurrences: list[Occurrence] = []
+        self.units: list[UnitStart] = []
         self._record = record
         self._by_value: dict[str, str] = {}
         self._canonical: dict[str, str] = {}
@@ -116,6 +127,11 @@ class CodeBook:
         """Record that ``text[start:end]`` becomes *code* (only with ``record``)."""
         if self._record:
             self.occurrences.append(Occurrence(text, start, end, category, method, code))
+
+    def start_unit(self, part: str, text: str, *, names: bool = True) -> None:
+        """The occurrences noted from now on are in this text (only with ``record``)."""
+        if self._record:
+            self.units.append(UnitStart(part, text, names, len(self.occurrences)))
 
     def seed(self, value: str, category: str, code: str) -> None:
         """Give *value* the *code* proposed in the review file, before any other.

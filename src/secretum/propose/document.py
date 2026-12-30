@@ -44,7 +44,7 @@ from secretum.io.formats import FileFormat
 from secretum.neutralise import NEUTRALISERS
 from secretum.replace.mapping import CodeBook
 
-__all__ = ["FAMILIES", "Candidate", "Proposal", "propose_terms"]
+__all__ = ["FAMILIES", "Candidate", "Proposal", "propose_terms", "terms_of_review"]
 
 FAMILIES = (
     "SPONSOR", "CRO", "VENDOR", "PRODUCT", "STUDY", "SITE", "INVESTIGATOR", "PERSON",
@@ -513,6 +513,44 @@ def propose_terms(
     pattern, example = _participants(texts)
     candidates = _counted([item.candidate() for item in found], texts)
     return Proposal(_without_known(candidates, known, common), languages, pattern, example)
+
+
+def _group_companies(found: Sequence[_Found]) -> list[_Found]:
+    """ "X Pharma SAS", "X Pharma" and "X" are one company, on one line, the longest first."""
+    companies: dict[str, _Found] = {}
+    for item in sorted(found, key=lambda f: -len(f.forms[0])):
+        name = item.forms[0]
+        own = normalise_term((short_forms(name) or [name])[-1])
+        line = companies.setdefault(own, _Found(item.category, item.ticked, item.where, []))
+        _add_form(line, name)
+    return list(companies.values())
+
+
+def terms_of_review(
+    values: Sequence[tuple[str, str, bool]], *, known: Denylist, common: Denylist
+) -> tuple[Candidate, ...]:
+    """The terms that a finished review can add to the study denylist (FR-14).
+
+    *values* holds the category and the text of each value that a person chose to
+    neutralise, and False when the value is also a usual word ("Tours"): in a denylist it
+    would be replaced everywhere, so its line is not ticked. Nor is a surname alone. The
+    forms of one person, site or company are on one line. Terms already listed are left out.
+    """
+    lines: dict[str, list[_Found]] = {family: [] for family in FAMILIES}
+    for category, value, own in values:
+        text = " ".join(value.split())
+        # A list has one line per term, with these marks between its forms.
+        if category in lines and not text.startswith("#") and not re.search(r"[;|]", text):
+            lines[category].append(_Found(category, own, _Mention(text, 0, len(text)), [text]))
+    people = _group_persons([*lines.pop("INVESTIGATOR"), *lines.pop("PERSON")])
+    found = [*_group_sites(lines.pop("SITE")), *people]
+    for family in ("SPONSOR", "CRO", "VENDOR"):
+        found += _group_companies(lines.pop(family))
+    found += [item for family in lines.values() for item in family]
+    candidates = sorted(
+        (item.candidate() for item in found), key=lambda item: FAMILIES.index(item.category)
+    )
+    return _without_known(candidates, known, common)
 
 
 def _counted(candidates: Sequence[Candidate], texts: Sequence[DocumentText]) -> list[Candidate]:

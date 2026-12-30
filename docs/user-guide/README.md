@@ -20,6 +20,7 @@ Secretum shows this notice at every launch, on the standard error, in French whe
 | [Folders and security checks](configuration.md) | The three folders, configuration, FileVault, permissions, iCloud Drive, network block | Available |
 | [Installation](installation.md) | `Secretum.app`, or `scripts/install.sh` in the Terminal, without administrator rights (TR-02), update and uninstall | Available |
 | [Create a study](new-study.md) | Folder, first denylist, participant numbers; a study missing from the list | Available |
+| [Neutralise a document](neutralise.md) | In the window of `Secretum.app`: review, Touch ID, result, terms to add to the study | Available |
 | [Finder Quick Actions](quick-actions.md) | Right click on a file in the Finder, dialogs and Touch ID | Available |
 | Use by an agent | AnythingLLM agent skills | To be written |
 | [Denylists and allowlists](lists.md) | Format, matching, validation, versions and history | Available |

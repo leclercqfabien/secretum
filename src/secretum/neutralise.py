@@ -34,6 +34,7 @@ from secretum.replace.engine import (
 from secretum.replace.mapping import CodeBook
 
 __all__ = [
+    "FILE_NAME",
     "NEUTRALISERS",
     "NeutralisedFile",
     "TextUnit",
@@ -45,6 +46,10 @@ __all__ = [
     "neutralise_xlsx",
     "plan_units",
 ]
+
+
+FILE_NAME = "file-name"
+"""Part of the unit recorded for the name of the file."""
 
 
 @dataclass(frozen=True)
@@ -155,6 +160,7 @@ def _plan_units(
     plans: list[list[Replacement]] = []
     for unit in units:
         detections = _detections(unit, cache)
+        book.start_unit(unit.part, unit.text, names=unit.names)
         counts.update((d.category, d.method) for d in detections)
         plans.append(plan_replacements(unit.text, detections, book) if detections else [])
     return plans, counts
@@ -199,6 +205,7 @@ def neutralise_name(name: str, detector: Detector, book: CodeBook) -> str:
     detections = sorted(kept, key=lambda d: d.start)
     pieces: list[str] = []
     position = 0
+    book.start_unit(FILE_NAME, stem)
     for detection in detections:
         pieces.append(stem[position : detection.start])
         view = dotted if detection in from_dotted else spaced

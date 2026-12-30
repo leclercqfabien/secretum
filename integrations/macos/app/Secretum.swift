@@ -237,7 +237,7 @@ final class Delegate: NSObject, NSApplicationDelegate {
         signal(SIGPIPE, SIG_IGN)
     }
 
-    /// Documents opened with Secretum.app: "New study…" in the Finder (FR-79).
+    /// A document opened with Secretum.app: Neutralise in the Finder (FR-87).
     func application(_ application: NSApplication, open urls: [URL]) {
         StudyModel.shared.open(urls.filter(\.isFileURL))
     }
@@ -265,7 +265,7 @@ struct SecretumApp: App {
     var body: some Scene {
         Window("Secretum", id: "main") { MainView() }
             .windowResizability(.contentMinSize)
-            .defaultSize(width: 900, height: 620)
+            .defaultSize(width: 1100, height: 720)
     }
 }
 

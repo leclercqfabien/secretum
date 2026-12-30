@@ -18,6 +18,8 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
+from secretum.codes import CATEGORIES
+
 __all__ = [
     "Config",
     "ConfigError",
@@ -168,6 +170,9 @@ class StudyConfig:
     sites_in_france: bool = True
     """Whether French towns and hospitals are looked for (FR-82). On unless the study
     says no: a study that has not answered is not left without them."""
+    not_applicable: tuple[str, ...] = ()
+    """Families of terms that this study does not have (FR-88): their absence from the
+    denylist is not recalled. Without effect on the detection."""
 
 
 _PARTICIPANT_PATTERN = re.compile(r"[A-Z0-9 ./_-]{1,64}")
@@ -192,7 +197,7 @@ def load_study_config(layout: DataRootLayout, study_id: str) -> StudyConfig:
             ' straight quotes, for example participant_pattern = "202-NN-NNN"; a text editor'
             " may have written curly quotes"
         ) from None
-    unknown = sorted(set(data) - {"participant_pattern", "sites_in_france"})
+    unknown = sorted(set(data) - {"participant_pattern", "sites_in_france", "not_applicable"})
     if unknown:
         raise ConfigError("the study configuration has unknown keys: " + ", ".join(unknown))
     pattern = data.get("participant_pattern")
@@ -206,4 +211,12 @@ def load_study_config(layout: DataRootLayout, study_id: str) -> StudyConfig:
         raise ConfigError(
             "the setting sites_in_france of study.toml must be true or false, without quotes"
         )
-    return StudyConfig(participant_pattern=pattern, sites_in_france=in_france)
+    without = data.get("not_applicable", [])
+    if not isinstance(without, list) or not all(
+        isinstance(item, str) and item in CATEGORIES for item in without
+    ):
+        raise ConfigError(
+            "the setting not_applicable of study.toml must be a list of categories, for"
+            ' example ["CRO", "VENDOR"]'
+        )
+    return StudyConfig(pattern, in_france, tuple(without))

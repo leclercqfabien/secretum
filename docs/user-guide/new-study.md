@@ -4,7 +4,7 @@ Each study has a folder of its own in the data folder (`~/IA/Secretum` by defaul
 
 ## In the window of Secretum
 
-Open **Secretum**: the window shows **My studies**. Click **New study…**. You can also right click on a document of the study in the Finder, choose **Quick Actions > Secretum – Neutralise**, then the last item of the list, **New study…**: the same window opens with the document.
+Open **Secretum**: the window shows **My studies**. Click **New study…**. When you [neutralise a document](neutralise.md) whose study does not exist yet, **New study…** starts from this document.
 
 1. Give the name of the study. Nothing else is required: you can complete the study later, when you know more.
 2. Drop the documents that you have: a protocol, a synopsis, a list of sites. Word, Excel, CSV and text files are read, on your Mac only.
@@ -25,11 +25,11 @@ Each line gets one code, whatever the spelling. This is why the lines matter:
 
 Secretum only proposes. It can miss a term that nothing in the document points to, so read the families even when they look complete.
 
-The study created, go back to the Finder and use **Neutralise** on the document.
+The study created, **Neutralise** goes on with the document you started from.
 
 ## Complete a study
 
-In **My studies**, each study shows its number of terms and its families still empty. Click **Complete…** at any time, for example when the list of sites arrives:
+In **My studies**, each study shows its number of terms and its families still empty, except those that you said the study does not have ([neutralise a document](neutralise.md#complete-the-study)). Click **Complete…** at any time, for example when the list of sites arrives:
 
 - add documents, or click **Continue without document**;
 - the terms already in the study are shown with their code. They do not change, so a document neutralised before can still be restored;
@@ -93,6 +93,8 @@ If the study has no site in France, add this line, without quotes, so that Frenc
 ```toml
 sites_in_france = false
 ```
+
+If the study has no CRO, for example, `not_applicable = ["CRO"]` stops the reminder of the window; it has no effect on the detection.
 
 The codes `CRO` and `VENDOR` are for the contract research organisation and the other service providers (laboratory, data capture): add them in `denylist.txt` ([format](lists.md)).
 
