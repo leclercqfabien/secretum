@@ -1,0 +1,8 @@
+# Allowlist of the MARJOLAINE study: terms never replaced, one per line.
+colchicine
+allopurinol
+febuxostat
+Cockcroft-Gault
+Good Clinical Practice
+Declaration of Helsinki
+MedDRA
