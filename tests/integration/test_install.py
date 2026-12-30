@@ -106,7 +106,12 @@ def test_installs_from_the_lock_file_into_the_user_account(host: dict[str, str])
     link = home / ".local/bin/secretum"
     venv = home / ".local/share/secretum/venv"
     assert link.is_symlink() and Path(os.readlink(link)) == venv / "bin/secretum"
-    assert "--frozen --no-dev --no-editable" in (log / "uv").read_text()
+    calls = (log / "uv").read_text().splitlines()
+    assert len(calls) == 3 and all("--frozen --no-dev --no-editable" in c for c in calls)
+    # The build tool comes from the lock file; the build itself cannot download one.
+    assert "--group build --no-install-project" in calls[0]
+    assert all("--offline --no-build-isolation" in call for call in calls[1:])
+    assert "--group build" in calls[1] and "--group build" not in calls[2]
     assert (home / ".local/share/secretum").stat().st_mode & 0o777 == 0o700
     assert "nohidden" in (log / "chflags").read_text()
     assert "_secretum.pth" in (log / "chflags").read_text()
@@ -127,7 +132,7 @@ def test_a_second_run_updates_in_place(host: dict[str, str]) -> None:
     assert (Path(host["HOME"]) / ".local/bin/secretum").is_symlink()
     # The same version number must not bring back a cached wheel of older code.
     calls = (Path(host["FAKE_LOG"]) / "uv").read_text().splitlines()
-    assert len(calls) == 2 and all("--reinstall-package secretum" in c for c in calls)
+    assert sum("--reinstall-package secretum" in call for call in calls) == 2
 
 
 @pytest.mark.req("TR-02")

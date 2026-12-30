@@ -1,14 +1,39 @@
 # Installation
 
-Secretum installs for your user account only, without administrator rights (SRS TR-02). It needs macOS 15 or later and [uv](https://docs.astral.sh/uv/), the tool that builds its Python environment.
+Secretum installs for your user account only, without administrator rights (SRS TR-02). It needs a Mac with Apple silicon and macOS 15 or later.
 
-## Before you start
+There are two ways to install it, with the same result: the application `Secretum.app`, without the Terminal, or the script `scripts/install.sh`, for users of the Terminal.
 
-1. Turn on FileVault (System Settings > Privacy & Security > FileVault). Secretum refuses to run without it (SR-02).
-2. Install uv, following its official installation page. Do not use `sudo`.
-3. Download Secretum: open [its GitHub page](https://github.com/leclercqfabien/secretum), then **Code > Download ZIP**. The file goes to your Downloads folder. If macOS did not open it, double-click it: you get a folder `secretum-main`. Delete an older `secretum-main` folder first, otherwise the new one gets another name (`secretum-main 2`).
+In both cases, turn on FileVault first (System Settings > Privacy & Security > FileVault). Secretum refuses to run without it (SR-02).
 
-## Install or update
+## With the application
+
+### Install
+
+1. Download `Secretum-<version>.zip` from the [releases page of the project](https://github.com/leclercqfabien/secretum/releases), and from nowhere else. If macOS did not open it, double-click it: you get the application **Secretum**.
+2. Double-click **Secretum**. macOS refuses to open it, because the beta is not signed with an Apple certificate. Click **Done**, not **Move to Bin**.
+3. Open **System Settings > Privacy & Security** and scroll down to **Security**. Next to the message about Secretum, click **Open Anyway**, then confirm with your Mac password or Touch ID. The button stays for about an hour after step 2.
+4. In the window of Secretum, choose the working folder, or keep the one proposed (`IA`, in your home folder), then click **Install**. Secretum downloads its components: allow a few minutes, and keep the lid of the Mac open, since sleep cuts the network.
+5. In the Finder, right click on a document, then **Quick Actions > Secretum – Neutralise** ([Quick Actions](quick-actions.md)). The first time, choose **New study…** in the list ([Create a study](new-study.md)).
+
+On a Mac managed by your employer, **Open Anyway** may be missing or refused. Do not try to get round it: ask your IT department.
+
+To check the file downloaded, compare its SHA-256 with the one of the releases page: `shasum -a 256 ~/Downloads/Secretum-*.zip`.
+
+### Update or uninstall
+
+Download the new version and open it in the same way: it shows **Update**, and keeps your folders if you leave the box ticked. **Uninstall…** removes the program and the Quick Actions; your documents, lists, runs and mapping tables are kept.
+
+The application cannot be closed while it works. If the installation fails, the window gives the cause. If the folder is refused, click **Back** and choose another one, outside iCloud Drive.
+
+The application runs the script described below, with its own copy of uv. Python and uv's files stay in `~/.local/share/secretum`, and are removed with it.
+
+## With the Terminal: before you start
+
+1. Install [uv](https://docs.astral.sh/uv/), the tool that builds the Python environment of Secretum, following its official installation page. Do not use `sudo`.
+2. Download Secretum: open [its GitHub page](https://github.com/leclercqfabien/secretum), then **Code > Download ZIP**. The file goes to your Downloads folder. If macOS did not open it, double-click it: you get a folder `secretum-main`. Delete an older `secretum-main` folder first, otherwise the new one gets another name (`secretum-main 2`).
+
+## With the Terminal: install or update
 
 1. Open **Terminal** (press Command and the space bar, type `Terminal`, press Enter).
 2. Paste this line and press Enter. It goes to the downloaded folder, then starts the installation:
@@ -26,7 +51,7 @@ The messages are in French when your Terminal is in French, otherwise in English
 The script:
 
 - refuses to run as root or with `sudo`, outside macOS, or on a macOS version older than 15;
-- builds the environment in `~/.local/share/secretum/venv` (folder mode 0700) from `uv.lock`, with the hash of every package and of the French spaCy model verified (SR-09). This is the only time Secretum downloads anything (SR-08); after installation it makes no network connection;
+- builds the environment in `~/.local/share/secretum/venv` (folder mode 0700) from `uv.lock`, with the hash of every package and of the French spaCy model verified, the tool that builds the `secretum` package included (SR-09). This is the only time Secretum downloads anything (SR-08); after installation it makes no network connection;
 - clears the macOS "hidden" flag on the `.pth` files of the environment. When the Secretum folder is under `~/Documents`, macOS can mark these files hidden, Python 3.13 then skips them and the command fails with `No module named 'secretum'`;
 - refuses an incomplete copy of Secretum, and checks that the installed code is the code of this copy;
 - links the `secretum` command into `~/.local/bin` and checks that it starts. The command ignores the `PYTHONPATH` and other `PYTHON*` variables of your account, which could make it load another copy of Secretum (SR-16);
@@ -53,7 +78,7 @@ Then check the installation:
 secretum --version
 ```
 
-## Uninstall
+## With the Terminal: uninstall
 
 ```
 scripts/install.sh --uninstall

@@ -12,11 +12,17 @@ Only a version with a signed tag and an approved validation summary report is a 
 
 - `new-study`, also offered as "New study…" at the end of the list of studies of Neutralise: a person creates a study by answering questions, confirmed with Touch ID (FR-79, SR-06, SR-07, SRS 0.9, risk assessment 0.14).
 - User guide page "Create a study".
+- `Secretum.app`: installs, updates and uninstalls Secretum without the Terminal and without uv on the Mac. Not signed by Apple during the beta: the installation guide explains how to allow it (TR-02, SRS 0.9, R-36, risk assessment 0.14, change control 0.8).
 
 ### Changed
 
 - Reasons why a study cannot be used are given: folders left out of the list, refused name, refused `study.toml`; Neutralise warns when participant numbers are not detected (FR-80, FR-67).
 - A study folder created in the Finder is restricted to mode 0700 instead of being refused (SR-02).
+
+### Fixed
+
+- Installer: the tool that builds the `secretum` package (hatchling) was downloaded without a version or a hash check. It is now locked in `uv.lock`, and the build runs without network access (SR-09).
+- Installer: a configuration file that cannot be used no longer prevents the choice of new folders given all together, and is no longer kept in silence when no question can be asked (TR-02).
 
 ## [0.1.0b2] - 2026-12-28
 

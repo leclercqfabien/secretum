@@ -22,6 +22,10 @@ dependencies = [
 secretum = "secretum.cli:entry"
 
 [dependency-groups]
+# What builds the secretum package during the installation. Locked here with its hashes,
+# installed first, then removed by scripts/install.sh: with an isolated build, uv would
+# download it without checking any hash (SR-09).
+build = ["hatchling==1.33.0"]
 dev = [
     "pytest",
     "ruff",
@@ -35,7 +39,7 @@ dev = [
 ]
 
 [build-system]
-requires = ["hatchling"]
+requires = ["hatchling==1.33.0"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
