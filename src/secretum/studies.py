@@ -1,0 +1,424 @@
+# SPDX-License-Identifier: EUPL-1.2
+# Copyright (c) Fabien Leclercq
+"""Studies of the data root: list them, and create one (FR-79, FR-80).
+
+A study is created by a person only (SR-07): the terms they type become the first
+version of the study denylist. The folder is prepared under a temporary name and
+renamed once complete, so a study exists whole or not at all, and an existing
+folder is never changed.
+
+Messages quote no term and no study name.
+"""
+
+import os
+import re
+import shutil
+import tempfile
+import time
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass, replace
+from pathlib import Path
+
+from secretum.codes import TWO_DIGIT_CATEGORIES
+from secretum.config import ConfigError, DataRootLayout, is_participant_pattern
+from secretum.detect.lists import Denylist, ListError, ListIssue, combine, parse_denylist
+from secretum.detect.normalise import normalise_term
+from secretum.environment import EnvironmentRefused
+from secretum.liststore import save_list
+from secretum.storage import atomic_write_bytes, sync_dir
+
+__all__ = [
+    "InvalidAnswer",
+    "StudyDraft",
+    "ask_study",
+    "check_new_name",
+    "create_study",
+    "find_studies",
+]
+
+ATTEMPTS = 3
+"""Times a question is asked again after an answer that cannot be used."""
+
+_DENYLIST_HEADER = """\
+# Denylist of the study: terms always replaced. One line per term:
+# term ; category ; code ; variant | variant
+"""
+_ALLOWLIST_HEADER = """\
+# Allowlist of the study: terms never replaced, one per line.
+"""
+_STUDY_CONFIG = """\
+# Settings of the study.
+# participant_pattern: shape of the participant numbers (N: a digit, A: a capital
+# letter), between straight quotes, for example "202-NN-NNN".
+"""
+
+
+class InvalidAnswer(Exception):
+    """An answer that cannot be used. The message says why and quotes nothing."""
+
+
+Term = tuple[str, str, tuple[str, ...]]
+"""Category, term and variants."""
+
+
+@dataclass(frozen=True)
+class StudyDraft:
+    """What a person typed for a new study."""
+
+    name: str
+    participant_pattern: str | None
+    terms: tuple[Term, ...]
+    already_common: int = 0
+    """Terms typed that the common denylist already holds: not written again."""
+
+
+# ---------------------------------------------------------------- existing studies
+
+
+def find_studies(layout: DataRootLayout) -> tuple[list[str], int]:
+    """The studies of the data root, and the number of folders set aside because they
+    have no ``denylist.txt`` or a name that is not a study name."""
+    names: list[str] = []
+    set_aside = 0
+    for folder in sorted(layout.root.iterdir()):
+        if folder.name.startswith(".") or folder in (layout.common, layout.logs):
+            continue
+        if not folder.is_dir():
+            continue
+        try:
+            is_study = layout.denylist(folder.name).is_file()
+        except ConfigError:
+            is_study = False
+        if is_study:
+            names.append(folder.name)
+        else:
+            set_aside += 1
+    return names, set_aside
+
+
+# ---------------------------------------------------------------- questions
+
+
+def check_new_name(layout: DataRootLayout, name: str) -> str:
+    """The name of a new study, or :class:`InvalidAnswer`."""
+    name = name.strip()
+    try:
+        folder = layout.study(name)
+    except ConfigError:
+        raise InvalidAnswer(
+            "the name must have 1 to 64 letters without accent, digits, dots, hyphens or"
+            " underscores, start with a letter or a digit, and hold no space"
+        ) from None
+    # APFS ignores letter case by default: compare without it everywhere.
+    taken = {entry.name.casefold() for entry in layout.root.iterdir()}
+    if folder.name.casefold() in taken:
+        raise InvalidAnswer("a folder of this name already exists; it was not changed")
+    return name
+
+
+_NO_VALUE = frozenset(
+    normalise_term(word)
+    for word in (
+        *("aucun", "aucune", "non", "n\u00e9ant", "rien", "sans", "sans objet", "s/o", "inconnu"),
+        *("non applicable", "none", "no", "nil", "nothing", "not applicable", "unknown"),
+        *("n/a", "n.a.", "n.a", "na"),
+    )
+)
+"""Answers that mean that there is nothing to give."""
+
+
+def _refuse_no_value(text: str) -> None:
+    if normalise_term(text) in _NO_VALUE:
+        raise InvalidAnswer("if there is nothing to give, leave the answer empty")
+
+
+_DASHES = re.compile("[\u2010-\u2015\u2212]")
+
+
+def _pattern(answer: str) -> str | None:
+    pattern = _DASHES.sub("-", answer.strip()).strip("\"'\u201c\u201d\u00ab\u00bb ")
+    if not pattern:
+        return None
+    _refuse_no_value(pattern)
+    pattern = pattern.replace("n", "N").replace("a", "A")  # not .upper(): "patients" is refused
+    # A word in capitals ("INCONNU") also holds N: a digit then a letter, nothing else.
+    word = pattern.isalpha() and re.search("N[B-MO-Z]", pattern) is not None
+    if not is_participant_pattern(pattern) or pattern.count("N") < 2 or word:
+        raise InvalidAnswer(
+            "the format must hold N for each digit, at least two, and may hold A for a"
+            " capital letter, digits, spaces, dots, hyphens, slashes or underscores, for"
+            " example 202-NN-NNN"
+        )
+    return pattern
+
+
+def _terms(category: str, answer: str) -> list[Term]:
+    """``term | variant ; term | variant``; a line break counts as a semicolon."""
+    found = []
+    for item in re.split(r"[;\r\n]+", answer):
+        forms = [" ".join(form.split()) for form in item.split("|")]
+        forms = [form for form in forms if form]
+        if not forms:
+            continue
+        for form in forms:
+            _refuse_no_value(form)
+            if form.startswith("#") or not any(char.isalnum() for char in form):
+                raise InvalidAnswer("a term must hold letters or digits, and not start with #")
+        found.append((category, forms[0], tuple(forms[1:])))
+    return found
+
+
+_SEVERAL = (
+    "Separate several with ; (a comma does not separate) and give the other spellings of a"
+    " term after |"
+)
+_QUESTIONS: tuple[tuple[str, str], ...] = (
+    (
+        "SPONSOR",
+        "Sponsor, as written in the documents."
+        f" {_SEVERAL}, for example: Velmorance Pharma | Velmorance",
+    ),
+    ("PRODUCT", f"Product: name, code, trade name. {_SEVERAL}."),
+    ("STUDY", f"Study: number and acronym, as written in the documents. {_SEVERAL}."),
+    ("SITE", f"Sites. {_SEVERAL}."),
+    (
+        "INVESTIGATOR",
+        f"Investigators. {_SEVERAL}, for example: Jean-Baptiste Petit | Pr Petit",
+    ),
+)
+
+Ask = Callable[[str], str]
+
+
+def _ask[T](ask: Ask, question: str, read: Callable[[str], T]) -> T:
+    """Ask until the answer can be used, at most :data:`ATTEMPTS` times."""
+    asked = question
+    reason = ""
+    for _ in range(ATTEMPTS):
+        try:
+            return read(ask(asked))
+        except InvalidAnswer as error:
+            reason = str(error)
+            asked = f"Not accepted: {reason}.\n\n{question}"
+    raise EnvironmentRefused(f"{reason}; no study was created")
+
+
+def ask_study(layout: DataRootLayout, ask: Ask, name: str | None = None) -> StudyDraft:
+    """Ask a person for the settings and the first terms of a new study."""
+    total = len(_QUESTIONS) + 2
+    if name is None:
+        name = _ask(
+            ask,
+            f"New study (1 of {total})\n\nName of the study folder, for example STUDY-99."
+            " Letters, digits, dots, hyphens and underscores, without space or accent.",
+            lambda answer: check_new_name(layout, answer),
+        )
+    else:
+        try:
+            name = check_new_name(layout, name)
+        except InvalidAnswer as error:
+            raise EnvironmentRefused(f"{error}; no study was created") from None
+    pattern = _ask(
+        ask,
+        f"New study (2 of {total})\n\nFormat of the participant numbers: N for a digit, A for"
+        " a capital letter, for example 202-NN-NNN. Leave empty if there is none: participant"
+        " numbers are then not detected.",
+        _pattern,
+    )
+    draft = StudyDraft(name, pattern, ())
+    common = _common_denylist(layout)
+    for number, (category, question) in enumerate(_QUESTIONS, start=3):
+
+        def read(answer: str, draft: StudyDraft = draft, category: str = category) -> StudyDraft:
+            typed = _terms(category, answer)
+            new = [term for term in typed if not _is_common(term, common)]
+            longer = replace(
+                draft,
+                terms=(*draft.terms, *new),
+                already_common=draft.already_common + len(typed) - len(new),
+            )
+            try:
+                _denylist(longer, common)
+            except ListError:
+                raise InvalidAnswer(
+                    "a spelling is given for two terms, or only some spellings of a term are"
+                    " in the common denylist"
+                ) from None
+            return longer
+
+        draft = _ask(
+            ask,
+            f"New study ({number} of {total})\n\n{question} Leave empty if there is none.",
+            read,
+        )
+    return draft
+
+
+# ---------------------------------------------------------------- creation
+
+
+def _codes(category: str, count: int, taken: set[str]) -> list[str]:
+    """Free codes for *count* terms. A sponsor, product or study named alone gets the
+    code without a number, as in ``{SPONSOR}``."""
+    plain = f"{{{category}}}"
+    if count == 1 and category not in TWO_DIGIT_CATEGORIES and plain not in taken:
+        return [plain]
+    width = 2 if category in TWO_DIGIT_CATEGORIES else 4
+    codes: list[str] = []
+    for number in range(1, 10**width):
+        if len(codes) == count:
+            break
+        code = f"{{{category}_{number:0{width}d}}}"
+        if code not in taken:
+            codes.append(code)
+    if len(codes) < count:
+        raise EnvironmentRefused("too many terms in one category; no study was created")
+    return codes
+
+
+def _common_denylist(layout: DataRootLayout) -> Denylist:
+    path = layout.denylist()
+    if not path.exists():
+        return Denylist(())
+    try:
+        return parse_denylist(path.read_bytes(), "common/denylist.txt")
+    except OSError:
+        raise EnvironmentRefused("the common denylist cannot be read") from None
+
+
+def _spellings(term: Term) -> dict[str, str]:
+    """The spellings of a term by normalised form, each once, the term itself first."""
+    _, name, variants = term
+    found: dict[str, str] = {}
+    for form in (name, *variants):
+        found.setdefault(normalise_term(form), form)
+    return found
+
+
+def _is_common(term: Term, common: Denylist) -> bool:
+    """Whether one line of the common denylist holds every spelling of *term*."""
+    keys = _spellings(term).keys()
+    return any(keys <= {normalise_term(form) for form in entry.forms} for entry in common.entries)
+
+
+def _denylist(draft: StudyDraft, common: Denylist) -> tuple[bytes, int]:
+    """The first study denylist, valid with the common one, and its number of terms.
+
+    A term of the common denylist is not written again. A spelling given for two terms
+    is refused (:class:`ListError`), also when the terms are the same, never dropped:
+    restore could put back the wrong name.
+    """
+    seen: set[str] = set()
+    kept: list[Term] = []
+    for term in draft.terms:
+        if _is_common(term, common):
+            continue
+        forms = _spellings(term)
+        if not seen.isdisjoint(forms):
+            raise ListError([ListIssue("study denylist", 0, "one spelling for two terms")])
+        seen.update(forms)
+        name, *variants = forms.values()
+        kept.append((term[0], name, tuple(variants)))
+    taken = {entry.code for entry in common.entries}
+    lines: list[str] = []
+    for category in dict.fromkeys(category for category, _, _ in kept):
+        group = [item for item in kept if item[0] == category]
+        for (_, name, others), code in zip(group, _codes(category, len(group), taken), strict=True):
+            line = f"{name} ; {category} ; {code}"
+            lines.append(line + (f" ; {' | '.join(others)}" if others else ""))
+    data = (_DENYLIST_HEADER + "".join(f"{line}\n" for line in lines)).encode("utf-8")
+    combine([common, parse_denylist(data, "study denylist")], [])
+    return data, len(lines)
+
+
+_PREFIX = ".new-study-"
+_STALE_SECONDS = 3600
+
+
+def _remove_unfinished(layout: DataRootLayout) -> None:
+    """Remove the temporary folders that a crash left behind: they can hold terms.
+
+    One less than an hour old may belong to a creation in progress."""
+    limit = time.time() - _STALE_SECONDS
+    for folder in layout.root.glob(f"{_PREFIX}*"):
+        try:
+            if not folder.is_symlink() and folder.is_dir() and folder.stat().st_mtime < limit:
+                shutil.rmtree(folder)
+        except OSError:
+            continue
+
+
+def create_study(layout: DataRootLayout, draft: StudyDraft) -> int:
+    """Create the study folder (mode 0700) with its lists and settings.
+
+    Returns the number of terms of its denylist. Raises
+    :class:`~secretum.environment.EnvironmentRefused` and leaves nothing behind if
+    the study cannot be created.
+    """
+    try:
+        check_new_name(layout, draft.name)
+    except InvalidAnswer as error:
+        raise EnvironmentRefused(f"{error}; no study was created") from None
+    try:
+        data, count = _denylist(draft, _common_denylist(layout))
+    except ListError as error:
+        raise EnvironmentRefused(f"{error}; no study was created") from None
+    _remove_unfinished(layout)
+    settings = _STUDY_CONFIG
+    if draft.participant_pattern is not None:
+        settings += f'participant_pattern = "{draft.participant_pattern}"\n'
+    try:
+        folder = Path(tempfile.mkdtemp(dir=layout.root, prefix=_PREFIX))  # mode 0700
+    except OSError:
+        raise EnvironmentRefused("the study folder cannot be created") from None
+    try:
+        save_list(folder / "denylist.txt", f"{draft.name}/denylist.txt", data, is_denylist=True)
+        save_list(
+            folder / "allowlist.txt",
+            f"{draft.name}/allowlist.txt",
+            _ALLOWLIST_HEADER.encode("utf-8"),
+            is_denylist=False,
+        )
+        atomic_write_bytes(folder / "study.toml", settings.encode("utf-8"))
+        target = layout.study(draft.name)
+        if os.path.lexists(target):
+            raise FileExistsError
+        folder.rename(target)
+        sync_dir(layout.root)
+    except (OSError, ListError):
+        raise EnvironmentRefused("the study folder cannot be created") from None
+    finally:
+        if folder.exists():
+            shutil.rmtree(folder, ignore_errors=True)
+    return count
+
+
+def summary(draft: StudyDraft) -> Sequence[str]:
+    """What the creation will do, shown before the authentication: counts, no term."""
+    counts = [
+        f"{sum(1 for category, _, _ in draft.terms if category == wanted)} {label}"
+        for wanted, label in (
+            ("SPONSOR", "sponsor"),
+            ("PRODUCT", "product"),
+            ("STUDY", "study"),
+            ("SITE", "site"),
+            ("INVESTIGATOR", "investigator"),
+        )
+    ]
+    pattern = draft.participant_pattern
+    common = (
+        [f"- Already in the common denylist, not written again: {draft.already_common} term(s)."]
+        if draft.already_common
+        else []
+    )
+    return [
+        f"- Study folder: {draft.name}, in the data folder. No existing folder is changed.",
+        f"- First denylist, terms always replaced: {', '.join(counts)} term(s).",
+        *common,
+        "- Participant numbers: "
+        + (
+            f"format {pattern}."
+            if pattern is not None
+            else "no format given, so they are NOT detected."
+        ),
+    ]

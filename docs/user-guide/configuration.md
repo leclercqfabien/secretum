@@ -44,7 +44,7 @@ Before a command processes data, Secretum runs these checks, in this order. Each
 1. **Separate folders (SR-03).** None of the three folders may be the same as another or inside another. The comparison follows symbolic links and ignores case, as APFS does.
 2. **No iCloud Drive for the data root (SR-03).** The data root is refused inside iCloud Drive (`~/Library/Mobile Documents/`), and inside `~/Desktop` or `~/Documents` when "Desktop & Documents Folders" is synchronised.
 3. **FileVault on (SR-02).** Secretum runs `fdesetup status`, which needs no administrator rights. Only "FileVault is On." is accepted. FileVault off, encryption or decryption in progress, or any unexpected answer, refuses the command. On a system other than macOS, the state cannot be confirmed and every command is refused.
-4. **Private data root (SR-02).** The data root, `common/` and `logs/` are created with mode 0700. If they already exist, they must be real folders (not symbolic links), belong to the current user and give no access to other users. Otherwise Secretum stops and asks you to run `chmod 700` on the folder.
+4. **Private data root (SR-02).** The data root, `common/` and `logs/` are created with mode 0700. A study folder made in the Finder is restricted to mode 0700 at its first run. If the folders above already exist, they must be real folders (not symbolic links), belong to the current user and give no access to other users. Otherwise Secretum stops and asks you to run `chmod 700` on the folder.
 
 ## No network
 

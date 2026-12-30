@@ -39,7 +39,7 @@ Les codes ont la forme `{SPONSOR}`, `{PRODUCT}`, `{STUDY}`, `{SITE_01}`, `{INVES
 
 ```
 src/secretum/
-  cli.py            point d'entrée : propose | neutralise | check | restore | purge
+  cli.py            point d'entrée : propose | neutralise | check | restore | purge | new-study
   io/               lecture/écriture docx, xlsx, csv, texte (conserver mise en forme, parties masquées, métadonnées)
   detect/           denylist, allowlist, patterns (regex), presidio (+ spaCy fr), edspseudo (optionnel, v1.1)
   propose/          propositions de denylist/allowlist par Ollama (suggestions seulement)

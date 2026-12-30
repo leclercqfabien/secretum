@@ -8,6 +8,16 @@ Only a version with a signed tag and an approved validation summary report is a 
 
 ## [Unreleased]
 
+### Added
+
+- `new-study`, also offered as "New study…" at the end of the list of studies of Neutralise: a person creates a study by answering questions, confirmed with Touch ID (FR-79, SR-06, SR-07, SRS 0.9, risk assessment 0.14).
+- User guide page "Create a study".
+
+### Changed
+
+- Reasons why a study cannot be used are given: folders left out of the list, refused name, refused `study.toml`; Neutralise warns when participant numbers are not detected (FR-80, FR-67).
+- A study folder created in the Finder is restricted to mode 0700 instead of being refused (SR-02).
+
 ## [0.1.0b2] - 2026-12-28
 
 Corrections after the installation trial on the reference Mac. Not a validated version.

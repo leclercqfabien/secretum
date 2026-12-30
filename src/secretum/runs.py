@@ -20,7 +20,7 @@ from pathlib import Path, PurePath
 
 from secretum import __version__
 from secretum.config import DataRootLayout
-from secretum.environment import EnvironmentRefused, ensure_private_dir
+from secretum.environment import EnvironmentRefused, ensure_private_dir, restrict_to_owner
 from secretum.storage import atomic_write_bytes, sync_dir
 
 __all__ = [
@@ -94,6 +94,7 @@ def _reserve(layout: DataRootLayout, run_id: str) -> bool:
 def create_run(layout: DataRootLayout, study: str, today: date) -> tuple[str, Path]:
     """Create the folder of a new run and return its ID and path."""
     runs = layout.runs(study)
+    restrict_to_owner(layout.study(study))
     ensure_private_dir(layout.study(study), "study folder")
     ensure_private_dir(runs, "runs folder")
     for _ in range(100):
