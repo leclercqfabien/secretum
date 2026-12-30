@@ -81,12 +81,36 @@ def test_a_country_is_not_proposed_as_a_place(text: str, span: str) -> None:
         ("Jordan est venu", "Jordan"),
         ("Maurice est venu", "Maurice"),
         ("né en Île-de-France", "Île-de-France"),  # a region
-        ("né à Lyon, France", "Lyon, France"),  # not the whole span
+        ("MARTIN, France, infirmière", "MARTIN, France"),
         ("né à Toulouse", "Toulouse"),
     ],
 )
 def test_names_cities_and_regions_are_still_proposed(text: str, span: str) -> None:
     assert _found(text, (span, "LOCATION")) == [span]
+
+
+@pytest.mark.req("FR-77")
+@pytest.mark.parametrize(
+    ("text", "span", "left"),
+    [
+        ("né à Lyon, France", "Lyon, France", ["Lyon"]),
+        ("à Lyon (France).", "Lyon (France", ["Lyon"]),
+        ("in Rouen, France, and Ghent, Belgium", "Rouen, France, and Ghent, Belgium",
+         ["Rouen", "and Ghent"]),
+        ("in Ghent / Belgium", "Ghent / Belgium", ["Ghent"]),
+        ("in France, Belgium and Spain", "France, Belgium", []),
+        ("in St. Gallen, Switzerland", "St. Gallen, Switzerland", ["St. Gallen"]),
+        ("à Villeurbanne, Rhône", "Villeurbanne, Rhône", ["Villeurbanne, Rhône"]),
+        # A town of the French list just before: not a surname in capitals (FR-82).
+        ("69003 LYON, France", "LYON, France", ["LYON"]),
+        ("à Lyon France en mai", "Lyon France", ["Lyon"]),
+    ],
+)  # fmt: skip
+def test_the_country_of_a_longer_place_is_kept(text: str, span: str, left: list[str]) -> None:
+    empty, allowlist, _ = combine([], [])
+    detector = Detector(empty, allowlist, ner=Model((span, "LOCATION")), french_places=True)
+    places = [d for d in detector.detect(text).detections if d.category == "LOCATION"]
+    assert [text[d.start : d.end] for d in places] == left
 
 
 @pytest.mark.req("FR-77")

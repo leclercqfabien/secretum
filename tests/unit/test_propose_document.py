@@ -102,3 +102,10 @@ def test_the_terms_of_the_study_are_not_proposed_again() -> None:
 def test_nothing_is_proposed_for_a_plain_text() -> None:
     proposal = _propose("The dose is given in the morning, with water.\n")
     assert proposal == Proposal((), ("en",))
+
+
+@pytest.mark.req("FR-77")
+@pytest.mark.req("FR-84")
+def test_a_country_is_never_proposed() -> None:
+    text = "Sponsor: France\nSite: Germany\nSite: Clinique du Lac, Vauban, Spain\n"
+    assert [item.term for item in _propose(text).candidates] == ["Clinique du Lac"]

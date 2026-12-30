@@ -3,8 +3,9 @@
 """Country names, which are not proposed as places (FR-77, decision of 28/12/2026).
 
 A closed list, in French and in English. It applies to a place proposed by the
-language model whose whole span is a country: denylists, patterns, name columns and
-terms added in the review are never filtered.
+language model, whole or in part ("Lyon, France" is "Lyon"), and to a value beside a
+label (FR-83): denylists, patterns, name columns and terms added in the review are
+never filtered.
 
 Safeguard: a country can also be a first name or a surname ("Mme France", "France
 Martin", "MARTIN France"). The proposal is kept when what stands beside it looks like
@@ -17,11 +18,12 @@ which is also the name of hospitals.
 """
 
 import re
+from collections.abc import Sequence
 
 from secretum.detect.common_words import after_title
 from secretum.detect.normalise import normalise_term
 
-__all__ = ["COUNTRIES", "is_country"]
+__all__ = ["COUNTRIES", "is_country", "names_a_country", "without_countries"]
 
 _FRENCH = """
 Afghanistan|Afrique du Sud|Albanie|Algérie|Allemagne|Andorre|Angola|Antigua-et-Barbuda
@@ -120,17 +122,29 @@ def _after_a_name(before: str) -> bool:
     return len(name) > 1 and name.isupper() and _key(name) not in COUNTRIES
 
 
-def is_country(text: str, start: int, end: int, persons: list[tuple[int, int]]) -> bool:
+def names_a_country(value: str) -> bool:
+    """True if *value*, alone in its cell or after its label, is a country."""
+    return _key(value) in COUNTRIES
+
+
+Span = tuple[int, int]
+
+
+def is_country(
+    text: str, start: int, end: int, persons: Sequence[Span], places: Sequence[Span] = ()
+) -> bool:
     """True if the place ``text[start:end]`` is only a country, used as such.
 
-    *persons* are the spans that the model takes for persons in *text*.
+    *persons* are the spans that the model takes for persons in *text*, *places* those
+    of the French towns and hospitals (FR-82): "LYON, France" is a town, not a surname.
     """
     if _key(text[start:end]) not in COUNTRIES:
         return False
     before, after = text[max(0, start - 40) : start], text[end : end + 40]
     if after_title(before) or _INITIAL_BEFORE.search(before) or before.endswith("-"):
         return False
-    if _after_a_name(before):
+    after_place = any(e <= start and not text[e:start].strip(" \u00a0\u202f,;(") for _, e in places)
+    if not after_place and _after_a_name(before):
         return False
     if any(
         (s < end and start < e) or not text[min(e, end) : max(s, start)].strip(" \u00a0\u202f")
@@ -140,3 +154,37 @@ def is_country(text: str, start: int, end: int, persons: list[tuple[int, int]]) 
     following = _NEXT_WORD.match(after)
     # A word in capitals or with an initial capital: "France Martin".
     return following is None or not following.group(1)[0].isupper()
+
+
+_PIECE = re.compile(r"[^,;()/\n]+")
+
+
+def without_countries(
+    text: str, start: int, end: int, persons: Sequence[Span], places: Sequence[Span] = ()
+) -> list[Span]:
+    """The place ``text[start:end]`` without the countries that it names: "Lyon, France"
+    is "Lyon" (FR-77). What stands between two countries stays in one piece.
+
+    A country is told apart by a comma, a bracket, a slash or a line break, or by a French
+    town just before it ("Lyon France"): "Île-de-France" is whole.
+    """
+    countries: list[Span] = []
+    for match in _PIECE.finditer(text, start, end):
+        s, e = _trimmed(text, *match.span())
+        town = max((pe for ps, pe in places if ps == s and pe < e), default=s)
+        s, e = _trimmed(text, town, e)
+        if s < e and is_country(text, s, e, persons, places):
+            countries.append((s, e))
+    if not countries:
+        return [(start, end)]
+    edges = [start, *(edge for span in countries for edge in span), end]
+    rest = (_trimmed(text, s, e) for s, e in zip(edges[::2], edges[1::2], strict=True))
+    return [(s, e) for s, e in rest if s < e]
+
+
+def _trimmed(text: str, start: int, end: int) -> Span:
+    while start < end and not text[start].isalnum():
+        start += 1
+    while start < end and not text[end - 1].isalnum():
+        end -= 1
+    return start, end

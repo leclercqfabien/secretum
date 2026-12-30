@@ -25,6 +25,7 @@ Only a version with a signed tag and an approved validation summary report is a 
 
 - **Review: a name or place found by the language model alone, or an ambiguous French town, needs a decision.** Its Decision cell is yellow; nothing is exported while one is empty. Before, a line without a decision was accepted. The other proposals are still accepted without a decision (FR-40, SRS Q4 revised, R-23, risk assessment 0.14).
 - The review file is sorted by category (FR-40).
+- Country names stay in clear text also at the end of a longer place: only "Lyon" is replaced in "Lyon, France" (FR-77).
 - The last run number is kept in one hidden file, `.last-run`, instead of the folder `run-numbers/`, which is taken over at the first run, then removed (FR-22).
 - Content of the releases: the review and the studies in the window of `Secretum.app`, and the additions to the lists proposed from the review (FR-14, FR-75), are brought forward to the beta (SRS section 1.3).
 - Job titles ("Urologist") and the titles of annexes and numbered headings ("Annex B. Example") are no longer proposed as names; "Change" is no longer taken for the town of Changé (FR-74, FR-82).

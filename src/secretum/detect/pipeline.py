@@ -28,8 +28,8 @@ from secretum.detect.common_words import (
     is_common_word,
     only_titles,
 )
-from secretum.detect.countries import is_country
-from secretum.detect.french_places import HOSPITAL_METHOD, detect_french_places
+from secretum.detect.countries import without_countries
+from secretum.detect.french_places import HOSPITAL_METHOD, TOWN_METHOD, detect_french_places
 from secretum.detect.labels import (
     LABEL_METHOD,
     SHORT_LABEL_METHOD,
@@ -283,10 +283,16 @@ class Detector:
         if cached is None:
             found = [d for d in ner.detect(text) if not is_common_word(text, d.start, d.end)]
             persons = [(d.start, d.end) for d in found if d.category == "PERSON"]
+            towns = detect_french_places(text) if self.french_places else []
+            places = [(d.start, d.end) for d in towns if d.method in (TOWN_METHOD, HOSPITAL_METHOD)]
             cached = self._ner_cache[text] = [
-                d
+                replace(d, start=start, end=end)
                 for d in found
-                if d.category != "LOCATION" or not is_country(text, d.start, d.end, persons)
+                for start, end in (
+                    without_countries(text, d.start, d.end, persons, places)
+                    if d.category == "LOCATION"
+                    else [(d.start, d.end)]
+                )
             ]
         return list(cached)
 

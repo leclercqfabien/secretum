@@ -20,6 +20,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 
 from secretum.detect.common_words import is_job, only_titles
+from secretum.detect.countries import names_a_country
 from secretum.detect.matching import Detection
 from secretum.detect.normalise import normalise_term
 from secretum.detect.patterns import NULL_MARKERS
@@ -368,8 +369,8 @@ def labelled_terms(
         title = _TITLE.match(value.strip()) if label.kind == _PERSON else None
         value = value.strip()[title.end() :] if title else value
         name = _accept(_segment(value), label.kind, usual, column=column)
-        if name is None:
-            return
+        if name is None or (label.kind != _PERSON and names_a_country(name)):
+            return  # "Site: Germany" (FR-77)
         forms = short_forms(name) if label.kind == _ORGANISATION else []
         for form in (name, *forms):
             if not all_usual(form, usual):
