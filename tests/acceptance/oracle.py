@@ -10,7 +10,8 @@
 - ``occurrences()`` counts a value in those texts, as written in the ground truth,
   with the spacing tolerance of FR-06 and word boundaries.
 - ``read_review()`` and ``decide()`` read and fill in the review file, as a person
-  does in Numbers or Excel (user guide, review file).
+  does in Numbers or Excel (user guide, review file): a yellow decision cell must be
+  filled in before the review is applied (FR-40, decision of 30/12/2026).
 """
 
 from __future__ import annotations
@@ -26,7 +27,7 @@ from pathlib import Path
 
 import openpyxl
 
-from tests.acceptance.host import CIP_FIXTURES, FIXTURES
+from tests.acceptance.host import CIP_FIXTURES, FIXTURES, needs_decision
 
 CODE = re.compile(r"\{[A-Z]+(?:_\d+)?\}")
 TWO_DIGIT_CATEGORIES = {"SITE", "INVESTIGATOR"}
@@ -201,17 +202,31 @@ REVIEW_COLUMNS = [
 
 
 def read_review(path: Path) -> list[dict[str, object]]:
+    """Rows of the review file; ``Needs decision`` says whether the Decision cell is
+    coloured, that is, whether the row must be decided before the review is applied."""
     book = openpyxl.load_workbook(path)
     sheet = book["Review"]
-    rows = list(sheet.iter_rows(values_only=True))
-    assert list(rows[0]) == REVIEW_COLUMNS
-    return [dict(zip(REVIEW_COLUMNS, row, strict=True)) for row in rows[1:]]
+    rows = list(sheet.iter_rows())
+    assert [cell.value for cell in rows[0]] == REVIEW_COLUMNS
+    decision = REVIEW_COLUMNS.index("Decision")
+    return [
+        {
+            **dict(zip(REVIEW_COLUMNS, (cell.value for cell in row), strict=True)),
+            "Needs decision": needs_decision(row[decision]),
+        }
+        for row in rows[1:]
+    ]
 
 
 def decide(
-    path: Path, decisions: dict[str, str], additions: tuple[tuple[str, str], ...] = ()
+    path: Path,
+    decisions: dict[str, str],
+    additions: tuple[tuple[str, str], ...] = (),
+    rest: str | None = "accept",
 ) -> None:
-    """Fill in the Decision column by value, and the Add sheet, then save."""
+    """Fill in the Decision column by value, and the Add sheet, then save. A coloured
+    decision cell left empty by ``decisions`` gets ``rest`` (by default ``accept``, as a
+    person who accepts what they must decide); ``rest=None`` leaves it empty."""
     book = openpyxl.load_workbook(path)
     sheet = book["Review"]
     header = [cell.value for cell in sheet[1]]
@@ -220,9 +235,12 @@ def decide(
     found = set()
     for row in range(2, sheet.max_row + 1):
         value = sheet.cell(row, value_column).value
+        cell = sheet.cell(row, decision_column)
         if value in decisions:
-            sheet.cell(row, decision_column).value = decisions[value]
+            cell.value = decisions[value]
             found.add(value)
+        elif rest is not None and cell.value is None and needs_decision(cell):
+            cell.value = rest
     assert found == set(decisions), "a value to decide is not in the review file"
     add = book["Add"]
     for term, category in additions:

@@ -122,6 +122,41 @@ def test_invalid_review_file_stops_the_run(host: Host, change: str) -> None:
     assert denylisted not in result.output and other not in result.output
 
 
+MODEL_ONLY = re.compile(r"presidio:(PERSON|LOCATION)")
+
+
+@pytest.mark.req("FR-40")
+@pytest.mark.req("SR-04")
+def test_names_found_by_the_model_alone_need_a_decision(host: Host) -> None:
+    """FR-40 (decision of 30/12/2026): a person or place found only by the language
+    model has a yellow decision cell; the first step gives their number, and the
+    decisions are refused, without any value in the message, while one is empty. A
+    row found by a pattern or the denylist may stay empty (accepted)."""
+    source = host.add_source(NARRATIVE)
+    first = host.run("neutralise", "--json", "--study", STUDY, source)
+    assert first.status == OK, first.summary
+    (run_id,) = host.run_ids()
+    review = _review(host, run_id)
+    rows = read_review(review)
+    yellow = [r for r in rows if r["Needs decision"]]
+    assert yellow, "precondition: the narrative has names found by the model alone"
+    for row in rows:
+        methods = str(row["Methods"]).split(", ")
+        if all(MODEL_ONLY.fullmatch(m) for m in methods):
+            assert row["Needs decision"], f"a {row['Category']} found by the model alone"
+        if any(m.startswith(("pattern:", "denylist")) for m in methods):
+            assert not row["Needs decision"], f"a {row['Category']} found by {methods}"
+    assert str(len(yellow)) in first.output, "the first step gives the number to decide"
+    before = review.read_bytes()
+    refused = host.second_step(run_id, decide_yellow=False)
+    assert refused.status not in (OK, FINDINGS), "an empty yellow cell refuses the review"
+    assert host.outputs_of(run_id) == []
+    assert review.read_bytes() == before
+    for row in yellow:
+        assert str(row["Value"]) not in refused.output, "no value in the message"
+    assert host.second_step(run_id).status == OK, "once decided, the review is applied"
+
+
 @pytest.mark.req("FR-40")
 @pytest.mark.req("FR-49")
 @pytest.mark.parametrize("change", ["lists", "source copy", "participant pattern"])

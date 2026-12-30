@@ -27,6 +27,7 @@ import time
 from dataclasses import dataclass
 from pathlib import Path
 
+import openpyxl
 import pytest
 
 REPO = Path(__file__).resolve().parents[2]
@@ -225,8 +226,15 @@ class Host:
         assert len(new) == 1, "the first step shall create exactly one run"
         return new.pop()
 
-    def second_step(self, run_id: str, **env: str) -> Result:
-        """``neutralise --run``: apply the decisions, replace, check, export."""
+    def second_step(self, run_id: str, decide_yellow: bool = True, **env: str) -> Result:
+        """``neutralise --run``: apply the decisions, replace, check, export.
+
+        As the person at the Mac, write ``accept`` first in every yellow decision cell
+        that is still empty (FR-40: such rows need a decision, decision of 30/12/2026),
+        unless ``decide_yellow`` is false. Other empty decisions stay empty (accepted)."""
+        if decide_yellow:
+            for review in self.data.glob(f"*/runs/{run_id}/review.xlsx"):
+                accept_yellow_cells(review)
         return self.run_at_terminal("neutralise", "--run", run_id, env=env)
 
     def outputs_of(self, run_id: str) -> list[Path]:
@@ -237,3 +245,27 @@ class Host:
         if not log.exists():
             return []
         return [json.loads(line) for line in log.read_text("utf-8").splitlines() if line]
+
+
+def needs_decision(cell: object) -> bool:
+    """A coloured (yellow) decision cell must be filled in (FR-40, user guide)."""
+    fill = getattr(cell, "fill", None)
+    return fill is not None and fill.fill_type is not None
+
+
+def accept_yellow_cells(review: Path) -> int:
+    """Write ``accept`` in the empty yellow decision cells of a review file, as a person
+    in Numbers or Excel; return how many were filled in."""
+    book = openpyxl.load_workbook(review)
+    sheet = book["Review"]
+    header = [cell.value for cell in sheet[1]]
+    column = header.index("Decision") + 1
+    filled = 0
+    for row in range(2, sheet.max_row + 1):
+        cell = sheet.cell(row, column)
+        if cell.value is None and needs_decision(cell):
+            cell.value = "accept"
+            filled += 1
+    if filled:
+        book.save(review)
+    return filled
