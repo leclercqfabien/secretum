@@ -324,10 +324,6 @@ def test_log_records_both_steps_without_file_or_study_name(runs: Runs, name: str
 # Default decisions (FR-40: a row without a decision is accepted) ----------------------
 
 DEFAULT_PATH = ["patient-information-sheet.docx", CIP_SOURCE.name]
-CIP_DEFAULT_CHECK_FAILS = pytest.mark.xfail(
-    strict=True,
-    reason="with every proposal accepted, detections away from any code fail the check",
-)
 
 
 def _style_names(path: Path) -> set[str]:
@@ -352,13 +348,7 @@ def test_default_decisions_leave_names_without_data_unchanged(runs: Runs, name: 
 @pytest.mark.req("FR-40")
 @pytest.mark.req("FR-41")
 @pytest.mark.req("FR-47")
-@pytest.mark.parametrize(
-    "name",
-    [
-        pytest.param(n, marks=CIP_DEFAULT_CHECK_FAILS) if n == CIP_SOURCE.name else n
-        for n in DEFAULT_PATH
-    ],
-)
+@pytest.mark.parametrize("name", DEFAULT_PATH)
 def test_default_decisions_pass_the_check_and_export(runs: Runs, name: str) -> None:
     done = runs[name]
     assert done.second.status == OK, "every proposal accepted: the check passes"
