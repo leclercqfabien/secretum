@@ -11,7 +11,12 @@ import sys
 from pathlib import Path
 from typing import Protocol
 
-__all__ = ["Host", "UnsupportedHost", "current_host"]
+__all__ = ["AuthenticationCancelled", "Host", "UnsupportedHost", "current_host"]
+
+
+class AuthenticationCancelled(Exception):
+    """The person cancelled the authentication shown by the system: a refusal that they
+    chose, so it needs no message."""
 
 
 class Host(Protocol):
@@ -26,7 +31,9 @@ class Host(Protocol):
         ...
 
     def authenticate_user(self, reason: str) -> bool:
-        """Return True only if the system authenticated the user (Touch ID, SR-06)."""
+        """Return True only if the system authenticated the user (Touch ID, SR-06).
+
+        Raises AuthenticationCancelled if the system says that the person cancelled."""
         ...
 
 

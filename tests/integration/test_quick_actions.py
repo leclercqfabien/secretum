@@ -20,7 +20,9 @@ import pytest
 from secretum import runner
 from secretum.check import CheckResult, Finding
 from secretum.cli import main
-from secretum.exitcodes import ExitStatus
+from secretum.exitcodes import RESULT_SHOWN, ExitStatus
+from secretum.host import AuthenticationCancelled
+from secretum.host.dialog import DialogError
 from secretum.io.docx import WordPackage
 from secretum.restore import codes_in
 from tests.integration.test_neutralise_command import (  # noqa: F401
@@ -48,6 +50,8 @@ class FakeDialogs:
         self.shown: list[str] = []
         self.choices: list[Sequence[str]] = []
         self.reports: list[tuple[str, bool]] = []
+        self.titles: list[str] = []
+        self.can_show = True
         self.revealed: list[Path] = []
         self.events: list[str] = []
 
@@ -63,9 +67,11 @@ class FakeDialogs:
         self.choices.append(list(items))
         return self.choice
 
-    def report(self, title: str, text: str, *, success: bool) -> None:
+    def report(self, title: str, text: str, *, success: bool) -> bool:
         self.reports.append((text, success))
+        self.titles.append(title)
         self.events.append("reported")
+        return self.can_show
 
     def reveal(self, path: Path) -> None:
         self.revealed.append(path)
@@ -139,8 +145,8 @@ def test_cancelled_dialog_or_authentication_refuses(
     assert status == ExitStatus.NOT_CONFIRMED
     assert not (home / "IA/Confidentiel/restored").exists()
     assert len(host.reasons) == (1 if confirm else 0), "no authentication after a cancel"
-    ((_, success),) = dialogs.reports
-    assert not success
+    # A cancelled dialog needs no message, a failed authentication does (FR-81).
+    assert [success for _, success in dialogs.reports] == ([False] if confirm else [])
 
 
 @pytest.mark.req("SR-07")
@@ -204,6 +210,87 @@ def test_no_study_chosen_does_nothing(home: Path) -> None:  # noqa: F811
     shutil.rmtree(home / "IA/Secretum/STUDY-99")
     status, summary = _finder(["check", str(home / NARRATIVE)], home, FakeDialogs())
     assert status == ExitStatus.REFUSED and "no study" in str(summary["message"])
+
+
+class CancellingHost(FakeHost):
+    """The person cancels Touch ID."""
+
+    def authenticate_user(self, reason: str) -> bool:
+        raise AuthenticationCancelled
+
+
+def _error_output(
+    argv: list[str],
+    home: Path,  # noqa: F811
+    dialogs: FakeDialogs,
+    host: FakeHost,
+) -> tuple[int, str]:
+    err = io.StringIO()
+    status = main(
+        [*argv, "--dialog"],
+        environ={"LANG": "en_GB.UTF-8"},
+        home=home,
+        host=host,
+        stdout=io.StringIO(),
+        stderr=err,
+        stdin=io.StringIO(),
+        dialogs=dialogs,
+    )
+    return status, err.getvalue()
+
+
+@pytest.mark.req("FR-81")
+@pytest.mark.req("SR-06")
+def test_a_cancel_shows_no_message(home: Path) -> None:  # noqa: F811
+    """Trial of 30/12/2026: a cancelled "New study" was reported as an error."""
+    _, returned = _returned(home)
+    document = str(home / NARRATIVE)
+    for argv, dialogs, host in (
+        (["neutralise", document], FakeDialogs(choice=None), FakeHost()),
+        (["check", document], FakeDialogs(choice=None), FakeHost()),
+        (["neutralise", document], FakeDialogs(choice="New study…"), FakeHost()),
+        (["restore", str(returned)], FakeDialogs(confirm=False), FakeHost()),
+        (["restore", str(returned)], FakeDialogs(), CancellingHost()),
+    ):
+        status, err = _error_output(argv, home, dialogs, host)
+        assert status == ExitStatus.NOT_CONFIRMED
+        assert dialogs.events == []
+        assert err.endswith(RESULT_SHOWN + "\n")
+    log = (home / "IA/Secretum/logs/secretum.log").read_text(encoding="utf-8")
+    assert "human-only operation not confirmed" in log.splitlines()[-1]
+
+
+@pytest.mark.req("FR-81")
+def test_a_failure_is_shown_once_in_a_short_alert(home: Path) -> None:  # noqa: F811
+    _, returned = _returned(home)
+    dialogs, host = FakeDialogs(), FakeHost(authenticated=False)
+    status, err = _error_output(["restore", str(returned)], home, dialogs, host)
+    assert status == ExitStatus.NOT_CONFIRMED and err.endswith(RESULT_SHOWN + "\n")
+    assert dialogs.titles == ["Secretum – human-only operation not confirmed"]
+    ((text, success),) = dialogs.reports
+    assert not success and text.count("\n") == 0 and "SR-06" not in text
+    assert "Notice of use" not in text
+    copy = home / "review.xlsx"
+    copy.write_bytes(b"x")
+    dialogs = FakeDialogs()
+    _error_output(["neutralise", "--review-file", str(copy)], home, dialogs, FakeHost())
+    assert dialogs.reports[0][0] == (
+        "Select the file review.xlsx of a run folder, saved under its own name.\n"
+        "Nothing was applied."
+    )
+
+
+@pytest.mark.req("FR-81")
+def test_a_result_that_cannot_be_shown_is_left_to_macos(home: Path) -> None:  # noqa: F811
+    class Broken(FakeDialogs):
+        def choose(self, title: str, prompt: str, items: Sequence[str]) -> str | None:
+            raise DialogError
+
+    dialogs = Broken()
+    dialogs.can_show = False
+    status, err = _error_output(["check", str(home / NARRATIVE)], home, dialogs, FakeHost())
+    assert status == ExitStatus.NOT_CONFIRMED and RESULT_SHOWN not in err
+    assert dialogs.reports == [("macOS could not show the dialog.\nNothing was done.", False)]
 
 
 @pytest.mark.req("SR-06")
@@ -369,7 +456,8 @@ def test_a_pages_document_is_refused_before_any_dialog(home: Path) -> None:  # n
         assert status == ExitStatus.REFUSED
         assert dialogs.shown == [] and dialogs.choices == [] and host.reasons == []
         ((text, success),) = dialogs.reports
-        assert not success and text.startswith("unsupported file format: Pages documents")
+        assert not success and text.startswith("Pages documents")
+        assert dialogs.titles == ["Secretum – unsupported file format"]
     first = (home / "IA/Secretum/logs/secretum.log").read_text(encoding="utf-8").splitlines()[0]
     assert "unsupported file format" in first and "2026-12-28_R0007" in first
     returned = returned.rename(home / "Note.pages")

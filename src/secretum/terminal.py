@@ -62,6 +62,20 @@ def sentences(text: str) -> str:
     return re.sub(r"(?<=\.) (?=[A-Z])", "\n", text)
 
 
+def alert_text(text: str) -> str:
+    """*text* for a macOS alert: one short sentence per line, without the numbers of
+    the requirements, which mean nothing to the person."""
+    text = re.sub(r" \((?:[FST]R-\d+(?:, )?)+\)", "", text)
+    parts = [part.strip() for part in text.replace("; ", "\n").split("\n")]
+    lines = [
+        # A file name or a command at the start keeps its spelling.
+        (part[:1].upper() + part[1:] if re.match(r"[a-z]+[ ,:]", part) else part).rstrip(".") + "."
+        for part in parts
+        if part
+    ]
+    return sentences("\n".join(lines))
+
+
 def block(title: str, text: str, width: int | None) -> str:
     """*title* between two lines of dashes, then *text*; a blank line before and after."""
     rule = "-" * (width or _RULE)

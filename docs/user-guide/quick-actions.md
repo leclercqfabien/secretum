@@ -16,7 +16,7 @@ Applying the review, restoring and creating a study are human-only (SRS SR-06, S
 1. A macOS dialog shows what is about to be done: the operation, the run ID and its effects. Read it, then choose **Continue**, or **Cancel** to stop.
 2. macOS asks for Touch ID or your session password. Secretum never sees the password.
 
-Cancelling either step stops the operation before anything is read or changed. A dialog left open for 5 minutes counts as a cancel.
+Cancelling either step stops the operation before anything is read or changed. A dialog left open for 5 minutes counts as a cancel. After a cancel, no message is shown: nothing more is done.
 
 To override a failed check, run `secretum check --override RUN_ID --dialog` (or in a terminal without `--dialog`): the justification is typed in a dialog, then the same confirmation follows.
 
@@ -24,7 +24,7 @@ To override a failed check, run `secretum check --override RUN_ID --dialog` (or 
 
 As soon as an action has written a file, a Finder window opens with that file selected, and the message says what to do next in one sentence: `review.xlsx` after Neutralise, the exported file after Apply review (the run report `report.md` if the check failed), the restored file after Restore, also when some codes need a look. Check writes no file.
 
-After **Neutralise**, a short notification gives the run ID and the number of values to review, and a Finder window opens on the run folder with `review.xlsx` selected. When a command succeeds, a macOS notification gives the result. When it fails, is refused or finds something (for example a failed check), an alert gives the reason. Neither ever shows a value of your documents (SR-04); the details are in the run report (`report.md` in the run folder).
+After **Neutralise**, a short notification gives the run ID and the number of values to review, and a Finder window opens on the run folder with `review.xlsx` selected. When a command succeeds, a macOS notification gives the result. When it fails, is refused or finds something (for example a failed check), one alert gives the reason in short sentences. If you see an error window of macOS about a shell script instead, Secretum could not start or show its result: install it again. Neither ever shows a value of your documents (SR-04); the details are in the run report (`report.md` in the run folder).
 
 ## If a Quick Action is missing
 

@@ -20,6 +20,8 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
+from secretum.exitcodes import RESULT_SHOWN
+
 __all__ = ["QUICK_ACTIONS", "QuickAction", "install", "main", "remove", "shell_script"]
 
 
@@ -39,14 +41,30 @@ QUICK_ACTIONS = (
 )
 
 
+NOT_SHOWN = "Secretum could not start or show its result. Install it again."
+"""The only text that macOS shows itself, in the error window of the Quick Action."""
+
+
 def shell_script(action: QuickAction, secretum: Path) -> str:
-    """The zsh script of *action*: the selected files arrive as arguments."""
+    """The zsh script of *action*: the selected files arrive as arguments.
+
+    macOS shows the whole error output of a script that fails in a window of its own,
+    on top of the alert of Secretum. The script therefore fails only if Secretum did
+    not say that the person has seen the result (FR-81).
+    """
     command = shlex.quote(str(secretum))
     # The selected file is passed as it is; for Apply review, Secretum itself checks
     # that it is the review.xlsx of a run folder (found on the reference Mac,
     # 18/12/2026: the folder name alone let another file be taken for the review).
     line = f'{command} {action.arguments} "$f"'
-    return f'for f in "$@"; do\n  {line}\ndone\n'
+    return (
+        "failed=\n"
+        'for f in "$@"; do\n'
+        f"  output=$({line} 2>&1 >/dev/null) && continue\n"
+        f'  case "$output" in *"{RESULT_SHOWN}"*) ;; *) failed=1 ;; esac\n'
+        "done\n"
+        f'if [ -n "$failed" ]; then echo "{NOT_SHOWN}" >&2; exit 1; fi\n'
+    )
 
 
 def _info(action: QuickAction) -> dict[str, object]:

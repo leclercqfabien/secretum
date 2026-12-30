@@ -9,7 +9,9 @@ or an alert. The dialogs are shown by macOS (``osascript``); the text is passed 
 arguments, never put into the script, so it cannot change what the script does.
 
 The dialog is not the barrier: the macOS authentication that follows it is
-(SR-06). Any failure of a dialog (cancel, timeout, error) counts as a refusal.
+(SR-06). A cancel, or a dialog left open too long, counts as a refusal that needs no
+message; a dialog that macOS cannot show raises DialogError, a refusal that the
+person must be told about (FR-81).
 """
 
 import subprocess
@@ -17,13 +19,30 @@ from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import Protocol
 
-__all__ = ["DIALOG_SECONDS", "Dialogs", "MacOSDialogs", "reveal_in_finder", "run_osascript"]
+__all__ = [
+    "DIALOG_SECONDS",
+    "DialogError",
+    "Dialogs",
+    "MacOSDialogs",
+    "reveal_in_finder",
+    "run_osascript",
+]
 
 OSASCRIPT = "/usr/bin/osascript"
 OPEN = "/usr/bin/open"
 DIALOG_SECONDS = 300
 
+CANCELLED = "(-128)"
+"""Error number that ``osascript`` writes when the person cancels a dialog."""
+
 Runner = Callable[[Sequence[str]], str | None]
+
+
+class DialogError(Exception):
+    """macOS could not show a dialog: nobody was asked. The message is fixed text."""
+
+    def __init__(self) -> None:
+        super().__init__("macOS could not show the dialog; nothing was done")
 
 
 class Dialogs(Protocol):
@@ -41,8 +60,9 @@ class Dialogs(Protocol):
         """Let the person choose one of *items*; None if cancelled."""
         ...
 
-    def report(self, title: str, text: str, *, success: bool) -> None:
-        """Show the result: a notification on success, an alert otherwise."""
+    def report(self, title: str, text: str, *, success: bool) -> bool:
+        """Show the result: a notification on success, an alert otherwise. False if
+        macOS could not show it."""
         ...
 
     def reveal(self, path: Path) -> None:
@@ -65,7 +85,8 @@ def reveal_in_finder(path: Path) -> None:
 
 
 def run_osascript(arguments: Sequence[str]) -> str | None:
-    """Run ``osascript`` with *arguments*; its output, or None on any failure."""
+    """Run ``osascript`` with *arguments*; its output, "" if the person cancelled the
+    dialog, None on any failure."""
     try:
         completed = subprocess.run(  # noqa: S603 - fixed program, absolute path, no shell
             [OSASCRIPT, *arguments],
@@ -78,7 +99,7 @@ def run_osascript(arguments: Sequence[str]) -> str | None:
     except (OSError, subprocess.SubprocessError):
         return None
     if completed.returncode != 0:
-        return None
+        return "" if CANCELLED in completed.stderr else None
     return completed.stdout.rstrip("\n")
 
 
@@ -104,8 +125,14 @@ class MacOSDialogs:
         self._runner = runner
         self._revealer = revealer
 
+    def _answer(self, arguments: Sequence[str]) -> str:
+        output = self._runner(arguments)
+        if output is None:
+            raise DialogError
+        return output
+
     def confirm(self, title: str, text: str) -> bool:
-        output = self._runner(
+        output = self._answer(
             [
                 *_script(
                     "set answer to display dialog (item 1 of argv) with title (item 2 of argv)"
@@ -121,7 +148,7 @@ class MacOSDialogs:
         return output == "Continue"
 
     def ask(self, title: str, question: str) -> str | None:
-        output = self._runner(
+        output = self._answer(
             [
                 *_script(
                     "set answer to display dialog (item 1 of argv) with title (item 2 of argv)"
@@ -134,14 +161,14 @@ class MacOSDialogs:
                 title,
             ]
         )
-        if output is None or not output.startswith("="):
+        if not output.startswith("="):
             return None
         return output[1:]
 
     def choose(self, title: str, prompt: str, items: Sequence[str]) -> str | None:
         if not items:
             return None
-        output = self._runner(
+        output = self._answer(
             [
                 *_script(
                     "set choice to choose from list (items 3 thru -1 of argv)"
@@ -154,19 +181,19 @@ class MacOSDialogs:
                 *items,
             ]
         )
-        if output is None or not output.startswith("="):
+        if not output.startswith("="):
             return None
         chosen = output[1:]
         return chosen if chosen in items else None
 
-    def report(self, title: str, text: str, *, success: bool) -> None:
+    def report(self, title: str, text: str, *, success: bool) -> bool:
         if success:
             line = "display notification (item 1 of argv) with title (item 2 of argv)"
         else:
             line = (
                 f"display alert (item 2 of argv) message (item 1 of argv) as warning {_GIVING_UP}"
             )
-        self._runner([*_script(line), text, title])
+        return self._runner([*_script(line), text, title]) is not None
 
     def reveal(self, path: Path) -> None:
         self._revealer(path)
