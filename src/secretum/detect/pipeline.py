@@ -127,6 +127,16 @@ def yield_to_denylist(
     return kept, aside
 
 
+ALWAYS_KEPT = (
+    "Declaration of Helsinki",
+    "Helsinki Declaration",
+    "Déclaration d'Helsinki",
+    "Déclaration de Helsinki",
+)
+"""Names of public texts, in clear text in every study as if they were in its allowlist
+(FR-05). "Helsinki" alone is still a town."""
+
+
 def _priority(detection: Detection) -> tuple[int, int, bool, int, str]:
     """The longest first, then a denylist term; a rule or a list knows better than the
     model what a span is ("Hôpital Saint-Aurèle": a site, not a place)."""
@@ -227,7 +237,7 @@ class Detector:
         in the review file.
         """
         self.denylist = denylist
-        self.allowlist = allowlist
+        self.allowlist = replace(allowlist, terms=(*allowlist.terms, *ALWAYS_KEPT))
         self.participant: re.Pattern[str] | None = (
             participant_regex(participant_pattern) if participant_pattern else None
         )

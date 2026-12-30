@@ -129,3 +129,32 @@ def test_a_country_of_the_denylist_is_still_replaced() -> None:
         [parse_denylist(b"France ; LOCATION ; {LOCATION_0001}\n", "STUDY-99/denylist.txt")], []
     )
     assert _found("en France", ("France", "LOCATION"), denylist=denylist) == ["France"]
+
+
+@pytest.mark.req("FR-05")
+@pytest.mark.parametrize(
+    "name",
+    [
+        "Declaration of Helsinki",
+        "DECLARATION OF HELSINKI",
+        "Helsinki Declaration",
+        "Déclaration d’Helsinki",
+        "déclaration d'Helsinki",
+    ],
+)
+def test_the_declaration_of_helsinki_is_kept_in_every_study(name: str) -> None:
+    text = f"Conduct: {name}, 2024. The site of Helsinki is open."
+    empty, allowlist, _ = combine([], [])
+    town = name[name.lower().index("helsinki") :][:8]
+    detector = Detector(
+        empty,
+        allowlist,
+        ner=Model((town, "LOCATION"), ("site of Helsinki", "LOCATION")),
+        accepted=[("Helsinki", "LOCATION")],
+    )
+    (found,) = detector.detect(text).detections
+    assert text[found.start : found.end] == "site of Helsinki"
+    denylist, _, _ = combine(
+        [parse_denylist(b"Helsinki ; LOCATION ; {LOCATION_0001}\n", "STUDY-99/denylist.txt")], []
+    )
+    assert _found(f"The {name}.", denylist=denylist) == [town]  # the denylist always wins
