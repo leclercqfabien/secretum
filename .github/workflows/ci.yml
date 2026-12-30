@@ -93,8 +93,10 @@ jobs:
 
   app:
     # Secretum.app: its Swift sources compile on a Mac. Nothing is built or published.
+    # On an Intel runner: GitHub had no arm64 one free for the first runs. The type check
+    # is still made for arm64, the only target of the application.
     timeout-minutes: 15
-    runs-on: macos-15
+    runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: Type check
