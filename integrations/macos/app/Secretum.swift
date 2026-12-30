@@ -63,7 +63,9 @@ final class Installer: ObservableObject {
     init() { refresh() }
 
     func refresh() {
-        present = FileManager.default.fileExists(atPath: home + "/.local/share/secretum/venv")
+        // The Quick Actions are written last: without them, the installation did not finish.
+        present = FileManager.default.fileExists(
+            atPath: home + "/Library/Services/Secretum – Neutralise.workflow")
         configured = FileManager.default.fileExists(atPath: home + "/.config/secretum/config.toml")
         keepFolders = configured
         fileVaultOff = run("/usr/bin/fdesetup", ["status"]).output.contains("FileVault is Off")
