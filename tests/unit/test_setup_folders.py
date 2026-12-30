@@ -127,6 +127,26 @@ def test_options_ask_nothing_and_are_checked(tmp_path: Path) -> None:
 
 
 @pytest.mark.req("TR-02")
+def test_an_unusable_configuration_without_questions(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Secretum.app asks nothing here: it keeps the folders, or gives all of them."""
+    path = tmp_path / CONFIG
+    path.parent.mkdir(parents=True)
+    path.write_text('unknown = "x"')
+    monkeypatch.setattr(sys, "stdin", io.StringIO())
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("LC_ALL", "C.UTF-8")
+    assert main([]) == 1
+    assert "unknown keys" in capsys.readouterr().out
+    assert path.read_text() == 'unknown = "x"'
+    chosen = [f"--{name}=~/New/{name}" for name in ("data-root", "sources", "outputs")]
+    assert main(chosen) == 0
+    assert _folders(tmp_path)[1] == tmp_path / "New/data-root"
+    assert path.with_name("config.toml.previous").read_text() == 'unknown = "x"'
+
+
+@pytest.mark.req("TR-02")
 def test_without_an_answer_or_a_writable_file_nothing_is_recorded(tmp_path: Path) -> None:
     status, said = _run(tmp_path, answers=())
     assert status == 1 and "no answer" in said

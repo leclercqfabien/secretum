@@ -259,11 +259,15 @@ def main(
         ask = input
     try:
         if options:
-            _save({**_current(home), **options}, home, host, say, texts)
+            # All the folders given: the present file, perhaps unusable, is not read.
+            present = {} if options.keys() == DEFAULTS.keys() else _current(home)
+            _save({**present, **options}, home, host, say, texts)
         elif ask is not None:
             choose(home, host, ask, say, language)
         elif not _config_file(home).exists():
             say(texts["no terminal"])
+        else:
+            _current(home)  # kept as it is, but only if the commands can read it
     except (ConfigError, EnvironmentRefused) as error:
         say(texts["error"].format(error=_refusal(error, language)))
         return 1

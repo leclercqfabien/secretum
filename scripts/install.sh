@@ -12,8 +12,8 @@
 #                                  touches the data folder
 #
 # The environment is built by uv from uv.lock, with the hash of every package and
-# of the spaCy model verified (SR-09). This is the only time Secretum downloads
-# anything (SR-08). The folders are recorded in ~/.config/secretum/config.toml (TR-08);
+# of the spaCy model verified, the build tool included (SR-09). This is the only time
+# Secretum downloads anything (SR-08). The folders are recorded in ~/.config/secretum/config.toml (TR-08);
 # they are never created, read or changed here.
 
 set -euo pipefail
@@ -164,18 +164,30 @@ check_installed_code() {
         "le programme installé n'est pas celui de ce dossier ; aucune commande n'est disponible tant que l'installation n'a pas réussi. Lancez « uv cache clean secretum », puis de nouveau ce script."
 }
 
+sync_environment() {
+    UV_PROJECT_ENVIRONMENT="${VENV}" uv sync \
+        --project "${REPO}" --frozen --no-dev --no-editable --quiet "$@"
+}
+
 install() {
     check_host
     say "Step 1 of 3: installing the components. This can take a few minutes..." \
         "Étape 1 sur 3 : installation des composants. Cela peut prendre quelques minutes..."
     mkdir -p "${PREFIX}" "${BIN}"
     chmod 0700 "${PREFIX}"
-    # The secretum wheel is rebuilt from the checkout at each run: without
-    # --reinstall-package, uv reuses a cached wheel of the same version number and
-    # an update installs the old code (found on the reference Mac, 18/12/2026).
-    UV_PROJECT_ENVIRONMENT="${VENV}" uv sync \
-        --project "${REPO}" --frozen --no-dev --no-editable \
-        --reinstall-package secretum --quiet ||
+    # 1. The components and the build tool, with the hashes of uv.lock. 2. The secretum
+    # package, built with that tool: an isolated build would download one without
+    # checking any hash (SR-09), so uv is kept offline. The wheel is rebuilt from the
+    # checkout at each run: without --reinstall-package, uv reuses a cached wheel of the
+    # same version number and an update installs the old code (found on the reference
+    # Mac, 18/12/2026). 3. The build tool is removed. --inexact: if a download fails, the
+    # version installed before stays usable.
+    {
+        sync_environment --group build --no-install-project --inexact &&
+            sync_environment --group build --offline --no-build-isolation \
+                --reinstall-package secretum &&
+            sync_environment --offline --no-build-isolation
+    } ||
         fail "uv could not build the environment; the command was neither created nor updated." \
         "uv n'a pas pu installer les composants ; la commande n'a été ni créée ni mise à jour."
     unhide_pth

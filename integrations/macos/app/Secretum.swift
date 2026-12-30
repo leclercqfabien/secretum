@@ -1,0 +1,279 @@
+// SPDX-License-Identifier: EUPL-1.2
+// Copyright (c) Fabien Leclercq
+//
+// Secretum.app: installs, updates and removes Secretum without the Terminal (TR-02).
+// Interface only: every action is done by engine.sh, in the resources of the application.
+
+import AppKit
+import SwiftUI
+
+let french = Locale.preferredLanguages.first?.lowercased().hasPrefix("fr") ?? false
+
+/// The text in the language of the Mac: French, otherwise English (FR-76).
+func tr(_ english: String, _ inFrench: String) -> String { french ? inFrench : english }
+
+/// The home folder: the one of the environment, as for scripts/install.sh.
+let home = ProcessInfo.processInfo.environment["HOME"] ?? NSHomeDirectory()
+
+/// Runs a program with a minimal environment; its exit status and what it wrote.
+func run(_ program: String, _ arguments: [String]) -> (status: Int32, output: String, error: String) {
+    let process = Process()
+    process.executableURL = URL(fileURLWithPath: program)
+    process.arguments = arguments
+    process.environment = [
+        "HOME": home,
+        "PATH": "/usr/bin:/bin:/usr/sbin:/sbin",
+        "TMPDIR": NSTemporaryDirectory(),
+        "LANG": french ? "fr_FR.UTF-8" : "en_GB.UTF-8",
+    ]
+    process.standardInput = FileHandle.nullDevice
+    let output = Pipe(), error = Pipe()
+    process.standardOutput = output
+    process.standardError = error
+    do { try process.run() } catch { return (-1, "", error.localizedDescription) }
+    // Both pipes are read together: a full pipe would stop the program.
+    var errorData = Data()
+    let group = DispatchGroup()
+    DispatchQueue.global().async(group: group) {
+        errorData = error.fileHandleForReading.readDataToEndOfFile()
+    }
+    let outputData = output.fileHandleForReading.readDataToEndOfFile()
+    group.wait()
+    process.waitUntilExit()
+    return (
+        process.terminationStatus,
+        String(decoding: outputData, as: UTF8.self),
+        String(decoding: errorData, as: UTF8.self)
+    )
+}
+
+@MainActor
+final class Installer: ObservableObject {
+    enum Stage: Equatable {
+        case ready, working(String), installed, removed, failed(String)
+    }
+
+    /// True while the engine runs: the application then refuses to close.
+    static private(set) var busy = false
+
+    @Published var stage = Stage.ready
+    @Published var folder = URL(fileURLWithPath: home).appendingPathComponent("IA")
+    @Published var keepFolders = false
+    @Published private(set) var configured = false
+    @Published private(set) var present = false
+    @Published private(set) var fileVaultOff = false
+
+    init() {
+        refresh()
+        keepFolders = configured
+    }
+
+    func refresh() {
+        // The Quick Actions are written last: without them, the installation did not finish.
+        present = FileManager.default.fileExists(
+            atPath: home + "/Library/Services/Secretum – Neutralise.workflow")
+        configured = FileManager.default.fileExists(atPath: home + "/.config/secretum/config.toml")
+        fileVaultOff = run("/usr/bin/fdesetup", ["status"]).output.contains("FileVault is Off")
+    }
+
+    func chooseFolder() {
+        let panel = NSOpenPanel()
+        panel.canChooseFiles = false
+        panel.canChooseDirectories = true
+        panel.canCreateDirectories = true
+        panel.prompt = tr("Choose", "Choisir")
+        panel.message = tr("Choose the working folder of Secretum.", "Choisissez le dossier de travail de Secretum.")
+        if panel.runModal() == .OK, let url = panel.url { folder = url }
+    }
+
+    func install() {
+        start(
+            ["install"] + (keepFolders ? [] : [folder.path]),
+            message: tr(
+                "Downloading and checking the components. This takes a few minutes. Keep your Mac open and connected to the Internet.",
+                "Téléchargement et vérification des composants. Cela prend quelques minutes. Gardez votre Mac ouvert et connecté à Internet."),
+            success: .installed)
+    }
+
+    func uninstall() {
+        start(["uninstall"], message: tr("Removing Secretum.", "Désinstallation de Secretum."), success: .removed)
+    }
+
+    private func start(_ arguments: [String], message: String, success: Stage) {
+        guard let engine = Bundle.main.path(forResource: "engine", ofType: "sh") else {
+            stage = .failed(tr("The application is incomplete. Download it again.",
+                               "L'application est incomplète. Téléchargez-la de nouveau."))
+            return
+        }
+        stage = .working(message)
+        setBusy(true)
+        Task.detached {
+            let result = run("/bin/bash", [engine] + arguments)
+            await MainActor.run {
+                self.setBusy(false)
+                self.refresh()
+                if result.status == 0 { self.keepFolders = self.configured }
+                let details = (result.output + "\n" + result.error)
+                    .replacingOccurrences(of: "secretum install: ", with: "")
+                    // The window has no script to run again: it has a Back button.
+                    .replacingOccurrences(of: "then run this script again", with: "then try again")
+                    .replacingOccurrences(of: "puis relancez ce script", with: "puis réessayez")
+                    .trimmingCharacters(in: .whitespacesAndNewlines)
+                self.stage = result.status == 0 ? success : .failed(details)
+            }
+        }
+    }
+}
+
+extension Installer {
+    private func setBusy(_ value: Bool) {
+        Installer.busy = value
+        for window in NSApp.windows {
+            window.standardWindowButton(.closeButton)?.isEnabled = !value
+        }
+    }
+}
+
+struct ContentView: View {
+    @StateObject private var installer = Installer()
+    @State private var confirmsRemoval = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            switch installer.stage {
+            case .ready: ready
+            case .working(let message): working(message)
+            case .installed: installed
+            case .removed: removed
+            case .failed(let details): failed(details)
+            }
+        }
+        .padding(28)
+        .frame(width: 540, height: 400, alignment: .topLeading)
+    }
+
+    private func title(_ text: String) -> some View { Text(text).font(.title.bold()) }
+
+    @ViewBuilder private var ready: some View {
+        title(installer.present ? tr("Update Secretum", "Mettre à jour Secretum")
+                                : tr("Install Secretum", "Installer Secretum"))
+        Text(tr("Secretum is installed for your account only. It downloads its components once, now, and never connects to the Internet afterwards.",
+                "Secretum s'installe pour votre compte seulement. Il télécharge ses composants une seule fois, maintenant, et ne se connecte plus jamais à Internet ensuite."))
+        if installer.configured {
+            Toggle(tr("Keep the folders already chosen", "Garder les dossiers déjà choisis"),
+                   isOn: $installer.keepFolders)
+        }
+        if !installer.keepFolders {
+            GroupBox(tr("Working folder", "Dossier de travail")) {
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack {
+                        Text((installer.folder.path as NSString).abbreviatingWithTildeInPath)
+                            .lineLimit(1).truncationMode(.middle)
+                        Spacer()
+                        Button(tr("Change…", "Modifier…")) { installer.chooseFolder() }
+                    }
+                    Text(tr("It holds your confidential documents: choose a folder that is not synchronised by iCloud Drive or another cloud service.",
+                            "Il contient vos documents confidentiels : choisissez un dossier qui n'est synchronisé ni par iCloud Drive, ni par un autre service en ligne."))
+                        .font(.callout).foregroundStyle(.secondary)
+                }
+                .padding(6)
+            }
+        }
+        if installer.fileVaultOff {
+            Label(tr("FileVault is off. Secretum will refuse to work until you turn it on, in System Settings > Privacy & Security.",
+                     "FileVault est désactivé. Secretum refusera de fonctionner tant que vous ne l'aurez pas activé, dans Réglages Système > Confidentialité et sécurité."),
+                  systemImage: "exclamationmark.triangle")
+        }
+        Spacer()
+        HStack {
+            if installer.present {
+                Button(tr("Uninstall…", "Désinstaller…")) { confirmsRemoval = true }
+            }
+            Spacer()
+            Button(installer.present ? tr("Update", "Mettre à jour") : tr("Install", "Installer")) {
+                installer.install()
+            }
+            .keyboardShortcut(.defaultAction)
+        }
+        .confirmationDialog(tr("Uninstall Secretum?", "Désinstaller Secretum ?"), isPresented: $confirmsRemoval) {
+            Button(tr("Uninstall", "Désinstaller"), role: .destructive) { installer.uninstall() }
+        } message: {
+            Text(tr("Your documents, lists and mapping tables are kept.",
+                    "Vos documents, vos listes et vos tables de correspondance sont conservés."))
+        }
+    }
+
+    @ViewBuilder private func working(_ message: String) -> some View {
+        title(tr("Please wait", "Veuillez patienter"))
+        Text(message)
+        ProgressView().progressViewStyle(.linear)
+    }
+
+    @ViewBuilder private var installed: some View {
+        title(tr("Secretum is installed", "Secretum est installé"))
+        Text(tr("In the Finder, right click on a document, then choose Quick Actions > Secretum – Neutralise.",
+                "Dans le Finder, faites un clic droit sur un document, puis choisissez Actions rapides > Secretum – Neutralise."))
+        Text(tr("Keep this application to update or uninstall Secretum.",
+                "Gardez cette application pour mettre à jour ou désinstaller Secretum."))
+            .foregroundStyle(.secondary)
+        Spacer()
+        quit
+    }
+
+    @ViewBuilder private var removed: some View {
+        title(tr("Secretum is uninstalled", "Secretum est désinstallé"))
+        Text(tr("Your documents, lists and mapping tables are still in your working folder. You can put this application in the Bin.",
+                "Vos documents, vos listes et vos tables de correspondance sont toujours dans votre dossier de travail. Vous pouvez mettre cette application à la corbeille."))
+        Spacer()
+        quit
+    }
+
+    @ViewBuilder private func failed(_ details: String) -> some View {
+        title(tr("Secretum could not finish", "L'opération n'a pas abouti"))
+        Text(tr("Check your Internet connection and the folder chosen, then try again.",
+                "Vérifiez votre connexion à Internet et le dossier choisi, puis réessayez."))
+        ScrollView {
+            Text(details).font(.callout.monospaced()).textSelection(.enabled)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        HStack {
+            Spacer()
+            Button(tr("Back", "Retour")) { installer.stage = .ready }.keyboardShortcut(.defaultAction)
+        }
+    }
+
+    private var quit: some View {
+        HStack {
+            Spacer()
+            Button(tr("Quit", "Quitter")) { NSApp.terminate(nil) }.keyboardShortcut(.defaultAction)
+        }
+    }
+}
+
+@MainActor
+final class Delegate: NSObject, NSApplicationDelegate {
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
+        !Installer.busy
+    }
+
+    /// Quitting would cut the installation in the middle, without a word.
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        guard Installer.busy else { return .terminateNow }
+        let alert = NSAlert()
+        alert.messageText = tr("Secretum is still working", "Secretum n'a pas terminé")
+        alert.informativeText = tr("Wait until the window shows the result, then quit.",
+                                   "Attendez que la fenêtre affiche le résultat, puis quittez.")
+        alert.runModal()
+        return .terminateCancel
+    }
+}
+
+@main
+struct SecretumApp: App {
+    @NSApplicationDelegateAdaptor(Delegate.self) private var delegate
+
+    var body: some Scene {
+        Window("Secretum", id: "main") { ContentView() }
+            .windowResizability(.contentSize)
+    }
+}
