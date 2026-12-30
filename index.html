@@ -82,12 +82,12 @@
     <div class="intro">
       <h2>Fonctionnement</h2>
       <div>
-        <p class="soft">Secretum s'insère avant et après le passage par le service en ligne. Il s'utilise en ligne de commande, par un clic droit dans le Finder (Quick Action) ou depuis un agent AnythingLLM, qui ne peut lancer que la détection et le contrôle.</p>
+        <p class="soft">Secretum s'insère avant et après le passage par le service en ligne. Il s'utilise en ligne de commande (bientôt aussi depuis sa propre fenêtre), par un clic droit dans le Finder (Quick Action) ou depuis un agent AnythingLLM, qui ne peut lancer que la détection et le contrôle.</p>
       </div>
     </div>
     <ol class="steps">
       <li><code>propose</code><p>Un modèle de langue installé sur le poste suggère des termes à ajouter à la liste de l'étude. Ce ne sont que des suggestions.</p><p class="who">Facultatif</p></li>
-      <li><code>neutralise</code><p>Trois méthodes de détection&nbsp;: la liste des termes propres à l'étude, des motifs (numéros, dates, téléphones) et un modèle de reconnaissance des noms de personnes, de lieux et d'organisations qui fonctionne sur le poste. Chaque élément trouvé est remplacé par un code. Les remplacements proposés sont relus dans un fichier Excel avant d'être appliqués.</p><p class="who">Application de la revue : Touch ID</p></li>
+      <li><code>neutralise</code><p>Trois méthodes de détection&nbsp;: la liste des termes propres à l'étude, des motifs (numéros, dates, téléphones) et un modèle de reconnaissance des noms de personnes, de lieux et d'organisations qui fonctionne sur le poste. Chaque élément trouvé est remplacé par un code. Les remplacements proposés sont relus avant d'être appliqués, dans un fichier Excel puis, une fois prête, dans la fenêtre de Secretum.</p><p class="who">Application de la revue : Touch ID</p></li>
       <li><code>check</code><p>Un contrôle indépendant, qui ne partage pas de code avec la détection, relit le fichier produit, y compris les parties cachées d'un document Word. En cas d'échec, l'export est bloqué.</p><p class="who">Automatique après chaque run</p></li>
       <li><code>restore</code><p>Les codes du texte revenu du service en ligne sont remplacés par leurs valeurs d'origine. Un code modifié en route est signalé dans un rapport, jamais deviné.</p><p class="who">Touch ID</p></li>
     </ol>
@@ -168,14 +168,14 @@
   <div class="wrap">
     <h2>Feuille de route</h2>
     <div class="road">
-      <div class="now"><b>0.1 bêta</b><p>Neutraliser un document du promoteur puis le rétablir&nbsp;; contrôler un fichier avant envoi.<small>En cours de validation par des utilisateurs.</small></p></div>
+      <div class="now"><b>0.1 bêta</b><p>Neutraliser un document du promoteur puis le rétablir&nbsp;; contrôler un fichier avant envoi.<small>En préparation&nbsp;: une fenêtre Secretum pour gérer les études et relire les remplacements, la lecture des documents en anglais, la reconnaissance des villes et des hôpitaux français, une installation sans Terminal.</small><small>En cours de validation par des utilisateurs.</small></p></div>
       <div><b>1.0</b><p>Première version validée, à partir des retours des bêta-testeurs.</p></div>
       <div><b>1.1</b><p>Pseudonymisation des tableaux de participants, décalage des dates par participant, second modèle de détection spécialisé dans les textes médicaux en français.</p></div>
-      <div><b>1.2</b><p>Interface de relecture dans le navigateur, documents PDF.</p></div>
+      <div><b>1.2</b><p>Documents PDF, ajouts aux listes de l'étude proposés à partir de la revue.</p></div>
       <div><b>1.3</b><p>Connexion directe aux assistants d'IA (serveur MCP), documents PowerPoint.</p></div>
       <div><b>1.4</b><p>Reconnaissance du texte des PDF numérisés et des images.</p></div>
       <div><b>1.5</b><p>Exports SAS et XPT, refus des dossiers synchronisés par d'autres services cloud que iCloud.</p></div>
-      <div><b>1.6</b><p>Application macOS à installer comme les autres, sans passer par la ligne de commande.</p></div>
+      <div><b>1.6</b><p>Application macOS complète, dont la fenêtre de revue arrive dès la bêta.</p></div>
       <div><b>1.7</b><p>Portage sous Windows&nbsp;: confirmation par Windows Hello et contrôle du chiffrement du disque par BitLocker.</p></div>
     </div>
   </div>
