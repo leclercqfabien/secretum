@@ -81,7 +81,7 @@ The signed tag is created by Fabien Leclercq with his own key; the AI developmen
 | --- | --- |
 | Source code, tests, test set, documents | Git commit, tag for each release |
 | Python components | `uv.lock` (versions and hashes), `components.md` (licences) |
-| spaCy model | Version and SHA-256 in the installer and in each run report (FR-42) |
+| spaCy models (French, English) | Version and SHA-256 in the installer and in each run report (FR-42) |
 | Continuous integration | `.github/workflows/`, actions pinned by commit SHA |
 | Automatic review | `.github/workflows/pr-review.yml`, model named by the repository variable `GEMINI_MODEL` (default in the workflow) |
 | Reference workstation | Model, macOS version, recorded at each IQ |

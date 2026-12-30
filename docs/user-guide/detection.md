@@ -1,6 +1,6 @@
 # Detection
 
-Secretum v1.0 detects values in "light mode": denylists, its own regular expressions, and Presidio with the French spaCy model. It needs no PyTorch, no eds-pseudo and no Hugging Face account (FR-04). Detection gives the same result every time for the same file, lists and configuration (FR-08).
+Secretum v1.0 detects values in "light mode": denylists, its own regular expressions, a list of French towns and hospitals, and Presidio with the French and English spaCy models. It needs no PyTorch, no eds-pseudo and no Hugging Face account (FR-04). Detection gives the same result every time for the same file, lists and configuration (FR-08).
 
 ## What is detected
 
@@ -17,9 +17,35 @@ Secretum v1.0 detects values in "light mode": denylists, its own regular express
 | Pattern | `PATIENT` | Participant numbers following the study pattern, also when glued to letters or an underscore (`ECG_202-03-001.pdf`) (FR-67) |
 | Column | `PERSON` | The whole cell (letters only, at most 80 characters) of a table column headed only with name words: `NOM`, `Prénom`, `Nom et prénom`, `NOM_PRENOM`, `Patient name`… but not `Nom du centre` or `Site name`. `Nom d'épouse`, `Prénom usuel`, `Principal Investigator Name` are name columns too, and in a two-column Word table the label in the first cell counts (`Nom du patient | BRÉVANNES`). `N/A`, `Inconnu`, `Oui`, `Non renseigné`, `Sans objet`, `À compléter` are not names; allowlisted terms stay; a denylist term keeps its own code (FR-71, FR-70) |
 | Pattern | `INITIALS` | Initials next to a participant number on the same line or in the next CSV cell, or in a table column headed "Initiales" or "Initials" (FR-69). Common clinical acronyms (`RAS`, `EIG`, `ECG`, `SAE`, `IRM`…) and the start of a longer word in capitals are not taken as initials |
-| Presidio | `PERSON`, `LOCATION` | Person and place names found by the French spaCy model, line by line |
+| Presidio | `PERSON`, `LOCATION` | Person and place names found by the spaCy model of the language of the document, line by line |
+| List | `LOCATION`, `SITE` | French towns that have a hospital, and French hospitals ([below](#french-towns-and-hospitals-fr-82)) |
 
-Each detection records its category, its method (`denylist`, `pattern:<name>`, `presidio:<entity>`) and its position (FR-07).
+Each detection records its category, its method (`denylist`, `pattern:<name>`, `list:<name>`, `presidio:<entity>`) and its position (FR-07).
+
+## French or English (FR-04)
+
+Secretum finds the main language of the document, French or English, from its most frequent small words, and reads the document with the model of that language. A paragraph that is clearly in the other language, such as a French summary in an English protocol, is read with the other model. In an English document, names of two words or more are also looked for with the French model, which knows French names better. The run report gives the language.
+
+A document in another language is read as one of these two: its names are less well found. Fill in the denylist with care, and read the whole result.
+
+## French towns and hospitals (FR-82)
+
+For a study with sites in France, Secretum looks for the towns that have a hospital and for the hospitals, from the national register of health establishments (FINESS, open data; copy supplied with Secretum, never downloaded when you use it):
+
+- a town, written with a capital letter: "Rennes", "RENNES", "La Rochelle", "du Mans"; not after a title ("Dr Laval" is a person);
+- a hospital, with a word such as "CHU", "Hôpital" or "Clinique" before a town or a known name ("CHU de Rennes", "Hôpital Pontchaillou"), or "Hospital" after a town ("Rennes University Hospital").
+
+A town whose name is also a common word, a first name or an acronym ("Tours", "Nice", "Nancy", "Change", "Gap") is proposed too, but you must [decide](review-file.md): in "Change from baseline", it is not a town. If you accept it, only the places where it has a capital letter are replaced.
+
+Not every hospital is in the register under its usual name: put your sites in the study denylist, which gives each one its own code. To leave a town or a hospital in clear text in every document of the study, add it to the [allowlist](lists.md).
+
+If the study has no site in France, write this in `<STUDY>/study.toml`, and these lists are not used:
+
+```toml
+sites_in_france = false
+```
+
+Without this line, they are used. The run report says it.
 
 ## Words that are not proposed (FR-74)
 
@@ -27,6 +53,7 @@ The language model takes some headings and labels for names or places. Secretum 
 
 - `Audit`, `Centre(s)`, `Champ(s)`, `Critère(s)`, `List(e)`, `Montant`, `Président(e)`, `Signature(s)`, `Téléphone`;
 - visit numbers (`S12`, `V3`, `J28`), a phase numeral after "phase" ("phase II") and courtesy titles alone (`Dr`, `Monsieur`), but not `S001`, which may be a subject number, nor `Mme Le`, which may be a name;
+- the label of a part of the document (`Annex B`, `Table 3`), and English headings alone: `Annex`, `Appendix`, `Background`, `Biostatistician`, `Investigator(s)`, `Item`, `Monitor`, `Participant(s)`, `Patient(s)`, `Sponsor`, `Visit(s)`;
 - the names that Word gives to its own styles (`Quote Char`, `Strong`). Styles named by a user are still read.
 
 After a courtesy title, the word is still proposed: "M. Champ" may be a person. A denylist term is always replaced, even if it is one of these words. If someone in your study bears one of these names, add it to the study denylist.
@@ -55,10 +82,12 @@ When two detections overlap, the longest wins; at equal length, the denylist win
 
 ## Known limitations
 
+- Postal addresses are recognised in the French form only: "17 Fennel Street" is not detected. Add such an address in the review.
+- The names of the sponsor, the product, the study and its service providers have no form that can be recognised: only the denylist finds them.
 - Outside name columns, Presidio misses some names (names in capitals, first names alone) and finds some false names (medical eponyms, acronyms). The allowlist and the human review (batch 2) correct them.
 - A year alone ("en 2027") and ages are not detected in v1.0 (ages: FR-09, v1.1).
 - A 9-digit number with a valid Luhn key is reported as a SIREN number even when it is something else: Secretum prefers to replace too much.
 
 ## No network
 
-The spaCy model is installed once by the installer and loaded from the installed package. Presidio's model download is never called. Presidio's e-mail recogniser is not used, and `tldextract`, which it relies on, is set to use the public suffix list bundled with it, without download (SR-08).
+The spaCy models are installed once by the installer and loaded from the installed packages. Presidio's model download is never called. Presidio's e-mail recogniser is not used, and `tldextract`, which it relies on, is set to use the public suffix list bundled with it, without download (SR-08).

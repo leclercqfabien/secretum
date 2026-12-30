@@ -165,6 +165,9 @@ class StudyConfig:
     participant_pattern: str | None = None
     """Pattern of participant numbers (FR-67): ``N`` digit, ``A`` capital letter, other
     characters literal, for example ``202-NN-NNN``. None when the study defines none."""
+    sites_in_france: bool = True
+    """Whether French towns and hospitals are looked for (FR-82). On unless the study
+    says no: a study that has not answered is not left without them."""
 
 
 _PARTICIPANT_PATTERN = re.compile(r"[A-Z0-9 ./_-]{1,64}")
@@ -189,7 +192,7 @@ def load_study_config(layout: DataRootLayout, study_id: str) -> StudyConfig:
             ' straight quotes, for example participant_pattern = "202-NN-NNN"; a text editor'
             " may have written curly quotes"
         ) from None
-    unknown = sorted(set(data) - {"participant_pattern"})
+    unknown = sorted(set(data) - {"participant_pattern", "sites_in_france"})
     if unknown:
         raise ConfigError("the study configuration has unknown keys: " + ", ".join(unknown))
     pattern = data.get("participant_pattern")
@@ -198,4 +201,9 @@ def load_study_config(layout: DataRootLayout, study_id: str) -> StudyConfig:
             "the participant pattern of study.toml is invalid: N for each digit, A for a"
             " capital letter, for example 202-NN-NNN"
         )
-    return StudyConfig(participant_pattern=pattern)
+    in_france = data.get("sites_in_france", True)
+    if not isinstance(in_france, bool):
+        raise ConfigError(
+            "the setting sites_in_france of study.toml must be true or false, without quotes"
+        )
+    return StudyConfig(participant_pattern=pattern, sites_in_france=in_france)

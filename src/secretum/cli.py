@@ -401,16 +401,17 @@ def _neutralise(args: argparse.Namespace, context: Context) -> CommandResult:
         notes.append(NO_PATTERN)
     _show_warnings((*prepared.list_warnings, *notes), args, context)
     _, run_dir = find_run(context.layout, prepared.run_id)
+    to_decide = f", {prepared.to_decide} of them to decide" if prepared.to_decide else ""
     return CommandResult(
         ExitStatus.OK,
-        f"run {prepared.run_id}: {prepared.items} value(s) proposed for replacement; nothing"
-        " was replaced yet. Review the file review.xlsx in the run folder, then run"
+        f"run {prepared.run_id}: {prepared.items} value(s) proposed for replacement{to_decide};"
+        " nothing was replaced yet. Review the file review.xlsx in the run folder, then run"
         f" 'secretum neutralise --run {prepared.run_id}' in a terminal"
         # The warnings above are not shown with --json.
         + ("".join(f". Warning: {note}" for note in notes) if args.json else ""),
         prepared.run_id,
-        finder=f"{prepared.items} value(s) to review. Next: fill in and save review.xlsx,"
-        f" then use Apply review on it ({prepared.run_id})"
+        finder=f"{prepared.items} value(s) to review{to_decide}. Next: fill in and save"
+        f" review.xlsx, then use Apply review on it ({prepared.run_id})"
         + "".join(f". Warning: {note}" for note in notes),
         reveal=run_dir / REVIEW_NAME,
     )

@@ -3,7 +3,7 @@
 """Run report ``runs/<run ID>/report.md`` (FR-42).
 
 The report gives the run ID, the SHA-256 of the source file and of the mapping
-table, the versions of Secretum, its components, the spaCy model and the lists,
+table, the versions of Secretum, its components, the spaCy models and the lists,
 the replacements per category and detection method, the review decisions, the
 check result and any override. It holds no original value (SR-04): only codes,
 categories, method names, counts, hashes and versions.
@@ -17,25 +17,27 @@ from importlib.metadata import PackageNotFoundError, version
 
 from secretum import __version__
 from secretum.check import CheckResult, render_check
+from secretum.detect.language import ENGLISH, FRENCH
 from secretum.detect.matching import MIN_EVERYWHERE
 
 __all__ = ["COMPONENTS", "ReviewCounts", "RunReport", "component_versions", "render_run_report"]
 
 REPORT = "report.md"
+_LANGUAGES = {FRENCH: "French", ENGLISH: "English"}
 
 COMPONENTS = ("presidio-analyzer", "spacy", "lxml")
 """Installed components whose version goes into each report."""
 
 
 def component_versions(model: str | None) -> dict[str, str]:
-    """Versions of Python, Secretum, the components and the spaCy model in use."""
+    """Versions of Python, Secretum, the components and the spaCy models in use."""
     versions = {"Python": sys.version.split()[0], "secretum": __version__}
     for name in COMPONENTS:
         try:
             versions[name] = version(name)
         except PackageNotFoundError:
             versions[name] = "not installed"
-    versions["spaCy model"] = model or "not used"
+    versions["spaCy models"] = model or "not used"
     return versions
 
 
@@ -48,7 +50,8 @@ class ReviewCounts:
     added: int = 0
     review_file: bool = False
     short_accepted: int = 0
-    """Accepted values too short to be searched elsewhere in the file (FR-40)."""
+    """Accepted values not searched elsewhere in the file (FR-40): too short, or a town
+    whose name is also a common word."""
 
 
 @dataclass(frozen=True)
@@ -64,6 +67,10 @@ class RunReport:
     export_allowed: bool
     override: str | None = None
     participant_pattern_defined: bool = True
+    language: str = FRENCH
+    """Main language of the document, which chose the language model (FR-04)."""
+    french_places: bool = False
+    """Whether French towns and hospitals were looked for (FR-82)."""
     list_warnings: tuple[str, ...] = ()
     """List warnings (FR-05, FR-16), located by list and line, never the term."""
     created: datetime = field(default_factory=lambda: datetime.now(UTC))
@@ -88,6 +95,13 @@ def render_run_report(report: RunReport) -> str:
             "defined"
             if report.participant_pattern_defined
             else "NOT DEFINED: participant numbers were not detected (FR-67)"
+        ),
+        f"- Main language of the document: {_LANGUAGES[report.language]}",
+        "- French towns and hospitals: "
+        + (
+            "looked for (FR-82)"
+            if report.french_places
+            else "NOT looked for: the study says that it has no site in France (FR-82)"
         ),
         "",
         "## Versions",
@@ -127,7 +141,8 @@ def render_run_report(report: RunReport) -> str:
     if review.short_accepted:
         lines.append(
             f"- Accepted values replaced only where detected (fewer than"
-            f" {MIN_EVERYWHERE} letters or digits): {review.short_accepted}"
+            f" {MIN_EVERYWHERE} letters or digits, or a town whose name is also a common"
+            f" word): {review.short_accepted}"
         )
     if not review.review_file:
         lines.append("- No review file in this build: every detection was accepted.")

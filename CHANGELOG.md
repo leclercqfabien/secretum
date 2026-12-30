@@ -13,9 +13,15 @@ Only a version with a signed tag and an approved validation summary report is a 
 - `new-study`, also offered as "New study…" at the end of the list of studies of Neutralise: a person creates a study by answering questions, confirmed with Touch ID (FR-79, SR-06, SR-07, SRS 0.9, risk assessment 0.14).
 - User guide page "Create a study".
 - `Secretum.app`: installs, updates and uninstalls Secretum without the Terminal and without uv on the Mac. Not signed by Apple during the beta: the installation guide explains how to allow it (TR-02, SRS 0.9, R-36, risk assessment 0.14, change control 0.8).
+- An English document is read with an English model (`en_core_web_md`, installed by the installer next to the French one). The main language of the document chooses the model, and the report gives it (FR-04, FR-42, SRS 0.9).
+- French towns that have a hospital and names of French hospitals are looked for with a closed list taken from the national register (FINESS), kept in Secretum. It is an option of each study, `sites_in_france` in `study.toml`, on unless the study says no (FR-82).
+- Codes `CRO` and `VENDOR` for the service providers of the study (FR-21, SRS Appendix A).
+- Validation: CALANQUE, a fictitious protocol in English, and the measurement of the detection on a new study with empty lists (TR-17, VMP 0.10).
 
 ### Changed
 
+- **Review: a name or place found by the language model alone, or an ambiguous French town, needs a decision.** Its Decision cell is yellow; nothing is exported while one is empty. Before, a line without a decision was accepted. The other proposals are still accepted without a decision (FR-40, SRS Q4 revised, R-23, risk assessment 0.14).
+- English headings and part labels ("Annex B") are no longer proposed as names or places (FR-74).
 - Reasons why a study cannot be used are given: folders left out of the list, refused name, refused `study.toml`; Neutralise warns when participant numbers are not detected (FR-80, FR-67).
 - A study folder created in the Finder is restricted to mode 0700 instead of being refused (SR-02).
 

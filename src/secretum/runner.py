@@ -26,7 +26,7 @@ from datetime import UTC, date, datetime
 from pathlib import Path
 
 from secretum import __version__
-from secretum.check import CheckResult, Finding, RunValue, check_file
+from secretum.check import CheckResult, Finding, RunValue, check_file, file_language
 from secretum.config import Config, DataRootLayout, load_study_config
 from secretum.detect.lists import Denylist, DenylistEntry
 from secretum.detect.matching import searched_everywhere
@@ -161,6 +161,7 @@ def _detector(
     lists: LoadedLists,
     layout: DataRootLayout,
     study: str,
+    language: str,
     *,
     ner: NerBackend | None,
     rejected: Collection[tuple[str, str]] = (),
@@ -176,7 +177,8 @@ def _detector(
         rejected=rejected,
         added=added,
         accepted=accepted,
-    )
+        french_places=study_config.sites_in_france,
+    ).for_language(language)
 
 
 def _propose(
@@ -193,9 +195,7 @@ def _propose(
     neutralise_name(name, detector, book)
     items = review_items(book.occurrences)
     everywhere = [
-        (item.value, item.category)
-        for item in items
-        if not item.locked and searched_everywhere(item.value)
+        (item.value, item.category) for item in items if not item.locked and item.everywhere
     ]
     accepted = CodeBook(denylist, record=True)
     for item in items:
@@ -228,7 +228,7 @@ class RunState:
     """Where a run stands. Holds no original value.
 
     *detection* fingerprints what the proposals depend on (FR-49): Secretum and
-    model versions, list versions and participant pattern. *transformed_sha256*
+    model versions, list versions and settings of the study. *transformed_sha256*
     is the hash of the file that was checked; it is verified before any export.
     *local_codes* are the codes of values replaced only where they were detected
     (FR-40): short values, and values found once the decisions were applied.
@@ -283,11 +283,13 @@ def _read_state(run_dir: Path) -> RunState:
 def _fingerprint(
     lists: LoadedLists, layout: DataRootLayout, study: str, ner: NerBackend | None
 ) -> dict[str, str]:
-    pattern = load_study_config(layout, study).participant_pattern or ""
+    settings = load_study_config(layout, study)
+    pattern = settings.participant_pattern or ""
     found = {f"list {name}": sha for name, sha in lists.versions.items()}
     found["secretum"] = __version__
     found["model"] = "none" if ner is None else ner.model_version or "unknown"
     found["participant pattern"] = hashlib.sha256(pattern.encode("utf-8")).hexdigest()
+    found["sites in France"] = "yes" if settings.sites_in_france else "no"
     return found
 
 
@@ -295,6 +297,8 @@ def _fingerprint(
 class PreparedRun:
     run_id: str
     items: int
+    to_decide: int = 0
+    """Items that need a decision before the review can be applied (FR-40)."""
     list_warnings: tuple[str, ...] = ()
     participant_pattern_defined: bool = True
 
@@ -312,7 +316,7 @@ def prepare_review(
     data = _read_source(source, config)
     file_format = identify(source)
     lists = load_lists(layout, study)
-    detector = _detector(lists, layout, study, ner=ner)
+    detector = _detector(lists, layout, study, file_language(data, file_format), ner=ner)
     items = _propose(data, source.name, file_format, detector, lists.denylist)
 
     run_id, run_dir = create_run(layout, study, today)
@@ -334,7 +338,13 @@ def prepare_review(
         _remove_source_copy(run_dir)
         raise
     pattern = load_study_config(layout, study).participant_pattern
-    return PreparedRun(run_id, len(items), _warnings(lists), pattern is not None)
+    return PreparedRun(
+        run_id,
+        len(items),
+        sum(item.to_decide for item in items),
+        _warnings(lists),
+        pattern is not None,
+    )
 
 
 def find_run(layout: DataRootLayout, run_id: str) -> tuple[str, Path]:
@@ -455,10 +465,11 @@ def apply_review(
     lists = load_lists(layout, study)
     if _fingerprint(lists, layout, study, ner) != state.detection:
         raise EnvironmentRefused(
-            "the lists, the participant pattern, the model or Secretum changed since the"
-            " review file was written; start a new run"
+            "the lists, the participant pattern or another setting of the study, the model or"
+            " Secretum changed since the review file was written; start a new run"
         )
-    detector = _detector(lists, layout, study, ner=ner)
+    language = file_language(data, file_format)
+    detector = _detector(lists, layout, study, language, ner=ner)
     items = _propose(data, copy.name, file_format, detector, lists.denylist)
     copy_warnings = _check_review_copies(run_dir, run_id)
     try:
@@ -467,16 +478,13 @@ def apply_review(
         raise EnvironmentRefused(str(error)) from None
 
     rejected = {item.code for item in items if item.code in decisions.rejected}
-    accepted = [
-        (item.value, item.category)
-        for item in items
-        if item.code not in rejected and not item.locked
-    ]
-    everywhere = [(value, category) for value, category in accepted if searched_everywhere(value)]
+    accepted = [item for item in items if item.code not in rejected and not item.locked]
+    everywhere = [(item.value, item.category) for item in accepted if item.everywhere]
     reviewed = _detector(
         lists,
         layout,
         study,
+        language,
         ner=ner,
         # Every spelling of a code has the same normalised form (FR-20), and a
         # denylist match cannot be rejected: the value of the item stands for all.
@@ -558,6 +566,8 @@ def apply_review(
         check=result,
         export_allowed=result.passed,
         participant_pattern_defined=neutralised.participant_pattern_defined,
+        language=language,
+        french_places=reviewed.french_places,
         list_warnings=(*_warnings(lists), *copy_warnings),
     )
     atomic_write_bytes(run_dir / REPORT, render_run_report(report).encode("utf-8"))
@@ -612,13 +622,7 @@ def check_path(
     except OSError:
         raise EnvironmentRefused("the file cannot be read") from None
     lists = load_lists(layout, study)
-    study_config = load_study_config(layout, study)
-    detector = Detector(
-        lists.denylist,
-        lists.allowlist,
-        participant_pattern=study_config.participant_pattern,
-        ner=ner,
-    )
+    detector = _detector(lists, layout, study, file_language(data, file_format), ner=ner)
     return CheckOutcome(
         check_file(data, path.name, file_format, lists.denylist, detector), _warnings(lists)
     )
@@ -921,12 +925,13 @@ def check_run(
     # output_name() adds ".<run ID>" just before the extension: remove that one only.
     stem, _, extension = path.name.rsplit(".", 2)
     name = f"{stem}.{extension}"
+    file_format = identify(path)
     result = check_file(
         data,
         name,
-        identify(path),
+        file_format,
         _with_added(lists.denylist, added),
-        _detector(lists, layout, study, ner=ner),
+        _detector(lists, layout, study, file_language(data, file_format), ner=ner),
         run_values=_run_values(mapping, state.local_codes),
     )
     blocking = CheckResult(result.denylist_hits, (), result.residual_codes, result.features)

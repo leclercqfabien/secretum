@@ -2,8 +2,9 @@
 # Copyright (c) Fabien Leclercq
 """Detection pipeline (FR-04, FR-05, FR-07, FR-08, FR-70).
 
-1. Denylist (FR-03), regular expressions (FR-01, FR-02, FR-67 to FR-69) and named
-   entity recognition (FR-01) run on the same text. Named entities that are only
+1. Denylist (FR-03), regular expressions (FR-01, FR-02, FR-67 to FR-69), the list of
+   French towns and hospitals (FR-82) and named entity recognition (FR-01) run on the
+   same text. Named entities that are only
    a listed common word are set aside (FR-74).
 2. The allowlist excludes pattern and NER detections inside allowlisted terms;
    denylist detections are kept and conflicts reported (FR-05).
@@ -27,6 +28,7 @@ from secretum.detect.common_words import (
     only_titles,
 )
 from secretum.detect.countries import is_country
+from secretum.detect.french_places import detect_french_places
 from secretum.detect.lists import Allowlist, Denylist
 from secretum.detect.matching import (
     ACCEPTED_METHOD,
@@ -55,11 +57,16 @@ __all__ = [
 class NerBackend(Protocol):
     """Named entity recognition (Presidio in v1.0).
 
+    :meth:`for_language` gives the backend for a document whose main language is
+    ``fr`` or ``en`` (FR-04).
+
     *model_version* names the model in use, for the run report (FR-42); empty
     when it is not known.
     """
 
     model_version: str
+
+    def for_language(self, language: str) -> "NerBackend": ...
 
     def detect(self, text: str) -> list[Detection]: ...
 
@@ -180,9 +187,11 @@ class Detector:
         rejected: Collection[tuple[str, str]] = (),
         added: Sequence[tuple[str, str]] = (),
         accepted: Sequence[tuple[str, str]] = (),
+        french_places: bool = False,
     ) -> None:
-        """*rejected*, *added* and *accepted* come from the review file (FR-40).
+        """*french_places* looks for the French towns and hospitals of the list (FR-82).
 
+        *rejected*, *added* and *accepted* come from the review file (FR-40):
         *rejected* holds (category, normalised value) pairs that are never replaced;
         *added* holds (term, category) pairs to replace like denylist terms, with
         codes numbered in the run; *accepted* holds the (value, category) pairs
@@ -196,6 +205,7 @@ class Detector:
             participant_regex(participant_pattern) if participant_pattern else None
         )
         self.ner = ner
+        self.french_places = french_places
         self.rejected = frozenset(rejected)
         self.added = tuple(added)
         self._added = TermMatcher((term, index) for index, (term, _) in enumerate(self.added))
@@ -218,6 +228,14 @@ class Detector:
         )
         return other
 
+    def for_language(self, language: str) -> "Detector":
+        """A copy of this detector for a document whose main language is *language*."""
+        other = copy.copy(self)
+        if self.ner is not None:
+            other.ner = self.ner.for_language(language)
+        other._ner_cache = {}
+        return other
+
     def _ner(self, ner: "NerBackend", text: str) -> list[Detection]:
         cached = self._ner_cache.get(text)
         if cached is None:
@@ -233,15 +251,25 @@ class Detector:
     def reviewed(self, text: str, detections: Sequence[Detection]) -> list[Detection]:
         """*detections* without those of values rejected in the review file (FR-40).
 
-        A denylist match is never rejected (the review file refuses it).
+        A denylist match is never rejected (the review file refuses it). A French
+        town or hospital (FR-82) that lies inside a rejected value goes with it: the
+        review file showed only the longer value, so the person has kept the whole of it
+        in clear text. A known format inside a rejected value (a date, a telephone
+        number) is still replaced.
         """
         if not self.rejected:
             return list(detections)
+        kept: list[Detection] = []
+        refused: list[Detection] = []
+        for d in detections:
+            value = normalise_term(text[d.start : d.end])
+            is_rejected = not d.from_denylist and (d.category, value) in self.rejected
+            (refused if is_rejected else kept).append(d)
         return [
             d
-            for d in detections
-            if d.from_denylist
-            or (d.category, normalise_term(text[d.start : d.end])) not in self.rejected
+            for d in kept
+            if not d.method.startswith("list:french-")
+            or not any(r.start <= d.start and d.end <= r.end for r in refused)
         ]
 
     def _detect_added(self, text: str) -> list[Detection]:
@@ -269,6 +297,8 @@ class Detector:
         """
         found = detect_denylist(text, self.denylist)
         found += detect_patterns(text, self.participant)
+        if names and self.french_places:
+            found += detect_french_places(text)
         if names and self.ner is not None:
             found += self._ner(self.ner, text)
         # A value accepted in the review file is replaced at every occurrence, not

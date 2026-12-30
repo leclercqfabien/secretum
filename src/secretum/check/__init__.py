@@ -29,6 +29,7 @@ from collections.abc import Iterable, Iterator, Sequence
 from dataclasses import dataclass
 
 from secretum.check.denylist import find_terms, find_terms_outside, fold
+from secretum.detect.language import document_language
 from secretum.detect.lists import Allowlist, Denylist
 from secretum.detect.pipeline import TITLE_ARTICLES, TITLE_WORDS, Detector
 from secretum.io.csvfile import parse_csv
@@ -37,7 +38,15 @@ from secretum.io.formats import FileFormat
 from secretum.io.textfile import decode
 from secretum.io.xlsx import ExcelPackage
 
-__all__ = ["CheckResult", "Finding", "RunValue", "check_file", "fold", "render_check"]
+__all__ = [
+    "CheckResult",
+    "Finding",
+    "RunValue",
+    "check_file",
+    "file_language",
+    "fold",
+    "render_check",
+]
 
 _CODE = re.compile(r"\{[A-Z]+(?:_[0-9]+)?\}")
 _TAG = re.compile(r"<[^>]*>")
@@ -174,6 +183,15 @@ def _units(data: bytes, file_format: FileFormat) -> Iterator[tuple[str, str, boo
             yield "cells", field.value, True
     else:
         yield "text", decode(data).text, True
+
+
+def file_language(data: bytes, file_format: FileFormat) -> str:
+    """The main language of a file, which chooses the language model (FR-04).
+
+    Read in the source, then in the transformed file: a code changes none of the small
+    words that tell the language.
+    """
+    return document_language(text for _, text, _ in _units(data, file_format))
 
 
 def _features(data: bytes, file_format: FileFormat) -> dict[str, int]:

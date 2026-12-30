@@ -2,11 +2,11 @@
 # Copyright (c) Fabien Leclercq
 """Common words that the language model takes for names or places (FR-01, FR-74).
 
-The French model proposes some headings, visit numbers and courtesy titles as
-persons or places ("Signatures", "S12", "Dr"). Such a proposal is set aside when
-the whole span is on this short, closed list (decision of 28/12/2026). The list is
-applied to named entities only: denylists, patterns, name columns and the terms
-added in the review are never filtered.
+The models propose some headings, visit numbers, labels of annexes and courtesy
+titles as persons or places ("Signatures", "S12", "Annex B", "Dr"). Such a proposal
+is set aside when the whole span is on this short, closed list (decision of
+28/12/2026). The list is applied to named entities only: denylists, patterns, name
+columns and the terms added in the review are never filtered.
 
 Safeguard: after a courtesy title the word may be a surname ("M. Champ"), so the
 proposal is kept.
@@ -36,10 +36,19 @@ _WORDS = frozenset(
     for word in (
         "audit", "centre", "centres", "champ", "champs", "critère", "critères", "list", "liste",
         "montant", "président", "présidente", "signature", "signatures", "téléphone",
+        "annex", "annexe", "appendix", "background", "biostatistician", "investigator",
+        "investigators", "item", "monitor", "participant", "participants", "patient",
+        "patients", "sponsor", "visit", "visits",
     )
 )  # fmt: skip
 """Headings and form labels seen as false names or places on the test set."""
 
+_LABEL = re.compile(
+    r"(?:annexe?|appendix|figure|item|section|table|tableau|visite?) "
+    r"(?:[A-Z]|\d{1,2}(?:\.\d{1,2})*)",
+    re.IGNORECASE,
+)
+"""Label of a part of a document ("Annex B", "Table 3")."""
 _VISIT = re.compile(r"[SVJMDW](?!0\d\d)\d{1,3}")
 """Week, visit, day or month number (``S12``, ``V3``, ``J28``); ``S001`` has the usual
 shape of a subject number and is kept."""
@@ -75,6 +84,6 @@ def is_common_word(text: str, start: int, end: int) -> bool:
     before = text[max(0, start - 40) : start]
     if after_title(before):
         return False
-    if normalise_term(span) in _WORDS or _VISIT.fullmatch(span):
+    if normalise_term(span) in _WORDS or _VISIT.fullmatch(span) or _LABEL.fullmatch(span):
         return True
     return _NUMERAL.fullmatch(span) is not None and _PHASE_BEFORE.search(before) is not None

@@ -50,6 +50,8 @@ _STUDY_CONFIG = """\
 # Settings of the study.
 # participant_pattern: shape of the participant numbers (N: a digit, A: a capital
 # letter), between straight quotes, for example "202-NN-NNN".
+# sites_in_france: true or false, without quotes. Unless it is false, French towns
+# and hospitals are looked for.
 """
 
 

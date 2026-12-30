@@ -4,6 +4,7 @@
 
 import io
 import zipfile
+from typing import Self
 
 import pytest
 
@@ -31,6 +32,9 @@ class EverythingIsAName:
 
     model_version = "fake"
 
+    def for_language(self, language: str) -> "Self":
+        return self
+
     def detect(self, text: str) -> list[Detection]:
         return [Detection(0, len(text), "PERSON", "presidio:PERSON")]
 
@@ -54,6 +58,10 @@ def _common(text: str, span: str) -> bool:
         ("Rédigé pour Dr", "Dr"),
         ("Rédigé pour M. le Dr", "M. le Dr"),
         ("Visite V100", "V100"),
+        ("Annex B", "Annex B"),
+        ("Table 3.1 Schedule", "Table 3.1"),
+        ("Background and rationale", "Background"),
+        ("Item", "Item"),
     ],
 )
 def test_common_words_are_set_aside(text: str, span: str) -> None:
