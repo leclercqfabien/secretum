@@ -17,6 +17,7 @@ Only a version with a signed tag and an approved validation summary report is a 
 - French towns that have a hospital and names of French hospitals are looked for with a closed list taken from the national register (FINESS), kept in Secretum. It is an option of each study, `sites_in_france` in `study.toml`, on unless the study says no (FR-82).
 - Codes `CRO` and `VENDOR` for the service providers of the study (FR-21, SRS Appendix A).
 - Validation: CALANQUE, the fictitious synopsis of a trial in English, and the measurement of the detection on a new study with empty lists (TR-17, VMP 0.10).
+- Test set: MARJOLAINE, a complete fictitious protocol in English laid out under the headings of ICH M11, with its lists and ground truth (TR-10).
 
 ### Changed
 

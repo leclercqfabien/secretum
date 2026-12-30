@@ -1,6 +1,6 @@
 # STUDY-99 reference test set
 
-The test set holds one folder per fictitious study, with the same layout (`generate.py`, `lists/`, `source/`, `expected/`): this one, and [`ortolan/`](../ortolan/README.md). The ground truth format below applies to both.
+The test set holds one folder per fictitious study, with the same layout (`generate.py`, `lists/`, `source/`, `expected/`): this one, [`ortolan/`](../ortolan/README.md), [`calanque/`](../calanque/README.md) and [`marjolaine/`](../marjolaine/README.md). The ground truth format below applies to all of them.
 
 Fictitious reference test set for Secretum (SRS TR-10). Every organisation, product, study, site, person, address, telephone number, identifier and date in this folder is invented. Any resemblance to a real organisation, product or person is coincidental. Telephone numbers use the ranges that ARCEP reserves for fiction; e-mail addresses use the reserved `.example` domain. SIREN, SIRET and RPPS numbers with a valid check key were searched in the public registers (annuaire-entreprises.data.gouv.fr, annuaire.sante.fr) and not found there on 18 December 2026; the SIREN inside the STUDY-99 SIRET numbers has an invalid key. The NIR uses a commune code that does not exist (999).
 
