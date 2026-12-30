@@ -83,6 +83,10 @@ VALUES = {
     "Poisson ; Kaplan-Meier ; Hochberg",
 }
 
+# Countries: always kept, also at the end of an address (FR-77, decision of Fabien Leclercq,
+# 30 December 2026). They are counted without a run of their own in the Word file.
+COUNTRIES = ("United Kingdom", "France", "Belgium", "Germany", "Spain", "Denmark", "Netherlands", "Ireland")
+
 SCHEDULE = [
     ["Procedure", "Screening", "Day 1", "Week 1", "Week 2 (a)", "Week 4", "Week 12", "Week 24", "Week 36",
      "Early end (b)", "Week 42"],
@@ -165,6 +169,9 @@ class Builder:
         """Add marked text; one value in four is split over two runs, as Word often does."""
         for piece, category in self.truth.parse(self.mark(text), "body"):
             parts = [piece]
+            for country in COUNTRIES if category is None else ():
+                if count := len(re.findall(rf"(?<!\w){country}(?!\w)", piece)):
+                    self.truth.add("body", "KEEP", country, count)
             if category not in (None, "KEEP"):
                 self.spans += 1
                 if self.spans % 4 == 0 and len(piece) > 5:
@@ -429,6 +436,7 @@ def protocol(out: Path, deny: dict[str, tuple[str, str, str]]) -> Any:
         "Traps to keep: 'Baker's cyst' (investigator Thelonia Baker), the verb 'may' and the month of May "
         "(investigator Osbert May), and the eponyms 'Achilles tendon', 'Hy's law', 'Fridericia', 'Poisson', "
         "'Kaplan-Meier' and 'Hochberg', which are in no allowlist: a person decides.",
+        "Country names are kept everywhere, also at the end of an address (FR-77).",
         "The comment initials 'IT' are an indirect identifier, replaced with the comment author.",
     ])
     base.save_docx(doc, out / FILE_NAME)
