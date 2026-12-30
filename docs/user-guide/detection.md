@@ -52,7 +52,7 @@ Without this line, they are used. The run report says it.
 
 A small company or a site abroad is on no list. Secretum reads what the document says of it, in French and in English:
 
-- an establishment, with a word such as "Centre hospitalier", "Clinique", "Institut", "Hospital" or "Infirmary" and a name with capital letters: "Institut pelvien de Valcourt", "Thornwick Infirmary";
+- an establishment, with a word such as "Centre hospitalier", "Clinique", "Institut", "Hospital" or "Infirmary" and a name with capital letters: "Institut pelvien de Valcourt", "Thornwick Infirmary". Beside a hospital of the list above, the words that follow are proposed apart: in "CHU de Rennes Montclair", "CHU de Rennes" is replaced and "Montclair" needs a decision;
 - the value beside a label in a table, below a column header, or after a label on a line ("Promoteur : …"): sponsor, CRO, central laboratory, supplier, site, centre investigateur, investigator, coordonnateur, project manager…; or after a phrase ("sponsored by …");
 - for a company, its shorter names: "Castelrive Clinical Research" also gives "Castelrive".
 

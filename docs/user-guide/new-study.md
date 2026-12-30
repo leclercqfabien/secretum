@@ -65,7 +65,7 @@ Separate several terms with `;` (a comma does not separate: `Petit, Martin` is o
 
 An answer that cannot be used is asked again with the reason, three times at most. In particular, one spelling cannot belong to two terms: with two investigators named Petit, `Dr Petit` would not say which one to put back.
 
-A term already in the common denylist is not written again; the summary says how many.
+A term already in the common denylist is not written again; the summary says how many. In the window, it is not proposed; another spelling of it is proposed as a term of the study, with its own code.
 
 ## What is created
 

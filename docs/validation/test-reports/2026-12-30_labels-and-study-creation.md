@@ -25,7 +25,7 @@
 
 ## MARJOLAINE: how it was measured
 
-MARJOLAINE is a complete protocol under the headings of the ICH M11 template. A separate session wrote it without reading the detection code, its word lists or its results. The rules were frozen before this session opened the document. The figures below are those of the first measurement, and no rule was changed after it. One general rule was then added at the request of Fabien Leclercq, who asked to keep country names in the whole of Secretum (FR-77, "Lyon" replaced in "Lyon, France"): measured again, every figure below is the same. It is therefore the fairest figure of the test set; the figures of ORTOLAN and CALANQUE are optimistic, because the rules of FR-83 and FR-84 were tuned on them.
+MARJOLAINE is a complete protocol under the headings of the ICH M11 template. A separate session wrote it without reading the detection code, its word lists or its results. The rules were frozen before this session opened the document. The figures below are those of the first measurement, and no rule was changed after it. One general rule was then added at the request of Fabien Leclercq, who asked to keep country names in the whole of Secretum (FR-77, "Lyon" replaced in "Lyon, France"): measured again, every figure below is the same. The independent review of the pull request then led to one more change, not drawn from this document: the words beside a listed hospital need a decision of their own. The figures of MARJOLAINE are again the same; ORTOLAN with empty lists has one more row to decide (51 instead of 50). It is therefore the fairest figure of the test set; the figures of ORTOLAN and CALANQUE are optimistic, because the rules of FR-83 and FR-84 were tuned on them.
 
 What it shows:
 
@@ -53,7 +53,7 @@ Improvements drawn from this document belong to a later change. MARJOLAINE will 
 | --- | --- | --- | --- | --- | --- |
 | calanque/protocol-synopsis-en.docx, empty lists | en | 61 | 33 | 2 | 0 |
 | calanque/protocol-synopsis-en.docx, lists of the study | en | 61 | 13 | 1 | 0 |
-| ortolan/protocol-cip.docx, empty lists | en | 136 | 50 | 3 | 0 |
+| ortolan/protocol-cip.docx, empty lists | en | 136 | 51 | 3 | 0 |
 | ortolan/protocol-cip.docx, lists of the study | en | 137 | 25 | 1 | 0 |
 | study99/protocol-synopsis.docx, empty lists | fr | 49 | 30 | 6 | 1 |
 | study99/protocol-synopsis.docx, lists of the study | fr | 45 | 4 | 1 | 1 |

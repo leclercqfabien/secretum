@@ -26,11 +26,12 @@ The HERON word stands here, and HERON again.
 """
 
 
-def _propose(*texts: str, known: str = "", kept: str = "") -> Proposal:
+def _propose(*texts: str, known: str = "", kept: str = "", common: str = "") -> Proposal:
     return propose_terms(
         [(text.encode(), FileFormat.TEXT) for text in texts],
         None,
         known=parse_denylist(known.encode(), "denylist.txt") if known else None,
+        common=parse_denylist(common.encode(), "common/denylist.txt") if common else None,
         allowlist=parse_allowlist(kept.encode(), "allowlist.txt"),
     )
 
@@ -109,3 +110,24 @@ def test_nothing_is_proposed_for_a_plain_text() -> None:
 def test_a_country_is_never_proposed() -> None:
     text = "Sponsor: France\nSite: Germany\nSite: Clinique du Lac, Vauban, Spain\n"
     assert [item.term for item in _propose(text).candidates] == ["Clinique du Lac"]
+
+
+@pytest.mark.req("FR-84")
+@pytest.mark.req("FR-83")
+def test_a_person_never_joins_the_line_of_a_hospital() -> None:
+    proposal = _propose("Site: CHU de Rennes Dr Paul Martin\nCHU de Rennes Adverse Montclair\n")
+    sites = {i.term: i.ticked for i in proposal.candidates if i.category == "SITE"}
+    assert sites["CHU de Rennes"]
+    assert not any("Martin" in form for i in proposal.candidates if i.category == "SITE"
+                   for form in i.forms)  # fmt: skip
+    assert not any(ticked for term, ticked in sites.items() if "Montclair" in term)
+
+
+@pytest.mark.req("FR-84")
+@pytest.mark.parametrize("known", ["", "ORV-1234 ; PRODUCT ; {PRODUCT}\n"])
+def test_a_term_of_the_common_list_is_not_proposed_again(known: str) -> None:
+    common = "Castelvert Clinical Research ; CRO ; {CRO}\n"
+    found = _by_term(_propose(SYNOPSIS, known=known, common=common))
+    assert "Castelvert Clinical Research" not in found
+    # Its other spelling would stay in clear text: it becomes a term of the study.
+    assert (found["Castelvert"].known, found["Castelvert"].ticked) == ("", True)
