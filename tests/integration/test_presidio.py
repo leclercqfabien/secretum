@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: EUPL-1.2
 # Copyright (c) Fabien Leclercq
-"""Presidio with the French spaCy model, offline (FR-01, FR-03, FR-04, FR-08, SR-08)."""
+"""Presidio with the French and English spaCy models, offline (FR-01, FR-04, SR-08)."""
 
 from pathlib import Path
 
@@ -45,6 +45,32 @@ def test_ner_spans_stay_within_one_line(ner: PresidioNer) -> None:
     text = "Étude VLM-2817-202\n\nParticipant 202-03-001 à Toulouse"
     for detection in ner.detect(text):
         assert "\n" not in text[detection.start : detection.end]
+
+
+@pytest.mark.req("FR-01")
+@pytest.mark.req("FR-04")
+@pytest.mark.req("SR-08")
+def test_an_english_document_is_read_with_the_english_model(ner: PresidioNer) -> None:
+    before = netguard.violation_count()
+    english = ner.for_language("en")
+
+    def found(backend: PresidioNer, text: str) -> set[tuple[str, str]]:
+        return {(text[d.start : d.end], d.category) for d in backend.detect(text)}
+
+    # A heading that the French model takes for a name (trial of 30/12/2026).
+    assert found(english, "Adverse device effects") == set()
+    assert ("Rosalind Peverhurst", "PERSON") in found(
+        english, "The report was signed by Rosalind Peverhurst in London."
+    )
+    # A French name alone in a cell: found by the French model only.
+    assert found(english, "Albane Frémicourt") == {("Albane Frémicourt", "PERSON")}
+    # A French sentence in an English document is read with the French model.
+    french = "Le Dr Rémi Castaing a reçu la patiente dans le service et il est à Toulouse."
+    assert found(english, french) == found(ner, french)
+    # The French backend is unchanged, and the models are loaded once.
+    assert ner.language == "fr" and english._engines is ner._engines
+    assert "en_core_web_md-3.8" in ner.model_version
+    assert netguard.violation_count() == before
 
 
 @pytest.mark.req("SR-08")

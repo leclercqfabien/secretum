@@ -7,6 +7,7 @@ import io
 import json
 import stat
 from pathlib import Path
+from typing import Self
 
 import pytest
 from openpyxl import load_workbook
@@ -32,13 +33,13 @@ from tests.unit.test_cli import FakeHost
 NARRATIVE = "IA/Confidentiel/ae-narrative.txt"
 
 
-def _decide(folder: Path, rejected: dict[str, str], additions: list[tuple[str, str]]) -> None:
-    """Reject the rows whose code is a key of *rejected*; add *additions*."""
+def _decide(folder: Path, decisions: dict[str, str], additions: list[tuple[str, str]]) -> None:
+    """Write *decisions*, by code, in the Decision column; add *additions*."""
     path = folder / "review.xlsx"
     workbook = load_workbook(path)
     for row in workbook["Review"].iter_rows(min_row=2):
-        if row[3].value in rejected:
-            row[7].value = rejected[row[3].value]
+        if row[3].value in decisions:
+            row[7].value = decisions[row[3].value]
     for term, category in additions:
         workbook["Add"].append([term, category])
     workbook.save(path)
@@ -297,6 +298,51 @@ def test_justification_is_shown_before_authentication(
     assert not (run_folder(home) / "override.txt").exists()
 
 
+@pytest.mark.req("FR-49")
+@pytest.mark.req("FR-82")
+def test_decisions_are_refused_when_the_sites_in_france_setting_changed(
+    home: Path,  # noqa: F811
+) -> None:
+    run_id = prepare(home / NARRATIVE, home)
+    settings = home / "IA/Secretum/STUDY-99/study.toml"
+    settings.write_text(settings.read_text(encoding="utf-8") + "sites_in_france = false\n")
+    status, summary, _ = apply(run_id, home)
+    assert status == ExitStatus.REFUSED and "setting of the study" in str(summary["message"])
+
+
+@pytest.mark.req("FR-40")
+@pytest.mark.req("FR-82")
+def test_the_first_step_counts_the_rows_to_decide_and_a_town_keeps_its_common_word(
+    home: Path,  # noqa: F811
+) -> None:
+    document = home / "IA/Confidentiel/visit.txt"
+    document.write_text("Visite à Tours le matin, deux tours de garde, puis Rennes.\n")
+    status, summary, _ = run(["neutralise", "--study", "STUDY-99", str(document)], home)
+    message = str(summary["message"])
+    assert status == ExitStatus.OK
+    assert "2 value(s) proposed for replacement, 1 of them to decide;" in message
+    _decide(run_folder(home), {"{LOCATION_0001}": "accept"}, [])
+    assert apply(run_folder(home).name, home)[0] == ExitStatus.OK
+    (exported,) = outputs(home)
+    text = exported.read_text(encoding="utf-8")
+    assert text == "Visite à {LOCATION_0001} le matin, deux tours de garde, puis {LOCATION_0002}.\n"
+
+
+@pytest.mark.req("FR-40")
+@pytest.mark.req("FR-82")
+def test_a_name_inside_a_rejected_value_stays_with_it(home: Path) -> None:  # noqa: F811
+    """The review file showed "chapelle Sainte-Marie" only: once it is rejected, the
+    town inside it is not replaced without anybody seeing it."""
+    document = home / "IA/Confidentiel/chapel.txt"
+    text = "Un petit nombre de visites, la chapelle Sainte-Marie, le 12 mars 2026.\n"
+    document.write_text(text, encoding="utf-8")
+    run_id = prepare(document, home)
+    _decide(run_folder(home), {"{LOCATION_0001}": "reject"}, [])
+    assert apply(run_id, home)[0] == ExitStatus.OK
+    (exported,) = outputs(home)
+    assert exported.read_text(encoding="utf-8") == text.replace("12 mars 2026", "{DATE_0001}")
+
+
 @pytest.mark.req("FR-46")
 def test_a_passed_check_cannot_be_overridden(home: Path) -> None:  # noqa: F811
     run_id = prepare(home / NARRATIVE, home)
@@ -421,6 +467,9 @@ class _FirstOnlyNer:
     def __init__(self, *items: tuple[str, str, str]) -> None:
         self.items = items  # (text before, value, category)
 
+    def for_language(self, language: str) -> "Self":
+        return self
+
     def detect(self, text: str) -> list[Detection]:
         found = []
         for before, value, category in self.items:
@@ -438,9 +487,12 @@ def test_an_accepted_value_is_replaced_at_every_occurrence(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     # Anomaly #37 (decision of 17/12/2026): the model flags one occurrence of
-    # "Toulouse" and one of "le"; both are accepted without a decision.
+    # "Toulouse" and one of "le"; both are accepted. The study has no site in France,
+    # so that no list finds the town (FR-82).
     ner = _FirstOnlyNer(("31500 ", "Toulouse", "LOCATION"), ("née ", "le", "PERSON"))
     monkeypatch.setattr(cli, "_presidio", lambda: ner)
+    settings = home / "IA" / "Secretum" / "STUDY-99" / "study.toml"
+    settings.write_text(settings.read_text(encoding="utf-8") + "sites_in_france = false\n")
     run_id = prepare(home / NARRATIVE, home)
     # The review file gives the number of occurrences that an accept replaces.
     rows = list(
@@ -448,6 +500,11 @@ def test_an_accepted_value_is_replaced_at_every_occurrence(
     )
     (toulouse,) = [row for row in rows if row[4] == "Toulouse"]
     assert toulouse[5] == 2 and str(toulouse[6]).startswith("[1 of 2 detected] ")
+    # Found by the model alone: refused without a decision (decision of 30/12/2026).
+    status, summary, _ = apply(run_id, home)
+    assert status == ExitStatus.REFUSED and "2 name(s)" in str(summary["message"])
+    assert outputs(home) == []
+    _decide(run_folder(home), {"{LOCATION_0001}": "accept", "{PERSON_0001}": "accept"}, [])
     status, _, err = apply(run_id, home)
     assert status == ExitStatus.OK, err
     (exported,) = outputs(home)
@@ -458,4 +515,4 @@ def test_an_accepted_value_is_replaced_at_every_occurrence(
     assert "née {PERSON_0001}" in text and " le " in text
     report = (run_folder(home) / "report.md").read_text(encoding="utf-8")
     assert "| LOCATION | review:accepted | 1 |" in report
-    assert "replaced only where detected (fewer than 4 letters or digits): 1" in report
+    assert "replaced only where detected (fewer than 4 letters or digits" in report

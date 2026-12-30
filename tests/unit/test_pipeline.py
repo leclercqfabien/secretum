@@ -2,10 +2,13 @@
 # Copyright (c) Fabien Leclercq
 """Detection pipeline without the language model (FR-05, FR-08, FR-70)."""
 
+from typing import Self
+
 import pytest
 
 from secretum.detect.lists import combine, parse_allowlist, parse_denylist
 from secretum.detect.matching import Detection
+from secretum.detect.normalise import normalise_term
 from secretum.detect.patterns import luhn_is_valid
 from secretum.detect.pipeline import Detector, resolve_overlaps
 from secretum.replace.engine import replace_text
@@ -25,6 +28,9 @@ class FakeNer:
     def __init__(self, *items: tuple[str, str]) -> None:
         self.items = items
         self.model_version = "fake"
+
+    def for_language(self, language: str) -> "Self":
+        return self
 
     def detect(self, text: str) -> list[Detection]:
         found = []
@@ -243,5 +249,20 @@ class _OneSpanNer:
     def __init__(self, *spans: tuple[int, int, str]) -> None:
         self.spans = spans
 
+    def for_language(self, language: str) -> "Self":
+        return self
+
     def detect(self, text: str) -> list[Detection]:
         return [Detection(s, e, c, f"presidio:{c}") for s, e, c in self.spans]
+
+
+@pytest.mark.req("FR-40")
+def test_rejecting_a_name_leaves_the_names_inside_it_and_replaces_known_formats() -> None:
+    text = "Chapelle Sainte-Marie 12 mars 2026, puis Sainte-Marie"
+    end = text.index(",")
+    town = Detection(9, 21, "LOCATION", "list:french-town")
+    date = Detection(22, end, "DATE", "pattern:date-words-fr")
+    outside = Detection(len(text) - 12, len(text), "LOCATION", "list:french-town")
+    whole = Detection(0, end, "PERSON", "presidio:PERSON")
+    detector = Detector(DENYLIST, ALLOWLIST, rejected=[("PERSON", normalise_term(text[:end]))])
+    assert detector.reviewed(text, [whole, town, date, outside]) == [date, outside]

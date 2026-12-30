@@ -1,0 +1,5 @@
+# Allowlist of the CALANQUE study: terms never replaced, one per line.
+Leicester Cough Questionnaire
+Cockcroft-Gault
+Bonferroni
+Good Clinical Practice

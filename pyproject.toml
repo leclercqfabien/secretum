@@ -9,7 +9,8 @@ authors = [{ name = "Fabien Leclercq" }]
 requires-python = ">=3.12"
 dependencies = [
     "defusedxml>=0.7.1",
-    # Direct reference with its hash: never resolved from a package index (SR-09).
+    # Direct references with their hash: never resolved from a package index (SR-09).
+    "en-core-web-md @ https://github.com/explosion/spacy-models/releases/download/en_core_web_md-3.8.0/en_core_web_md-3.8.0-py3-none-any.whl#sha256=5e6329fe3fecedb1d1a02c3ea2172ee0fede6cea6e4aefb6a02d832dba78a310",
     "fr-core-news-md @ https://github.com/explosion/spacy-models/releases/download/fr_core_news_md-3.8.0/fr_core_news_md-3.8.0-py3-none-any.whl#sha256=8a70d090a54ef77525c3ffa6a6195b9d365f2cf369ae1cd84ede93f3d709079e",
     "lxml>=6.2.1",
     "openpyxl>=3.1.5",
@@ -70,7 +71,7 @@ markers = [
 ]
 
 [tool.hatch.metadata]
-# The spaCy model is a direct reference with its hash (SR-09).
+# The spaCy models are direct references with their hash (SR-09).
 allow-direct-references = true
 
 [tool.mutmut]

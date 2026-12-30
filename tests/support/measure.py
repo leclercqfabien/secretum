@@ -317,7 +317,7 @@ def render(m: Measurement, versions: dict[str, str]) -> str:
 def versions() -> dict[str, str]:
     from importlib.metadata import version
 
-    names = ("secretum", "presidio-analyzer", "spacy", "fr-core-news-lg", "fr-core-news-md")
+    names = ("secretum", "presidio-analyzer", "spacy", "fr-core-news-md", "en-core-web-md")
     found: dict[str, str] = {"Python": sys.version.split()[0]}
     for name in names:
         try:

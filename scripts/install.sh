@@ -12,7 +12,7 @@
 #                                  touches the data folder
 #
 # The environment is built by uv from uv.lock, with the hash of every package and
-# of the spaCy model verified, the build tool included (SR-09). This is the only time
+# of the spaCy models verified, the build tool included (SR-09). This is the only time
 # Secretum downloads anything (SR-08). The folders are recorded in ~/.config/secretum/config.toml (TR-08);
 # they are never created, read or changed here.
 

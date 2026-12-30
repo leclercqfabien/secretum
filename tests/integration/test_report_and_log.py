@@ -10,6 +10,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
+from openpyxl import load_workbook
 
 from secretum.check import CheckResult, Finding
 from secretum.environment import EnvironmentRefused
@@ -17,11 +18,14 @@ from secretum.exitcodes import DESCRIPTIONS, SPECIFIC_DESCRIPTIONS, ExitStatus
 from secretum.report import ReviewCounts, RunReport, component_versions, render_run_report
 from secretum.runlog import LOG_NAME, append_entry, read_entries
 from tests.integration.test_neutralise_command import (  # noqa: F401
+    apply,
     home,
     neutralise,
+    prepare,
     run,
     run_folder,
 )
+from tests.support.new_study import CASES
 from tests.support.study99 import FIXTURE_ROOT, load_all
 
 ORIGINAL_VALUES = sorted(
@@ -46,7 +50,7 @@ def test_run_report_after_neutralise(home: Path) -> None:  # noqa: F811
     assert f"Run ID: {folder.name}" in report
     digest = hashlib.sha256((FIXTURE_ROOT / "source/ae-narrative.txt").read_bytes()).hexdigest()
     assert digest in report and info["mapping_sha256"] in report
-    for name in ("secretum", "presidio-analyzer", "spacy", "spaCy model"):
+    for name in ("secretum", "presidio-analyzer", "spacy", "spaCy models"):
         assert f"| {name} |" in report
     assert "| SITE | denylist |" in report
     assert "- Accepted:" in report and "- Rejected: 0" in report
@@ -80,7 +84,7 @@ def test_report_of_a_failed_check_names_no_value() -> None:
         "Check: FAILED" in report and "Export to the outputs folder: blocked by the check" in report
     )
     assert "SPONSOR in word/document.xml" in report
-    assert "| spaCy model | not used |" in report
+    assert "| spaCy models | not used |" in report
     assert report.count("None.") == 2
 
 
@@ -219,6 +223,33 @@ def test_report_says_when_the_participant_pattern_is_missing() -> None:
 
     assert "Participant number pattern: defined" in render(True)
     assert "NOT DEFINED" in render(False)
+
+
+@pytest.mark.req("FR-42")
+@pytest.mark.req("FR-04")
+@pytest.mark.req("FR-82")
+@pytest.mark.parametrize("english", [True, False])
+def test_report_gives_the_language_and_the_use_of_the_french_list(
+    home: Path,  # noqa: F811
+    english: bool,
+) -> None:
+    settings = home / "IA/Secretum/STUDY-99/study.toml"
+    in_france = "true" if english else "false"
+    with settings.open("a", encoding="utf-8") as handle:
+        handle.write(f"sites_in_france = {in_france}\n")
+    document = CASES[0].source if english else home / "IA/Confidentiel/ae-narrative.txt"
+    run_id = prepare(document, home)
+    path = run_folder(home) / "review.xlsx"
+    workbook = load_workbook(path)
+    for row in workbook["Review"].iter_rows(min_row=2):
+        row[7].value = row[7].value or "accept"
+    workbook.save(path)
+    apply(run_id, home)
+    report = (run_folder(home) / "report.md").read_text(encoding="utf-8")
+    language = "English" if english else "French"
+    used = "looked for (FR-82)" if english else "NOT looked for"
+    assert f"- Main language of the document: {language}\n" in report
+    assert f"- French towns and hospitals: {used}" in report
 
 
 @pytest.mark.req("FR-42")

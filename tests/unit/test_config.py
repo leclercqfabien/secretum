@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from secretum.config import Config, ConfigError, DataRootLayout, load_config
+from secretum.config import Config, ConfigError, DataRootLayout, load_config, load_study_config
 
 
 @pytest.mark.req("TR-08")
@@ -90,3 +90,34 @@ def test_invalid_study_identifier(study: str, tmp_path: Path) -> None:
 def test_invalid_run_identifier(run_id: str, tmp_path: Path) -> None:
     with pytest.raises(ConfigError):
         DataRootLayout(tmp_path).run("STUDY-99", run_id)
+
+
+@pytest.mark.req("FR-82")
+@pytest.mark.parametrize(
+    ("settings", "in_france"),
+    [
+        (None, True),
+        ("", True),
+        ("sites_in_france = true", True),
+        ("sites_in_france = false", False),
+    ],
+)
+def test_sites_in_france_is_on_unless_the_study_says_no(
+    settings: str | None, in_france: bool, tmp_path: Path
+) -> None:
+    layout = DataRootLayout(tmp_path)
+    if settings is not None:
+        layout.study("STUDY-99").mkdir()
+        layout.study_config("STUDY-99").write_text(settings, encoding="utf-8")
+    assert load_study_config(layout, "STUDY-99").sites_in_france is in_france
+
+
+@pytest.mark.req("FR-82")
+@pytest.mark.req("FR-80")
+@pytest.mark.parametrize("value", ['"false"', "0", '"yes"'])
+def test_a_refused_sites_in_france_setting_is_explained(value: str, tmp_path: Path) -> None:
+    layout = DataRootLayout(tmp_path)
+    layout.study("STUDY-99").mkdir()
+    layout.study_config("STUDY-99").write_text(f"sites_in_france = {value}", encoding="utf-8")
+    with pytest.raises(ConfigError, match="must be true or false, without quotes"):
+        load_study_config(layout, "STUDY-99")

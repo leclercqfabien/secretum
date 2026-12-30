@@ -2,6 +2,8 @@
 # Copyright (c) Fabien Leclercq
 """Country names are not proposed as places (FR-77)."""
 
+from typing import Self
+
 import pytest
 
 from secretum.detect.lists import Denylist, combine, parse_denylist
@@ -16,6 +18,9 @@ class Model:
 
     def __init__(self, *spans: tuple[str, str]) -> None:
         self.spans = spans
+
+    def for_language(self, language: str) -> "Self":
+        return self
 
     def detect(self, text: str) -> list[Detection]:
         return [

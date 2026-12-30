@@ -210,6 +210,30 @@ def test_only_the_run_id_added_at_export_is_removed_from_the_name(
 
 
 @pytest.mark.req("FR-45")
+@pytest.mark.req("FR-04")
+def test_the_check_reads_the_file_with_the_language_of_the_run(
+    home: Path,  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    run_id = prepare(home / NARRATIVE, home)
+    assert apply(run_id, home)[0] == ExitStatus.OK
+    path = run_folder(home) / "state.json"
+    state = json.loads(path.read_text(encoding="utf-8"))
+    assert state["language"] == "fr"
+
+    def unexpected(*args: object) -> str:
+        raise AssertionError("the language is known")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(runner, "file_language", unexpected)
+        assert _check_run(run_id, home)[0] == ExitStatus.OK
+    # A run of an earlier version: the language is told from the file again.
+    del state["language"]
+    path.write_text(json.dumps(state), encoding="utf-8")
+    assert _check_run(run_id, home)[0] == ExitStatus.OK
+
+
+@pytest.mark.req("FR-45")
 @pytest.mark.req("SR-04")
 def test_text_output_lists_new_detections_without_values(home: Path) -> None:  # noqa: F811
     # External review (Gemini) of PR #34: the output without --json.

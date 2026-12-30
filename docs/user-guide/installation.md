@@ -51,7 +51,7 @@ The messages are in French when your Terminal is in French, otherwise in English
 The script:
 
 - refuses to run as root or with `sudo`, outside macOS, or on a macOS version older than 15;
-- builds the environment in `~/.local/share/secretum/venv` (folder mode 0700) from `uv.lock`, with the hash of every package and of the French spaCy model verified, the tool that builds the `secretum` package included (SR-09). This is the only time Secretum downloads anything (SR-08); after installation it makes no network connection;
+- builds the environment in `~/.local/share/secretum/venv` (folder mode 0700) from `uv.lock`, with the hash of every package and of the French and English spaCy models verified, the tool that builds the `secretum` package included (SR-09). This is the only time Secretum downloads anything (SR-08); after installation it makes no network connection;
 - clears the macOS "hidden" flag on the `.pth` files of the environment. When the Secretum folder is under `~/Documents`, macOS can mark these files hidden, Python 3.13 then skips them and the command fails with `No module named 'secretum'`;
 - refuses an incomplete copy of Secretum, and checks that the installed code is the code of this copy;
 - links the `secretum` command into `~/.local/bin` and checks that it starts. The command ignores the `PYTHONPATH` and other `PYTHON*` variables of your account, which could make it load another copy of Secretum (SR-16);

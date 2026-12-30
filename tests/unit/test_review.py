@@ -9,6 +9,7 @@ from pathlib import Path
 import pytest
 from openpyxl import load_workbook
 
+from secretum.detect.french_places import TOWN_METHOD, UNSURE_TOWN_METHOD
 from secretum.review import (
     REVIEW_NAME,
     Addition,
@@ -84,12 +85,57 @@ def test_write_and_read_back_decisions(run_dir: Path) -> None:
     path = write_review(run_dir, items, outputs=OUTPUTS)
     assert path == run_dir / REVIEW_NAME
     assert path.stat().st_mode & 0o777 == 0o600
-    # No decision: everything is accepted (decision Q4).
+    # No decision on a value of a certain format: accepted (decision Q4).
+    _decide(path, {4: "accept"})
     assert read_review(path, items).rejected == frozenset()
     _decide(path, {2: "reject", 4: " Accept "}, (("Hôpital Saint-Aurèle", "site"),))
     decisions = read_review(path, items)
     assert decisions.rejected == {"{PATIENT_0001}"}
     assert decisions.additions == (Addition("Hôpital Saint-Aurèle", "SITE"),)
+
+
+@pytest.mark.req("FR-40")
+@pytest.mark.req("SR-11")
+def test_a_name_or_place_that_is_not_certain_needs_a_decision(run_dir: Path) -> None:
+    """Decision of 30/12/2026: an empty cell no longer accepts what the model alone finds."""
+    text = "Marie Blanc, Tours, Rennes, 01 99 00 41 27, Dr Petit"
+    items = review_items(
+        [
+            _occurrence("Marie Blanc", "PERSON", "presidio:PERSON", "{PERSON_0001}", text),
+            _occurrence("Tours", "LOCATION", UNSURE_TOWN_METHOD, "{LOCATION_0001}", text),
+            _occurrence("Rennes", "LOCATION", TOWN_METHOD, "{LOCATION_0002}", text),
+            _occurrence("01 99 00 41 27", "PHONE", "pattern:phone", "{PHONE_0001}", text),
+            _occurrence("Dr Petit", "PERSON", "presidio:PERSON:remainder", "{PERSON_0002}", text),
+        ]
+    )
+    assert [item.to_decide for item in items] == [True, True, False, False, True]
+    path = write_review(run_dir, items, outputs=OUTPUTS)
+    sheet = load_workbook(path)["Review"]
+    coloured = [sheet.cell(row=row, column=8).fill.fill_type is not None for row in range(2, 7)]
+    assert coloured == [item.to_decide for item in items]
+    with pytest.raises(ReviewError, match=r"^3 name\(s\).*first is on row 2\)$") as error:
+        read_review(path, items)
+    assert "Blanc" not in str(error.value) and "Tours" not in str(error.value)
+    _decide(path, {1: "accept", 2: "reject"})
+    with pytest.raises(ReviewError, match=r"^1 name\(s\).*first is on row 6\)$"):
+        read_review(path, items)
+    _decide(path, {5: "accept"})
+    assert read_review(path, items).rejected == {"{LOCATION_0001}"}
+
+
+@pytest.mark.req("FR-40")
+def test_a_value_also_found_by_a_certain_method_needs_no_decision() -> None:
+    text = "Rennes, Rennes, tours, Tours"
+    (rennes,) = review_items(
+        _occurrence("Rennes", "LOCATION", method, "{LOCATION_0001}", text)
+        for method in ("presidio:LOCATION", TOWN_METHOD)
+    )
+    assert not rennes.to_decide and rennes.everywhere
+    # "Tours" accepted: the word "tours" stays in clear text (FR-82).
+    (tours,) = review_items(
+        [_occurrence("Tours", "LOCATION", UNSURE_TOWN_METHOD, "{LOCATION_0002}", text)]
+    )
+    assert tours.to_decide and not tours.everywhere
 
 
 @pytest.mark.req("SR-05")
@@ -173,7 +219,7 @@ def test_unreadable_review_file_stops_the_run(run_dir: Path) -> None:
 def test_invalid_additions_stop_the_run(run_dir: Path, term: str, category: str) -> None:
     items = review_items(OCCURRENCES)
     path = write_review(run_dir, items, outputs=OUTPUTS)
-    _decide(path, {}, ((term, category),))
+    _decide(path, {4: "accept"}, ((term, category),))
     with pytest.raises(ReviewError, match="Add sheet"):
         read_review(path, items)
 
@@ -183,7 +229,7 @@ def test_invalid_additions_stop_the_run(run_dir: Path, term: str, category: str)
 def test_a_term_added_twice_stops_the_run(run_dir: Path, second: tuple[str, str]) -> None:
     items = review_items(OCCURRENCES)
     path = write_review(run_dir, items, outputs=OUTPUTS)
-    _decide(path, {}, (("Lyon", "LOCATION"), second))
+    _decide(path, {4: "accept"}, (("Lyon", "LOCATION"), second))
     with pytest.raises(ReviewError, match="row 3 of the Add sheet: the term is already added"):
         read_review(path, items)
 
@@ -348,4 +394,6 @@ def test_only_decisions_can_be_written_and_the_file_says_how(run_dir: Path) -> N
     assert "Never clear, delete, sort or add a row" in how_to
     assert "review.xlsx" in how_to
     assert not workbook["Add"].protection.sheet
+    assert "yellow Decision cell must be filled in" in how_to
+    _decide(path, {4: "accept"})
     assert read_review(path, items).rejected == frozenset()

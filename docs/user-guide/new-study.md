@@ -58,6 +58,14 @@ Open the files with TextEdit, as plain text (**Format > Make Plain Text**). In `
 participant_pattern = "202-NN-NNN"
 ```
 
+If the study has no site in France, add this line, without quotes, so that French towns and hospitals are not looked for ([detection](detection.md#french-towns-and-hospitals-fr-82)):
+
+```toml
+sites_in_france = false
+```
+
+The codes `CRO` and `VENDOR` are for the contract research organisation and the other service providers (laboratory, data capture): add them in `denylist.txt` ([format](lists.md)).
+
 TextEdit may write curly quotes (`“ ”`): Secretum then refuses the file and says so. Turn them off in **Edit > Substitutions > Smart Quotes**.
 
 A folder made in the Finder can be read by other accounts of the Mac: Secretum makes it private at the first run (SR-02).

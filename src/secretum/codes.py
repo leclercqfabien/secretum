@@ -10,6 +10,7 @@ CATEGORIES = frozenset(
     {
         "SPONSOR", "PRODUCT", "STUDY", "SITE", "INVESTIGATOR", "PERSON", "PATIENT", "DATE",
         "EMAIL", "PHONE", "NIR", "ADDRESS", "POSTCODE", "LOCATION", "ID", "INITIALS", "TERM",
+        "CRO", "VENDOR",
     }
 )  # fmt: skip
 """Categories of Appendix A, in v1.0."""

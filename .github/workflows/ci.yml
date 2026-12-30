@@ -84,8 +84,8 @@ jobs:
         # pip-audit itself is locked in the development group. Environment markers are
         # evaluated for Python 3.13 on Linux, the interpreter of the reference
         # platform: the packages locked for other platforms only (components.md) are
-        # not audited. The French spaCy model is installed from a URL and cannot be
-        # audited by version; it is pinned by its hash in uv.lock (SR-09).
+        # not audited. The spaCy models are installed from a URL and cannot be
+        # audited by version; they are pinned by their hash in uv.lock (SR-09).
         run: >-
           uv run --frozen pip-audit -r requirements-audit.txt --disable-pip --no-deps
           --progress-spinner off

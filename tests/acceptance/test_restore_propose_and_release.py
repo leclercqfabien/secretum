@@ -275,7 +275,10 @@ def test_repository_holds_no_list_run_file_or_log_outside_the_fixtures() -> None
     tracked = subprocess.run(
         [git, "ls-files"], cwd=REPO, capture_output=True, text=True, check=True
     ).stdout.splitlines()
-    fixtures = ("tests/fixtures/study99/", "tests/fixtures/ortolan/")
+    # Closed list of the fictitious studies of the test set (CLAUDE.md, rule 1): one
+    # folder per study. A new study is added here by the acceptance session.
+    studies = ("study99", "ortolan", "calanque", "marjolaine")
+    fixtures = tuple(f"tests/fixtures/{study}/" for study in studies)
     forbidden = re.compile(
         r"(^|/)(denylist\.txt|allowlist\.txt|mapping\.json|date-keys\.json|review\.xlsx|"
         r"override\.txt|state\.json|run\.json|secretum\.log)$|\.log$"

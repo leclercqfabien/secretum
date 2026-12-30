@@ -12,32 +12,54 @@ from __future__ import annotations
 
 import hashlib
 import stat
+import zipfile
+from pathlib import Path
 
 import pytest
 
 from tests.acceptance.host import (
-    CIP_FIXTURES,
-    CIP_PATTERN,
-    CIP_STUDY,
     FINDINGS,
     FIXTURES,
     NOT_CONFIRMED,
     OK,
     USAGE,
     Host,
+    accept_yellow_cells,
     needs_emulated_person,
 )
-from tests.acceptance.oracle import CIP_SOURCE
 
 NARRATIVE = FIXTURES / "source" / "ae-narrative.txt"
-# A fictitious file whose run fails the check when every proposal is accepted; used to
-# exercise the override. The ORTOLAN investigation plan (which replaced the OSA protocol)
-# fails the check of the second step with the change of FR-41 for #45 (detections next to
-# codes ignored): detections away from any code remain. investigator-agreement.docx no
-# longer fails with that change. The precondition is asserted: if the ORTOLAN run ever
-# passes, this choice is revisited.
-FAILING = CIP_SOURCE
-JUSTIFICATION = "Checked by hand: the remaining detection is a table heading."
+# A fictitious file whose run fails the check, to exercise the override. Since the
+# review rule of 30/12/2026 (FR-40), no file of the test set fails the check once its
+# yellow cells are accepted. The override cases therefore use a STUDY-99 Word file that
+# holds a Quick Parts glossary part (``word/glossary/document.xml``) naming the sponsor,
+# which no relationship of the package reaches (left over by an editor): the replacement
+# works on the parts of the document, while the denylist search of the check (FR-41 b)
+# reads the raw XML of every part and fails. The precondition is asserted: if Secretum
+# one day refuses this file at the first step (SR-11) or replaces that part, another
+# failing case is needed.
+BASE = FIXTURES / "source" / "patient-information-sheet.docx"
+SPONSOR = "Velmorance Pharma"  # tests/fixtures/study99/lists/denylist.txt
+W = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
+GLOSSARY = (
+    f'<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+    f'<w:glossaryDocument xmlns:w="{W}"><w:docParts><w:docPart><w:docPartPr>'
+    f'<w:name w:val="Sponsor"/></w:docPartPr><w:docPartBody><w:p><w:r>'
+    f"<w:t>{SPONSOR}</w:t></w:r></w:p></w:docPartBody></w:docPart></w:docParts>"
+    f"</w:glossaryDocument>"
+)
+
+
+def _with_building_block(target: Path) -> Path:
+    """Copy BASE with a glossary part that no relationship reaches."""
+    with zipfile.ZipFile(BASE) as source, zipfile.ZipFile(target, "w") as out:
+        for item in source.infolist():
+            out.writestr(item, source.read(item.filename))
+        out.writestr("word/glossary/document.xml", GLOSSARY)
+    return target
+
+
+JUSTIFICATION = "Checked by hand: the term left is in an unused building block."
 
 
 def _snapshot(host: Host) -> dict[str, bytes]:
@@ -92,8 +114,10 @@ def test_agent_without_terminal_cannot_run_a_human_only_operation(
 @pytest.mark.req("FR-48")
 def test_cancelled_authentication_changes_nothing(host: Host) -> None:
     run_id = host.first_step(host.add_source(NARRATIVE))
+    for review in host.data.glob(f"*/runs/{run_id}/review.xlsx"):
+        accept_yellow_cells(review)
     before = _snapshot(host)
-    result = host.second_step(run_id, ACCEPTANCE_TOUCH_ID="cancel")
+    result = host.second_step(run_id, decide_yellow=False, ACCEPTANCE_TOUCH_ID="cancel")
     assert result.status == NOT_CONFIRMED
     assert run_id in result.output, "the run ID is shown before the authentication"
     assert _snapshot(host) == before
@@ -106,10 +130,11 @@ def test_cancelled_authentication_changes_nothing(host: Host) -> None:
 
 
 def _failed_run(host: Host) -> str:
-    host.install_study(CIP_STUDY, lists=CIP_FIXTURES / "lists", pattern=CIP_PATTERN)
-    run_id = host.first_step(host.add_source(FAILING), CIP_STUDY)
+    source = _with_building_block(host.sources / "information-sheet.docx")
+    run_id = host.first_step(source)
     result = host.second_step(run_id)
     assert result.status == FINDINGS, "precondition: this run's check fails"
+    assert SPONSOR not in result.output
     assert host.outputs_of(run_id) == []
     return run_id
 
@@ -121,7 +146,7 @@ def _failed_run(host: Host) -> str:
 @pytest.mark.req("SR-04")
 def test_override_exports_the_checked_file_and_records_only_the_hash(host: Host) -> None:
     run_id = _failed_run(host)
-    folder = host.run_dir(run_id, CIP_STUDY)
+    folder = host.run_dir(run_id)
     checked = next(p for p in folder.iterdir() if p.is_file() and run_id in p.name).read_bytes()
     result = host.run_at_terminal("check", "--override", run_id, typed=JUSTIFICATION + "\n")
     assert result.status == OK, result.output
@@ -147,7 +172,7 @@ def test_override_justification_length_is_checked(host: Host, typed: str) -> Non
     result = host.run_at_terminal("check", "--override", run_id, typed=typed + "\n")
     assert result.status not in (OK, FINDINGS)
     assert host.outputs_of(run_id) == []
-    assert not (host.run_dir(run_id, CIP_STUDY) / "override.txt").exists()
+    assert not (host.run_dir(run_id) / "override.txt").exists()
 
 
 @pytest.mark.req("FR-46")

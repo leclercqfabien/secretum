@@ -33,7 +33,7 @@ signe de Babinski
 classification NYHA
 ```
 
-Categories and codes follow Appendix A and FR-21 of the SRS: `{CATEGORY}` or `{CATEGORY_N…N}`, with 2 digits for `SITE` and `INVESTIGATOR` and 4 digits for the other categories. The code's category must be the line's category.
+Categories and codes follow Appendix A and FR-21 of the SRS: `{CATEGORY}` or `{CATEGORY_N…N}`, with 2 digits for `SITE` and `INVESTIGATOR` and 4 digits for the other categories. The code's category must be the line's category. `CRO` is for a contract research organisation, `VENDOR` for another service provider (laboratory, data capture), `PERSON` for the staff of the sponsor and of the service providers, `TERM` for any other confidential term.
 
 ## How terms are matched (FR-06)
 

@@ -12,17 +12,24 @@ List of the components of Secretum, with their version and licence (TR-05, CLAUD
 | presidio-analyzer | 2.2.366 | MIT | Named entity recognition framework (FR-01, FR-04) |
 | spaCy | 3.8.21 | MIT | Natural language processing |
 | fr_core_news_md | 3.8.0 | LGPL-LR | French spaCy model, used unmodified; installed once from the explosion/spacy-models release, pinned with its hash in `uv.lock` (SR-08 (b), SR-09) |
+| en_core_web_md | 3.8.0 | MIT | English spaCy model, used unmodified, for documents in English (FR-04); installed, pinned and verified like the French one. Licences of its training sources in the package (`LICENSES_SOURCES`) |
 | lxml | 6.2.1 | BSD-3-Clause (bundles libxml2 and libxslt, MIT) | XML parsing and writing of Word parts (FR-50 to FR-52), with entity resolution, DTD loading and network access disabled |
 | openpyxl | 3.1.5 | MIT | Writing and reading the review file `review.xlsx` (FR-40); parses through defusedxml |
 | defusedxml | 0.7.1 | PSF-2.0 | Protection of openpyxl's XML parsing against entity expansion and external entities |
 | pyobjc-framework-LocalAuthentication | 13.1 | MIT | macOS only: Touch ID or session password for human-only operations (SR-06), through the LocalAuthentication framework; brings pyobjc-core, pyobjc-framework-Cocoa and pyobjc-framework-Security 13.1 (MIT) |
 | tldextract | 5.4.0 | BSD-3-Clause | Required by Presidio's e-mail recogniser. Secretum uses the public suffix list bundled in the package and disables its download (SR-08) |
 
+### Data
+
+| Data | Version | Licence | Use |
+| --- | --- | --- | --- |
+| FINESS, national register of health establishments (French Ministry of Health) | Extract of 4 May 2026 | Licence Ouverte (Open Licence, Etalab); source and date of update named here and in the file | List of French towns that have a hospital and of French hospitals (FR-82): `src/secretum/detect/data/french_places.tsv`, written by `scripts/build_french_places.py` from the [extract on data.gouv.fr](https://www.data.gouv.fr/datasets/finess-extraction-du-fichier-des-etablissements); names simplified, never downloaded at run time |
+
 No component under AGPL. The light mode installs neither PyTorch, nor eds-pseudo, nor any Hugging Face component (FR-04).
 
 ### All run-time packages
 
-Direct and indirect, as installed from `uv.lock` on 16 December 2026:
+Direct and indirect, as installed from `uv.lock` on 30 December 2026:
 
 | Component | Version | Licence |
 | --- | --- | --- |
@@ -38,6 +45,7 @@ Direct and indirect, as installed from `uv.lock` on 16 December 2026:
 | confection | 1.3.4 | MIT |
 | cymem | 2.0.16 | MIT |
 | defusedxml | 0.7.1 | PSF-2.0 |
+| en_core_web_md | 3.8.0 | MIT |
 | et-xmlfile | 2.0.0 | MIT |
 | filelock | 4.6.1 | MIT |
 | fr_core_news_md | 3.8.0 | LGPL-LR |

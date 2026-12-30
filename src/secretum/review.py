@@ -4,11 +4,14 @@
 
 The file lists each proposed replacement once per code: category, detection
 methods, proposed code, original value, number of occurrences and the context of
-the first one. The user writes ``accept`` or ``reject`` in the Decision column,
-or leaves it empty (accepted, decision Q4), and may list terms to add on the
-``Add`` sheet. Denylist matches are listed for information and cannot be
-rejected. A third sheet says how to review; on the Review sheet only the Decision
-cells can be changed (sheet protection without password, against accidents).
+the first one. The user writes ``accept`` or ``reject`` in the Decision column, and
+may list terms to add on the ``Add`` sheet. A row found by a certain method (format,
+list) may be left empty: it is accepted. A name or a place that only the language
+model proposes, or a town whose name is also a common word, needs a decision: its
+cell is coloured, and the file is refused while one is empty (decision of
+30/12/2026, which replaces Q4 for these rows). Denylist matches are listed for
+information and cannot be rejected. A third sheet says how to review; on the Review
+sheet only the Decision cells can be changed (sheet protection without password, against accidents).
 
 The file holds original values: it is written only in a run folder, with mode
 0600, and never in the outputs folder (SR-05). Reading it back is strict: a file
@@ -33,6 +36,8 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from secretum.codes import CATEGORIES
+from secretum.detect.french_places import UNSURE_TOWN_METHOD
+from secretum.detect.matching import searched_everywhere
 from secretum.detect.normalise import normalise_term
 from secretum.storage import InsideForbiddenFolder, write_new_bytes
 
@@ -68,10 +73,11 @@ HEADERS = (
 ADD_HEADERS = ("Term", "Category")
 HOW_TO_SHEET = "How to review"
 HOW_TO = (
-    "How to review (decision of 18/12/2026)",
+    "How to review (decisions of 18/12/2026 and 30/12/2026)",
     "1. On the Review sheet, write only in the Decision column.",
-    "2. Leave Decision empty, or write accept, to replace the value by its code.",
-    "3. Write reject to keep the value in clear text.",
+    "2. Write accept to replace the value by its code, or reject to keep it in clear text.",
+    "3. A yellow Decision cell must be filled in: the value is a name or a place that is not"
+    " certain. The review is refused while one is empty. Any other empty cell means accept.",
     "4. Never clear, delete, sort or add a row: a missing or changed row stops the run.",
     "   A character that cannot be seen is shown as <U+XXXX> (for example <U+00AD>, a"
     " soft hyphen); the value itself is unchanged.",
@@ -82,6 +88,9 @@ HOW_TO = (
 )
 CONTEXT_CHARS = 40
 MAX_TERM = 200
+_UNCERTAIN = ("presidio:", UNSURE_TOWN_METHOD)
+"""Methods that do not suffice to replace a value without a decision."""
+_TO_DECIDE_COLOUR = "FFF2AB"
 _DECISIONS = {"": False, "accept": False, "reject": True}
 
 
@@ -127,6 +136,22 @@ class ReviewItem:
     value: str
     occurrences: int
     context: str
+
+    @property
+    def everywhere(self) -> bool:
+        """True when an accept replaces the value at every occurrence (FR-40).
+
+        A town whose name is also a common word is replaced only where it was found,
+        that is where it has a capital letter: "Tours" and not "tours".
+        """
+        return searched_everywhere(self.value) and not any(
+            method.startswith(UNSURE_TOWN_METHOD) for method in self.methods
+        )
+
+    @property
+    def to_decide(self) -> bool:
+        """True when no certain method found the value: a person decides (FR-40)."""
+        return all(method.startswith(_UNCERTAIN) for method in self.methods)
 
     @property
     def locked(self) -> bool:
@@ -200,7 +225,7 @@ def write_review(run_dir: Path, items: Sequence[ReviewItem], *, outputs: Path) -
         raise ReviewError("the review file is written only in a run folder (SR-05)")
     from openpyxl import Workbook
     from openpyxl.comments import Comment
-    from openpyxl.styles import Font, Protection
+    from openpyxl.styles import Font, PatternFill, Protection
     from openpyxl.worksheet.datavalidation import DataValidation
 
     workbook = Workbook()
@@ -238,13 +263,16 @@ def write_review(run_dir: Path, items: Sequence[ReviewItem], *, outputs: Path) -
     # Only the Decision column can be written (a sheet protection without password,
     # against accidental changes; denylist matches stay locked).
     sheet["H1"].comment = Comment(
-        "Empty or accept: replaced. reject: kept in clear text. Never clear or delete a"
-        " row. See the sheet 'How to review'.",
+        "accept: replaced. reject: kept in clear text. Fill in every yellow cell; another"
+        " empty cell means accept. Never clear or delete a row. See the sheet 'How to"
+        " review'.",
         "Secretum",
     )
     for row, item in enumerate(items, start=2):
         if not item.locked:
             sheet.cell(row=row, column=8).protection = Protection(locked=False)
+        if item.to_decide:
+            sheet.cell(row=row, column=8).fill = PatternFill("solid", fgColor=_TO_DECIDE_COLOUR)
     sheet.protection.sheet = True
     sheet.protection.formatColumns = False
     additions = workbook.create_sheet(ADD_SHEET)
@@ -311,6 +339,7 @@ def _rejected(rows: list[Row], items: Sequence[ReviewItem]) -> frozenset[str]:
     by_id = {str(item.item_id): item for item in items}
     seen: set[str] = set()
     rejected: set[str] = set()
+    undecided: list[int] = []
     for number, row in rows[1:]:
         cells = (row + ("",) * len(HEADERS))[: len(HEADERS)]
         item = by_id.get(cells[0])
@@ -336,8 +365,16 @@ def _rejected(rows: list[Row], items: Sequence[ReviewItem]) -> frozenset[str]:
             raise ReviewError(f"row {number}: the decision must be accept, reject or empty")
         if _DECISIONS[decision]:
             rejected.add(item.code)
+        if not decision and item.to_decide:
+            undecided.append(number)
     if len(seen) != len(by_id):
         raise ReviewError("rows are missing from the Review sheet")
+    if undecided:
+        raise ReviewError(
+            f"{len(undecided)} name(s) or place(s) have no decision yet: write accept or"
+            f" reject in each yellow cell of the Decision column (the first is on row"
+            f" {undecided[0]})"
+        )
     return frozenset(rejected)
 
 

@@ -51,7 +51,7 @@ CATEGORIES = frozenset(
     {
         "SPONSOR", "PRODUCT", "STUDY", "SITE", "INVESTIGATOR", "PERSON", "PATIENT", "DATE",
         "EMAIL", "PHONE", "NIR", "ADDRESS", "POSTCODE", "LOCATION", "ID", "INITIALS", "TERM",
-        "AGE",
+        "CRO", "VENDOR", "AGE",
     }
 )  # fmt: skip
 V11_ONLY_CATEGORIES = frozenset({"AGE"})
