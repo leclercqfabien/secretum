@@ -88,7 +88,7 @@ The depth of verification follows the priority of each risk in `risk-assessment.
 
 ### 3.3 Test data
 
-Only the fictitious test set is used in the repository (TR-06, TR-10), with one folder per study: STUDY-99 and ORTOLAN. Its ground truth (`tests/fixtures/study99/expected/` and `tests/fixtures/ortolan/expected/`) is the reference for detection and replacement. Because the generator and the ground truth were written with the AI development tool, the ground truth shall be **reviewed and approved by a person** before OQ, using `reviews/study99-ground-truth-review.md`. Every later change to the ground truth requires the same review, and a run of the independent acceptance tests (`tests/acceptance/`), which use it as their oracle.
+Only the fictitious test set is used in the repository (TR-06, TR-10), with one folder per study: STUDY-99, ORTOLAN and CALANQUE. Its ground truth (`tests/fixtures/*/expected/`) is the reference for detection and replacement. Because the generator and the ground truth were written with the AI development tool, the ground truth shall be **reviewed and approved by a person** before OQ, using `reviews/study99-ground-truth-review.md`. Every later change to the ground truth requires the same review, and a run of the independent acceptance tests (`tests/acceptance/`), which use it as their oracle.
 
 ## 4. Roles and responsibilities
 

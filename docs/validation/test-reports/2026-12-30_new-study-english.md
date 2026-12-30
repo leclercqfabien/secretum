@@ -19,31 +19,27 @@
 | STUDY-99, identifiers | 100 % | 100 % (141 of 141) | yes |
 | STUDY-99, names, places and dates in text | 90 % | 99.3 % (148 of 149) | yes |
 | STUDY-99, names, places and dates in listings | 90 % | 100 % (338 of 338) | yes |
-| New study with empty lists, names, places and dates, each document | 90 % | 95.7 % (CALANQUE), 97.5 % (ORTOLAN), 100 % (STUDY-99) | yes |
+| New study with empty lists, names, places and dates, each document | 90 % | 95.8 % (CALANQUE), 97.5 % (ORTOLAN), 100 % (STUDY-99) | yes |
 | New study with empty lists, identifiers | 100 % | 100 % in each document | yes |
 | New study with empty lists, false names or places replaced without a decision | 0 | 0 | yes |
 
 The replay on STUDY-99 gives the same result as on 28 December 2026: the same missed value, the same 7 false alarms, 65 of 66 values to keep are kept.
 
-The STUDY-99 replay and the measurement on a new study were run again on 30 December 2026 after the corrections of the independent review (language told without the names of Word styles, 61 more towns that need a decision): the figures are the same.
+The STUDY-99 replay and the measurement on a new study were run again on 30 December 2026 after the corrections of the independent review (language told without the names of Word styles, 61 more towns that need a decision): the figures of STUDY-99 and ORTOLAN are the same.
 
 ## Limits
 
-- The rules were improved on ORTOLAN: its figures are optimistic. CALANQUE was written after the rules, and the rules were not changed to fit it; it is the fairest of the three, but it is one short document, by the same author as the rules.
+- The rules were improved on ORTOLAN: its figures are optimistic. CALANQUE was written after the rules, and the rules were not changed to fit it; it is the fairest of the three, but it is one short document, a trial synopsis, by the same author as the rules. A complete protocol of a medicinal product, laid out as the ICH M11 template, is to be added to the test set in a later change.
+- On 30 December 2026 the CALANQUE document was laid out again as a trial synopsis, at the request of Fabien Leclercq, and measured again. No rule was changed for it. It adds one false row ("Route", a heading of a table taken for a place), which needs a decision.
 - With empty lists, the names of the sponsor, the products, the study and the service providers are not found, and most site names are missed. This is expected: only the denylist of the study gives them. A new study whose lists are empty does not protect them.
-- An English street address ("17 Fennel Street") is not found: the address pattern is French. It is a known limit, written in the user guide.
+- An English street address ("17 Fennel Street") is not found: the address pattern is French. Neither is a British postcode, which the document does not contain. It is a known limit, written in the user guide.
 - A person whose name stands far from any usual sentence can be missed (Ingeborg Stavnes, Dr Benkerrou). The user adds it in the Add sheet or in the denylist.
 
 ## Acceptance tests
 
-`tests/acceptance/` was written for the former rule, in which a line without a decision is accepted: its fixture applies the review file without any decision. With the new rule of FR-40 those runs are refused, so these tests fail. They are unchanged by the session that wrote the implementation (change-control.md): a separate session adapts them to the SRS.
+`tests/acceptance/` was written for the former rule, in which a line without a decision is accepted. A separate session adapted it to FR-40, from the SRS and the command line, on the branch `claude/acceptance-fr40-review` (471b433), merged into this change. Its results before the merge: 246 passed, 2 skipped, 5 expected failures. The emulated person now writes a decision in each yellow cell; a new test verifies that an empty yellow cell refuses the review. The ORTOLAN protocol passes the check with every proposal accepted, which was an expected failure before.
 
-To make sure that nothing else fails, the same tests were run on 30 December 2026 with a decision "accept" written in each empty Decision cell by a plug-in kept outside the repository: all pass except four, whose causes are known. This run is a diagnosis, not the acceptance.
-
-- `test_cancelled_authentication_changes_nothing`: the plug-in itself changes the review file after the snapshot of the test.
-- The three tests of the override need a run whose check fails when every proposal is accepted. They use the ORTOLAN protocol, whose check now passes: the false detections that made it fail are gone. Another example has to be chosen.
-
-This run also found a defect of the change, corrected before this report: a town of the French list was replaced inside a longer value that the reviewer had rejected ("chapelle Sainte-Marie").
+A diagnosis made before with the former tests found a defect of the change, corrected before this report: a town of the French list was replaced inside a longer value that the reviewer had rejected ("chapelle Sainte-Marie").
 
 ## Detection measurement on STUDY-99
 
@@ -130,8 +126,8 @@ Detections that match no expected value and no denylist form: 7.
 
 | Document | Language | Rows | To decide | False rows | Automatic false rows |
 | --- | --- | --- | --- | --- | --- |
-| calanque/protocol-synopsis-en.docx, empty lists | en | 52 | 23 | 3 | 0 |
-| calanque/protocol-synopsis-en.docx, lists of the study | en | 62 | 13 | 2 | 0 |
+| calanque/protocol-synopsis-en.docx, empty lists | en | 53 | 25 | 4 | 0 |
+| calanque/protocol-synopsis-en.docx, lists of the study | en | 63 | 15 | 3 | 0 |
 | ortolan/protocol-cip.docx, empty lists | en | 138 | 52 | 12 | 0 |
 | ortolan/protocol-cip.docx, lists of the study | en | 146 | 34 | 10 | 0 |
 | study99/protocol-synopsis.docx, empty lists | fr | 46 | 27 | 6 | 1 |
@@ -143,23 +139,23 @@ Detections that match no expected value and no denylist form: 7.
 | --- | --- | --- | --- |
 | ADDRESS | 2 | 1 | 50.0 % |
 | CRO | 5 | 0 | 0.0 % |
-| DATE | 8 | 8 | 100.0 % |
+| DATE | 9 | 9 | 100.0 % |
 | EMAIL | 4 | 4 | 100.0 % |
-| INVESTIGATOR | 8 | 7 | 87.5 % |
-| LOCATION | 12 | 12 | 100.0 % |
+| INVESTIGATOR | 9 | 8 | 88.9 % |
+| LOCATION | 13 | 13 | 100.0 % |
 | PATIENT | 1 | 1 | 100.0 % |
-| PERSON | 18 | 17 | 94.4 % |
+| PERSON | 17 | 16 | 94.1 % |
 | PHONE | 4 | 4 | 100.0 % |
 | POSTCODE | 1 | 1 | 100.0 % |
 | PRODUCT | 7 | 0 | 0.0 % |
-| SITE | 6 | 2 | 33.3 % |
-| SPONSOR | 7 | 0 | 0.0 % |
-| STUDY | 8 | 0 | 0.0 % |
+| SITE | 7 | 2 | 28.6 % |
+| SPONSOR | 6 | 0 | 0.0 % |
+| STUDY | 7 | 0 | 0.0 % |
 | VENDOR | 5 | 1 | 20.0 % |
 
-Missed: 17 Fennel Street (ADDRESS, 1 / 1), Brennmoor (CRO, 1 / 1), Brennmoor Clinical Services (CRO, 4 / 4), Dr Benkerrou (INVESTIGATOR, 1 / 1), Ingeborg Stavnes (PERSON, 1 / 1), ORV-5120 (PRODUCT, 3 / 3), nerulafant (PRODUCT, 4 / 4), CH des Trois-Balmes (SITE, 1 / 1), Centre hospitalier des Trois-Balmes (SITE, 1 / 1), Clinique des Embruns-Gris (SITE, 1 / 1), Institut thoracique de Merlevent (SITE, 1 / 1), Orvandel (SPONSOR, 1 / 1), Orvandel Biosciences (SPONSOR, 3 / 3), Orvandel Biosciences Ltd (SPONSOR, 3 / 3), 2027-509876-14-00 (STUDY, 1 / 1), CALANQUE (STUDY, 2 / 2), GOELAND (STUDY, 1 / 1), ORV-5120-202 (STUDY, 1 / 1), ORV-5120-304 (STUDY, 3 / 3), Lumiquay (VENDOR, 1 / 1), Lumiquay Laboratories (VENDOR, 2 / 2), Tessellis (VENDOR, 1 / 2).
+Missed: 17 Fennel Street (ADDRESS, 1 / 1), Brennmoor (CRO, 1 / 1), Brennmoor Clinical Services (CRO, 4 / 4), Dr Benkerrou (INVESTIGATOR, 1 / 1), Ingeborg Stavnes (PERSON, 1 / 1), ORV-5120 (PRODUCT, 3 / 3), nerulafant (PRODUCT, 4 / 4), CH des Trois-Balmes (SITE, 1 / 1), Centre hospitalier des Trois-Balmes (SITE, 2 / 2), Clinique des Embruns-Gris (SITE, 1 / 1), Institut thoracique de Merlevent (SITE, 1 / 1), Orvandel (SPONSOR, 1 / 1), Orvandel Biosciences (SPONSOR, 2 / 2), Orvandel Biosciences Ltd (SPONSOR, 3 / 3), 2027-509876-14-00 (STUDY, 1 / 1), CALANQUE (STUDY, 1 / 1), GOELAND (STUDY, 1 / 1), ORV-5120-202 (STUDY, 1 / 1), ORV-5120-304 (STUDY, 3 / 3), Lumiquay (VENDOR, 1 / 1), Lumiquay Laboratories (VENDOR, 2 / 2), Tessellis (VENDOR, 1 / 2).
 
-False rows: Phase III (PERSON), Change (LOCATION), Bonferroni (PERSON).
+False rows: Phase III (PERSON), Change (LOCATION), Route (LOCATION), Bonferroni (PERSON).
 
 ### calanque/protocol-synopsis-en.docx, lists of the study
 
@@ -167,23 +163,23 @@ False rows: Phase III (PERSON), Change (LOCATION), Bonferroni (PERSON).
 | --- | --- | --- | --- |
 | ADDRESS | 2 | 1 | 50.0 % |
 | CRO | 5 | 5 | 100.0 % |
-| DATE | 8 | 8 | 100.0 % |
+| DATE | 9 | 9 | 100.0 % |
 | EMAIL | 4 | 4 | 100.0 % |
-| INVESTIGATOR | 8 | 8 | 100.0 % |
-| LOCATION | 12 | 12 | 100.0 % |
+| INVESTIGATOR | 9 | 9 | 100.0 % |
+| LOCATION | 13 | 13 | 100.0 % |
 | PATIENT | 1 | 1 | 100.0 % |
-| PERSON | 18 | 17 | 94.4 % |
+| PERSON | 17 | 16 | 94.1 % |
 | PHONE | 4 | 4 | 100.0 % |
 | POSTCODE | 1 | 1 | 100.0 % |
 | PRODUCT | 7 | 7 | 100.0 % |
-| SITE | 6 | 6 | 100.0 % |
-| SPONSOR | 7 | 7 | 100.0 % |
-| STUDY | 8 | 8 | 100.0 % |
+| SITE | 7 | 7 | 100.0 % |
+| SPONSOR | 6 | 6 | 100.0 % |
+| STUDY | 7 | 7 | 100.0 % |
 | VENDOR | 5 | 5 | 100.0 % |
 
 Missed: 17 Fennel Street (ADDRESS, 1 / 1), Ingeborg Stavnes (PERSON, 1 / 1).
 
-False rows: Phase III (PERSON), Change (LOCATION).
+False rows: Phase III (PERSON), Change (LOCATION), Route (LOCATION).
 
 ### ortolan/protocol-cip.docx, empty lists
 

@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: EUPL-1.2
 # Copyright (c) Fabien Leclercq
-"""CALANQUE, the English protocol of the "new study" measurement (TR-10, TR-17)."""
+"""CALANQUE, the English trial synopsis of the "new study" measurement (TR-10, TR-17)."""
 
 import pytest
 

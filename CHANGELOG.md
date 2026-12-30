@@ -16,7 +16,7 @@ Only a version with a signed tag and an approved validation summary report is a 
 - An English document is read with an English model (`en_core_web_md`, installed by the installer next to the French one). The main language of the document chooses the model, and the report gives it (FR-04, FR-42, SRS 0.9).
 - French towns that have a hospital and names of French hospitals are looked for with a closed list taken from the national register (FINESS), kept in Secretum. It is an option of each study, `sites_in_france` in `study.toml`, on unless the study says no (FR-82).
 - Codes `CRO` and `VENDOR` for the service providers of the study (FR-21, SRS Appendix A).
-- Validation: CALANQUE, a fictitious protocol in English, and the measurement of the detection on a new study with empty lists (TR-17, VMP 0.10).
+- Validation: CALANQUE, the fictitious synopsis of a trial in English, and the measurement of the detection on a new study with empty lists (TR-17, VMP 0.10).
 
 ### Changed
 

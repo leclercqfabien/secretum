@@ -82,7 +82,7 @@ When two detections overlap, the longest wins; at equal length, the denylist win
 
 ## Known limitations
 
-- Postal addresses are recognised in the French form only: "17 Fennel Street" is not detected. Add such an address in the review.
+- Postal addresses are recognised in the French form only: "17 Fennel Street" is not detected, and neither is a British postcode. Add such an address in the review.
 - The names of the sponsor, the product, the study and its service providers have no form that can be recognised: only the denylist finds them.
 - Outside name columns, Presidio misses some names (names in capitals, first names alone) and finds some false names (medical eponyms, acronyms). The allowlist and the human review (batch 2) correct them.
 - A year alone ("en 2027") and ages are not detected in v1.0 (ages: FR-09, v1.1).

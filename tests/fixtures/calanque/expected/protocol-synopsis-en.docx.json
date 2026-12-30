@@ -74,15 +74,6 @@
     },
     {
       "part": "body",
-      "category": "STUDY",
-      "value": "CALANQUE",
-      "occurrences": 2,
-      "method": "denylist",
-      "expected_code": "{STUDY_0016}",
-      "release": "v1.0"
-    },
-    {
-      "part": "body",
       "category": "PRODUCT",
       "value": "nerulafant",
       "occurrences": 4,
@@ -102,10 +93,27 @@
     {
       "part": "body",
       "category": "STUDY",
+      "value": "CALANQUE",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{STUDY_0016}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "STUDY",
       "value": "ORV-5120-304",
       "occurrences": 1,
       "method": "denylist",
       "expected_code": "{STUDY_0015}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "DATE",
+      "value": "14 May 2027",
+      "occurrences": 1,
+      "method": "detection",
       "release": "v1.0"
     },
     {
@@ -170,35 +178,10 @@
     },
     {
       "part": "body",
-      "category": "DATE",
-      "value": "September 2027",
-      "occurrences": 1,
-      "method": "detection",
-      "release": "v1.0"
-    },
-    {
-      "part": "body",
-      "category": "DATE",
-      "value": "March 2029",
-      "occurrences": 1,
-      "method": "detection",
-      "release": "v1.0"
-    },
-    {
-      "part": "body",
       "category": "PERSON",
       "value": "Rosalind Peverhurst",
       "occurrences": 2,
       "method": "detection",
-      "release": "v1.0"
-    },
-    {
-      "part": "body",
-      "category": "SPONSOR",
-      "value": "Orvandel Biosciences",
-      "occurrences": 2,
-      "method": "denylist",
-      "expected_code": "{SPONSOR_0004}",
       "release": "v1.0"
     },
     {
@@ -211,80 +194,42 @@
     },
     {
       "part": "body",
-      "category": "PERSON",
-      "value": "Loïc Gwernig",
-      "occurrences": 1,
-      "method": "detection",
+      "category": "INVESTIGATOR",
+      "value": "Solène Archambeault",
+      "occurrences": 3,
+      "method": "denylist",
+      "expected_code": "{INVESTIGATOR_22}",
       "release": "v1.0"
     },
     {
       "part": "body",
-      "category": "EMAIL",
-      "value": "l.gwernig@brennmoor.example",
-      "occurrences": 1,
-      "method": "detection",
-      "release": "v1.0"
-    },
-    {
-      "part": "body",
-      "category": "PERSON",
-      "value": "Wen-Hui Tsakiris",
+      "category": "SITE",
+      "value": "Centre hospitalier des Trois-Balmes",
       "occurrences": 2,
+      "method": "denylist",
+      "expected_code": "{SITE_16}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "LOCATION",
+      "value": "Grenoble",
+      "occurrences": 3,
       "method": "detection",
       "release": "v1.0"
     },
     {
       "part": "body",
-      "category": "PHONE",
-      "value": "+44 20 7946 0312",
+      "category": "DATE",
+      "value": "September 2027",
       "occurrences": 1,
       "method": "detection",
       "release": "v1.0"
     },
     {
       "part": "body",
-      "category": "PERSON",
-      "value": "Océane Marzelière",
-      "occurrences": 2,
-      "method": "detection",
-      "release": "v1.0"
-    },
-    {
-      "part": "body",
-      "category": "PHONE",
-      "value": "+33 1 99 00 63 18",
-      "occurrences": 1,
-      "method": "detection",
-      "release": "v1.0"
-    },
-    {
-      "part": "body",
-      "category": "PERSON",
-      "value": "Fergus Allanby",
-      "occurrences": 1,
-      "method": "detection",
-      "release": "v1.0"
-    },
-    {
-      "part": "body",
-      "category": "EMAIL",
-      "value": "safety@orvandel.example",
-      "occurrences": 2,
-      "method": "detection",
-      "release": "v1.0"
-    },
-    {
-      "part": "body",
-      "category": "PERSON",
-      "value": "Beatriz Quintanar",
-      "occurrences": 1,
-      "method": "detection",
-      "release": "v1.0"
-    },
-    {
-      "part": "body",
-      "category": "PHONE",
-      "value": "+44 20 7946 0377",
+      "category": "DATE",
+      "value": "March 2029",
       "occurrences": 1,
       "method": "detection",
       "release": "v1.0"
@@ -352,28 +297,149 @@
     },
     {
       "part": "body",
-      "category": "SITE",
-      "value": "Centre hospitalier des Trois-Balmes",
+      "category": "CRO",
+      "value": "Brennmoor",
       "occurrences": 1,
       "method": "denylist",
-      "expected_code": "{SITE_16}",
+      "expected_code": "{CRO_0001}",
       "release": "v1.0"
     },
     {
       "part": "body",
-      "category": "LOCATION",
-      "value": "Grenoble",
+      "category": "EMAIL",
+      "value": "safety@orvandel.example",
       "occurrences": 2,
       "method": "detection",
       "release": "v1.0"
     },
     {
       "part": "body",
-      "category": "INVESTIGATOR",
-      "value": "Solène Archambeault",
+      "category": "PERSON",
+      "value": "Cornelius Aldebrink",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "LOCATION",
+      "value": "Utrecht",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "PERSON",
+      "value": "Ingeborg Stavnes",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "PERSON",
+      "value": "Thaddeus Okonjima",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "PERSON",
+      "value": "Wen-Hui Tsakiris",
       "occurrences": 2,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "DATE",
+      "value": "30 April 2029",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "VENDOR",
+      "value": "Lumiquay",
+      "occurrences": 1,
       "method": "denylist",
-      "expected_code": "{INVESTIGATOR_22}",
+      "expected_code": "{VENDOR_0001}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "PERSON",
+      "value": "Loïc Gwernig",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "EMAIL",
+      "value": "l.gwernig@brennmoor.example",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "PHONE",
+      "value": "+44 20 7946 0312",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "PERSON",
+      "value": "Océane Marzelière",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "PHONE",
+      "value": "+33 1 99 00 63 18",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "PERSON",
+      "value": "Fergus Allanby",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "SPONSOR",
+      "value": "Orvandel Biosciences",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{SPONSOR_0004}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "PERSON",
+      "value": "Beatriz Quintanar",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "PHONE",
+      "value": "+44 20 7946 0377",
+      "occurrences": 1,
+      "method": "detection",
       "release": "v1.0"
     },
     {
@@ -532,64 +598,6 @@
     },
     {
       "part": "body",
-      "category": "CRO",
-      "value": "Brennmoor",
-      "occurrences": 1,
-      "method": "denylist",
-      "expected_code": "{CRO_0001}",
-      "release": "v1.0"
-    },
-    {
-      "part": "body",
-      "category": "PERSON",
-      "value": "Cornelius Aldebrink",
-      "occurrences": 1,
-      "method": "detection",
-      "release": "v1.0"
-    },
-    {
-      "part": "body",
-      "category": "LOCATION",
-      "value": "Utrecht",
-      "occurrences": 1,
-      "method": "detection",
-      "release": "v1.0"
-    },
-    {
-      "part": "body",
-      "category": "PERSON",
-      "value": "Ingeborg Stavnes",
-      "occurrences": 1,
-      "method": "detection",
-      "release": "v1.0"
-    },
-    {
-      "part": "body",
-      "category": "PERSON",
-      "value": "Thaddeus Okonjima",
-      "occurrences": 1,
-      "method": "detection",
-      "release": "v1.0"
-    },
-    {
-      "part": "body",
-      "category": "DATE",
-      "value": "30 April 2029",
-      "occurrences": 1,
-      "method": "detection",
-      "release": "v1.0"
-    },
-    {
-      "part": "body",
-      "category": "VENDOR",
-      "value": "Lumiquay",
-      "occurrences": 1,
-      "method": "denylist",
-      "expected_code": "{VENDOR_0001}",
-      "release": "v1.0"
-    },
-    {
-      "part": "body",
       "category": "INVESTIGATOR",
       "value": "Dr Benkerrou",
       "occurrences": 1,
@@ -642,7 +650,7 @@
     {
       "part": "body",
       "value": "Change from baseline",
-      "occurrences": 2
+      "occurrences": 3
     },
     {
       "part": "body",
@@ -671,7 +679,7 @@
     }
   ],
   "notes": [
-    "CALANQUE study: English protocol synopsis of an invented medicinal product, written for this test set (30 December 2026) to measure the detection on a study whose lists are empty (TR-17).",
+    "CALANQUE study: English protocol synopsis of an invented medicinal product, written for this test set (30 December 2026), laid out as a trial synopsis, to measure the detection on a study whose lists are empty (TR-17).",
     "Participant numbers follow the pattern 304-NN-NNN (FR-67).",
     "Counts are exclusive: a value inside a longer listed value of the same part is not counted again.",
     "Nice and Nancy are towns whose name has another usual meaning: a person decides (FR-40, FR-82)."
