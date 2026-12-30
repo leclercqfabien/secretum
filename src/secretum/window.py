@@ -25,12 +25,11 @@ from typing import TextIO
 from secretum.auth import confirm_in_window
 from secretum.codes import CATEGORIES
 from secretum.config import ConfigError, DataRootLayout, load_study_config
-from secretum.detect.lists import ListError
+from secretum.detect.lists import Denylist, ListError
 from secretum.detect.pipeline import NerBackend
 from secretum.environment import EnvironmentRefused
 from secretum.host import Host
 from secretum.io.formats import identify
-from secretum.liststore import load_lists
 from secretum.notice import NOTICE, Language
 from secretum.propose.document import FAMILIES, propose_terms
 from secretum.studies import (
@@ -46,6 +45,7 @@ from secretum.studies import (
     read_pattern,
     read_study,
     read_terms,
+    study_lists,
 )
 
 __all__ = ["ACTIONS", "FRENCH", "WindowRequestError", "answer", "read_request"]
@@ -78,6 +78,11 @@ FRENCH = {
     " écriture est donnée pour deux termes, ou figure déjà dans une liste ; rien n'a été modifié",
     "the list of this study changed in the meantime; open it again": "la liste de cette étude a"
     " été modifiée entre-temps ; rouvrez-la",
+    "a term to complete is not in the list of this study": "un terme à compléter n'est pas dans la"
+    " liste de cette étude",
+    "the settings of this study cannot be completed: correct study.toml by hand; nothing was"
+    " changed": "les réglages de cette étude ne peuvent pas être complétés : corrigez study.toml à"
+    " la main ; rien n'a été modifié",
     "this study does not exist": "cette étude n'existe pas",
     "one of the documents cannot be read": "l'un des documents ne peut pas être lu",
     "too many documents at once: 20 at most": "trop de documents à la fois : 20 au plus",
@@ -217,7 +222,8 @@ def _propose(request: Request, needs: Needs) -> Request:
     except OSError:
         raise EnvironmentRefused("one of the documents cannot be read") from None
     name = _text(request, "study")
-    lists = load_lists(needs.layout, name) if name else None
+    study = read_study(needs.layout, name) if name else None
+    common, allowlist = study_lists(needs.layout, name)
     in_france = _flag(request, "sites_in_france")
     if in_france is None:
         in_france = load_study_config(needs.layout, name).sites_in_france if name else True
@@ -225,8 +231,9 @@ def _propose(request: Request, needs: Needs) -> Request:
         documents,
         needs.ner() if documents else None,
         french_places=in_france,
-        known=None if lists is None else lists.denylist,
-        allowlist=None if lists is None else lists.allowlist,
+        known=None if study is None else Denylist(study.entries),
+        common=common,
+        allowlist=allowlist,
     )
     return {
         "families": list(FAMILIES),

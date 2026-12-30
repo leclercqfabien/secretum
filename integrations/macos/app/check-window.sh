@@ -1,0 +1,51 @@
+#!/bin/bash
+# SPDX-License-Identifier: EUPL-1.2
+# Copyright (c) Fabien Leclercq
+#
+# Open the window of Secretum.app in the states of a Mac, and check that it stays open.
+#
+#   check-window.sh SECRETUM_APP
+#
+# Each state is an empty home folder with a fictitious `secretum` command. Nothing of the
+# account is read or changed.
+
+set -euo pipefail
+
+[ "$#" -eq 1 ] || { echo "usage: check-window.sh SECRETUM_APP" >&2; exit 2; }
+readonly EXECUTABLE="$1/Contents/MacOS/Secretum" SECONDS_OPEN=8
+work="$(mktemp -d)"
+trap 'rm -rf "${work}"' EXIT
+failed=0
+
+# check STATE [SCRIPT]: SCRIPT is the body of the fictitious command, if there is one.
+check() {
+    local home="${work}/$1" status=0 pid
+    mkdir -p "${home}/.local/bin" "${home}/Library/Services/Secretum – Neutralise.workflow"
+    if [ "$#" -eq 2 ]; then
+        printf '#!/bin/bash\n%s\n' "$2" >"${home}/.local/bin/secretum"
+        chmod +x "${home}/.local/bin/secretum"
+    fi
+    HOME="${home}" "${EXECUTABLE}" >"${home}/output" 2>&1 &
+    pid=$!
+    sleep "${SECONDS_OPEN}"
+    if kill -0 "${pid}" 2>/dev/null; then
+        kill "${pid}"
+        wait "${pid}" 2>/dev/null || true
+        echo "ok: $1"
+    else
+        wait "${pid}" || status=$?
+        echo "closed with status ${status}: $1"
+        tail -n 20 "${home}/output"
+        failed=1
+    fi
+}
+
+readonly LISTED='{"message": "", "data": {"studies": [{"name": "STUDY-77", "readable": true,
+ "families": {"SITE": 2}}], "set_aside": 0, "notice": "Notice."}}'
+check "not-installed"
+check "older-version" 'echo "usage: secretum" >&2; exit 2'
+check "refused" 'cat >/dev/null; echo '"'"'{"message": "refused", "cancelled": false}'"'"'; exit 3'
+check "studies" "cat >/dev/null; cat <<'JSON'
+${LISTED}
+JSON"
+exit "${failed}"

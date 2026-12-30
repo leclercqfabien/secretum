@@ -17,22 +17,25 @@ one (FR-40), nothing is replaced and nothing is added to a list without that dec
 import re
 import unicodedata
 from collections.abc import Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
-from secretum.detect.common_words import is_job, only_titles
+from secretum.detect.common_words import TITLE_WORDS, is_job, only_titles
 from secretum.detect.countries import names_a_country
+from secretum.detect.french_places import HOSPITAL_METHOD
 from secretum.detect.matching import Detection
 from secretum.detect.normalise import normalise_term
 from secretum.detect.patterns import NULL_MARKERS
 
 __all__ = [
     "ESTABLISHMENT_METHOD",
+    "EXTENSION_METHOD",
     "LABEL_METHOD",
     "RULE_METHODS",
     "SHORT_LABEL_METHOD",
     "DocumentText",
     "LabelledTerm",
     "all_usual",
+    "beside_hospital",
     "detect_establishments",
     "label_category",
     "labelled_terms",
@@ -42,6 +45,8 @@ __all__ = [
 
 RULE_METHODS = "rule:"
 ESTABLISHMENT_METHOD = "rule:establishment"
+EXTENSION_METHOD = "rule:establishment-unsure"
+"""Words beside a hospital of the French list, which may belong to its name."""
 LABEL_METHOD = "rule:label"
 SHORT_LABEL_METHOD = "rule:label-short"
 """A single word, replaced only where it was found, that is with a capital letter."""
@@ -174,6 +179,76 @@ _GENERIC = frozenset(
 )
 """Words that do not name an establishment on their own."""
 
+_KIND_WORDS = _LINKS | frozenset(
+    "ap aphm aphp centre centres ch chi chr chru chu clinic clinique ghu gh general groupe hopital"
+    " hopitaux hospital hospitalier hospitaliers hospitals institut intercommunal maternite"
+    " polyclinique prive regional specialise universitaire universitaires university".split()
+)
+"""Words that say what an establishment is, not its name."""
+_STOPS = frozenset(
+    "coordinateur coordinating coordinator coordonnateur coordonnatrice coordinatrice"
+    " investigateur investigateurs investigator investigators investigatrice participant"
+    " participants patient patients promoteur sponsor".split()
+) | frozenset(TITLE_WORDS)
+"""Words that open something else than the name of an establishment."""
+
+
+def _name_end(
+    text: str,
+    start: int,
+    end: int,
+    usual: frozenset[str] = frozenset(),
+    stops: frozenset[str] = _STOPS,
+) -> int:
+    """Where a name read in ``text[start:end]`` stops: before a courtesy title, a role, a
+    trade or a word of *usual* that stands after a word of the name ("Clinique du Docteur
+    Martin" keeps its title)."""
+    named = False
+    last = start
+    for match in _LETTERS.finditer(text, start, end):
+        word = _plain(match.group())
+        alone = match.start() == start or text[match.start() - 1].isspace()
+        if named and alone and word not in _LINKS:
+            if word in stops or is_job(match.group()) or _stem(word) in usual:
+                return last
+        if word not in _KIND_WORDS:
+            named = True
+        if word not in _LINKS:
+            last = match.end()
+    return end
+
+
+def beside_hospital(
+    text: str, longer: Detection, start: int, end: int, usual: frozenset[str]
+) -> list[Detection]:
+    """What to add when *longer* holds a hospital of the French list, at *start*, *end*.
+
+    The hospital is certain, the words beside it are not (FR-83): they are proposed
+    apart, so that a person named after the hospital never enters its code, and so that
+    the hospital is replaced whatever the decision. Words that only say what the
+    establishment is ("Groupe hospitalier") go with the hospital.
+    """
+    found: list[Detection] = []
+    first, last = start, end
+    before = _LETTERS.findall(_plain(text[longer.start : start]))
+    if all(word in _KIND_WORDS for word in before):
+        first = longer.start
+    elif not any(word in _STOPS for word in before):
+        stop = longer.start + len(text[longer.start : start].rstrip())
+        found.append(Detection(longer.start, stop, "SITE", EXTENSION_METHOD))
+    after = [m for m in _LETTERS.finditer(text, end, longer.end)]
+    if all(_plain(m.group()) in _KIND_WORDS for m in after):
+        last = longer.end
+    else:
+        # The hospital is the word of the name that comes before: a stop may come first.
+        stop = _name_end(text, start, longer.end, usual) if after else end
+        names = [m for m in after if m.end() <= stop and _plain(m.group()) not in _LINKS]
+        if names:
+            found.append(Detection(names[0].start(), stop, "SITE", EXTENSION_METHOD))
+    if (first, last) != (start, end):
+        found.append(replace(longer, start=first, end=last, method=HOSPITAL_METHOD))
+    return found
+
 
 def detect_establishments(text: str) -> list[Detection]:
     """Establishments named in *text* by a usual word and capitalised words."""
@@ -181,6 +256,8 @@ def detect_establishments(text: str) -> list[Detection]:
     for pattern in (_FRENCH_NAME, _ENGLISH_BEFORE, _ENGLISH_AFTER):
         for match in pattern.finditer(text):
             start, end = match.span()
+            if pattern is not _ENGLISH_BEFORE:
+                end = _name_end(text, start, end)
             value = _plain(match.group())
             if value.startswith("clinique"):
                 before = _CLINICAL.search(text[max(0, start - 30) : start])
@@ -368,7 +445,11 @@ def labelled_terms(
     def add(value: str, label: _Label, *, column: bool = False) -> None:
         title = _TITLE.match(value.strip()) if label.kind == _PERSON else None
         value = value.strip()[title.end() :] if title else value
-        name = _accept(_segment(value), label.kind, usual, column=column)
+        segment = _segment(value)
+        if label.kind != _PERSON:  # "Site: CHU de Rennes Dr Paul Martin"
+            stops = _STOPS if label.kind == _SITE else frozenset(TITLE_WORDS)
+            segment = segment[: _name_end(segment, 0, len(segment), stops=stops)]
+        name = _accept(segment, label.kind, usual, column=column)
         if name is None or (label.kind != _PERSON and names_a_country(name)):
             return  # "Site: Germany" (FR-77)
         forms = short_forms(name) if label.kind == _ORGANISATION else []

@@ -15,6 +15,7 @@ import re
 import shutil
 import tempfile
 import time
+import tomllib
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
 from pathlib import Path
@@ -27,11 +28,13 @@ from secretum.config import (
     load_study_config,
 )
 from secretum.detect.lists import (
+    Allowlist,
     Denylist,
     DenylistEntry,
     ListError,
     ListIssue,
     combine,
+    parse_allowlist,
     parse_denylist,
     sha256_hex,
 )
@@ -311,6 +314,22 @@ def _common_denylist(layout: DataRootLayout) -> Denylist:
         raise EnvironmentRefused("the common denylist cannot be read") from None
 
 
+def study_lists(layout: DataRootLayout, name: str = "") -> tuple[Denylist, Allowlist]:
+    """The common denylist, and the allowlists that apply to the study *name* or, without
+    a name, to a study that does not exist yet."""
+    terms: list[str] = []
+    labels = {"common/allowlist.txt": layout.allowlist()}
+    if name:
+        labels[f"{name}/allowlist.txt"] = layout.allowlist(name)
+    for label, path in labels.items():
+        if path.exists():
+            try:
+                terms += parse_allowlist(path.read_bytes(), label).terms
+            except OSError:
+                raise EnvironmentRefused("an allowlist cannot be read") from None
+    return _common_denylist(layout), Allowlist(tuple(terms))
+
+
 def _spellings(term: Term) -> dict[str, str]:
     """The spellings of a term by normalised form, each once, the term itself first."""
     _, name, variants = term
@@ -450,6 +469,24 @@ class StudyChange:
     sites_in_france: bool | None = None
 
 
+def _check_settings(text: str, change: StudyChange) -> None:
+    """Refuse a ``study.toml`` that would not be read back as asked: a key that a person
+    wrote between quotes, or a table, would make the study unreadable (FR-86)."""
+    asked = {
+        "participant_pattern": change.participant_pattern,
+        "sites_in_france": change.sites_in_france,
+    }
+    try:
+        read = tomllib.loads(text)
+    except tomllib.TOMLDecodeError:
+        read = {}
+    if any(value is not None and read.get(key) != value for key, value in asked.items()):
+        raise EnvironmentRefused(
+            "the settings of this study cannot be completed: correct study.toml by hand;"
+            " nothing was changed"
+        )
+
+
 def complete_study(layout: DataRootLayout, change: StudyChange, *, write: bool = True) -> int:
     """Add terms, spellings and settings to a study; returns the number of new terms.
 
@@ -488,6 +525,7 @@ def complete_study(layout: DataRootLayout, change: StudyChange, *, write: bool =
     settings_path = layout.study_config(change.name)
     settings = settings_path.read_text("utf-8") if settings_path.exists() else _STUDY_CONFIG
     new_settings = _with_settings(settings, change.participant_pattern, change.sites_in_france)
+    _check_settings(new_settings, change)
     if not write:
         return count
     if data != path.read_bytes():

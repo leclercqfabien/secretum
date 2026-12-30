@@ -17,7 +17,8 @@ struct Finished {
 }
 
 /// Runs a program with a minimal environment and gives it `input`. `onLine` receives each
-/// line of its output as soon as it is written.
+/// line of its output as soon as it is written. It blocks: never call it on the main
+/// thread, where the window would freeze.
 func run(
     _ program: String, _ arguments: [String], input: Data = Data(),
     onLine: ((String) -> Void)? = nil
@@ -37,6 +38,10 @@ func run(
     process.standardInput = request
     process.standardOutput = output
     process.standardError = error
+    // Not `waitUntilExit()`: it runs the event loop, which closed the application when a view
+    // was being updated (trial of 30/12/2026).
+    let ended = DispatchSemaphore(value: 0)
+    process.terminationHandler = { _ in ended.signal() }
     do { try process.run() } catch {
         return Finished(status: -1, output: Data(), error: error.localizedDescription)
     }
@@ -65,7 +70,7 @@ func run(
         }
     }
     group.wait()
-    process.waitUntilExit()
+    ended.wait()
     return Finished(
         status: process.terminationStatus,
         output: outputData,

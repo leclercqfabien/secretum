@@ -62,9 +62,13 @@ final class Installer: ObservableObject {
         present = FileManager.default.fileExists(
             atPath: home + "/Library/Services/Secretum – Neutralise.workflow")
         configured = FileManager.default.fileExists(atPath: home + "/.config/secretum/config.toml")
-        fileVaultOff = String(
-            decoding: run("/usr/bin/fdesetup", ["status"]).output, as: UTF8.self
-        ).contains("FileVault is Off")
+        // Never on the main thread: waiting for a program there runs the event loop, in the
+        // middle of the update of the view that creates this object.
+        Task.detached {
+            let status = String(
+                decoding: run("/usr/bin/fdesetup", ["status"]).output, as: UTF8.self)
+            await MainActor.run { self.fileVaultOff = status.contains("FileVault is Off") }
+        }
     }
 
     func chooseFolder() {
@@ -265,8 +269,8 @@ struct InstallerView: View {
 
     @ViewBuilder private func failed(_ details: String) -> some View {
         title(tr("Secretum could not finish", "L'opération n'a pas abouti"))
-        Text(tr("Check your Internet connection and the folder chosen, then try again.",
-                "Vérifiez votre connexion à Internet et le dossier choisi, puis réessayez."))
+        Text(tr("Check your Internet connection and the folder chosen, then try again. If a firewall asks about uv, the tool that downloads the components, it must be allowed.",
+                "Vérifiez votre connexion à Internet et le dossier choisi, puis réessayez. Si un pare-feu vous interroge sur uv, l'outil qui télécharge les composants, il faut l'autoriser."))
         ScrollView {
             Text(details).font(.callout.monospaced()).textSelection(.enabled)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -287,6 +291,11 @@ struct InstallerView: View {
 
 @MainActor
 final class Delegate: NSObject, NSApplicationDelegate {
+    /// A program that stops before it has read its request must not stop the application.
+    func applicationWillFinishLaunching(_ notification: Notification) {
+        signal(SIGPIPE, SIG_IGN)
+    }
+
     /// Documents opened with Secretum.app: "New study…" in the Finder (FR-79).
     func application(_ application: NSApplication, open urls: [URL]) {
         StudyModel.shared.open(urls.filter(\.isFileURL))

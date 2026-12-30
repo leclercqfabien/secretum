@@ -454,12 +454,15 @@ def propose_terms(
     *,
     french_places: bool = True,
     known: Denylist | None = None,
+    common: Denylist | None = None,
     allowlist: Allowlist | None = None,
 ) -> Proposal:
     """The terms of the study denylist proposed for *documents* (FR-84).
 
     What the denylist *known* already holds is not proposed again; a new spelling of
-    one of its terms is proposed with that term.
+    one of its terms is proposed with that term. A term of the *common* denylist is not
+    proposed either; another spelling of it is proposed as a term of the study, because a
+    study never changes the common list.
     """
     languages = tuple(file_language(data, file_format) for data, file_format in documents)
     read = [document_texts(data, file_format) for data, file_format in documents]
@@ -509,7 +512,7 @@ def propose_terms(
     found += towns.values()
     pattern, example = _participants(texts)
     candidates = _counted([item.candidate() for item in found], texts)
-    return Proposal(_without_known(candidates, known), languages, pattern, example)
+    return Proposal(_without_known(candidates, known, common), languages, pattern, example)
 
 
 def _counted(candidates: Sequence[Candidate], texts: Sequence[DocumentText]) -> list[Candidate]:
@@ -527,17 +530,21 @@ def _counted(candidates: Sequence[Candidate], texts: Sequence[DocumentText]) -> 
 
 
 def _without_known(
-    candidates: Sequence[Candidate], known: Denylist | None
+    candidates: Sequence[Candidate], known: Denylist | None, common: Denylist | None
 ) -> tuple[Candidate, ...]:
-    if known is None:
-        return tuple(candidates)
-    listed = {normalise_term(form): entry for entry in known.entries for form in entry.forms}
+    shared = {normalise_term(f) for e in (common.entries if common else ()) for f in e.forms}
+    listed = {
+        normalise_term(form): entry
+        for entry in (known.entries if known else ())
+        for form in entry.forms
+    }
     left: list[Candidate] = []
     for item in candidates:
         entries = {id(e): e for f in item.forms if (e := listed.get(normalise_term(f)))}
-        new = tuple(form for form in item.forms if normalise_term(form) not in listed)
+        new = tuple(f for f in item.forms if normalise_term(f) not in listed.keys() | shared)
         if not entries:
-            left.append(item)
+            if new:
+                left.append(replace(item, term=new[0], variants=new[1:]))
         elif new and len(entries) == 1:
             (entry,) = entries.values()
             left.append(replace(item, term=new[0], variants=new[1:], category=entry.category,

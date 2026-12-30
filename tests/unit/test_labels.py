@@ -6,6 +6,7 @@ import pytest
 
 from secretum.detect.labels import (
     ESTABLISHMENT_METHOD,
+    EXTENSION_METHOD,
     DocumentText,
     LabelledTerm,
     detect_establishments,
@@ -193,10 +194,65 @@ def test_the_allowlist_applies_to_a_labelled_term() -> None:
 
 @pytest.mark.req("FR-83")
 @pytest.mark.req("FR-82")
-def test_an_establishment_that_holds_a_listed_hospital_is_as_certain_as_it() -> None:
+@pytest.mark.parametrize(
+    ("text", "certain", "beside"),
+    [
+        ("Le CHU Rennes Investigateur Principal Jean Dupont", "CHU Rennes", []),
+        ("CHU de Rennes Madame Lefort", "CHU de Rennes", []),
+        ("CHU de Rennes Dr Paul Martin", "CHU de Rennes", []),
+        ("CHU de Rennes Cardiologue", "CHU de Rennes", []),
+        ("CHU de Rennes Adverse Events Reported", "CHU de Rennes", ["Adverse Events Reported"]),
+        ("H\u00d4PITAL RENNES PATIENTS TRAIT\u00c9S PAR ASPIRINE", "H\u00d4PITAL RENNES", []),
+        ("CHU de Rennes Montclair", "CHU de Rennes", ["Montclair"]),
+    ],
+)
+def test_the_words_beside_a_listed_hospital_never_enter_its_code(
+    text: str, certain: str, beside: list[str]
+) -> None:
     detector = Detector(Denylist(()), Allowlist(()), french_places=True)
-    (found,) = detector.detect("CHU de Rennes Montclair").detections
-    assert found == Detection(0, 23, "SITE", "list:french-hospital")
+    found = [
+        (text[d.start : d.end], d.method)
+        for d in detector.detect(text).detections
+        if d.category == "SITE"
+    ]
+    assert found == [
+        (certain, "list:french-hospital"),
+        *((words, EXTENSION_METHOD) for words in beside),
+    ]
+
+
+@pytest.mark.req("FR-83")
+@pytest.mark.req("FR-40")
+def test_the_hospital_is_replaced_even_if_the_words_beside_it_are_rejected() -> None:
+    text = "CHU de Rennes Montclair"
+    detector = Detector(
+        Denylist(()), Allowlist(()), french_places=True, rejected=[("SITE", "montclair")]
+    )
+    (found,) = detector.detect(text).detections
+    assert found == Detection(0, 13, "SITE", "list:french-hospital")
+
+
+@pytest.mark.req("FR-83")
+def test_usual_words_of_the_document_do_not_follow_a_hospital() -> None:
+    text = "CHU de Rennes Adverse Events Reported"
+    detector = Detector(Denylist(()), Allowlist(()), french_places=True)
+    detector = detector.for_document([DocumentText(text), DocumentText("the adverse events")])
+    (found,) = detector.detect(text).detections
+    assert text[found.start : found.end] == "CHU de Rennes"
+
+
+@pytest.mark.req("FR-83")
+def test_an_establishment_stops_before_a_person() -> None:
+    assert _establishments("Clinique des Hauts-Tilleuls Madame Lefort") == [
+        "Clinique des Hauts-Tilleuls"
+    ]
+    assert _establishments("Clinique du Docteur Marnaud") == ["Clinique du Docteur Marnaud"]
+
+
+@pytest.mark.req("FR-83")
+@pytest.mark.req("FR-40")
+def test_an_establishment_out_of_the_list_needs_a_decision() -> None:
+    detector = Detector(Denylist(()), Allowlist(()), french_places=True)
     (other,) = detector.detect("Clinique des Hauts-Tilleuls").detections
     assert other.method == ESTABLISHMENT_METHOD
 

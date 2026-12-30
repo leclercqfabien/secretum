@@ -36,6 +36,7 @@ from secretum.detect.labels import (
     DocumentText,
     LabelledTerm,
     all_usual,
+    beside_hospital,
     detect_establishments,
     labelled_terms,
     lower_case_words,
@@ -199,16 +200,21 @@ def resolve_overlaps(
     )
 
 
-def named_places(text: str, found: Sequence[Detection]) -> list[Detection]:
-    """Establishments named by a usual word (FR-83). One that holds a hospital of the
-    French list is certain, like that hospital: its longer name is replaced with it."""
-    hospitals = [d for d in found if d.method == HOSPITAL_METHOD]
-    return [
-        replace(d, method=HOSPITAL_METHOD)
-        if any(d.start <= h.start and h.end <= d.end for h in hospitals)
-        else d
-        for d in detect_establishments(text)
-    ]
+def named_places(
+    text: str, found: Sequence[Detection], usual: frozenset[str] = frozenset()
+) -> list[Detection]:
+    """Establishments named by a usual word (FR-83). When one holds a hospital of the
+    French list, the hospital stays certain and the words beside it need a decision."""
+    hospitals = [(d.start, d.end) for d in found if d.method == HOSPITAL_METHOD]
+    places: list[Detection] = []
+    for place in detect_establishments(text):
+        held = [h for h in hospitals if place.start <= h[0] and h[1] <= place.end]
+        if held:
+            start, end = max(held, key=lambda h: h[1] - h[0])
+            places += beside_hospital(text, place, start, end, usual)
+        else:
+            places.append(place)
+    return places
 
 
 class Detector:
@@ -382,7 +388,7 @@ class Detector:
             read = [self._without_heading(text, d) for d in self._ner(self.ner, text)]
             found += [d for d in read if d is not None]
         if names:
-            found += named_places(text, found)
+            found += named_places(text, found, self._usual)
             found += self._detect_labelled(text)
         # A value accepted in the review file is replaced at every occurrence, not
         # only where it was detected; the allowlist still applies (FR-05, FR-40).

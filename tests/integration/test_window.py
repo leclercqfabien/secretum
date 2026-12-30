@@ -15,6 +15,7 @@ import pytest
 
 from secretum.cli import main
 from secretum.config import DataRootLayout, load_study_config
+from secretum.detect.lists import sha256_hex
 from secretum.exitcodes import ExitStatus
 from secretum.liststore import load_lists
 from secretum.window import FRENCH
@@ -275,3 +276,62 @@ def test_a_document_that_cannot_be_read_is_refused(home: Path) -> None:  # noqa:
     for name in ("missing.docx", "notes.pages"):
         status, answer, err = ask(home, "propose", {"files": [str(home / name)]})
         assert status == ExitStatus.REFUSED and name not in str(answer) + err
+
+
+@pytest.mark.req("FR-84")
+@pytest.mark.req("FR-85")
+@pytest.mark.req("FR-86")
+@pytest.mark.parametrize("new", [True, False])
+def test_what_is_proposed_can_be_saved_with_a_common_list(new: bool, home: Path) -> None:  # noqa: F811
+    ask(home, "studies")  # makes the folders common to every study
+    common = home / ROOT / "common/denylist.txt"
+    common.write_text("Velmorance Pharma ; SPONSOR ; {SPONSOR}\n", encoding="utf-8")
+    document = home / "synopsis.txt"
+    document.write_text(
+        "Sponsor: Velmorance Pharma SAS\nVelmorance Pharma and Velmorance pay.\n"
+        "Site: Clinique du Lac, Vauban\n",
+        encoding="utf-8",
+    )
+    request: dict[str, object] = {"files": [str(document)]}
+    if not new:
+        create(home, terms=[])
+        request["study"] = "STUDY-77"
+    status, answer, _ = ask(home, "propose", request)
+    assert status == ExitStatus.OK, answer
+    terms = [item for item in answer["data"]["terms"] if item["ticked"]]
+    forms = [form for item in terms for form in item["forms"]]
+    assert "Velmorance Pharma" not in forms and "Velmorance Pharma SAS" in forms
+    if new:
+        status, answer, _ = create(home, terms=terms)
+    else:
+        version = ask(home, "study", {"name": "STUDY-77"})[1]["data"]["version"]
+        change = {"name": "STUDY-77", "version": version, "terms": terms}
+        status, answer, _ = ask(home, "complete", change)
+    assert status == ExitStatus.OK, answer
+    entries = load_lists(layout(home), "STUDY-77").denylist.entries
+    assert {"Velmorance Pharma SAS", "Clinique du Lac"} <= {f for e in entries for f in e.forms}
+
+
+@pytest.mark.req("FR-86")
+@pytest.mark.parametrize("settings", ['"participant_pattern" = "11-NN-NNN"\n', "[other]\na = 1\n"])
+def test_settings_that_would_be_unreadable_are_refused_before_anything_is_written(
+    settings: str,
+    home: Path,  # noqa: F811
+) -> None:
+    create(home)
+    folder = home / ROOT / "STUDY-77"
+    version = sha256_hex((folder / "denylist.txt").read_bytes())
+    (folder / "study.toml").write_text(settings, encoding="utf-8")
+    before = (folder / "denylist.txt").read_bytes()
+    host = FakeHost()
+    change = {
+        "name": "STUDY-77",
+        "version": version,
+        "participant_pattern": "77-NN-NNN",
+        "terms": [{"category": "SITE", "forms": ["Centre Vauban"]}],
+    }
+    status, answer, _ = ask(home, "complete", change, host=host, language="fr_FR.UTF-8")
+    assert status != ExitStatus.OK, answer
+    assert host.reasons == []
+    assert (folder / "denylist.txt").read_bytes() == before
+    assert (folder / "study.toml").read_text(encoding="utf-8") == settings
