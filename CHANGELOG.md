@@ -25,6 +25,7 @@ Only a version with a signed tag and an approved validation summary report is a 
 
 - **Review: a name or place found by the language model alone, or an ambiguous French town, needs a decision.** Its Decision cell is yellow; nothing is exported while one is empty. Before, a line without a decision was accepted. The other proposals are still accepted without a decision (FR-40, SRS Q4 revised, R-23, risk assessment 0.14).
 - The review file is sorted by category (FR-40).
+- Allowlists no longer have the status of confidential documents (SR-02); their protection is unchanged.
 - The Declaration of Helsinki stays in clear text in every study (FR-05).
 - Country names stay in clear text also at the end of a longer place: only "Lyon" is replaced in "Lyon, France" (FR-77).
 - The last run number is kept in one hidden file, `.last-run`, instead of the folder `run-numbers/`, which is taken over at the first run, then removed (FR-22).

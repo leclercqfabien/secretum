@@ -1,6 +1,6 @@
 # Denylists and allowlists
 
-Lists are confidential documents: they name the sponsor, the product, the sites and the investigators. They live in the data root, never in the repository, and are protected by FileVault and the folder permissions (SR-02).
+Denylists are confidential documents: they name the sponsor, the product, the sites and the investigators. Allowlists are not: their terms stay in clear text in the files you send, so never put a confidential term in one. Both live in the data root, never in the repository, protected by FileVault and the folder permissions (SR-02).
 
 ## Files
 

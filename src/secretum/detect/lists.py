@@ -6,7 +6,7 @@ A denylist line holds ``term ; category ; code``, optionally followed by
 ``; variant | variant``. An allowlist line holds the term only. Lines starting with
 ``#`` and blank lines are ignored. Files are UTF-8.
 
-Lists are confidential documents: error messages give the list and the line
+Denylists are confidential documents: error messages give the list and the line
 number, never the term.
 """
 
