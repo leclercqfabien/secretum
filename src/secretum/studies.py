@@ -152,7 +152,8 @@ _NO_VALUE = frozenset(
 
 
 def _refuse_no_value(text: str) -> None:
-    if normalise_term(text) in _NO_VALUE:
+    # "Aucun." is an answer, "n.a." is in the list with its full stop.
+    if {normalise_term(text), normalise_term(text.rstrip(". "))} & _NO_VALUE:
         raise InvalidAnswer("if there is nothing to give, leave the answer empty")
 
 

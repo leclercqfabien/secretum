@@ -88,6 +88,7 @@ def test_neutralise_goes_on_with_the_new_study(home: Path) -> None:  # noqa: F81
 
 @pytest.mark.req("FR-79")
 @pytest.mark.req("FR-81")
+@pytest.mark.req("FR-85")
 def test_new_study_goes_on_in_the_window(home: Path) -> None:  # noqa: F811
     dialogs = Answers([])
     dialogs.has_window = True

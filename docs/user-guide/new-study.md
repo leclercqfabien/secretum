@@ -1,15 +1,45 @@
-# Create a study (FR-79)
+# Create and complete a study (FR-79, FR-84 to FR-86)
 
-Each study has a folder of its own in the data folder (`~/IA/Secretum` by default), with its lists, its settings and its runs. Creating a study is a human-only operation: you confirm it with Touch ID or your session password (SR-06, SR-07).
+Each study has a folder of its own in the data folder (`~/IA/Secretum` by default), with its lists, its settings and its runs. Creating or completing a study is a human-only operation: you confirm it with Touch ID or your session password (SR-06, SR-07).
 
-## From the Finder
+## In the window of Secretum
 
-1. Right click on a document of the study, then **Quick Actions > Secretum – Neutralise**.
-2. In the list of studies, choose the last item, **New study…**.
-3. Answer the seven questions. Leave an answer empty if you have nothing to give (`N/A` or "none" is not accepted); **Cancel** stops, and nothing is created.
-4. Read the summary, choose **Continue**, then confirm with Touch ID.
+Open **Secretum**: the window shows **My studies**. Click **New study…**. You can also right click on a document of the study in the Finder, choose **Quick Actions > Secretum – Neutralise**, then the last item of the list, **New study…**: the same window opens with the document.
 
-Secretum creates the study and goes on with your document. If you gave no term at all, it stops there instead, and the Finder shows the empty denylist: nothing of the sponsor would be found.
+1. Give the name of the study. Nothing else is required: you can complete the study later, when you know more.
+2. Drop the documents that you have: a protocol, a synopsis, a list of sites. Word, Excel, CSV and text files are read, on your Mac only.
+3. Leave **Sites in France** ticked if the study has some: the French towns and hospitals are then looked for ([detection](detection.md#french-towns-and-hospitals-fr-82)).
+4. Click **Find the terms**. Secretum shows what it found, by family: sponsor, CRO, service providers, products, study, sites, investigators, other persons, towns, other terms.
+5. Read each family. A line that is ticked will always be neutralised in this study. A line **To check** is not ticked: tick it only if it is confidential.
+6. Click **Create the study with Touch ID**. The request of macOS gives the name of the study and the number of terms.
+
+Each line gets one code, whatever the spelling. This is why the lines matter:
+
+- **Group** the lines that name the same person or thing;
+- **Separate** a line that holds the names of two persons: one code for both would put back the wrong name on restore;
+- **Edit…** a line to correct it or to add a spelling, one on each line;
+- **Move to** another family, if Secretum chose the wrong one;
+- **Add a term…** for what the documents do not say.
+
+**Participant numbers**, at the bottom of the families, holds the format of the numbers: `N` for a digit, `A` for a letter. Secretum fills it in when it finds numbers in the documents.
+
+Secretum only proposes. It can miss a term that nothing in the document points to, so read the families even when they look complete.
+
+The study created, go back to the Finder and use **Neutralise** on the document.
+
+## Complete a study
+
+In **My studies**, each study shows its number of terms and its families still empty. Click **Complete…** at any time, for example when the list of sites arrives:
+
+- add documents, or click **Continue without document**;
+- the terms already in the study are shown with their code. They do not change, so a document neutralised before can still be restored;
+- a new spelling of a term of the study is shown as **Other spelling of…** and gets the same code. To do it yourself, select the new line and the line of the study, then **Group**.
+
+To correct or remove a term of the study, open `denylist.txt` ([below](#change-a-study-or-create-it-by-hand)). If the file is changed while the window is open, the window refuses to save: open the study again.
+
+## Without the application
+
+If you installed Secretum with the Terminal only, **New study…** in the Finder asks the seven questions below in dialogs. Leave an answer empty if you have nothing to give (`N/A` or "none" is not accepted); **Cancel** stops, and nothing is created. Secretum creates the study and goes on with your document. If you gave no term at all, it stops there instead, and the Finder shows the empty denylist: nothing of the sponsor would be found.
 
 ## In a terminal
 

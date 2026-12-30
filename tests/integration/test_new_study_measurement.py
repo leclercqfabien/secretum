@@ -10,7 +10,15 @@ import pytest
 
 from secretum.detect.presidio import PresidioNer
 from tests.support.measure import IDENTIFIER_CATEGORIES
-from tests.support.new_study import CASES, Case, Result, measure_new_study, render
+from tests.support.new_study import (
+    CASES,
+    Case,
+    Result,
+    measure_new_study,
+    measure_proposal,
+    render,
+    render_proposals,
+)
 
 NAMES_AND_DATES = ("PERSON", "INVESTIGATOR", "LOCATION", "DATE")
 
@@ -53,3 +61,13 @@ def test_the_measurement_is_rendered(measured: tuple[Case, Result]) -> None:
     case, result = measured
     report = render({case.study: result}, {"Python": "3"})
     assert f"| {case.study} | {result.language} | {len(result.items)} |" in report
+
+
+@pytest.mark.req("FR-84")
+@pytest.mark.req("TR-17")
+@pytest.mark.parametrize("case", CASES, ids=lambda case: case.study)
+def test_the_terms_of_the_study_are_proposed(case: Case, ner: PresidioNer) -> None:
+    result = measure_proposal(case, ner)
+    assert result.missed == [], render_proposals({case.study: result})
+    # A list that a person can read: not much longer than the terms to find.
+    assert result.lines <= 3 * result.terms, render_proposals({case.study: result})

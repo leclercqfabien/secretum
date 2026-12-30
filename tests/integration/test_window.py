@@ -59,7 +59,7 @@ def create(home: Path, **request: object) -> tuple[int, dict[str, Any], str]:  #
     return ask(home, "create", {"name": "STUDY-77", "terms": [SPONSOR, SITE], **request})
 
 
-@pytest.mark.req("FR-79")
+@pytest.mark.req("FR-85")
 @pytest.mark.req("SR-06")
 @pytest.mark.req("SR-04")
 def test_the_window_creates_a_study(home: Path) -> None:  # noqa: F811
@@ -88,7 +88,7 @@ def test_the_window_creates_a_study(home: Path) -> None:  # noqa: F811
         assert "STUDY-77" not in text and "Orvance" not in text
 
 
-@pytest.mark.req("FR-79")
+@pytest.mark.req("FR-85")
 def test_only_the_name_is_required(home: Path) -> None:  # noqa: F811
     status, answer, _ = ask(home, "create", {"name": "STUDY-78"})
     assert status == ExitStatus.OK, answer
@@ -117,7 +117,7 @@ def test_nothing_is_written_without_the_person(home: Path) -> None:  # noqa: F81
     assert (home / ROOT / "STUDY-77/denylist.txt").read_bytes() == before
 
 
-@pytest.mark.req("FR-79")
+@pytest.mark.req("FR-86")
 def test_a_study_is_completed_and_its_codes_never_change(home: Path) -> None:  # noqa: F811
     create(home, participant_pattern="77-NN-NNN")
     study = ask(home, "study", {"name": "STUDY-77"})[1]["data"]
@@ -159,7 +159,7 @@ def test_a_study_is_completed_and_its_codes_never_change(home: Path) -> None:  #
     assert late.reasons == []
 
 
-@pytest.mark.req("FR-79")
+@pytest.mark.req("FR-85")
 @pytest.mark.req("SR-04")
 @pytest.mark.parametrize(
     "request_",
@@ -189,7 +189,7 @@ def test_a_refusal_comes_before_touch_id_and_quotes_no_term(
     assert not (home / ROOT / "STUDY-77").exists()
 
 
-@pytest.mark.req("FR-79")
+@pytest.mark.req("FR-85")
 @pytest.mark.parametrize(
     ("action", "stdin"),
     [
@@ -220,7 +220,7 @@ def test_the_answer_never_goes_to_a_terminal(home: Path) -> None:  # noqa: F811
     assert status == ExitStatus.USAGE and "data" not in answer
 
 
-@pytest.mark.req("FR-79")
+@pytest.mark.req("FR-86")
 def test_my_studies(home: Path) -> None:  # noqa: F811
     create(home)
     broken = home / ROOT / "STUDY-98"
@@ -236,7 +236,7 @@ def test_my_studies(home: Path) -> None:  # noqa: F811
     assert status == ExitStatus.REFUSED
 
 
-@pytest.mark.req("FR-83")
+@pytest.mark.req("FR-84")
 @pytest.mark.req("SR-04")
 def test_terms_are_proposed_and_nothing_is_written(home: Path) -> None:  # noqa: F811
     source = home / "IA/Confidentiel/protocol-synopsis.docx"
@@ -260,7 +260,7 @@ def test_terms_are_proposed_and_nothing_is_written(home: Path) -> None:  # noqa:
     assert sponsor in {term["known"] for term in answer["data"]["terms"]}
 
 
-@pytest.mark.req("FR-79")
+@pytest.mark.req("FR-85")
 def test_the_name_is_checked_before_the_documents_are_read(home: Path) -> None:  # noqa: F811
     status, answer, _ = ask(home, "propose", {"files": [], "new_name": "STUDY-77"})
     assert status == ExitStatus.OK and answer["data"]["terms"] == []  # no document yet
@@ -270,7 +270,7 @@ def test_the_name_is_checked_before_the_documents_are_read(home: Path) -> None: 
     assert status == ExitStatus.REFUSED and "too many" in answer["message"]
 
 
-@pytest.mark.req("FR-83")
+@pytest.mark.req("FR-84")
 def test_a_document_that_cannot_be_read_is_refused(home: Path) -> None:  # noqa: F811
     for name in ("missing.docx", "notes.pages"):
         status, answer, err = ask(home, "propose", {"files": [str(home / name)]})

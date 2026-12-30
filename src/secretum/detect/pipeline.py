@@ -133,7 +133,8 @@ def _priority(detection: Detection) -> tuple[int, int, bool, int, str]:
     return (
         -(detection.end - detection.start),
         0 if detection.from_denylist else 1,
-        detection.method.startswith("presidio:"),
+        # An accepted value is no better placed than the model that found it.
+        detection.method.startswith(("presidio:", ACCEPTED_METHOD)),
         detection.start,
         detection.method,
     )

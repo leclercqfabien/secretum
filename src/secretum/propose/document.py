@@ -280,6 +280,8 @@ _TITLED = re.compile(
     rf"(?P<title>(?:(?:{'|'.join(TITLE_WORDS)})\b\.?\s*)*)(?P<name>.*)", re.IGNORECASE | re.DOTALL
 )
 
+_TITLE_BEFORE = re.compile(rf"\b(?:{'|'.join(TITLE_WORDS)})\b\.?[ \u00a0]$", re.IGNORECASE)
+
 
 @dataclass
 class _Person:
@@ -496,6 +498,9 @@ def propose_terms(
                 bare = " ".join(_Person.read(value).names)
                 term = roles.get(normalise_term(bare))
                 role = term.role if term is not None else "PERSON"
+                title = _TITLE_BEFORE.search(where.text[: where.start])
+                if title is not None:  # the rules of a label leave the title out
+                    value = f"{title.group().strip()} {value}"
                 persons.append(_Found(role, ticked, where, [value]))
             elif category == "LOCATION":
                 line = towns.setdefault(key, _Found("LOCATION", ticked, where, [value]))

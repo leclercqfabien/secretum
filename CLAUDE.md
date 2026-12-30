@@ -39,15 +39,17 @@ Les codes ont la forme `{SPONSOR}`, `{PRODUCT}`, `{STUDY}`, `{SITE_01}`, `{INVES
 
 ```
 src/secretum/
-  cli.py            point d'entrée : propose | neutralise | check | restore | purge | new-study
+  cli.py            point d'entrée : propose | neutralise | check | restore | purge | new-study | window
+  window.py         réponses à la fenêtre de Secretum.app (JSON) ; aucune règle dans le code Swift
   io/               lecture/écriture docx, xlsx, csv, texte (conserver mise en forme, parties masquées, métadonnées)
   detect/           denylist, allowlist, patterns (regex), presidio (+ spaCy fr et en), listes françaises (villes, hôpitaux), edspseudo (optionnel, v1.1)
-  propose/          propositions de denylist/allowlist par Ollama (suggestions seulement)
+  propose/          propositions de termes : document.py (règles, sans Ollama), puis Ollama (suggestions seulement)
   replace/          codes, mapping, dates (décalage par participant, v1.1)
   restore.py, check.py, report.py, auth.py (confirmation Touch ID des gestes humains), runlog.py
 tests/              unit/, integration/, acceptance/ (tests indépendants), fixtures/ (un dossier par étude fictive : study99/, ortolan/, calanque/)
 integrations/       anythingllm/agent-skills/secretum-{propose,neutralise,check}/handler.js
                     macos/quick-actions/ (clic droit dans le Finder, créé par l'installateur)
+                    macos/app/ (Secretum.app : installation et études, SwiftUI)
 docs/user-guide/    documentation d'utilisation versionnée
 docs/validation/    VMP.md, SRS.md, risk-assessment.md, traceability.csv, components.md, change-control.md,
                     test-protocols/, test-reports/, deviations/, reviews/
@@ -110,7 +112,7 @@ Claude est un outil de développement, sans pouvoir d'approbation (VMP, section 
 
 ## Périmètre de la v1.0 (mode léger)
 
-La v1.0 couvre U1 (neutraliser les documents du promoteur et les rétablir) et U4 (contrôler avant envoi). La détection repose sur la denylist, des expressions régulières (regex) et Presidio avec les modèles français et anglais de spaCy (choisis selon la langue du document). Elle n'utilise ni PyTorch, ni eds-pseudo, ni compte Hugging Face. Le décalage des dates, le module eds-pseudo et les tables de participants arrivent en v1.1. L'interface de relecture dans le navigateur arrive en v1.2, et le serveur MCP en v1.3. La version en cours est la 0.1 bêta (`0.1.0b2`) ; toutes les versions à venir restent en 1.x (SRS, section 1.3, décision de Fabien du 28 décembre 2026). Ne pas intégrer en v1.0 des fonctions prévues en v1.1 ou après sans modification de la SRS.
+La v1.0 couvre U1 (neutraliser les documents du promoteur et les rétablir) et U4 (contrôler avant envoi). La détection repose sur la denylist, des expressions régulières (regex) et Presidio avec les modèles français et anglais de spaCy (choisis selon la langue du document). Elle n'utilise ni PyTorch, ni eds-pseudo, ni compte Hugging Face. Le décalage des dates, le module eds-pseudo et les tables de participants arrivent en v1.1. La création des études et la relecture se font dans la fenêtre de Secretum.app, avancée dans la bêta (décision de Fabien du 30 décembre 2026) ; les PDF arrivent en v1.2, et le serveur MCP en v1.3. La version en cours est la 0.1 bêta (`0.1.0b2`) ; toutes les versions à venir restent en 1.x (SRS, section 1.3, décision de Fabien du 28 décembre 2026). Ne pas intégrer en v1.0 des fonctions prévues en v1.1 ou après sans modification de la SRS.
 
 ## Piège Word (.docx)
 
