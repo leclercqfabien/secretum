@@ -66,6 +66,8 @@ def test_towns(text: str, town: str) -> None:
         "La\nRochelle",  # two paragraphs
         "Aix; en Provence",
         "",
+        "Change from baseline",
+        "Sees the investigator",
     ],
 )
 def test_what_is_not_a_town(text: str) -> None:
@@ -77,7 +79,8 @@ def test_what_is_not_a_town(text: str) -> None:
 @pytest.mark.parametrize(
     ("text", "value"),
     [
-        ("Change from baseline", "Change"),
+        ("CHANGE", "CHANGE"),
+        ("suivi à Changé", "Changé"),
         ("Nice, France", "Nice"),
         ("CHAMBRE À TOURS", "TOURS"),
         ("Le Port", "Le Port"),
@@ -157,7 +160,9 @@ def test_lists_of_the_study_and_the_setting_come_first() -> None:
     assert found(_detector("CHU de Rennes ; SITE ; {SITE_01}\n", "Dijon\n")) == [
         ("CHU de Rennes", "SITE", "{SITE_01}")
     ]
-    assert found(_detector(places=False)) == []
+    # Without the list, the usual word still proposes the hospital, not the town (FR-83).
+    (left,) = _detector(places=False).detect(text).detections
+    assert (left.start, left.end, left.method) == (0, 13, "rule:establishment")
     assert _detector().detect(text, names=False).detections == ()  # name of a Word style
 
 

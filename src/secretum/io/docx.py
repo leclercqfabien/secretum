@@ -229,6 +229,8 @@ def _paragraph_units(part: Part, label: str) -> list[Unit]:
             column = column_header(paragraph) if view == "current" else None
             row_label = cell_label(paragraph) if view == "current" else None
             unit = Unit(unit_label, text, segment_writer(part, segments), column, row_label)
+            if view == "current":
+                unit.beside = first_cell(paragraph)
             units.append(path_view(unit) if unit_label == "field" else unit)
     return units
 
@@ -332,6 +334,15 @@ def cell_label(paragraph: etree._Element) -> str | None:
         return None
     rows = _table_rows(table)
     if any(r.find(f"{{{W}}}trPr/{{{W}}}tblHeader") is not None for r in rows):
+        return None
+    return first_cell(paragraph)
+
+
+def first_cell(paragraph: etree._Element) -> str | None:
+    """Text of the first cell of the row, for a paragraph of the second of two cells."""
+    cell = next(paragraph.iterancestors(f"{{{W}}}tc"), None)
+    row = next(cell.iterancestors(f"{{{W}}}tr"), None) if cell is not None else None
+    if cell is None or row is None:
         return None
     mine = _grid_positions(row)
     if mine is None or len(mine) != 2 or mine[1][1] is not cell or mine[0][0] != 0:

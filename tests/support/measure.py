@@ -44,7 +44,9 @@ from pathlib import Path
 from secretum.detect.lists import Allowlist, Denylist, combine, parse_allowlist, parse_denylist
 from secretum.detect.pipeline import DetectionResult, Detector, NerBackend
 from secretum.io.csvfile import parse_csv
+from secretum.io.document import document_texts
 from secretum.io.docx import WordPackage
+from secretum.io.formats import identify
 from secretum.io.textfile import decode
 from secretum.io.xlsx import ExcelPackage
 from secretum.neutralise import (
@@ -196,6 +198,7 @@ def measure_file(
     detector = RecordingDetector(denylist, allowlist, ner)
     book = CodeBook(denylist)
     source = truth.source.read_bytes()
+    detector = detector.for_document(document_texts(source, identify(truth.source)))
     result = neutralise(truth.file, source, detector, book)
     out_name = neutralise_name(truth.file, detector, book)
     texts = output_texts(out_name, result.data)

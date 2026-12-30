@@ -19,6 +19,7 @@ every execution (FR-08).
 """
 
 import re
+import unicodedata
 from collections.abc import Sequence
 from dataclasses import dataclass
 from functools import cache
@@ -56,6 +57,10 @@ UNSURE_TOWNS = frozenset(
 )
 """Towns whose name is also a usual word, a first name or a common surname, in French or
 in English ("Vienne": « qu'il vienne »; "Melle": Mademoiselle; "Uvéa": part of the eye)."""
+
+_WITHOUT_ACCENT = frozenset(("Change", "Sees", "Vitre"))
+"""Usual words, in English or in French, that differ from a town (Changé, Sées, Vitré)
+by their accent."""
 
 KNOWN_SITES = frozenset(
     tuple(name.split())
@@ -191,6 +196,14 @@ def _candidates(
     return found[::-1]
 
 
+def _usual_word(text: str) -> bool:
+    """True for a usual word that only its accent tells from a town ("Change", "Sees").
+
+    In capitals the accent is often left out: "CHANGE" may be the town.
+    """
+    return not text.isupper() and unicodedata.normalize("NFC", text) in _WITHOUT_ACCENT
+
+
 def _town_at(words: Sequence[_Word], first: int, names: _Names) -> tuple[int, int, bool] | None:
     """(first word, last word, unsure) of the town whose name starts at *first*.
 
@@ -261,7 +274,9 @@ def detect_french_places(text: str) -> list[Detection]:
         after = _HOSPITAL_AFTER.match(normalised, end)
         if after is not None:
             add(start, after.end(), "SITE", HOSPITAL_METHOD)
-        elif not after_title(text[max(0, origin[start] - 40) : origin[start]]):
+        elif not _usual_word(text[origin[start] : origin[end - 1] + 1]) and not after_title(
+            text[max(0, origin[start] - 40) : origin[start]]
+        ):
             add(start, end, "LOCATION", UNSURE_TOWN_METHOD if unsure else TOWN_METHOD)
         index = last + 1
     return found

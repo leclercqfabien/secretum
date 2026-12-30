@@ -79,6 +79,30 @@ def test_items_group_occurrences_by_code() -> None:
 
 
 @pytest.mark.req("FR-40")
+def test_rows_are_sorted_by_category_then_in_order_of_appearance(run_dir: Path) -> None:
+    """Request of 30/12/2026: easier to read. Codes and row identifiers do not change."""
+    text = "Zoé Blanc, Lyon, Anne Petit, 01 99 00 41 27"
+    items = review_items(
+        [
+            _occurrence("Zoé Blanc", "PERSON", "presidio:PERSON", "{PERSON_0001}", text),
+            _occurrence("Lyon", "LOCATION", TOWN_METHOD, "{LOCATION_0001}", text),
+            _occurrence("Anne Petit", "PERSON", "presidio:PERSON", "{PERSON_0002}", text),
+            _occurrence("01 99 00 41 27", "PHONE", "pattern:phone", "{PHONE_0001}", text),
+        ]
+    )
+    path = write_review(run_dir, items, outputs=OUTPUTS)
+    rows = list(load_workbook(path)["Review"].iter_rows(min_row=2, values_only=True))
+    assert [(row[0], row[1], row[4]) for row in rows] == [
+        (2, "LOCATION", "Lyon"),
+        (1, "PERSON", "Zoé Blanc"),
+        (3, "PERSON", "Anne Petit"),
+        (4, "PHONE", "01 99 00 41 27"),
+    ]
+    _decide(path, {1: "accept", 3: "reject"})
+    assert read_review(path, items).rejected == {"{PERSON_0002}"}
+
+
+@pytest.mark.req("FR-40")
 @pytest.mark.req("SR-05")
 def test_write_and_read_back_decisions(run_dir: Path) -> None:
     items = review_items(OCCURRENCES)
@@ -111,13 +135,19 @@ def test_a_name_or_place_that_is_not_certain_needs_a_decision(run_dir: Path) -> 
     assert [item.to_decide for item in items] == [True, True, False, False, True]
     path = write_review(run_dir, items, outputs=OUTPUTS)
     sheet = load_workbook(path)["Review"]
-    coloured = [sheet.cell(row=row, column=8).fill.fill_type is not None for row in range(2, 7)]
-    assert coloured == [item.to_decide for item in items]
+    coloured = {
+        sheet.cell(row=row, column=1).value: sheet.cell(row=row, column=8).fill.fill_type
+        for row in range(2, 7)
+    }
+    assert {key: fill is not None for key, fill in coloured.items()} == {
+        item.item_id: item.to_decide for item in items
+    }
+    # Rows are sorted by category: the first one is Tours, a place.
     with pytest.raises(ReviewError, match=r"^3 name\(s\).*first is on row 2\)$") as error:
         read_review(path, items)
     assert "Blanc" not in str(error.value) and "Tours" not in str(error.value)
     _decide(path, {1: "accept", 2: "reject"})
-    with pytest.raises(ReviewError, match=r"^1 name\(s\).*first is on row 6\)$"):
+    with pytest.raises(ReviewError, match=r"^1 name\(s\).*first is on row 5\)$"):
         read_review(path, items)
     _decide(path, {5: "accept"})
     assert read_review(path, items).rejected == {"{LOCATION_0001}"}
@@ -386,7 +416,9 @@ def test_only_decisions_can_be_written_and_the_file_says_how(run_dir: Path) -> N
     assert workbook.sheetnames == ["Review", "Add", "How to review"]
     sheet = workbook["Review"]
     assert sheet.protection.sheet
-    for row, item in enumerate(items, start=2):
+    by_id = {item.item_id: item for item in items}
+    for row in range(2, len(items) + 2):
+        item = by_id[sheet.cell(row=row, column=1).value]
         assert sheet.cell(row=row, column=8).protection.locked is item.locked
         assert all(sheet.cell(row=row, column=c).protection.locked for c in range(1, 8))
     assert "reject" in sheet["H1"].comment.text

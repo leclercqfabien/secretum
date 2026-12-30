@@ -25,6 +25,7 @@ from pathlib import Path
 from secretum.check import file_language
 from secretum.detect.lists import Allowlist, Denylist, parse_allowlist, parse_denylist
 from secretum.detect.pipeline import Detector, NerBackend
+from secretum.io.document import document_texts
 from secretum.io.formats import identify
 from secretum.neutralise import neutralise_name
 from secretum.replace.mapping import CodeBook
@@ -107,6 +108,7 @@ def measure_new_study(
         ner=ner,
         french_places=french_places,
     ).for_language(language)
+    detector = detector.for_document(document_texts(data, identify(case.source)))
     book = CodeBook(denylist, record=True)
     output = neutralise(case.file, data, detector, book)
     texts = output_texts(neutralise_name(case.file, detector, book), output.data)

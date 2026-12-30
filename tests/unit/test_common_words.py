@@ -9,6 +9,7 @@ from typing import Self
 import pytest
 
 from secretum.detect.common_words import is_common_word
+from secretum.detect.labels import DocumentText
 from secretum.detect.lists import combine, parse_denylist
 from secretum.detect.matching import Detection
 from secretum.detect.pipeline import Detector
@@ -62,6 +63,10 @@ def _common(text: str, span: str) -> bool:
         ("Table 3.1 Schedule", "Table 3.1"),
         ("Background and rationale", "Background"),
         ("Item", "Item"),
+        ("Phase III", "Phase III"),
+        ("Urologist", "Urologist"),
+        ("Lead statistician", "Lead statistician"),
+        ("Infirmière de recherche", "Infirmière"),
     ],
 )
 def test_common_words_are_set_aside(text: str, span: str) -> None:
@@ -86,6 +91,8 @@ def test_common_words_are_set_aside(text: str, span: str) -> None:
         ("patient I", "I"),  # no "phase" before it
         ("S1234", "S1234"),
         ("Drancy", "Drancy"),
+        ("vu par Dr Nurse", "Nurse"),  # after a title
+        ("Clinical", "Clinical"),  # no trade in it
     ],
 )
 def test_other_proposals_are_kept(text: str, span: str) -> None:
@@ -152,3 +159,40 @@ def test_names_of_word_styles_are_kept_and_names_given_by_users_are_read() -> No
     written = document_xml(zipfile.ZipFile(io.BytesIO(result.data)), "word/styles.xml")
     assert "Brévannes" not in written and "Morvan" not in written
     assert 'w:val="Strong"' in written and 'w:val="Quote Char"' in written
+
+
+class FirstWordsAreAName(EverythingIsAName):
+    """A model that takes the start of a heading for a person."""
+
+    def __init__(self, end: str) -> None:
+        self.end = end
+
+    def detect(self, text: str) -> list[Detection]:
+        stop = text.find(self.end)
+        found = Detection(0, stop + len(self.end), "PERSON", "presidio:PERSON")
+        return [found] if stop >= 0 else []
+
+
+@pytest.mark.req("FR-74")
+@pytest.mark.parametrize(
+    ("heading", "end", "left"),
+    [
+        ("Annex E. Committees", "Committees", None),
+        ("Annex I. Participant information", "Participant", None),
+        ("Annexe B – Exemple de fiche", "Exemple", None),
+        ("6.7 Concomitant treatments", "Concomitant", None),
+        ("Annex G. Anticipated effects", "Anticipated", None),
+        ("Annex B. Jane Roe", "Roe", "Jane Roe"),
+        ("Annex B. Anticipated Roe", "Roe", "Anticipated Roe"),
+        ("Anticipated effects", "Anticipated", "Anticipated"),  # no label before it
+    ],
+)
+def test_the_title_of_a_numbered_heading_is_not_a_name(
+    heading: str, end: str, left: str | None
+) -> None:
+    """Trial of 30/12/2026. "anticipated" is also written in lower case in the document."""
+    detector = Detector(EMPTY_DENYLIST, ALLOWLIST, ner=FirstWordsAreAName(end)).for_document(
+        [DocumentText(heading), DocumentText("the list of anticipated effects")]
+    )
+    found = [heading[d.start : d.end] for d in detector.detect(heading).detections]
+    assert found == ([] if left is None else [left])

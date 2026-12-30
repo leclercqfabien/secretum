@@ -33,6 +33,7 @@ from secretum.detect.language import document_language
 from secretum.detect.lists import Allowlist, Denylist
 from secretum.detect.pipeline import TITLE_ARTICLES, TITLE_WORDS, Detector
 from secretum.io.csvfile import parse_csv
+from secretum.io.document import document_texts
 from secretum.io.docx import WordPackage
 from secretum.io.formats import FileFormat
 from secretum.io.textfile import decode
@@ -335,6 +336,7 @@ def check_file(
     reviewed = None if accepted is None else _accepted_pattern(accepted)
     review_done = accepted is not None
     strings = list(_strings(data, file_format))
+    detector = detector.for_document(document_texts(data, file_format))
     hits = _denylist_hits(strings, file_name, denylist)
     detections: set[Finding] = set()
     near_codes: set[Finding] = set()
