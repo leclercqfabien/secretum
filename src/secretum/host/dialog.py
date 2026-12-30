@@ -72,6 +72,11 @@ class Dialogs(Protocol):
         """Open a Finder window on the folder of *path*, with *path* selected."""
         ...
 
+    def open_window(self, document: Path) -> bool:
+        """Open the window of Secretum.app, for a new study that starts from *document*;
+        False if the application is not there."""
+        ...
+
 
 def reveal_in_finder(path: Path) -> None:
     """``open -R``: a Finder window with *path* selected; a failure is ignored."""
@@ -85,6 +90,25 @@ def reveal_in_finder(path: Path) -> None:
         )
     except (OSError, subprocess.SubprocessError):
         return
+
+
+APPLICATION = "io.github.leclercqfabien.secretum"
+
+
+def open_in_application(document: Path) -> bool:
+    """``open -b``: *document* in Secretum.app. False if it is not installed, or is the
+    earlier application that only installed Secretum and opens no document."""
+    try:
+        completed = subprocess.run(  # noqa: S603 - fixed program, absolute path, no shell
+            [OPEN, "-b", APPLICATION, str(document)],
+            capture_output=True,
+            timeout=30,
+            check=False,
+            env={"PATH": "/usr/bin:/bin"},
+        )
+    except (OSError, subprocess.SubprocessError):
+        return False
+    return completed.returncode == 0
 
 
 def run_osascript(arguments: Sequence[str]) -> str | None:
@@ -126,9 +150,11 @@ class MacOSDialogs:
         self,
         runner: Runner = run_osascript,
         revealer: Callable[[Path], None] = reveal_in_finder,
+        opener: Callable[[Path], bool] = open_in_application,
     ) -> None:
         self._runner = runner
         self._revealer = revealer
+        self._opener = opener
 
     def _answer(self, arguments: Sequence[str]) -> str:
         output = self._runner(arguments)
@@ -204,3 +230,6 @@ class MacOSDialogs:
 
     def reveal(self, path: Path) -> None:
         self._revealer(path)
+
+    def open_window(self, document: Path) -> bool:
+        return self._opener(document)

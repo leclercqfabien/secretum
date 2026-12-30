@@ -87,6 +87,19 @@ def test_neutralise_goes_on_with_the_new_study(home: Path) -> None:  # noqa: F81
 
 
 @pytest.mark.req("FR-79")
+@pytest.mark.req("FR-81")
+def test_new_study_goes_on_in_the_window(home: Path) -> None:  # noqa: F811
+    dialogs = Answers([])
+    dialogs.has_window = True
+    status, _ = _finder(["neutralise", str(home / NARRATIVE)], home, dialogs)
+    assert status == ExitStatus.OK
+    assert dialogs.opened == [home / NARRATIVE]
+    assert dialogs.shown == [] and dialogs.reports == []  # the window is the answer
+    log = (home / ROOT / "logs/secretum.log").read_text(encoding="utf-8")
+    assert "document not processed" in log.splitlines()[-1]
+
+
+@pytest.mark.req("FR-79")
 def test_an_empty_denylist_stops_before_the_document(home: Path) -> None:  # noqa: F811
     dialogs = Answers(["STUDY-77", "77-NN-NNN", "", "", "", "", ""])
     status, _ = _finder(["neutralise", str(home / NARRATIVE)], home, dialogs)

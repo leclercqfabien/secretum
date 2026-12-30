@@ -41,6 +41,7 @@ from secretum.exitcodes import (
     RESULT_SHOWN,
     STUDY_ONLY,
     UNSUPPORTED_FILE,
+    WINDOW_OPENED,
     ExitStatus,
     help_table,
 )
@@ -99,7 +100,8 @@ class CommandResult:
     """Fixed text shown and logged instead of the description of the status, when that
     one would mislead."""
     cancelled: bool = False
-    """The person cancelled in a dialog: ``--dialog`` then shows no message (FR-81)."""
+    """The person cancelled in a dialog, or goes on in the window of Secretum.app:
+    ``--dialog`` then shows no message (FR-81)."""
     reveal: Path | None = None
     """File written, to show selected in a Finder window (``--dialog``)."""
     data: dict[str, object] | None = None
@@ -773,6 +775,13 @@ def _complete_from_finder(
         if chosen is None:
             return CommandResult(
                 ExitStatus.NOT_CONFIRMED, "no study chosen; nothing was done", cancelled=True
+            )
+        if chosen == NEW_STUDY and dialogs.open_window(Path(args.file).resolve()):
+            return CommandResult(
+                ExitStatus.OK,
+                "the new study goes on in the window of Secretum; the document was not processed",
+                title=WINDOW_OPENED,
+                cancelled=True,
             )
         if chosen == NEW_STUDY:
             return _new_study_for_a_document(args, context)

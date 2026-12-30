@@ -33,7 +33,7 @@ rm -rf "${APP}"
 mkdir -p "${APP}/Contents/MacOS" "${RESOURCES}/bin" "${RESOURCES}/secretum"
 
 swiftc -O -swift-version 5 -parse-as-library -target arm64-apple-macos15.0 \
-    -o "${APP}/Contents/MacOS/Secretum" "${HERE}/Secretum.swift"
+    -o "${APP}/Contents/MacOS/Secretum" "${HERE}"/*.swift
 
 # Only the files that the installation needs.
 git -C "${REPO}" archive HEAD pyproject.toml uv.lock README.md LICENSE src scripts/install.sh |

@@ -206,7 +206,7 @@ def test_a_refusal_comes_before_touch_id_and_quotes_no_term(
             '{"name": "S-1", "terms": [{"category": "SITE", "forms": ["A1"], "known": "B"}]}',
         ),
         ("create", '{"name": "S-1", "sites_in_france": "yes"}'),
-        ("propose", '{"files": []}'),
+        ("propose", '{"files": "a.docx"}'),
     ],
 )
 def test_a_malformed_request_is_refused(action: str, stdin: str, home: Path) -> None:  # noqa: F811
@@ -258,6 +258,16 @@ def test_terms_are_proposed_and_nothing_is_written(home: Path) -> None:  # noqa:
     assert ask(home, "create", request)[0] == ExitStatus.OK
     answer = ask(home, "propose", {"files": [str(source)], "study": "STUDY-77"})[1]
     assert sponsor in {term["known"] for term in answer["data"]["terms"]}
+
+
+@pytest.mark.req("FR-79")
+def test_the_name_is_checked_before_the_documents_are_read(home: Path) -> None:  # noqa: F811
+    status, answer, _ = ask(home, "propose", {"files": [], "new_name": "STUDY-77"})
+    assert status == ExitStatus.OK and answer["data"]["terms"] == []  # no document yet
+    status, answer, _ = ask(home, "propose", {"files": ["none.docx"], "new_name": "STUDY-99"})
+    assert status == ExitStatus.REFUSED and "already exists" in answer["message"]
+    status, answer, _ = ask(home, "propose", {"files": ["a.txt"] * 21})
+    assert status == ExitStatus.REFUSED and "too many" in answer["message"]
 
 
 @pytest.mark.req("FR-83")

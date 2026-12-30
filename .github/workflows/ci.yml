@@ -7,6 +7,7 @@
 #
 # - checks: lint, format, strict typing, tests with branch coverage, on Linux.
 # - audit: known vulnerabilities in the locked packages (SR-09).
+# - app: type check of the Swift sources of Secretum.app, on macOS (TR-02).
 # - macos: the same tests on macOS, where FileVault, folder permissions and user
 #   presence run for real (TR-01, risk R-37). No macOS runner has picked up the
 #   job on main so far (DEV-2026-004), so it runs on release tags and on demand
@@ -89,6 +90,17 @@ jobs:
         run: >-
           uv run --frozen pip-audit -r requirements-audit.txt --disable-pip --no-deps
           --progress-spinner off
+
+  app:
+    # Secretum.app: its Swift sources compile on a Mac. Nothing is built or published.
+    timeout-minutes: 15
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Type check
+        run: >-
+          swiftc -typecheck -swift-version 5 -parse-as-library -target arm64-apple-macos15.0
+          integrations/macos/app/*.swift
 
   macos:
     if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/v')

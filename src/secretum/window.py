@@ -80,7 +80,7 @@ FRENCH = {
     " été modifiée entre-temps ; rouvrez-la",
     "this study does not exist": "cette étude n'existe pas",
     "one of the documents cannot be read": "l'un des documents ne peut pas être lu",
-    "authentication cancelled": "authentification annulée",
+    "too many documents at once: 20 at most": "trop de documents à la fois : 20 au plus",
 }
 """The messages that a person can meet in the window, in French (FR-76)."""
 
@@ -206,8 +206,11 @@ def _study(request: Request, needs: Needs) -> Request:
 
 def _propose(request: Request, needs: Needs) -> Request:
     files = _texts(request.get("files"), "files")
-    if not 1 <= len(files) <= MAX_DOCUMENTS:
-        raise WindowRequestError(f"from 1 to {MAX_DOCUMENTS} documents can be read")
+    if len(files) > MAX_DOCUMENTS:
+        raise EnvironmentRefused("too many documents at once: 20 at most")
+    new_name = _text(request, "new_name")
+    if new_name:  # said now, not after the person has read the terms
+        check_new_name(needs.layout, new_name)
     formats = [identify(Path(file)) for file in files]  # before any of them is read
     try:
         documents = [(Path(f).read_bytes(), kind) for f, kind in zip(files, formats, strict=True)]
@@ -220,7 +223,7 @@ def _propose(request: Request, needs: Needs) -> Request:
         in_france = load_study_config(needs.layout, name).sites_in_france if name else True
     proposal = propose_terms(
         documents,
-        needs.ner(),
+        needs.ner() if documents else None,
         french_places=in_france,
         known=None if lists is None else lists.denylist,
         allowlist=None if lists is None else lists.allowlist,

@@ -2,6 +2,8 @@
 # Copyright (c) Fabien Leclercq
 """macOS dialogs for the Finder Quick Actions (SR-06, SR-07)."""
 
+import plistlib
+import subprocess
 from collections.abc import Sequence
 from pathlib import Path
 
@@ -9,6 +11,7 @@ import pytest
 
 from secretum.host import dialog
 from secretum.host.dialog import DialogError, MacOSDialogs
+from tests.conftest import REPO_ROOT
 
 
 class _Osascript:
@@ -136,3 +139,25 @@ def test_reveal_shows_the_file_in_the_finder(monkeypatch: pytest.MonkeyPatch) ->
 
     monkeypatch.setattr(dialog.subprocess, "run", fail)
     dialog.reveal_in_finder(Path("/x"))  # a failure is ignored: the run is done
+
+
+@pytest.mark.req("FR-79")
+@pytest.mark.parametrize(("status", "there"), [(0, True), (1, False), (None, False)])
+def test_a_document_opens_in_the_application(
+    monkeypatch: pytest.MonkeyPatch, status: int | None, there: bool
+) -> None:
+    commands: list[list[str]] = []
+
+    def fake(command: list[str], **_: object) -> subprocess.CompletedProcess[bytes]:
+        commands.append(command)
+        if status is None:
+            raise OSError
+        return subprocess.CompletedProcess(command, status)
+
+    monkeypatch.setattr(dialog.subprocess, "run", fake)
+    assert MacOSDialogs().open_window(Path("/docs/a.docx")) is there
+    assert commands == [["/usr/bin/open", "-b", dialog.APPLICATION, "/docs/a.docx"]]
+    info = plistlib.loads((REPO_ROOT / "integrations/macos/app/Info.plist").read_bytes())
+    assert info["CFBundleIdentifier"] == dialog.APPLICATION
+    (kind,) = info["CFBundleDocumentTypes"]
+    assert set(kind["CFBundleTypeExtensions"]) >= {"docx", "xlsx", "csv", "txt", "md"}
