@@ -24,6 +24,7 @@
     </array>
     <key>CFBundleShortVersionString</key><string>@VERSION@</string>
     <key>CFBundleVersion</key><string>@BUILD@</string>
+    <key>SecretumBuild</key><string>@FULLVERSION@ (@COMMIT@)</string>
     <key>LSMinimumSystemVersion</key><string>15.0</string>
     <key>NSHighResolutionCapable</key><true/>
     <key>NSHumanReadableCopyright</key><string>Copyright (c) Fabien Leclercq, EUPL-1.2</string>

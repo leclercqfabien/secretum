@@ -13,6 +13,14 @@ let french = Locale.preferredLanguages.first?.lowercased().hasPrefix("fr") ?? fa
 /// The text in the language of the Mac: French, otherwise English (FR-76).
 func tr(_ english: String, _ inFrench: String) -> String { french ? inFrench : english }
 
+/// Version and commit of this application, set by build.sh.
+let build = Bundle.main.object(forInfoDictionaryKey: "SecretumBuild") as? String ?? ""
+
+/// False when the application is run from the downloads: macOS then starts it from a
+/// temporary place, and the person may lose it.
+let inApplications = ["/Applications/", home + "/Applications/"]
+    .contains { Bundle.main.bundlePath.hasPrefix($0) }
+
 /// Size of the download folder that engine.sh gives to uv, removed at the end.
 private func downloadedMegabytes() -> Int {
     let cache = URL(fileURLWithPath: home + "/.local/share/secretum/cache")
@@ -198,6 +206,8 @@ struct InstallerView: View {
                   systemImage: "exclamationmark.triangle")
         }
         Spacer()
+        Text(tr("This application: \(build)", "Cette application : \(build)"))
+            .font(.caption).foregroundStyle(.secondary)
         HStack {
             if installer.present {
                 Button(tr("Uninstall…", "Désinstaller…")) { confirmsRemoval = true }
@@ -232,6 +242,11 @@ struct InstallerView: View {
                 "Dans le Finder, faites un clic droit sur un document, puis choisissez Actions rapides > Secretum – Neutralise."))
         Text(tr("Start with your first study: Secretum looks for the terms to protect in its documents.",
                 "Commencez par votre première étude : Secretum cherche dans ses documents les termes à protéger."))
+        if !inApplications {
+            Text(tr("Keep this application: after you quit it, drag it from the Finder into your Applications folder.",
+                    "Gardez cette application : après l'avoir quittée, glissez-la depuis le Finder dans votre dossier Applications."))
+                .foregroundStyle(.secondary)
+        }
         Spacer()
         HStack {
             Spacer()
