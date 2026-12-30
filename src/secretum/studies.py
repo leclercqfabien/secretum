@@ -20,8 +20,21 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 
 from secretum.codes import TWO_DIGIT_CATEGORIES
-from secretum.config import ConfigError, DataRootLayout, is_participant_pattern
-from secretum.detect.lists import Denylist, ListError, ListIssue, combine, parse_denylist
+from secretum.config import (
+    ConfigError,
+    DataRootLayout,
+    is_participant_pattern,
+    load_study_config,
+)
+from secretum.detect.lists import (
+    Denylist,
+    DenylistEntry,
+    ListError,
+    ListIssue,
+    combine,
+    parse_denylist,
+    sha256_hex,
+)
 from secretum.detect.normalise import normalise_term
 from secretum.environment import EnvironmentRefused
 from secretum.liststore import save_list
@@ -29,11 +42,18 @@ from secretum.storage import atomic_write_bytes, sync_dir
 
 __all__ = [
     "InvalidAnswer",
+    "StudyChange",
+    "StudyContent",
     "StudyDraft",
     "ask_study",
+    "check_draft",
     "check_new_name",
+    "complete_study",
     "create_study",
     "find_studies",
+    "read_pattern",
+    "read_study",
+    "read_terms",
 ]
 
 ATTEMPTS = 3
@@ -72,6 +92,8 @@ class StudyDraft:
     terms: tuple[Term, ...]
     already_common: int = 0
     """Terms typed that the common denylist already holds: not written again."""
+    sites_in_france: bool | None = None
+    """None when the person was not asked: the setting is then left out (FR-82)."""
 
 
 # ---------------------------------------------------------------- existing studies
@@ -137,7 +159,8 @@ def _refuse_no_value(text: str) -> None:
 _DASHES = re.compile("[\u2010-\u2015\u2212]")
 
 
-def _pattern(answer: str) -> str | None:
+def read_pattern(answer: str) -> str | None:
+    """The format of the participant numbers typed by a person, None if there is none."""
     pattern = _DASHES.sub("-", answer.strip()).strip("\"'\u201c\u201d\u00ab\u00bb ")
     if not pattern:
         return None
@@ -154,7 +177,7 @@ def _pattern(answer: str) -> str | None:
     return pattern
 
 
-def _terms(category: str, answer: str) -> list[Term]:
+def read_terms(category: str, answer: str) -> list[Term]:
     """``term | variant ; term | variant``; a line break counts as a semicolon."""
     found = []
     for item in re.split(r"[;\r\n]+", answer):
@@ -225,27 +248,21 @@ def ask_study(layout: DataRootLayout, ask: Ask, name: str | None = None) -> Stud
         f"New study (2 of {total})\n\nFormat of the participant numbers: N for a digit, A for"
         " a capital letter, for example 202-NN-NNN. Leave empty if there is none: participant"
         " numbers are then not detected.",
-        _pattern,
+        read_pattern,
     )
     draft = StudyDraft(name, pattern, ())
     common = _common_denylist(layout)
     for number, (category, question) in enumerate(_QUESTIONS, start=3):
 
         def read(answer: str, draft: StudyDraft = draft, category: str = category) -> StudyDraft:
-            typed = _terms(category, answer)
+            typed = read_terms(category, answer)
             new = [term for term in typed if not _is_common(term, common)]
             longer = replace(
                 draft,
                 terms=(*draft.terms, *new),
                 already_common=draft.already_common + len(typed) - len(new),
             )
-            try:
-                _denylist(longer, common)
-            except ListError:
-                raise InvalidAnswer(
-                    "a spelling is given for two terms, or only some spellings of a term are"
-                    " in the common denylist"
-                ) from None
+            check_draft(layout, longer)
             return longer
 
         draft = _ask(
@@ -259,11 +276,16 @@ def ask_study(layout: DataRootLayout, ask: Ask, name: str | None = None) -> Stud
 # ---------------------------------------------------------------- creation
 
 
+_NAMED_ALONE = frozenset(("SPONSOR", "PRODUCT", "STUDY", "CRO"))
+
+
 def _codes(category: str, count: int, taken: set[str]) -> list[str]:
-    """Free codes for *count* terms. A sponsor, product or study named alone gets the
-    code without a number, as in ``{SPONSOR}``."""
+    """Free codes for *count* terms. A sponsor, CRO, product or study named alone gets
+    the code without a number, as in ``{SPONSOR}``, if no other code of its category
+    is in use."""
     plain = f"{{{category}}}"
-    if count == 1 and category not in TWO_DIGIT_CATEGORIES and plain not in taken:
+    used = any(code.startswith(f"{{{category}") for code in taken)
+    if count == 1 and category in _NAMED_ALONE and not used:
         return [plain]
     width = 2 if category in TWO_DIGIT_CATEGORIES else 4
     codes: list[str] = []
@@ -310,6 +332,14 @@ def _denylist(draft: StudyDraft, common: Denylist) -> tuple[bytes, int]:
     is refused (:class:`ListError`), also when the terms are the same, never dropped:
     restore could put back the wrong name.
     """
+    lines, count = _denylist_lines(draft, common, {entry.code for entry in common.entries})
+    data = (_DENYLIST_HEADER + "".join(f"{line}\n" for line in lines)).encode("utf-8")
+    combine([common, parse_denylist(data, "study denylist")], [])
+    return data, count
+
+
+def _denylist_lines(draft: StudyDraft, common: Denylist, taken: set[str]) -> tuple[list[str], int]:
+    """The lines of the terms of *draft*, with codes that are not *taken*."""
     seen: set[str] = set()
     kept: list[Term] = []
     for term in draft.terms:
@@ -321,16 +351,13 @@ def _denylist(draft: StudyDraft, common: Denylist) -> tuple[bytes, int]:
         seen.update(forms)
         name, *variants = forms.values()
         kept.append((term[0], name, tuple(variants)))
-    taken = {entry.code for entry in common.entries}
     lines: list[str] = []
     for category in dict.fromkeys(category for category, _, _ in kept):
         group = [item for item in kept if item[0] == category]
         for (_, name, others), code in zip(group, _codes(category, len(group), taken), strict=True):
             line = f"{name} ; {category} ; {code}"
             lines.append(line + (f" ; {' | '.join(others)}" if others else ""))
-    data = (_DENYLIST_HEADER + "".join(f"{line}\n" for line in lines)).encode("utf-8")
-    combine([common, parse_denylist(data, "study denylist")], [])
-    return data, len(lines)
+    return lines, len(lines)
 
 
 _PREFIX = ".new-study-"
@@ -350,6 +377,125 @@ def _remove_unfinished(layout: DataRootLayout) -> None:
             continue
 
 
+def check_draft(layout: DataRootLayout, draft: StudyDraft) -> None:
+    """Raise :class:`InvalidAnswer` if the terms of *draft* do not make a valid denylist."""
+    try:
+        _denylist(draft, _common_denylist(layout))
+    except ListError:
+        raise InvalidAnswer(
+            "a spelling is given for two terms, or only some spellings of a term are"
+            " in the common denylist"
+        ) from None
+
+
+def _with_settings(text: str, pattern: str | None, sites_in_france: bool | None) -> str:
+    """The text of ``study.toml`` with these settings; None leaves a setting as it is."""
+    new = {
+        "participant_pattern": None if pattern is None else f'"{pattern}"',
+        "sites_in_france": None if sites_in_france is None else str(sites_in_france).lower(),
+    }
+    for key, value in new.items():
+        if value is None:
+            continue
+        line = f"{key} = {value}"
+        text, found = re.subn(rf"(?m)^[ \t]*{key}[ \t]*=.*$", line, text, count=1)
+        if not found:
+            text = f"{text.rstrip()}\n{line}\n" if text.strip() else f"{line}\n"
+    return text
+
+
+@dataclass(frozen=True)
+class StudyContent:
+    """The lists and settings of a study, as the window of Secretum.app shows them."""
+
+    name: str
+    version: str
+    """SHA-256 of the study denylist: a change made on an older version is refused."""
+    entries: tuple[DenylistEntry, ...]
+    participant_pattern: str | None
+    sites_in_france: bool
+
+
+def read_study(layout: DataRootLayout, name: str) -> StudyContent:
+    """The terms and the settings of an existing study."""
+    names, _ = find_studies(layout)
+    if name not in names:
+        raise EnvironmentRefused("this study does not exist")
+    label = f"{name}/denylist.txt"
+    try:
+        data = layout.denylist(name).read_bytes()
+    except OSError:
+        raise EnvironmentRefused("the denylist of this study cannot be read") from None
+    settings = load_study_config(layout, name)
+    return StudyContent(
+        name,
+        sha256_hex(data),
+        parse_denylist(data, label).entries,
+        settings.participant_pattern,
+        settings.sites_in_france,
+    )
+
+
+@dataclass(frozen=True)
+class StudyChange:
+    """What a person adds to an existing study. Nothing is ever removed."""
+
+    name: str
+    version: str
+    terms: tuple[Term, ...] = ()
+    spellings: tuple[tuple[str, tuple[str, ...]], ...] = ()
+    """New spellings of a term of the study denylist: (term, spellings)."""
+    participant_pattern: str | None = None
+    sites_in_france: bool | None = None
+
+
+def complete_study(layout: DataRootLayout, change: StudyChange, *, write: bool = True) -> int:
+    """Add terms, spellings and settings to a study; returns the number of new terms.
+
+    The lines and codes already in the list are kept as they are: a document sent before
+    can still be restored and compared. Nothing is written if the list changed since
+    the person read it, or if the result is not valid (FR-16). Without *write*, only
+    says whether the change is possible: a person never confirms for nothing.
+    """
+    study = read_study(layout, change.name)
+    if study.version != change.version:
+        raise EnvironmentRefused("the list of this study changed in the meantime; open it again")
+    path, label = layout.denylist(change.name), f"{change.name}/denylist.txt"
+    lines = path.read_bytes().decode("utf-8-sig").splitlines()
+    by_term = {normalise_term(entry.term): entry for entry in study.entries}
+    for term, forms in change.spellings:
+        entry = by_term.get(normalise_term(term))
+        if entry is None:
+            raise EnvironmentRefused("a term to complete is not in the list of this study")
+        known = {normalise_term(form) for form in entry.forms}
+        new = [f for key, f in _spellings(("", forms[0], forms[1:])).items() if key not in known]
+        if new:
+            separator = " | " if entry.variants else " ; "
+            lines[entry.line - 1] = lines[entry.line - 1].rstrip() + separator + " | ".join(new)
+            by_term[normalise_term(term)] = replace(entry, variants=(*entry.variants, *new))
+    common = _common_denylist(layout)
+    taken = {entry.code for entry in (*common.entries, *study.entries)}
+    try:
+        draft = StudyDraft(change.name, None, change.terms)
+        added, count = _denylist_lines(draft, common, taken)
+        data = "".join(f"{line}\n" for line in (*lines, *added)).encode("utf-8")
+        combine([common, parse_denylist(data, label)], [])
+    except ListError:
+        raise EnvironmentRefused(
+            "a spelling is given for two terms, or is already in a list; nothing was changed"
+        ) from None
+    settings_path = layout.study_config(change.name)
+    settings = settings_path.read_text("utf-8") if settings_path.exists() else _STUDY_CONFIG
+    new_settings = _with_settings(settings, change.participant_pattern, change.sites_in_france)
+    if not write:
+        return count
+    if data != path.read_bytes():
+        save_list(path, label, data, is_denylist=True)
+    if new_settings != settings:
+        atomic_write_bytes(settings_path, new_settings.encode("utf-8"))
+    return count
+
+
 def create_study(layout: DataRootLayout, draft: StudyDraft) -> int:
     """Create the study folder (mode 0700) with its lists and settings.
 
@@ -366,9 +512,7 @@ def create_study(layout: DataRootLayout, draft: StudyDraft) -> int:
     except ListError as error:
         raise EnvironmentRefused(f"{error}; no study was created") from None
     _remove_unfinished(layout)
-    settings = _STUDY_CONFIG
-    if draft.participant_pattern is not None:
-        settings += f'participant_pattern = "{draft.participant_pattern}"\n'
+    settings = _with_settings(_STUDY_CONFIG, draft.participant_pattern, draft.sites_in_france)
     try:
         folder = Path(tempfile.mkdtemp(dir=layout.root, prefix=_PREFIX))  # mode 0700
     except OSError:

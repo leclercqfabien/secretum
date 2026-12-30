@@ -15,7 +15,7 @@ from secretum.cli import build_parser, main
 from secretum.exitcodes import DESCRIPTIONS, ExitStatus
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-COMMANDS = ["propose", "neutralise", "check", "restore", "purge", "new-study"]
+COMMANDS = ["propose", "neutralise", "check", "restore", "purge", "new-study", "window"]
 
 
 class FakeHost:

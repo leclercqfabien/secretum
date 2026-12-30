@@ -50,7 +50,7 @@ from secretum.io.csvfile import CsvError
 from secretum.io.formats import UnsupportedFile, require_supported_extension
 from secretum.io.ooxml import UnsupportedContent
 from secretum.io.textfile import EncodingError
-from secretum.notice import NOTICE, notice_text, notice_title, select_language
+from secretum.notice import NOTICE, Language, notice_text, notice_title, select_language
 from secretum.replace.engine import SourceHasCodes
 from secretum.report import REPORT
 from secretum.restore import AnomalyKind
@@ -69,9 +69,12 @@ from secretum.runner import (
     restore_run,
 )
 from secretum.runs import RUN_ID, RunInfoError
-from secretum.studies import StudyDraft, ask_study, create_study, find_studies
+from secretum.studies import InvalidAnswer, StudyDraft, ask_study, create_study, find_studies
 from secretum.studies import summary as study_summary
 from secretum.terminal import alert_text, block, is_terminal, sentences, terminal_width
+from secretum.window import ACTIONS as WINDOW_ACTIONS
+from secretum.window import FRENCH, Needs, WindowRequestError, read_request
+from secretum.window import answer as window_answer
 
 __all__ = ["CommandResult", "build_parser", "entry", "main"]
 
@@ -99,6 +102,9 @@ class CommandResult:
     """The person cancelled in a dialog: ``--dialog`` then shows no message (FR-81)."""
     reveal: Path | None = None
     """File written, to show selected in a Finder window (``--dialog``)."""
+    data: dict[str, object] | None = None
+    """Answer for the window of Secretum.app, which may hold original values: written on
+    the standard output, a pipe, and nowhere else (SR-04)."""
 
 
 class _Parser(argparse.ArgumentParser):
@@ -269,6 +275,21 @@ def build_parser() -> _Parser:
     )
     new_study.add_argument("--study", metavar="STUDY", help="study identifier, e.g. STUDY-99")
 
+    window = _subparser(
+        commands,
+        "window",
+        "answer the window of Secretum.app (not for a terminal)",
+        "Used by Secretum.app only: reads one JSON request on the standard input and writes"
+        " one JSON answer. It refuses to answer in a terminal, because the answer may hold"
+        " original values. Creating or completing a study needs macOS authentication.",
+    )
+    window.add_argument(
+        "action",
+        metavar="ACTION",
+        choices=sorted(WINDOW_ACTIONS),
+        help="what the window needs: " + ", ".join(sorted(WINDOW_ACTIONS)),
+    )
+
     return parser
 
 
@@ -285,6 +306,7 @@ class Context:
     stdin: TextIO
     prompt: TextIO
     dialogs: Dialogs | None = None  # set when started from a Quick Action (--dialog)
+    language: Language = "en"
 
     def confirm(self, operation: str, run_id: str, details: Sequence[str] = ()) -> None:
         """Confirm a human-only operation (SR-06, SR-07), or raise.
@@ -649,6 +671,27 @@ def _new_study(args: argparse.Namespace, context: Context) -> CommandResult:
     )
 
 
+def _window(args: argparse.Namespace, context: Context) -> CommandResult:
+    """One request of the window; a refusal is explained in the language of the Mac."""
+    language = context.language
+    needs = Needs(context.layout, context.ner, context.host, language)
+    try:
+        data = window_answer(args.action, read_request(context.stdin, context.out), needs)
+    except WindowRequestError as error:
+        return CommandResult(ExitStatus.USAGE, str(error))
+    except InvalidAnswer as error:
+        return CommandResult(ExitStatus.REFUSED, _in_language(str(error), language))
+    except EnvironmentRefused as error:
+        return CommandResult(ExitStatus.REFUSED, _in_language(str(error), language))
+    except HumanCancelled:
+        return CommandResult(ExitStatus.NOT_CONFIRMED, "cancelled", cancelled=True)
+    return CommandResult(ExitStatus.OK, "done", data=data)
+
+
+def _in_language(message: str, language: Language) -> str:
+    return FRENCH.get(message, message) if language == "fr" else message
+
+
 def _not_implemented(_args: argparse.Namespace, _context: Context) -> CommandResult:
     return CommandResult(
         ExitStatus.NOT_IMPLEMENTED, "this command is not available in this build of Secretum"
@@ -662,6 +705,7 @@ HANDLERS: dict[str, Handler] = {
     "restore": _restore,
     "purge": _purge,
     "new-study": _new_study,
+    "window": _window,
 }
 
 
@@ -683,7 +727,10 @@ def _run(
     if getattr(args, "file", None) is not None:
         # Before any question or authentication: nobody confirms for nothing.
         require_supported_extension(Path(args.file))
-    context = Context(config, layout, _presidio, date.today(), out, host, stdin, prompt, dialogs)
+    language = select_language(environ)
+    context = Context(
+        config, layout, _presidio, date.today(), out, host, stdin, prompt, dialogs, language
+    )
     if dialogs is not None:
         missing = _complete_from_finder(args, context, dialogs)
         if missing is not None:
@@ -808,6 +855,10 @@ def _emit(result: CommandResult, command: str, as_json: bool, out: TextIO, err: 
         }
         if result.detections is not None:
             summary["detections"] = list(result.detections)
+        if result.data is not None:
+            summary["data"] = result.data
+        if command == "window":
+            summary["cancelled"] = result.cancelled
         out.write(json.dumps(summary, ensure_ascii=False) + "\n")
     if is_terminal(err):  # a person: the result is always shown, one statement per line
         title = f"secretum {command} – {result.title or DESCRIPTIONS[result.status]}"
@@ -899,11 +950,16 @@ def main(
         # A component may have caught the error: the attempt still fails the command.
         result = CommandResult(ExitStatus.NETWORK_BLOCKED, str(netguard.NetworkBlockedError()))
     if prepared:  # refusals before the data root is checked cannot be logged there
-        result = _log(prepared[0], args.command, result)
-    _emit(result, args.command, args.json, out, err)
+        result = _log(prepared[0], _logged_as(args), result)
+    # The window reads nothing but JSON.
+    _emit(result, args.command, args.json or args.command == "window", out, err)
     if shown is not None and _show_in_finder(result, args.command, shown) and not is_terminal(err):
         err.write(RESULT_SHOWN + "\n")
     return int(result.status)
+
+
+def _logged_as(args: argparse.Namespace) -> str:
+    return f"window-{args.action}" if args.command == "window" else str(args.command)
 
 
 def _show_in_finder(result: CommandResult, command: str, dialogs: Dialogs) -> bool:
