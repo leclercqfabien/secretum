@@ -88,6 +88,9 @@ def test_what_is_not_a_town(text: str) -> None:
         ("Melle : absente", "Melle"),
         ("Cannes anglaises", "Cannes"),
         ("Uvea and retina", "Uvea"),
+        ("Maçon, il habite près du centre", "Maçon"),
+        ("Orgelet : non grave", "Orgelet"),
+        ("Muret de soutien", "Muret"),
     ],
 )
 def test_a_town_with_another_meaning_needs_a_decision(text: str, value: str) -> None:

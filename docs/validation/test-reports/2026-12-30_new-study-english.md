@@ -25,7 +25,7 @@
 
 The replay on STUDY-99 gives the same result as on 28 December 2026: the same missed value, the same 7 false alarms, 65 of 66 values to keep are kept.
 
-The STUDY-99 replay and the measurement on a new study were run again on 30 December 2026 after the corrections of the independent review (language told without the names of Word styles, 61 more towns that need a decision): the figures of STUDY-99 and ORTOLAN are the same.
+The STUDY-99 replay and the measurement on a new study were run again on 30 December 2026 after the corrections of the independent review (language told without the names of Word styles, 64 more towns that need a decision): the figures of STUDY-99 and ORTOLAN are the same.
 
 ## Limits
 

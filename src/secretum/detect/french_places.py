@@ -46,11 +46,11 @@ UNSURE_TOWNS = frozenset(
     la couronne|la fleche|la force|la garde|la loupe|la possession|la rochette|la teste|la tour
     la trinite|la tronche|lamarche|laval|le blanc|le chambon|le francois|le liege|le lorrain
     le luc|le marin|le moule|le palais|le pellerin|le port|le quesnoy|le robert|le tampon|lens
-    les angles|les herbiers|les lilas|loches|loos|lourdes|luce|lure|lux|marines|mauriac|melle
-    menton|montmorency|moulins|munster|murat|nancy|nay|neville|nice|noyers|orange|ormes|pertuis
-    plaisir|pompey|pons|redon|revel|riez|rochefort|roques|roussillon|saintes|sceaux|sedan|sees
-    sene|sens|stains|tende|thiers|tonnerre|toul|tours|trappes|tulle|uvea|valence|vannes|vernon
-    verrieres|vienne|villeneuve|vire|vitre|vittel
+    les angles|les herbiers|les lilas|loches|loos|lourdes|luce|lure|lux|macon|marines|mauriac
+    melle|menton|montmorency|moulins|munster|murat|muret|nancy|nay|neville|nice|noyers|orange
+    orgelet|ormes|pertuis|plaisir|pompey|pons|redon|revel|riez|rochefort|roques|roussillon|saintes
+    sceaux|sedan|sees|sene|sens|stains|tende|thiers|tonnerre|toul|tours|trappes|tulle|uvea|valence
+    vannes|vernon|verrieres|vienne|villeneuve|vire|vitre|vittel
     """.replace("\n", "|").split("|")
     if name.strip()
 )
