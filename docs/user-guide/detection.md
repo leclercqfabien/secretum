@@ -35,7 +35,7 @@ For a study with sites in France, Secretum looks for the towns that have a hospi
 - a town, written with a capital letter: "Rennes", "RENNES", "La Rochelle", "du Mans"; not after a title ("Dr Laval" is a person);
 - a hospital, with a word such as "CHU", "Hôpital" or "Clinique" before a town or a known name ("CHU de Rennes", "Hôpital Pontchaillou"), or "Hospital" after a town ("Rennes University Hospital").
 
-A town whose name is also a common word, a first name or an acronym ("Tours", "Nice", "Nancy", "Change", "Gap") is proposed too, but you must [decide](review-file.md): in "Change from baseline", it is not a town. If you accept it, only the places where it has a capital letter are replaced.
+A town whose name is also a common word, a first name, a common surname or an acronym ("Tours", "Vienne", "Nancy", "Beaumont", "Gap") is proposed too, but you must [decide](review-file.md): in "Change from baseline", it is not a town. If you accept it, only the places where it has a capital letter are replaced.
 
 Not every hospital is in the register under its usual name: put your sites in the study denylist, which gives each one its own code. To leave a town or a hospital in clear text in every document of the study, add it to the [allowlist](lists.md).
 

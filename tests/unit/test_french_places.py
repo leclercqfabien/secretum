@@ -81,6 +81,13 @@ def test_what_is_not_a_town(text: str) -> None:
         ("Nice, France", "Nice"),
         ("CHAMBRE À TOURS", "TOURS"),
         ("Le Port", "Le Port"),
+        ("Habite à Vienne ; il faut qu'il vienne au centre", "Vienne"),
+        ("Neville will call", "Neville"),
+        ("Albert et la patiente", "Albert"),
+        ("Dr Kay, Beaumont", "Beaumont"),
+        ("Melle : absente", "Melle"),
+        ("Cannes anglaises", "Cannes"),
+        ("Uvea and retina", "Uvea"),
     ],
 )
 def test_a_town_with_another_meaning_needs_a_decision(text: str, value: str) -> None:

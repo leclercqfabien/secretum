@@ -28,6 +28,7 @@ from pathlib import Path
 from secretum import __version__
 from secretum.check import CheckResult, Finding, RunValue, check_file, file_language
 from secretum.config import Config, DataRootLayout, load_study_config
+from secretum.detect.language import ENGLISH, FRENCH
 from secretum.detect.lists import Denylist, DenylistEntry
 from secretum.detect.matching import searched_everywhere
 from secretum.detect.normalise import normalise_term
@@ -235,7 +236,9 @@ class RunState:
     *added_codes* are the codes of the terms added in the review: both checks search
     for them like denylist terms (FR-41 b, FR-45). *property_codes* are the codes
     that stand only in the document properties: restore gives them as information
-    when they are absent (FR-23). A run of an earlier version records none.
+    when they are absent (FR-23). *language* is the main language of the source, which
+    chose the model (FR-04): the check of the run reads the file with the same one. A
+    run of an earlier version records none of these.
     """
 
     stage: str
@@ -246,6 +249,7 @@ class RunState:
     local_codes: list[str] = field(default_factory=list)
     added_codes: list[str] = field(default_factory=list)
     property_codes: list[str] = field(default_factory=list)
+    language: str = ""
 
 
 def _write_state(run_dir: Path, state: RunState) -> None:
@@ -261,7 +265,8 @@ def _read_state(run_dir: Path) -> RunState:
     if isinstance(data, dict):  # runs of earlier versions lack some lists
         for name in _CODE_LISTS:
             data.setdefault(name, [])
-    fields = {"stage", "detection", "transformed_sha256", "check_passed", "overridden"}
+        data.setdefault("language", "")
+    fields = {"stage", "detection", "transformed_sha256", "check_passed", "overridden", "language"}
     fields.update(_CODE_LISTS)
     detection = data.get("detection") if isinstance(data, dict) else None
     if (
@@ -273,6 +278,7 @@ def _read_state(run_dir: Path) -> RunState:
         or not isinstance(data["transformed_sha256"], str)
         or not isinstance(data["check_passed"], bool)
         or not isinstance(data["overridden"], bool)
+        or data["language"] not in ("", ENGLISH, FRENCH)
         or not all(isinstance(data[name], list) for name in _CODE_LISTS)
         or not all(isinstance(code, str) for name in _CODE_LISTS for code in data[name])
     ):
@@ -579,6 +585,7 @@ def apply_review(
         local_codes=local_codes,
         added_codes=added_codes,
         property_codes=property_only_codes(neutralised.data, copy.suffix.lower(), table.codes),
+        language=language,
     )
     _write_state(run_dir, state)
     if result.passed:
@@ -926,12 +933,13 @@ def check_run(
     stem, _, extension = path.name.rsplit(".", 2)
     name = f"{stem}.{extension}"
     file_format = identify(path)
+    language = state.language or file_language(data, file_format)
     result = check_file(
         data,
         name,
         file_format,
         _with_added(lists.denylist, added),
-        _detector(lists, layout, study, file_language(data, file_format), ner=ner),
+        _detector(lists, layout, study, language, ner=ner),
         run_values=_run_values(mapping, state.local_codes),
     )
     blocking = CheckResult(result.denylist_hits, (), result.residual_codes, result.features)

@@ -37,18 +37,25 @@ HOSPITAL_METHOD = "list:french-hospital"
 UNSURE_TOWNS = frozenset(
     name.strip()
     for name in """
-    aiguilles|ales|angers|apt|ares|avion|avon|baccarat|baud|bias|bouillante|bruyeres|bullion
-    cabris|change|clapiers|cluses|cognac|colombes|condom|contes|couches|crest|croix|die|dole
-    dury|err|falaise|fontaine|fronton|gan|gap|gorges|grasse|gray|guise|ham|ifs|isle|joyeuse
-    l aigle|la couronne|la fleche|la force|la garde|la loupe|la possession|la tour|la trinite
-    la teste|le blanc|le liege|le lorrain|le marin|le moule|le palais|le port|le tampon|lens
-    les angles|les lilas|loches|loos|luce|lure|lux|marines|menton|moulins|nancy|nay|nice|noyers
-    orange|ormes|pertuis|plaisir|pons|revel|riez|roques|sceaux|sedan|sees|sene|sens|stains
-    tende|tonnerre|toul|tours|trappes|tulle|valence|vernon|vire|vitre
+    aiguilles|alban|albert|ales|angers|antony|apt|ares|avion|avon|baccarat|baud|beaumont
+    beaurepaire|beauvais|belleville|bias|blain|bondy|bonneval|bonneville|bouillante|bruyeres
+    bullion|cabris|cadillac|cannes|cavan|cayenne|chambon|change|chantilly|chatillon|cholet
+    clapiers|cluses|cognac|colombes|colombiers|colpo|condom|contes|couches|crest|croix|crosne|die
+    dole|dury|embrun|err|falaise|fontaine|fougeres|fronton|gan|ganges|gap|gorges|gourdon|granville
+    grasse|gravieres|gray|guise|ham|ifs|isle|joinville|joyeuse|l aigle|l isle|la charite
+    la couronne|la fleche|la force|la garde|la loupe|la possession|la rochette|la teste|la tour
+    la trinite|la tronche|lamarche|laval|le blanc|le chambon|le francois|le liege|le lorrain
+    le luc|le marin|le moule|le palais|le pellerin|le port|le quesnoy|le robert|le tampon|lens
+    les angles|les herbiers|les lilas|loches|loos|lourdes|luce|lure|lux|marines|mauriac|melle
+    menton|montmorency|moulins|munster|murat|nancy|nay|neville|nice|noyers|orange|ormes|pertuis
+    plaisir|pompey|pons|redon|revel|riez|rochefort|roques|roussillon|saintes|sceaux|sedan|sees
+    sene|sens|stains|tende|thiers|tonnerre|toul|tours|trappes|tulle|uvea|valence|vannes|vernon
+    verrieres|vienne|villeneuve|vire|vitre|vittel
     """.replace("\n", "|").split("|")
     if name.strip()
 )
-"""Towns whose name has another usual meaning, in French or in English."""
+"""Towns whose name is also a usual word, a first name or a common surname, in French or
+in English ("Vienne": « qu'il vienne »; "Melle": Mademoiselle; "Uvéa": part of the eye)."""
 
 KNOWN_SITES = frozenset(
     tuple(name.split())

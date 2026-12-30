@@ -1,0 +1,24 @@
+# Denylist of the CALANQUE study (Orvandel Biosciences, ORV-5120-304). All names are invented for testing.
+# Format: term ; category ; code ; variant | variant.
+# Any resemblance to a real organisation, product or person is coincidental.
+Orvandel Biosciences ; SPONSOR ; {SPONSOR_0004} ; Orvandel Biosciences Ltd | Orvandel
+Brennmoor Clinical Services ; CRO ; {CRO_0001} ; Brennmoor
+Lumiquay Laboratories ; VENDOR ; {VENDOR_0001} ; Lumiquay
+Tessellis ; VENDOR ; {VENDOR_0002}
+ORV-5120 ; PRODUCT ; {PRODUCT_0009} ; ORV 5120
+nerulafant ; PRODUCT ; {PRODUCT_0010}
+ORV-5120-304 ; STUDY ; {STUDY_0015}
+CALANQUE ; STUDY ; {STUDY_0016}
+2027-509876-14-00 ; STUDY ; {STUDY_0017}
+ORV-5120-202 ; STUDY ; {STUDY_0018}
+GOELAND ; STUDY ; {STUDY_0019}
+Centre hospitalier des Trois-Balmes ; SITE ; {SITE_16} ; CH des Trois-Balmes
+Hôpital du Haut-Lieuvray ; SITE ; {SITE_17}
+Clinique des Embruns-Gris ; SITE ; {SITE_18}
+Institut thoracique de Merlevent ; SITE ; {SITE_19}
+Thornwick Infirmary ; SITE ; {SITE_20}
+Solène Archambeault ; INVESTIGATOR ; {INVESTIGATOR_22} ; Prof. Archambeault
+Tanguy Le Floc'hlay ; INVESTIGATOR ; {INVESTIGATOR_23} ; Dr Le Floc'hlay
+Mireille Cazaubiel ; INVESTIGATOR ; {INVESTIGATOR_24} ; Dr Cazaubiel
+Idriss Benkerrou ; INVESTIGATOR ; {INVESTIGATOR_25} ; Dr Benkerrou
+Harriet Olverson ; INVESTIGATOR ; {INVESTIGATOR_26} ; Dr Olverson

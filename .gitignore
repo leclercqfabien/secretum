@@ -238,6 +238,7 @@ IA/
 # The fictitious test set (one folder per study) is the only data allowed in the repository
 !tests/fixtures/study99/**
 !tests/fixtures/ortolan/**
+!tests/fixtures/calanque/**
 
 # Mutation testing work folder (mutmut)
 mutants/

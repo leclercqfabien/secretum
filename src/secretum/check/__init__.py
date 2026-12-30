@@ -188,10 +188,10 @@ def _units(data: bytes, file_format: FileFormat) -> Iterator[tuple[str, str, boo
 def file_language(data: bytes, file_format: FileFormat) -> str:
     """The main language of a file, which chooses the language model (FR-04).
 
-    Read in the source, then in the transformed file: a code changes none of the small
-    words that tell the language.
+    Only the text that is read for names counts: Word gives English names to its styles
+    ("No List", "No Spacing") in a French document too.
     """
-    return document_language(text for _, text, _ in _units(data, file_format))
+    return document_language(text for _, text, names in _units(data, file_format) if names)
 
 
 def _features(data: bytes, file_format: FileFormat) -> dict[str, int]:

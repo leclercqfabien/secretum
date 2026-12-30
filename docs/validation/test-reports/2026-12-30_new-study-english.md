@@ -25,6 +25,8 @@
 
 The replay on STUDY-99 gives the same result as on 28 December 2026: the same missed value, the same 7 false alarms, 65 of 66 values to keep are kept.
 
+The STUDY-99 replay and the measurement on a new study were run again on 30 December 2026 after the corrections of the independent review (language told without the names of Word styles, 61 more towns that need a decision): the figures are the same.
+
 ## Limits
 
 - The rules were improved on ORTOLAN: its figures are optimistic. CALANQUE was written after the rules, and the rules were not changed to fit it; it is the fairest of the three, but it is one short document, by the same author as the rules.
