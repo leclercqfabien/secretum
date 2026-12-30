@@ -64,6 +64,11 @@ SPECIFIC_DESCRIPTIONS = frozenset({UNSUPPORTED_FILE, FILE_RESTORED, STUDY_ONLY})
 fixed text too, never data (SR-04)."""
 
 
+RESULT_SHOWN = "secretum: nothing more to show"
+"""Last line of the error output with ``--dialog``, once the person has seen the result
+in an alert or has cancelled: the Quick Action then shows no other message (FR-81)."""
+
+
 def help_table() -> str:
     """Return the exit statuses as lines for ``--help``."""
     return "\n".join(f"  {int(status):>3}  {DESCRIPTIONS[status]}" for status in ExitStatus)

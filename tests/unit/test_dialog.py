@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 
 from secretum.host import dialog
-from secretum.host.dialog import MacOSDialogs
+from secretum.host.dialog import DialogError, MacOSDialogs
 
 
 class _Osascript:
@@ -30,7 +30,7 @@ def _values(call: list[str]) -> list[str]:
 
 @pytest.mark.req("SR-06")
 @pytest.mark.parametrize(
-    ("output", "confirmed"), [("Continue", True), ("", False), (None, False), ("Cancel", False)]
+    ("output", "confirmed"), [("Continue", True), ("", False), ("Cancel", False)]
 )
 def test_confirm_is_true_only_on_continue(output: str | None, confirmed: bool) -> None:
     runner = _Osascript(output)
@@ -45,7 +45,7 @@ def test_confirm_is_true_only_on_continue(output: str | None, confirmed: bool) -
 @pytest.mark.req("SR-06")
 @pytest.mark.parametrize(
     ("output", "answer"),
-    [("=a reason typed", "a reason typed"), ("=", ""), ("\u0000", None), (None, None)],
+    [("=a reason typed", "a reason typed"), ("=", ""), ("\u0000", None), ("", None)],
 )
 def test_ask_returns_the_text_or_none(output: str | None, answer: str | None) -> None:
     assert MacOSDialogs(_Osascript(output)).ask("Secretum", "Why?") == answer
@@ -53,20 +53,60 @@ def test_ask_returns_the_text_or_none(output: str | None, answer: str | None) ->
 
 @pytest.mark.req("SR-07")
 def test_choose_returns_only_a_listed_item() -> None:
-    runner = _Osascript("=STUDY-99", "=OTHER", "", None)
+    runner = _Osascript("=STUDY-99", "=OTHER", "", "")
     dialogs = MacOSDialogs(runner)
     assert dialogs.choose("Secretum", "Study:", ["STUDY-99", "OSA"]) == "STUDY-99"
     assert _values(runner.calls[0]) == ["Secretum", "Study:", "STUDY-99", "OSA"]
-    assert dialogs.choose("Secretum", "Study:", ["STUDY-99"]) is None
+    with pytest.raises(DialogError):
+        dialogs.choose("Secretum", "Study:", ["STUDY-99"])
     assert dialogs.choose("Secretum", "Study:", ["STUDY-99"]) is None
     assert dialogs.choose("Secretum", "Study:", ["STUDY-99"]) is None
     assert dialogs.choose("Secretum", "Study:", []) is None
 
 
+@pytest.mark.req("FR-81")
+def test_a_dialog_that_cannot_be_shown_is_not_a_cancel() -> None:
+    dialogs = MacOSDialogs(_Osascript(None, None, None, None))
+    with pytest.raises(DialogError):
+        dialogs.confirm("Secretum", "x")
+    with pytest.raises(DialogError):
+        dialogs.ask("Secretum", "x")
+    with pytest.raises(DialogError):
+        dialogs.choose("Secretum", "x", ["A"])
+    assert dialogs.report("Secretum", "x", success=False) is False
+
+
+@pytest.mark.req("FR-81")
+def test_osascript_says_that_the_person_cancelled(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    program = tmp_path / "osascript"
+    program.write_text('#!/bin/sh\necho "execution error: User cancelled. (-128)" >&2\nexit 1\n')
+    program.chmod(0o755)
+    monkeypatch.setattr(dialog, "OSASCRIPT", str(program))
+    assert dialog.run_osascript([]) == ""
+
+
+@pytest.mark.req("FR-81")
+def test_a_dialog_left_open_is_a_cancel_but_not_a_result_shown(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    program = tmp_path / "osascript"
+    program.write_text("#!/bin/sh\nexec sleep 5\n")
+    program.chmod(0o755)
+    monkeypatch.setattr(dialog, "OSASCRIPT", str(program))
+    monkeypatch.setattr(dialog, "DIALOG_SECONDS", -29.9)
+    dialogs = MacOSDialogs()
+    assert dialogs.choose("Secretum", "Study:", ["STUDY-99"]) is None
+    assert dialogs.ask("Secretum", "x") is None
+    assert dialogs.confirm("Secretum", "x") is False
+    assert dialogs.report("Secretum", "x", success=False) is False
+
+
 def test_report_uses_a_notification_or_an_alert() -> None:
     runner = _Osascript("", "")
     dialogs = MacOSDialogs(runner)
-    dialogs.report("Secretum restore", "done", success=True)
+    assert dialogs.report("Secretum restore", "done", success=True) is True
     dialogs.report("Secretum restore", "refused", success=False)
     assert "display notification" in " ".join(runner.calls[0])
     assert "display alert" in " ".join(runner.calls[1])

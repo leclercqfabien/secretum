@@ -23,6 +23,7 @@ from typing import NoReturn, TextIO
 
 from secretum import __version__, netguard
 from secretum.auth import (
+    HumanCancelled,
     HumanConfirmationRefused,
     ask_human,
     ask_in_dialog,
@@ -37,13 +38,14 @@ from secretum.environment import EnvironmentRefused, prepare
 from secretum.exitcodes import (
     DESCRIPTIONS,
     FILE_RESTORED,
+    RESULT_SHOWN,
     STUDY_ONLY,
     UNSUPPORTED_FILE,
     ExitStatus,
     help_table,
 )
 from secretum.host import Host, current_host
-from secretum.host.dialog import Dialogs, MacOSDialogs
+from secretum.host.dialog import DialogError, Dialogs, MacOSDialogs
 from secretum.io.csvfile import CsvError
 from secretum.io.formats import UnsupportedFile, require_supported_extension
 from secretum.io.ooxml import UnsupportedContent
@@ -69,7 +71,7 @@ from secretum.runner import (
 from secretum.runs import RUN_ID, RunInfoError
 from secretum.studies import StudyDraft, ask_study, create_study, find_studies
 from secretum.studies import summary as study_summary
-from secretum.terminal import block, is_terminal, sentences, terminal_width
+from secretum.terminal import alert_text, block, is_terminal, sentences, terminal_width
 
 __all__ = ["CommandResult", "build_parser", "entry", "main"]
 
@@ -93,6 +95,8 @@ class CommandResult:
     title: str | None = None
     """Fixed text shown and logged instead of the description of the status, when that
     one would mislead."""
+    cancelled: bool = False
+    """The person cancelled in a dialog: ``--dialog`` then shows no message (FR-81)."""
     reveal: Path | None = None
     """File written, to show selected in a Finder window (``--dialog``)."""
 
@@ -350,6 +354,12 @@ REVIEW_FILE_ONLY = (
 )
 
 
+SELECT_REVIEW_FILE = (
+    "Select the file review.xlsx of a run folder, saved under its own name; nothing was applied"
+)
+"""The same, for the alert of the Quick Action."""
+
+
 def _run_of_review_file(review_file: str) -> str | None:
     """The run of ``runs/<run ID>/review.xlsx``; None for any other file."""
     path = Path(review_file)
@@ -366,10 +376,10 @@ def _neutralise(args: argparse.Namespace, context: Context) -> CommandResult:
             )
         run_id = _run_of_review_file(args.review_file)
         if run_id is None:
-            return CommandResult(ExitStatus.USAGE, REVIEW_FILE_ONLY)
+            return CommandResult(ExitStatus.USAGE, REVIEW_FILE_ONLY, finder=SELECT_REVIEW_FILE)
         _, run_dir = find_run(context.layout, run_id)
         if Path(args.review_file).resolve() != (run_dir / REVIEW_NAME).resolve():
-            return CommandResult(ExitStatus.USAGE, REVIEW_FILE_ONLY)
+            return CommandResult(ExitStatus.USAGE, REVIEW_FILE_ONLY, finder=SELECT_REVIEW_FILE)
         args.run = run_id
     if args.run is not None:
         if args.study is not None or args.file is not None:
@@ -713,7 +723,9 @@ def _complete_from_finder(
             )
         chosen = dialogs.choose("Secretum", f"Study of {Path(args.file).name}:{note}", items)
         if chosen is None:
-            return CommandResult(ExitStatus.NOT_CONFIRMED, "no study chosen; nothing was done")
+            return CommandResult(
+                ExitStatus.NOT_CONFIRMED, "no study chosen; nothing was done", cancelled=True
+            )
         if chosen == NEW_STUDY:
             return _new_study_for_a_document(args, context)
         args.study = chosen
@@ -868,7 +880,11 @@ def main(
     ) as refusal:  # their messages quote no value
         result = CommandResult(ExitStatus.REFUSED, str(refusal) + "; nothing was exported")
     except HumanConfirmationRefused as refused:  # nothing was read or changed
-        result = CommandResult(ExitStatus.NOT_CONFIRMED, str(refused))
+        result = CommandResult(
+            ExitStatus.NOT_CONFIRMED, str(refused), cancelled=isinstance(refused, HumanCancelled)
+        )
+    except DialogError as unavailable:
+        result = CommandResult(ExitStatus.NOT_CONFIRMED, str(unavailable))
     except netguard.NetworkBlockedError as blocked:
         result = CommandResult(ExitStatus.NETWORK_BLOCKED, str(blocked))
     except KeyboardInterrupt:
@@ -884,18 +900,28 @@ def main(
     if prepared:  # refusals before the data root is checked cannot be logged there
         result = _log(prepared[0], args.command, result)
     _emit(result, args.command, args.json, out, err)
-    if shown is not None:  # the message never holds an original value (SR-04)
-        success = result.status is ExitStatus.OK
-        if result.reveal is not None:  # before the alert, which waits for an answer
-            shown.reveal(result.reveal)
-        shown.report(
-            f"Secretum {args.command}",
-            result.finder
-            if result.finder is not None
-            else f"{result.title or DESCRIPTIONS[result.status]}: {result.message}",
-            success=success,
-        )
+    if shown is not None and _show_in_finder(result, args.command, shown) and not is_terminal(err):
+        err.write(RESULT_SHOWN + "\n")
     return int(result.status)
+
+
+def _show_in_finder(result: CommandResult, command: str, dialogs: Dialogs) -> bool:
+    """Show the result of a Quick Action; False if macOS could not show it.
+
+    The message never holds an original value (SR-04). A person who cancelled knows it:
+    no message (FR-81).
+    """
+    if result.cancelled:
+        return True
+    if result.reveal is not None:  # before the alert, which waits for an answer
+        dialogs.reveal(result.reveal)
+    description = result.title or DESCRIPTIONS[result.status]
+    if result.status is ExitStatus.OK:
+        text = result.finder if result.finder is not None else f"{description}: {result.message}"
+        return dialogs.report(f"Secretum {command}", text, success=True)
+    return dialogs.report(
+        f"Secretum – {description}", alert_text(result.finder or result.message), success=False
+    )
 
 
 def _log(layout: DataRootLayout, command: str, result: CommandResult) -> CommandResult:

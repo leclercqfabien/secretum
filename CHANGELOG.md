@@ -23,6 +23,7 @@ Only a version with a signed tag and an approved validation summary report is a 
 
 - Installer: the tool that builds the `secretum` package (hatchling) was downloaded without a version or a hash check. It is now locked in `uv.lock`, and the build runs without network access (SR-09).
 - Installer: a configuration file that cannot be used no longer prevents the choice of new folders given all together, and is no longer kept in silence when no question can be asked (TR-02).
+- Quick Actions: a cancel shows no message, and a failure shows one short alert; macOS no longer adds a window with the notice of use and the whole error output (FR-81). Install again to update the Quick Actions.
 
 ## [0.1.0b2] - 2026-12-28
 

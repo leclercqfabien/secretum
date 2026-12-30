@@ -9,6 +9,7 @@ from pathlib import Path
 
 import pytest
 
+from secretum.exitcodes import RESULT_SHOWN
 from secretum.host import quickactions
 from secretum.host.quickactions import QUICK_ACTIONS, install, remove, shell_script
 
@@ -67,6 +68,34 @@ def test_apply_review_passes_the_selected_file(tmp_path: Path) -> None:
     review = tmp_path / "STUDY-99/runs/2026-12-17_R0003/review.xlsx"
     calls = _run_script("Secretum – Apply review", [str(review)], tmp_path)
     assert calls == [f"neutralise|--dialog|--review-file|{review}|"]
+
+
+@pytest.mark.req("FR-81")
+@pytest.mark.parametrize(
+    ("body", "failed"),
+    [
+        ("exit 0", False),
+        (f'echo "notice" >&2; echo "{RESULT_SHOWN}" >&2; exit 7', False),
+        ('echo "a long notice" >&2; exit 1', True),
+        ('echo "Traceback" >&2; exit 1', True),
+    ],
+)
+def test_macos_shows_an_error_only_if_secretum_showed_nothing(
+    tmp_path: Path, body: str, failed: bool
+) -> None:
+    """Trial of 30/12/2026: macOS showed the whole error output, notice included."""
+    secretum = tmp_path / "secretum"
+    secretum.write_text(f"#!/bin/sh\n{body}\n")
+    secretum.chmod(0o755)
+    for action in QUICK_ACTIONS:
+        done = subprocess.run(
+            [ZSH, "-c", shell_script(action, secretum), "quick-action", "/a", "/b"],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert (done.returncode != 0) is failed and done.stdout == ""
+        assert done.stderr == (quickactions.NOT_SHOWN + "\n" if failed else "")
 
 
 def test_install_replaces_and_remove_keeps_other_services(tmp_path: Path) -> None:

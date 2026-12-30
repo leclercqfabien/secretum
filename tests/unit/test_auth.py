@@ -4,11 +4,13 @@
 
 import io
 import sys
+from collections.abc import Callable
+from types import SimpleNamespace
 
 import pytest
 
 from secretum.auth import HumanConfirmationRefused, ask_human, confirm_human
-from secretum.host import UnsupportedHost
+from secretum.host import AuthenticationCancelled, UnsupportedHost
 from secretum.host.localauth import authenticate_device_owner
 from tests.unit.test_cli import FakeHost
 
@@ -53,6 +55,39 @@ def test_systems_without_local_authentication_refuse() -> None:
     assert UnsupportedHost().authenticate_user("x") is False
     if sys.platform != "darwin":  # the framework is absent: fail safe
         assert authenticate_device_owner("x", timeout=0.1) is False
+
+
+@pytest.mark.req("SR-06")
+@pytest.mark.req("FR-81")
+@pytest.mark.parametrize(("code", "cancelled"), [(-2, True), (-1, False)])
+def test_a_cancelled_authentication_is_told_apart(
+    monkeypatch: pytest.MonkeyPatch, code: int, cancelled: bool
+) -> None:
+    class Error:
+        def code(self) -> int:
+            return code
+
+    class Context:
+        def init(self) -> "Context":
+            return self
+
+        def canEvaluatePolicy_error_(self, _policy: int, _error: None) -> tuple[bool, None]:
+            return True, None
+
+        def evaluatePolicy_localizedReason_reply_(
+            self, _policy: int, _reason: str, reply: Callable[[bool, Error], None]
+        ) -> None:
+            reply(False, Error())
+
+    framework = SimpleNamespace(
+        LAPolicyDeviceOwnerAuthentication=2, LAContext=SimpleNamespace(alloc=Context)
+    )
+    monkeypatch.setitem(sys.modules, "LocalAuthentication", framework)
+    if cancelled:
+        with pytest.raises(AuthenticationCancelled):
+            authenticate_device_owner("x")
+    else:
+        assert authenticate_device_owner("x") is False
 
 
 class _ClosedTerminal(Terminal):
