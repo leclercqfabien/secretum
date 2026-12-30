@@ -49,7 +49,9 @@ Corrected: no program is waited for on the main thread, and the wait no longer r
 | Request refused | ok | ok |
 | List of studies | ok | ok |
 
-"ok" says that the application still runs after 8 seconds, not what the window shows. The trial by the system owner is to be done again.
+"ok" says that the application still runs after 8 seconds, not what the window shows.
+
+Second trial by Fabien Leclercq on the reference Mac, 30 December 2026, build 435 (fc6fad5): the installation and the creation of a study **passed**. Completing a study and "New study…" from the Finder were not reported on when this report was written.
 
 ## First terms of a study (FR-84)
 
