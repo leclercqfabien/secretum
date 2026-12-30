@@ -387,9 +387,8 @@ Unnumbered forms (`{SPONSOR}`) are allowed only in a denylist, when the study ha
     denylist.txt
     allowlist.txt
     history/
-  run-numbers/
-    R0001              reservation of a run number for the whole data root,
-                       never deleted, so a number is never given twice (FR-22)
+  .last-run            highest run number given in the whole data root; it never goes
+                       down, so a number is never given twice (FR-22)
   STUDY-99/
     denylist.txt
     allowlist.txt
