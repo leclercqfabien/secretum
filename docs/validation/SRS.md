@@ -195,7 +195,7 @@ These constraints apply to every requirement.
 | FR-53 | Excel (.xlsx): Secretum shall process cell values (including text inside formulas), sheet names, column headers, cell comments and notes, headers and footers, defined names, hidden sheets, rows and columns, and document properties. Cell formats and formulas shall be preserved. | v1.0 | §3.5 of source | T |
 | FR-54 | CSV: Secretum shall detect and preserve the encoding (UTF-8 with or without BOM, Windows-1252), the delimiter (comma, semicolon, tab) and the quoting. It shall refuse a file whose encoding it cannot determine. | v1.0 | §3.5 of source | T |
 | FR-55 | Text and Markdown (.txt, .md): Secretum shall process the whole text and preserve encoding and line endings. | v1.0 | §3.5 of source | T |
-| FR-56 | Per-column rules for tables (identifier, date, free text, keep). | v1.1 | §3.5 and §11 of source | T |
+| FR-56 | Per-column rules for tables (identifier, date, free text, keep). In a spreadsheet that has a column of initials, the whole row shall be neutralised, not only the initials and the values detected (Fabien Leclercq, 30/12/2026). | v1.1 | §3.5 and §11 of source | T |
 | FR-57 | PDF with text, by conversion to Word or text before processing; PDF processed in place in v1.3. | v1.2 | §3.5 of source | T |
 | FR-58 | PowerPoint (.pptx): slides, notes, properties. | v1.3 | §3.5 of source | T |
 | FR-59 | Scanned PDF and images, by on-device optical character recognition; illegible pages reported. | v1.4 | §3.5 of source | T |
