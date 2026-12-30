@@ -22,7 +22,13 @@ from pathlib import Path
 from secretum.config import SETTING_NAMES, Config, DataRootLayout
 from secretum.host import Host
 
-__all__ = ["EnvironmentRefused", "check_folder_layout", "ensure_private_dir", "prepare"]
+__all__ = [
+    "EnvironmentRefused",
+    "check_folder_layout",
+    "ensure_private_dir",
+    "prepare",
+    "restrict_to_owner",
+]
 
 PRIVATE_MODE = 0o700
 
@@ -80,6 +86,25 @@ def ensure_private_dir(path: Path, what: str) -> None:
             f"the {what} is readable or writable by other users; "
             "restrict it with 'chmod 700' (SR-02)"
         )
+
+
+def restrict_to_owner(path: Path) -> None:
+    """Take the access of other users off a folder of the user (SR-02).
+
+    For a study folder created in the Finder, which gives it mode 0755. Anything
+    else (link, file, folder of another user) is left as it is, for
+    :func:`ensure_private_dir` to refuse.
+    """
+    try:
+        info = os.lstat(path)
+        if (
+            stat.S_ISDIR(info.st_mode)
+            and info.st_uid == os.getuid()
+            and stat.S_IMODE(info.st_mode) & 0o077
+        ):
+            os.chmod(path, PRIVATE_MODE)
+    except OSError:
+        return
 
 
 def prepare(config: Config, host: Host) -> DataRootLayout:

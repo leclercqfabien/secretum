@@ -23,6 +23,7 @@ __all__ = [
     "ConfigError",
     "DataRootLayout",
     "StudyConfig",
+    "is_participant_pattern",
     "load_config",
     "load_study_config",
 ]
@@ -127,7 +128,10 @@ class DataRootLayout:
 
     def study(self, study_id: str) -> Path:
         if not _STUDY_ID.fullmatch(study_id) or study_id.lower() in _RESERVED:
-            raise ConfigError("invalid study identifier")
+            raise ConfigError(
+                "invalid study identifier: letters without accent, digits, dots, hyphens and"
+                " underscores only, without space, starting with a letter or a digit"
+            )
         return self.root / study_id
 
     def denylist(self, study_id: str | None = None) -> Path:
@@ -166,6 +170,11 @@ class StudyConfig:
 _PARTICIPANT_PATTERN = re.compile(r"[A-Z0-9 ./_-]{1,64}")
 
 
+def is_participant_pattern(pattern: str) -> bool:
+    """Whether *pattern* can describe participant numbers (FR-67)."""
+    return _PARTICIPANT_PATTERN.fullmatch(pattern) is not None and "N" in pattern
+
+
 def load_study_config(layout: DataRootLayout, study_id: str) -> StudyConfig:
     """Read ``<STUDY>/study.toml``; a missing file gives the defaults."""
     path = layout.study_config(study_id)
@@ -174,16 +183,19 @@ def load_study_config(layout: DataRootLayout, study_id: str) -> StudyConfig:
             data = tomllib.load(handle)
     except FileNotFoundError:
         return StudyConfig()
-    except (OSError, tomllib.TOMLDecodeError):
-        raise ConfigError("the study configuration file cannot be read") from None
+    except (OSError, UnicodeDecodeError, tomllib.TOMLDecodeError):
+        raise ConfigError(
+            "the study configuration file study.toml cannot be read: the format goes between"
+            ' straight quotes, for example participant_pattern = "202-NN-NNN"; a text editor'
+            " may have written curly quotes"
+        ) from None
     unknown = sorted(set(data) - {"participant_pattern"})
     if unknown:
         raise ConfigError("the study configuration has unknown keys: " + ", ".join(unknown))
     pattern = data.get("participant_pattern")
-    if pattern is not None and (
-        not isinstance(pattern, str)
-        or not _PARTICIPANT_PATTERN.fullmatch(pattern)
-        or "N" not in pattern
-    ):
-        raise ConfigError("the participant pattern of the study configuration is invalid")
+    if pattern is not None and not (isinstance(pattern, str) and is_participant_pattern(pattern)):
+        raise ConfigError(
+            "the participant pattern of study.toml is invalid: N for each digit, A for a"
+            " capital letter, for example 202-NN-NNN"
+        )
     return StudyConfig(participant_pattern=pattern)

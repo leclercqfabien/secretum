@@ -26,7 +26,7 @@ The priority sets the depth of verification (VMP section 3.1). The requirements 
 | ID | Failure | Effect | S | P | Class | D | Priority | Controls (requirements) |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | R-01 | A denylist term is not replaced (variant, case, accent, line break, punctuation) | Sponsor-confidential content sent outside | H | M | 1 | M | High | FR-03, FR-06, FR-10, FR-17, FR-70; output file name replaced by the same rules as the content, FR-62; independent check FR-41 b |
-| R-02 | A personal identifier of known format is not detected (NIR, telephone, e-mail, participant number, SIREN, IBAN, RPPS, initials, dates) | Personal data sent outside | H | M | 1 | M | High | FR-01 a, FR-02, FR-36, FR-67 (study pattern in the study configuration), FR-68, FR-69; review FR-40; check FR-41 a |
+| R-02 | A personal identifier of known format is not detected (NIR, telephone, e-mail, participant number, SIREN, IBAN, RPPS, initials, dates) | Personal data sent outside | H | M | 1 | M | High | FR-01 a, FR-02, FR-36, FR-67 (study pattern in the study configuration, asked by FR-79; a study without one is shown at the first step, FR-80), FR-68, FR-69; review FR-40; check FR-41 a |
 | R-03 | A name or place in free text is not detected | Personal data sent outside | H | H | 1 | M | High | FR-01 a, FR-04; name columns of tables FR-71; review FR-40, where an accepted value is replaced at every occurrence and the review file gives that number (anomaly #37); *residual risk: a surname that is also a word of the closed list of FR-74, without a courtesy title before it, is not proposed (list in the user guide; study denylist for such a name); a first name or surname that is also a country ("France"), alone and without a sign that it is a person, and proposed as a place by the model, is not proposed (FR-77); an accepted value of fewer than 4 letters or digits (a short surname or place) is replaced only where detected; the run report counts these values, threshold decided by the system owner*; acceptance threshold VMP 7.1; notice FR-63 |
 | R-04 | A term split over several Word runs, or in a field, hyperlink or tracked change, is not replaced | Confidential content left in the file | H | H | 1 | M | High | FR-50, FR-51; check of the raw XML FR-41 b |
 | R-05 | Hidden content is left in the file: comments, tracked deletions, document properties, hidden sheets, rows or columns, alternative text | Confidential or personal data sent outside, unseen by the user | H | M | 1 | L | High | FR-50, FR-52, FR-53, FR-45, FR-41 b |
@@ -41,7 +41,7 @@ The priority sets the depth of verification (VMP section 3.1). The requirements 
 | R-14 | A mapping table, list, review file or override justification is read by an unauthorised person or process | Confidential data disclosed | H | L | 2 | L | High | SR-01, SR-02 (FileVault, mode 0700), SR-03, SR-05; purge FR-24, SR-10 (a failed purge leaves the run's files in place and is reported). *Residual risk accepted: no encryption by Secretum (decision of 16 December 2026, Q6); an agent running in the user's session can read the tables.* |
 | R-15 | A restored file is written to the outputs folder | Original values sent outside with the next export | H | L | 2 | M | Medium | SR-13, FR-26 |
 | R-16 | An allowlist entry hides a true identifier | Personal or confidential data left in the file | H | L | 2 | M | Medium | FR-05, FR-16 (denylist wins, warning) |
-| R-17 | A list is changed without trace, or a term is added without human validation | Detection changes silently; a model decides | M | M | 2 | L | High | FR-11, FR-13, FR-16, SR-07 |
+| R-17 | A list is changed without trace, or a term is added without human validation | Detection changes silently; a model decides | M | M | 2 | L | High | FR-11, FR-13, FR-16, FR-79 (the first terms are typed and confirmed by a person), SR-07 |
 | R-18 | Results change silently after a change of component, model, list or tool version | Loss of the validated state | M | M | 2 | L | High | FR-08, FR-49, SR-09, TR-11 |
 | R-19 | A data folder is placed inside another, or in a synchronised folder | Confidential data copied to a cloud service | H | L | 2 | M | Medium | SR-03, TR-08 |
 | R-20 | The tool runs with FileVault disabled | Data at rest unprotected | H | L | 2 | H | Medium | SR-02 |
@@ -91,7 +91,7 @@ This table is the only list of high-priority modules. The VMP (sections 3.1 and 
 | `auth.py`, `host/localauth.py`, and the human-only gate of `cli.py` | R-08 | Written (batch 2, task 3) |
 | `runlog.py`, `report.py` | R-12 | Written |
 | `review.py` (review file, FR-40, SR-05) | R-03, R-14, R-23 | Written |
-| `liststore.py` | R-17 | Written |
+| `liststore.py`, `studies.py` (creation of a study, FR-79) | R-17 | Written |
 | `environment.py`, `host/` | R-14, R-37 | Written |
 
 Not high priority, with the reason:
@@ -127,4 +127,4 @@ This assessment is reviewed when the SRS changes, after any deviation that revea
 | 0.11 | 18 December 2026 | Reviewed for FR-41 (anomaly #57): the part left out of the detection on a file name matches only a date and a run number at the end of the stem, so it cannot hold an original value; the denylist search (R-06) still covers the whole name. No new risk, no rating changed |
 | 0.12 | 28 December 2026 | R-03: residual risk of the common words set aside (FR-74). R-06: reviewed for FR-41 and FR-45, the values of the run are searched for in the readable text, read by the format readers and separately from them for Word; the raw XML search stays for denylist terms. `check --run` no longer searches the technical XML for the values of the run. No rating changed |
 | 0.13 | 28 December 2026 | R-25 added after the trial on the reference Mac: `PYTHONPATH` made the installed command load an older copy of Secretum; controlled by SR-16. R-03: closed list of Word style names (FR-74) and residual risk of country names (FR-77), no rating changed |
-| 0.14 | 29 December 2026 | R-36: residual risk of `Secretum.app` not signed by Apple during the beta (TR-02, decision of 28/12/2026). R-13 and R-18 reviewed for SR-09: the build tool, downloaded until now without a hash check, is locked. No rating changed |
+| 0.14 | 29 December 2026 | R-02 and R-17 completed and `studies.py` added to section 4.1 (FR-79, FR-80); R-36: residual risk of `Secretum.app` not signed by Apple during the beta (TR-02, decision of 28/12/2026). R-13 and R-18 reviewed for SR-09: the build tool, downloaded until now without a hash check, is locked. No rating changed |

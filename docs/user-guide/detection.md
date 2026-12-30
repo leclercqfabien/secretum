@@ -45,7 +45,7 @@ Each study defines the shape of its participant numbers in `<STUDY>/study.toml`:
 participant_pattern = "202-NN-NNN"
 ```
 
-`N` stands for a digit, `A` for a capital letter; any other character is literal. A study without a pattern is reported in the run report, and its participant numbers are not detected.
+`N` stands for a digit, `A` for a capital letter; any other character is literal. The quotes are straight quotes. A study without a pattern is reported by the first step of `neutralise` and in the run report, and its participant numbers are not detected (FR-80). [Create a study](new-study.md) asks for this format.
 
 ## Allowlist and overlaps
 
