@@ -67,6 +67,8 @@ CASES = (
     Case("calanque", "protocol-synopsis-en.docx", "304-NN-NNN"),
     Case("ortolan", "protocol-cip.docx", "301-NN-NNN"),
     Case("study99", "protocol-synopsis.docx", "202-NN-NNN"),
+    # Written apart from the rules, which were frozen before its first measurement.
+    Case("marjolaine", "protocol-ich-m11.docx", "305-NN-NNN"),
 )
 
 

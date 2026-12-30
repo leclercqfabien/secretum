@@ -19,7 +19,7 @@ Only a version with a signed tag and an approved validation summary report is a 
 - Establishments that are on no list ("Institut pelvien de …"), and the sponsor, CRO, laboratories, sites and persons that stand beside a label of the document, in French and in English, are proposed in the review, each with a decision to make (FR-83).
 - Codes `CRO` and `VENDOR` for the service providers of the study (FR-21, SRS Appendix A).
 - Validation: CALANQUE, the fictitious synopsis of a trial in English, and the measurement of the detection on a new study with empty lists (TR-17, VMP 0.10).
-- Test set: MARJOLAINE, a complete fictitious protocol in English laid out under the headings of ICH M11, with its lists and ground truth (TR-10).
+- Test set: MARJOLAINE, a complete fictitious protocol in English laid out under the headings of ICH M11, with its lists and ground truth (TR-10), written apart from the rules and measured once they were frozen (TR-17, DEV-2026-008).
 
 ### Changed
 

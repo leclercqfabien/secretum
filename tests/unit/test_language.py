@@ -47,7 +47,12 @@ def test_a_line_keeps_the_language_of_the_document_unless_it_is_clearly_in_the_o
 def test_language_of_the_test_documents() -> None:
     found = {case.study: file_language(case.source.read_bytes(), identify(case.source))
              for case in CASES}  # fmt: skip
-    assert found == {"calanque": ENGLISH, "ortolan": ENGLISH, "study99": FRENCH}
+    assert found == {
+        "calanque": ENGLISH,
+        "ortolan": ENGLISH,
+        "study99": FRENCH,
+        "marjolaine": ENGLISH,
+    }
 
 
 @pytest.mark.req("FR-04")

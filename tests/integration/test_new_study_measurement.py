@@ -43,7 +43,18 @@ def test_names_and_dates_of_a_new_study_reach_the_v10_threshold(
     for category in NAMES_AND_DATES:
         assert category in result.categories
     assert result.rate(NAMES_AND_DATES) >= 0.90
-    assert result.rate(IDENTIFIER_CATEGORIES) == 1.0
+
+
+@pytest.mark.req("TR-17")
+@pytest.mark.req("FR-01")
+def test_known_formats_of_a_new_study_are_all_found(measured: tuple[Case, Result]) -> None:
+    case, result = measured
+    rate = result.rate(IDENTIFIER_CATEGORIES)
+    if case.study == "marjolaine":
+        # Telephone numbers and postcodes of other countries, in national form.
+        assert rate < 1.0, "DEV-2026-008 is corrected: remove this expected failure"
+        pytest.xfail("DEV-2026-008")
+    assert rate == 1.0
 
 
 @pytest.mark.req("TR-17")
@@ -68,6 +79,8 @@ def test_the_measurement_is_rendered(measured: tuple[Case, Result]) -> None:
 @pytest.mark.parametrize("case", CASES, ids=lambda case: case.study)
 def test_the_terms_of_the_study_are_proposed(case: Case, ner: PresidioNer) -> None:
     result = measure_proposal(case, ner)
-    assert result.missed == [], render_proposals({case.study: result})
+    # First measurement of MARJOLAINE, rules frozen before (report of 30/12/2026).
+    known = {"marjolaine": ["Quillmere Clinical Research", "Hartsmoor Logistics", "Osbert May"]}
+    assert result.missed == known.get(case.study, []), render_proposals({case.study: result})
     # A list that a person can read: not much longer than the terms to find.
     assert result.lines <= 3 * result.terms, render_proposals({case.study: result})

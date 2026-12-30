@@ -4,7 +4,7 @@ Secretum est un outil local pour macOS. Il neutralise les contenus confidentiels
 
 ## Règles impératives (à ne jamais enfreindre)
 
-1. **Aucune donnée réelle, jamais.** Utiliser uniquement les études fictives du jeu de test (un dossier par étude : `tests/fixtures/study99/`, `tests/fixtures/ortolan/` et `tests/fixtures/calanque/`) : noms, dates et centres inventés pour les tests. Ne jamais demander, ouvrir ni coller un document d'étude réel, une liste réelle, une mapping table ou un journal réel. Si un fichier semble réel, s'arrêter et le signaler.
+1. **Aucune donnée réelle, jamais.** Utiliser uniquement les études fictives du jeu de test (un dossier par étude : `tests/fixtures/study99/`, `tests/fixtures/ortolan/`, `tests/fixtures/calanque/` et `tests/fixtures/marjolaine/`) : noms, dates et centres inventés pour les tests. Ne jamais demander, ouvrir ni coller un document d'étude réel, une liste réelle, une mapping table ou un journal réel. Si un fichier semble réel, s'arrêter et le signaler.
 2. **Le modèle ne décide jamais.** La détection peut s'appuyer sur un modèle (eds-pseudo, ou Ollama pour les propositions). Le remplacement, le restore et les contrôles (check) doivent être du code déterministe. Un agent ne doit jamais pouvoir :
    - valider une denylist ;
    - lever un check bloquant ;
@@ -46,7 +46,7 @@ src/secretum/
   propose/          propositions de termes : document.py (règles, sans Ollama), puis Ollama (suggestions seulement)
   replace/          codes, mapping, dates (décalage par participant, v1.1)
   restore.py, check.py, report.py, auth.py (confirmation Touch ID des gestes humains), runlog.py
-tests/              unit/, integration/, acceptance/ (tests indépendants), fixtures/ (un dossier par étude fictive : study99/, ortolan/, calanque/)
+tests/              unit/, integration/, acceptance/ (tests indépendants), fixtures/ (un dossier par étude fictive : study99/, ortolan/, calanque/, marjolaine/)
 integrations/       anythingllm/agent-skills/secretum-{propose,neutralise,check}/handler.js
                     macos/quick-actions/ (clic droit dans le Finder, créé par l'installateur)
                     macos/app/ (Secretum.app : installation et études, SwiftUI)
