@@ -32,6 +32,8 @@ export UV_SYSTEM_CERTS=1
 
 case "${1:-}" in
     install)
+        # Needed only during the installation, whether it succeeds or not.
+        trap 'rm -rf "${UV_CACHE_DIR}"' EXIT
         # No automatic sleep while downloading: it cuts the network (reference Mac,
         # 29/12/2026). A closed lid still puts the Mac to sleep.
         if [ -x /usr/bin/caffeinate ]; then
@@ -46,8 +48,6 @@ case "${1:-}" in
         else
             /bin/bash "${INSTALLER}"
         fi
-        # Needed only during the installation; the environment does not depend on it.
-        rm -rf "${UV_CACHE_DIR}"
         ;;
     uninstall)
         /bin/bash "${INSTALLER}" --uninstall

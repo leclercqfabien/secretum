@@ -83,6 +83,7 @@ def test_a_failure_of_the_script_is_reported(engine: Path) -> None:
     home = engine.parents[2] / "home"
     (home / "status").write_text("1")
     assert _run(engine, "install")[0] == 1
+    assert not (home / ".local/share/secretum/cache").exists()
 
 
 @pytest.mark.req("TR-02")

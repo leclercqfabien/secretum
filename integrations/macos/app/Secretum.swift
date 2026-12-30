@@ -105,6 +105,9 @@ final class Installer: ObservableObject {
                 self.refresh()
                 let details = (result.output + "\n" + result.error)
                     .replacingOccurrences(of: "secretum install: ", with: "")
+                    // The window has no script to run again: it has a Back button.
+                    .replacingOccurrences(of: "then run this script again", with: "then try again")
+                    .replacingOccurrences(of: "puis relancez ce script", with: "puis réessayez")
                     .trimmingCharacters(in: .whitespacesAndNewlines)
                 self.stage = result.status == 0 ? success : .failed(details)
             }
