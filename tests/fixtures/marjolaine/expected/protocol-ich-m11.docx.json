@@ -1645,8 +1645,38 @@
   "must_keep": [
     {
       "part": "body",
+      "value": "Denmark",
+      "occurrences": 1
+    },
+    {
+      "part": "body",
+      "value": "United Kingdom",
+      "occurrences": 10
+    },
+    {
+      "part": "body",
       "value": "Good Clinical Practice",
       "occurrences": 3
+    },
+    {
+      "part": "body",
+      "value": "Germany",
+      "occurrences": 7
+    },
+    {
+      "part": "body",
+      "value": "France",
+      "occurrences": 8
+    },
+    {
+      "part": "body",
+      "value": "Belgium",
+      "occurrences": 5
+    },
+    {
+      "part": "body",
+      "value": "Spain",
+      "occurrences": 4
     },
     {
       "part": "body",
@@ -1717,6 +1747,16 @@
       "part": "body",
       "value": "Declaration of Helsinki",
       "occurrences": 2
+    },
+    {
+      "part": "body",
+      "value": "Netherlands",
+      "occurrences": 1
+    },
+    {
+      "part": "body",
+      "value": "Ireland",
+      "occurrences": 1
     }
   ],
   "notes": [
@@ -1725,6 +1765,7 @@
     "Counts are exclusive: a value inside a longer listed value of the same part is not counted again (for example DVH-417 inside DVH-417-305).",
     "The values written in the hyperlink, the field, the text box, the footnotes and the tracked changes are not counted in body.",
     "Traps to keep: 'Baker's cyst' (investigator Thelonia Baker), the verb 'may' and the month of May (investigator Osbert May), and the eponyms 'Achilles tendon', 'Hy's law', 'Fridericia', 'Poisson', 'Kaplan-Meier' and 'Hochberg', which are in no allowlist: a person decides.",
+    "Country names are kept everywhere, also at the end of an address (FR-77).",
     "The comment initials 'IT' are an indirect identifier, replaced with the comment author."
   ]
 }
