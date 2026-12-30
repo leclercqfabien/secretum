@@ -24,7 +24,7 @@ To check the file downloaded, compare its SHA-256 with the one of the releases p
 
 Download the new version and open it in the same way: it shows **Update**, and keeps your folders if you leave the box ticked. **Uninstall…** removes the program and the Quick Actions; your documents, lists, runs and mapping tables are kept.
 
-If the installation fails, the window gives the cause. If the folder is refused, click **Back** and choose another one, outside iCloud Drive.
+The application cannot be closed while it works. If the installation fails, the window gives the cause. If the folder is refused, click **Back** and choose another one, outside iCloud Drive.
 
 The application runs the script described below, with its own copy of uv. Python and uv's files stay in `~/.local/share/secretum`, and are removed with it.
 

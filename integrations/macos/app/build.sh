@@ -21,6 +21,8 @@ REPO="$(cd "${HERE}/../../.." && pwd)"
 mkdir -p "$1"
 OUTPUT="$(cd "$1" && pwd)"
 readonly HERE REPO OUTPUT
+# What is built is what is committed (R-36).
+git -C "${REPO}" diff --quiet HEAD -- || { echo "build.sh: commit the changes first" >&2; exit 1; }
 readonly APP="${OUTPUT}/Secretum.app"
 readonly RESOURCES="${APP}/Contents/Resources"
 
@@ -33,7 +35,7 @@ mkdir -p "${APP}/Contents/MacOS" "${RESOURCES}/bin" "${RESOURCES}/secretum"
 swiftc -O -swift-version 5 -parse-as-library -target arm64-apple-macos15.0 \
     -o "${APP}/Contents/MacOS/Secretum" "${HERE}/Secretum.swift"
 
-# Only committed files, and only those that the installation needs.
+# Only the files that the installation needs.
 git -C "${REPO}" archive HEAD pyproject.toml uv.lock README.md LICENSE src scripts/install.sh |
     tar -x -C "${RESOURCES}/secretum"
 install -m 0755 "${HERE}/engine.sh" "${RESOURCES}/engine.sh"

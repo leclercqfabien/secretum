@@ -53,6 +53,9 @@ final class Installer: ObservableObject {
         case ready, working(String), installed, removed, failed(String)
     }
 
+    /// True while the engine runs: the application then refuses to close.
+    static private(set) var busy = false
+
     @Published var stage = Stage.ready
     @Published var folder = URL(fileURLWithPath: home).appendingPathComponent("IA")
     @Published var keepFolders = false
@@ -60,14 +63,16 @@ final class Installer: ObservableObject {
     @Published private(set) var present = false
     @Published private(set) var fileVaultOff = false
 
-    init() { refresh() }
+    init() {
+        refresh()
+        keepFolders = configured
+    }
 
     func refresh() {
         // The Quick Actions are written last: without them, the installation did not finish.
         present = FileManager.default.fileExists(
             atPath: home + "/Library/Services/Secretum – Neutralise.workflow")
         configured = FileManager.default.fileExists(atPath: home + "/.config/secretum/config.toml")
-        keepFolders = configured
         fileVaultOff = run("/usr/bin/fdesetup", ["status"]).output.contains("FileVault is Off")
     }
 
@@ -101,10 +106,13 @@ final class Installer: ObservableObject {
             return
         }
         stage = .working(message)
+        setBusy(true)
         Task.detached {
             let result = run("/bin/bash", [engine] + arguments)
             await MainActor.run {
+                self.setBusy(false)
                 self.refresh()
+                if result.status == 0 { self.keepFolders = self.configured }
                 let details = (result.output + "\n" + result.error)
                     .replacingOccurrences(of: "secretum install: ", with: "")
                     // The window has no script to run again: it has a Back button.
@@ -113,6 +121,15 @@ final class Installer: ObservableObject {
                     .trimmingCharacters(in: .whitespacesAndNewlines)
                 self.stage = result.status == 0 ? success : .failed(details)
             }
+        }
+    }
+}
+
+extension Installer {
+    private func setBusy(_ value: Bool) {
+        Installer.busy = value
+        for window in NSApp.windows {
+            window.standardWindowButton(.closeButton)?.isEnabled = !value
         }
     }
 }
@@ -233,8 +250,22 @@ struct ContentView: View {
     }
 }
 
+@MainActor
 final class Delegate: NSObject, NSApplicationDelegate {
-    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
+        !Installer.busy
+    }
+
+    /// Quitting would cut the installation in the middle, without a word.
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        guard Installer.busy else { return .terminateNow }
+        let alert = NSAlert()
+        alert.messageText = tr("Secretum is still working", "Secretum n'a pas terminé")
+        alert.informativeText = tr("Wait until the window shows the result, then quit.",
+                                   "Attendez que la fenêtre affiche le résultat, puis quittez.")
+        alert.runModal()
+        return .terminateCancel
+    }
 }
 
 @main
