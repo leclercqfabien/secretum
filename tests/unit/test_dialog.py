@@ -57,7 +57,8 @@ def test_choose_returns_only_a_listed_item() -> None:
     dialogs = MacOSDialogs(runner)
     assert dialogs.choose("Secretum", "Study:", ["STUDY-99", "OSA"]) == "STUDY-99"
     assert _values(runner.calls[0]) == ["Secretum", "Study:", "STUDY-99", "OSA"]
-    assert dialogs.choose("Secretum", "Study:", ["STUDY-99"]) is None
+    with pytest.raises(DialogError):
+        dialogs.choose("Secretum", "Study:", ["STUDY-99"])
     assert dialogs.choose("Secretum", "Study:", ["STUDY-99"]) is None
     assert dialogs.choose("Secretum", "Study:", ["STUDY-99"]) is None
     assert dialogs.choose("Secretum", "Study:", []) is None
@@ -84,6 +85,22 @@ def test_osascript_says_that_the_person_cancelled(
     program.chmod(0o755)
     monkeypatch.setattr(dialog, "OSASCRIPT", str(program))
     assert dialog.run_osascript([]) == ""
+
+
+@pytest.mark.req("FR-81")
+def test_a_dialog_left_open_is_a_cancel_but_not_a_result_shown(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    program = tmp_path / "osascript"
+    program.write_text("#!/bin/sh\nexec sleep 5\n")
+    program.chmod(0o755)
+    monkeypatch.setattr(dialog, "OSASCRIPT", str(program))
+    monkeypatch.setattr(dialog, "DIALOG_SECONDS", -29.9)
+    dialogs = MacOSDialogs()
+    assert dialogs.choose("Secretum", "Study:", ["STUDY-99"]) is None
+    assert dialogs.ask("Secretum", "x") is None
+    assert dialogs.confirm("Secretum", "x") is False
+    assert dialogs.report("Secretum", "x", success=False) is False
 
 
 def test_report_uses_a_notification_or_an_alert() -> None:

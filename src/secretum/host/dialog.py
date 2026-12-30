@@ -35,6 +35,9 @@ DIALOG_SECONDS = 300
 CANCELLED = "(-128)"
 """Error number that ``osascript`` writes when the person cancels a dialog."""
 
+LEFT_OPEN = "(left open)"
+"""Answer of a dialog left open too long: a list has no time limit of its own."""
+
 Runner = Callable[[Sequence[str]], str | None]
 
 
@@ -86,7 +89,7 @@ def reveal_in_finder(path: Path) -> None:
 
 def run_osascript(arguments: Sequence[str]) -> str | None:
     """Run ``osascript`` with *arguments*; its output, "" if the person cancelled the
-    dialog, None on any failure."""
+    dialog, LEFT_OPEN if it was left open too long, None on any failure."""
     try:
         completed = subprocess.run(  # noqa: S603 - fixed program, absolute path, no shell
             [OSASCRIPT, *arguments],
@@ -96,6 +99,8 @@ def run_osascript(arguments: Sequence[str]) -> str | None:
             check=False,
             env={"LC_ALL": "en_GB.UTF-8", "PATH": "/usr/bin:/bin"},
         )
+    except subprocess.TimeoutExpired:
+        return LEFT_OPEN
     except (OSError, subprocess.SubprocessError):
         return None
     if completed.returncode != 0:
@@ -184,7 +189,9 @@ class MacOSDialogs:
         if not output.startswith("="):
             return None
         chosen = output[1:]
-        return chosen if chosen in items else None
+        if chosen not in items:  # never read as a cancel, which shows no message
+            raise DialogError
+        return chosen
 
     def report(self, title: str, text: str, *, success: bool) -> bool:
         if success:
@@ -193,7 +200,7 @@ class MacOSDialogs:
             line = (
                 f"display alert (item 2 of argv) message (item 1 of argv) as warning {_GIVING_UP}"
             )
-        return self._runner([*_script(line), text, title]) is not None
+        return self._runner([*_script(line), text, title]) not in (None, LEFT_OPEN)
 
     def reveal(self, path: Path) -> None:
         self._revealer(path)
