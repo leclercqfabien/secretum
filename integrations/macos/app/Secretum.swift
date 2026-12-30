@@ -13,6 +13,18 @@ let french = Locale.preferredLanguages.first?.lowercased().hasPrefix("fr") ?? fa
 /// The text in the language of the Mac: French, otherwise English (FR-76).
 func tr(_ english: String, _ inFrench: String) -> String { french ? inFrench : english }
 
+/// Size of the download folder that engine.sh gives to uv, removed at the end.
+private func downloadedMegabytes() -> Int {
+    let cache = URL(fileURLWithPath: home + "/.local/share/secretum/cache")
+    guard let files = FileManager.default.enumerator(
+        at: cache, includingPropertiesForKeys: [.fileSizeKey]) else { return 0 }
+    var bytes = 0
+    while let file = files.nextObject() as? URL {
+        bytes += (try? file.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0
+    }
+    return bytes / 1_000_000
+}
+
 @MainActor
 final class Installer: ObservableObject {
     enum Stage: Equatable {
@@ -28,6 +40,9 @@ final class Installer: ObservableObject {
     @Published private(set) var configured = false
     @Published private(set) var present = false
     @Published private(set) var fileVaultOff = false
+    /// Where the installation is: the step given by the script, and what it has downloaded.
+    @Published private(set) var progress = ""
+    private var currentStep = ""
 
     init() {
         refresh()
@@ -74,9 +89,13 @@ final class Installer: ObservableObject {
             return
         }
         stage = .working(message)
+        progress = ""
         setBusy(true)
+        followProgress()
         Task.detached {
-            let result = run("/bin/bash", [engine] + arguments)
+            let result = run("/bin/bash", [engine] + arguments) { line in
+                Task { @MainActor in self.step(line) }
+            }
             await MainActor.run {
                 self.setBusy(false)
                 self.refresh()
@@ -94,6 +113,30 @@ final class Installer: ObservableObject {
 }
 
 extension Installer {
+    /// The lines "Step 1 of 3: …" of the script are shown as they are.
+    private func step(_ line: String) {
+        let text = line.replacingOccurrences(of: "secretum install: ", with: "")
+        if text.hasPrefix(tr("Step ", "Étape ")) { currentStep = text }
+    }
+
+    /// Every two seconds, the size of the download folder of uv. The total is not known,
+    /// so no percentage: a figure that grows shows that the installation is not stuck.
+    private func followProgress() {
+        currentStep = ""
+        Task {
+            while Installer.busy {
+                let megabytes = await Task.detached { downloadedMegabytes() }.value
+                var lines = currentStep.isEmpty ? [] : [currentStep]
+                if megabytes > 0 {
+                    lines.append(tr("Downloaded and unpacked: \(megabytes) MB",
+                                    "Téléchargé et décompressé : \(megabytes) Mo"))
+                }
+                progress = lines.joined(separator: "\n")
+                try? await Task.sleep(for: .seconds(2))
+            }
+        }
+    }
+
     private func setBusy(_ value: Bool) {
         Installer.busy = value
         for window in NSApp.windows {
@@ -180,6 +223,7 @@ struct InstallerView: View {
         title(tr("Please wait", "Veuillez patienter"))
         Text(message)
         ProgressView().progressViewStyle(.linear)
+        Text(installer.progress).font(.callout).monospacedDigit().foregroundStyle(.secondary)
     }
 
     @ViewBuilder private var installed: some View {

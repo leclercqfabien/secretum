@@ -13,7 +13,7 @@ In both cases, turn on FileVault first (System Settings > Privacy & Security > F
 1. Download `Secretum-<version>.zip` from the [releases page of the project](https://github.com/leclercqfabien/secretum/releases), and from nowhere else. If macOS did not open it, double-click it: you get the application **Secretum**.
 2. Double-click **Secretum**. macOS refuses to open it, because the beta is not signed with an Apple certificate. Click **Done**, not **Move to Bin**.
 3. Open **System Settings > Privacy & Security** and scroll down to **Security**. Next to the message about Secretum, click **Open Anyway**, then confirm with your Mac password or Touch ID. The button stays for about an hour after step 2.
-4. In the window of Secretum, choose the working folder, or keep the one proposed (`IA`, in your home folder), then click **Install**. Secretum downloads its components: allow a few minutes, and keep the lid of the Mac open, since sleep cuts the network.
+4. In the window of Secretum, choose the working folder, or keep the one proposed (`IA`, in your home folder), then click **Install**. Secretum downloads its components: allow a few minutes, and keep the lid of the Mac open, since sleep cuts the network. The window shows the step in progress and how much is downloaded.
 5. Click **Open my studies**, then **New study…** ([Create a study](new-study.md)).
 6. In the Finder, right click on a document, then **Quick Actions > Secretum – Neutralise** ([Quick Actions](quick-actions.md)).
 
