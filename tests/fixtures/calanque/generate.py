@@ -27,6 +27,8 @@ import sys
 from pathlib import Path
 from typing import Any
 
+from docx.shared import Cm
+
 HERE = Path(__file__).resolve().parent
 sys.dont_write_bytecode = True
 _spec = importlib.util.spec_from_file_location("study99_generate", HERE.parent / "study99" / "generate.py")
@@ -211,6 +213,11 @@ def synopsis(out: Path, deny: dict[str, tuple[str, str, str]]) -> Any:
         ["Dispensing and count of tablets", "", "X", "X", "X", "X", "X", ""],
         ["Safety reporting", "X", "X", "X", "X", "X", "X", "X"],
     )
+    schedule = doc.tables[-1]
+    schedule.autofit = False
+    for column, width in zip(schedule.columns, [5.0] + [1.5] * 7, strict=True):
+        for cell in column.cells:
+            cell.width = Cm(width)
 
     head("8. Safety")
     par(f"Investigators report serious {AE} within 24 hours to ⟦EMAIL|safety@orvandel.example⟧. Taste disturbance is "
