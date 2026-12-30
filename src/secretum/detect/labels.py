@@ -31,10 +31,12 @@ __all__ = [
     "SHORT_LABEL_METHOD",
     "DocumentText",
     "LabelledTerm",
+    "all_usual",
     "detect_establishments",
     "label_category",
     "labelled_terms",
     "lower_case_words",
+    "short_forms",
 ]
 
 RULE_METHODS = "rule:"
@@ -58,6 +60,11 @@ class DocumentText:
 class LabelledTerm:
     term: str
     category: str
+    role: str = ""
+    """``INVESTIGATOR`` for a person that the document calls so; otherwise the category.
+    In a file, a person found by a rule is a ``PERSON``, as for the language model."""
+    main: str = ""
+    """For a short form of a company name, the name that stands in the document."""
 
     @property
     def short(self) -> bool:
@@ -129,7 +136,7 @@ def all_usual(text: str, usual: frozenset[str]) -> bool:
 _KIND = (
     r"(?:(?:groupe|centre)s?\s+hospitaliers?(?:\s+(?:et\s+)?(?:universitaires?|r[ée]gional"
     r"|intercommunal|sp[ée]cialis[ée]|g[ée]n[ée]ral|priv[ée]))*"
-    r"|h[ôo]pital|h[ôo]pitaux|(?:poly)?clinique|maternit[ée]|institut|fondation|CHU|CHRU|CHR"
+    r"|h[ôo]pital|h[ôo]pitaux|(?:poly)?clinique|maternit[ée]|institut|fondation|CHU|CHRU|CHR|CHI|CH|GH"
     r"|centre\s+(?:m[ée]dical|de\s+sant[ée]|d['’]investigation\s+clinique)"
     r"|maison\s+de\s+sant[ée])"
 )
@@ -228,21 +235,29 @@ _LABELS: tuple[tuple[str, str, str], ...] = (
      r"|responsables? (?:medical|medicale|du promoteur|medical du promoteur|de l'etude"
      r"|scientifique)|attachee? de recherche clinique|arc|(?:bio)?statisticien(?:ne)?"),
 )  # fmt: skip
-_EXTRA = (
-    r"(?:name|names|address|details|nom|noms|adresse|coordonnees|raison sociale|and|et|of|de"
-    r"|du|des|la|le|the|l'|d'|in|for|pour|dans|european union|eu|union europeenne|ue|france"
-    r"|study|trial|etude|essai|\(s\)|n[o°]|no|number|numero|[/&,()]|\d{1,2})"
+_EXTRA = re.compile(
+    r"\b(?:name|names|address|details|nom|noms|adresse|coordonnees|raison sociale|and|et|of|de|du"
+    r"|des|la|le|the|in|for|pour|dans|european union|eu|union europeenne|ue|france|study|trial"
+    r"|etude|essai|no|number|numero|\d{1,2})\b|\b[ld]'|\(s\)|n[o°]|[/&,()]"
 )
+"""What a label may hold besides its listed words."""
 _LABEL_WORDS = [
     (kind, category, re.compile(rf"(?<![\w-])(?:{words})(?![\w-])"))
     for kind, category, words in _LABELS
 ]
-_ONLY_EXTRA = re.compile(rf"(?:\s*{_EXTRA}(?![a-z])\s*)*|(?:\s*{_EXTRA}\s*)*")
+_INVESTIGATOR = re.compile(r"investigat|coordonnat|coordinat(?:eur|rice)|coordinating")
 _MAX_LABEL = 90
 
 
-def _label(label: str | None) -> tuple[str, str] | None:
-    """(kind, category) of the values beside *label*, or None.
+@dataclass(frozen=True)
+class _Label:
+    kind: str
+    category: str
+    role: str
+
+
+def _label(label: str | None) -> _Label | None:
+    """What the values beside *label* are, or None.
 
     Only a label made of listed words counts: "Sponsor protocol identifier" and "Site
     distribution" name something else. The first listed word gives the category.
@@ -250,22 +265,24 @@ def _label(label: str | None) -> tuple[str, str] | None:
     if label is None or len(label) > _MAX_LABEL:
         return None
     rest = " ".join(_plain(label).split()).strip(" :.*-–")
-    first: tuple[int, str, str] | None = None
+    first: tuple[int, _Label] | None = None
     for kind, category, pattern in _LABEL_WORDS:
         while (match := pattern.search(rest)) is not None:
             if first is None or match.start() < first[0]:
-                first = (match.start(), kind, category)
+                investigator = kind == _PERSON and _INVESTIGATOR.search(match.group())
+                role = "INVESTIGATOR" if investigator else category
+                first = (match.start(), _Label(kind, category, role))
             # The same length, so that positions stay those of the label.
             rest = rest[: match.start()] + " " * len(match.group()) + rest[match.end() :]
-    if first is None or _ONLY_EXTRA.fullmatch(rest.strip()) is None:
+    if first is None or _EXTRA.sub(" ", rest).strip():
         return None
-    return first[1], first[2]
+    return first[1]
 
 
 def label_category(label: str | None) -> str | None:
     """The category of the values beside *label*, or None if it is not a listed label."""
     found = _label(label)
-    return None if found is None else found[1]
+    return None if found is None else found.category
 
 
 _LINE_LABEL = re.compile(
@@ -300,9 +317,7 @@ def _accept(value: str, kind: str, usual: frozenset[str], *, column: bool) -> st
         return None
     if _label(value) is not None or is_job(value):
         return None
-    if kind == _PERSON:
-        value = _TITLE.sub("", value, count=1) if _TITLE.match(value) else value
-    elif _TITLE.match(value):
+    if kind != _PERSON and _TITLE.match(value):
         return None  # a person beside the label of an organisation
     words = value.split()
     if len(words) > 8 or not words or all_usual(value, usual):
@@ -323,7 +338,7 @@ def _accept(value: str, kind: str, usual: frozenset[str], *, column: bool) -> st
     return value
 
 
-def _short_forms(name: str) -> list[str]:
+def short_forms(name: str) -> list[str]:
     """Shorter forms of a company name: without its legal form, then without the words
     that every company uses. None when nothing distinctive would remain."""
     words = name.split()
@@ -349,29 +364,33 @@ def labelled_terms(
     """
     found: dict[str, LabelledTerm] = {}
 
-    def add(value: str, kind: str, category: str, *, column: bool = False) -> None:
-        name = _accept(_segment(value), kind, usual, column=column)
+    def add(value: str, label: _Label, *, column: bool = False) -> None:
+        title = _TITLE.match(value.strip()) if label.kind == _PERSON else None
+        value = value.strip()[title.end() :] if title else value
+        name = _accept(_segment(value), label.kind, usual, column=column)
         if name is None:
             return
-        forms = _short_forms(name) if kind == _ORGANISATION else []
+        forms = short_forms(name) if label.kind == _ORGANISATION else []
         for form in (name, *forms):
             if not all_usual(form, usual):
-                found.setdefault(normalise_term(form), LabelledTerm(form, category))
+                main = "" if form == name else name
+                term = LabelledTerm(form, label.category, label.role, main)
+                found.setdefault(normalise_term(form), term)
 
     for item in texts:
         beside = _label(item.label)
         above = _label(item.column) if beside is None else None
         if beside is not None:
-            add(item.text, *beside)
+            add(item.text, beside)
         elif above is not None:
-            add(item.text, *above, column=True)
+            add(item.text, above, column=True)
         for match in _LINE_LABEL.finditer(item.text):
             named = _label(match[1])
             if named is not None:
-                add(match[2], *named)
+                add(match[2], named)
         for pattern, category in _PHRASES:
             for match in pattern.finditer(item.text):
                 chain = _CHAIN.match(item.text, match.end())
                 if chain is not None:
-                    add(chain.group(), _ORGANISATION, category)
+                    add(chain.group(), _Label(_ORGANISATION, category, category))
     return tuple(found.values())

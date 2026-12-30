@@ -20,7 +20,7 @@ import hashlib
 import json
 import shutil
 from collections import Counter
-from collections.abc import Callable, Collection, Iterable, Sequence
+from collections.abc import Collection, Iterable, Sequence
 from dataclasses import asdict, dataclass, field, replace
 from datetime import UTC, date, datetime
 from pathlib import Path
@@ -38,14 +38,7 @@ from secretum.environment import EnvironmentRefused
 from secretum.io.document import document_texts
 from secretum.io.formats import FileFormat, identify
 from secretum.liststore import LoadedLists, load_lists
-from secretum.neutralise import (
-    NeutralisedFile,
-    neutralise_csv,
-    neutralise_docx,
-    neutralise_name,
-    neutralise_text,
-    neutralise_xlsx,
-)
+from secretum.neutralise import NEUTRALISERS, neutralise_name
 from secretum.replace.mapping import (
     CodeBook,
     MappingError,
@@ -95,14 +88,6 @@ __all__ = [
 
 SOURCE_DIR = "source"
 """Folder of the run that holds the copy of the source until the export (FR-47)."""
-
-_NEUTRALISERS: dict[FileFormat, Callable[[bytes, Detector, CodeBook], NeutralisedFile]] = {
-    FileFormat.TEXT: neutralise_text,
-    FileFormat.MARKDOWN: neutralise_text,
-    FileFormat.CSV: neutralise_csv,
-    FileFormat.DOCX: neutralise_docx,
-    FileFormat.XLSX: neutralise_xlsx,
-}
 
 
 @dataclass(frozen=True)
@@ -196,7 +181,7 @@ def _propose(
     the detection missed it; the context then says how many were detected.
     """
     book = CodeBook(denylist, record=True)
-    _NEUTRALISERS[file_format](data, detector, book)
+    NEUTRALISERS[file_format](data, detector, book)
     neutralise_name(name, detector, book)
     items = review_items(book.occurrences)
     everywhere = [
@@ -206,7 +191,7 @@ def _propose(
     for item in items:
         accepted.seed(item.value, item.category, item.code)
     widened = detector.with_accepted(everywhere)
-    _NEUTRALISERS[file_format](data, widened, accepted)
+    NEUTRALISERS[file_format](data, widened, accepted)
     neutralise_name(name, widened, accepted)
     counts = Counter(occurrence.code for occurrence in accepted.occurrences)
     return [
@@ -521,7 +506,7 @@ def apply_review(
             book.reserve(item.code)
         else:
             book.seed(item.value, item.category, item.code)
-    neutralised = _NEUTRALISERS[file_format](data, reviewed, book)
+    neutralised = NEUTRALISERS[file_format](data, reviewed, book)
     name = neutralise_name(copy.name, reviewed, book)
     out_name = output_name(name, run_id)
 

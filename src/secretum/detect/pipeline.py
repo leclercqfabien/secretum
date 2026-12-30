@@ -127,10 +127,13 @@ def yield_to_denylist(
     return kept, aside
 
 
-def _priority(detection: Detection) -> tuple[int, int, int, str]:
+def _priority(detection: Detection) -> tuple[int, int, bool, int, str]:
+    """The longest first, then a denylist term; a rule or a list knows better than the
+    model what a span is ("Hôpital Saint-Aurèle": a site, not a place)."""
     return (
         -(detection.end - detection.start),
         0 if detection.from_denylist else 1,
+        detection.method.startswith("presidio:"),
         detection.start,
         detection.method,
     )
