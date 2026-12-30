@@ -36,6 +36,12 @@ What it shows:
 
 Improvements drawn from this document belong to a later change. MARJOLAINE will then no longer measure the rules fairly, and another document will be needed.
 
+## First trial of the window on the reference Mac
+
+Trial by Fabien Leclercq on 30 December 2026, commit 7bda1d4, before the merge: **failed**. `Secretum.app` closed as soon as it opened. The version of Secretum installed was older than the window, so the application went from the studies to the installation screen; that screen waited for the FileVault check on the main thread, which ran the event loop in the middle of the update of the view, and macOS stopped the application (three identical crash reports, `Installer.init` to `waitUntilExit`). Nothing was installed or written.
+
+Corrected: no program is waited for on the main thread, and the wait no longer runs the event loop. The CI only compiled the window until then; `integrations/macos/app/check-window.sh` now opens it with Secretum absent, older, refusing and answering, and fails if it closes. The trial on the Mac is to be done again.
+
 ## First terms of a study (FR-84)
 
 | Document | Lines | Ticked | Terms of the list in the document | Missed | In another family | Not ticked |

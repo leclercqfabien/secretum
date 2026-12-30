@@ -16,7 +16,8 @@ struct Finished {
     let error: String
 }
 
-/// Runs a program with a minimal environment and gives it `input`.
+/// Runs a program with a minimal environment and gives it `input`. It blocks: never call
+/// it on the main thread, where the window would freeze.
 func run(_ program: String, _ arguments: [String], input: Data = Data()) -> Finished {
     let process = Process()
     process.executableURL = URL(fileURLWithPath: program)
@@ -33,6 +34,10 @@ func run(_ program: String, _ arguments: [String], input: Data = Data()) -> Fini
     process.standardInput = request
     process.standardOutput = output
     process.standardError = error
+    // Not `waitUntilExit()`: it runs the event loop, which closed the application when a view
+    // was being updated (trial of 30/12/2026).
+    let ended = DispatchSemaphore(value: 0)
+    process.terminationHandler = { _ in ended.signal() }
     do { try process.run() } catch {
         return Finished(status: -1, output: Data(), error: error.localizedDescription)
     }
@@ -49,7 +54,7 @@ func run(_ program: String, _ arguments: [String], input: Data = Data()) -> Fini
     }
     let outputData = output.fileHandleForReading.readDataToEndOfFile()
     group.wait()
-    process.waitUntilExit()
+    ended.wait()
     return Finished(
         status: process.terminationStatus,
         output: outputData,
