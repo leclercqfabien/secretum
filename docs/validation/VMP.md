@@ -156,7 +156,7 @@ One person holds the roles of owner, reviewer and approver. Controls 4 to 8 comp
 | Exact restore, STUDY-99 | 100 % |
 | Alert on deliberately altered codes | 100 % |
 | Names and dates in free text of documents (Word, Excel, text, Markdown), before human review | ≥ 90 % in v1.0, ≥ 95 % in v1.1 |
-| Names (persons, investigators, places) and dates in the documents of a new study, read with empty lists, in French and in English (TR-17), before human review | ≥ 90 % for each document; known formats 100 %; no name or place outside the expected values proposed without a decision |
+| Names (persons, investigators, places) and dates in the documents of a new study, read with empty lists, in French and in English (TR-17), before human review | ≥ 90 % for each document; known formats of FR-01 100 % (French formats, and telephone numbers with an international prefix; the national telephone numbers and the postcodes of other countries are outside the criterion during the beta, decision of Fabien Leclercq of 30/12/2026, DEV-2026-008); no name or place outside the expected values proposed without a decision |
 | Names and dates in free text of documents, after human review | 100 % |
 | Names and dates in cells of structured listings (CSV), before human review, reported separately from documents | ≥ 90 % in v1.0, ≥ 95 % in v1.1 |
 | Original values in logs, reports, messages, temporary files | None |
@@ -237,4 +237,4 @@ Summarised here; detailed in `change-control.md`.
 | 0.7 | 17 December 2026 | Section 3.3: a change of the ground truth is followed by a run of the acceptance tests; section 8.2: the acceptance cases that need the person's macOS authentication are run by hand in OQ (independent review of PR #43) |
 | 0.8 | 17 December 2026 | Section 5: change control is at draft 0.6 (automatic, advisory Gemini review); version 0.7 is taken by the acceptance tests pull request |
 | 0.9 | 28 December 2026 | Section 3.3: one folder per study in the test set; section 8.3: 0.1 beta tried by beta testers before v1.0 |
-| 0.10 | 30 December 2026 | Section 7.1: criterion on a new study, in French and in English, added after the trial of an English protocol (SRS TR-17); proposed by the author, to be confirmed by the review of the pull request |
+| 0.10 | 30 December 2026 | Section 7.1: criterion on a new study, in French and in English, added after the trial of an English protocol (SRS TR-17); proposed by the author, to be confirmed by the review of the pull request; the same day, known formats limited to those of FR-01 (DEV-2026-008) |

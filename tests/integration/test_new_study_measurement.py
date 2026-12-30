@@ -22,6 +22,12 @@ from tests.support.new_study import (
 
 NAMES_AND_DATES = ("PERSON", "INVESTIGATOR", "LOCATION", "DATE")
 
+OUTSIDE_FR_01 = {
+    "marjolaine": {"030 23125 736", "07700 900 264", "07700 900 831", "2018", "5004", "8210"}
+}
+"""National telephone numbers and postcodes of other countries: outside the criterion of
+the VMP during the beta (DEV-2026-008, decision of 30/12/2026)."""
+
 
 @pytest.fixture(scope="module")
 def ner() -> PresidioNer:
@@ -49,12 +55,8 @@ def test_names_and_dates_of_a_new_study_reach_the_v10_threshold(
 @pytest.mark.req("FR-01")
 def test_known_formats_of_a_new_study_are_all_found(measured: tuple[Case, Result]) -> None:
     case, result = measured
-    rate = result.rate(IDENTIFIER_CATEGORIES)
-    if case.study == "marjolaine":
-        # Telephone numbers and postcodes of other countries, in national form.
-        assert rate < 1.0, "DEV-2026-008 is corrected: remove this expected failure"
-        pytest.xfail("DEV-2026-008")
-    assert rate == 1.0
+    missed = {value for category, value, *_ in result.misses if category in IDENTIFIER_CATEGORIES}
+    assert missed == OUTSIDE_FR_01.get(case.study, set())
 
 
 @pytest.mark.req("TR-17")

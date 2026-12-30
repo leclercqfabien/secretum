@@ -20,7 +20,7 @@
 | STUDY-99, names, places and dates in text | 90 % | 99.3 % (148 of 149) | yes |
 | STUDY-99, names, places and dates in listings | 90 % | 100 % (338 of 338) | yes |
 | New study with empty lists, names, places and dates, each document | 90 % | reached in each document; 97.0 % (131 of 135) for MARJOLAINE | yes |
-| New study with empty lists, known formats | 100 % | 100 % for ORTOLAN, CALANQUE and STUDY-99; **MARJOLAINE: 38 of 44**, three national telephone numbers and three postcodes of other countries missed | **no**, [DEV-2026-008](../deviations/DEV-2026-008.md) |
+| New study with empty lists, known formats | 100 % | 100 % for ORTOLAN, CALANQUE and STUDY-99; **MARJOLAINE: 38 of 44**, three national telephone numbers and three postcodes of other countries missed | **no** as measured; yes (38 of 38) with the criterion limited afterwards to the formats of FR-01 by Fabien Leclercq, [DEV-2026-008](../deviations/DEV-2026-008.md) |
 | New study with empty lists, false names or places replaced without a decision | 0 | 0 | yes |
 
 ## MARJOLAINE: how it was measured
