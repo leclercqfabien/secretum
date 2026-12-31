@@ -21,6 +21,10 @@ On a Mac managed by your employer, **Open Anyway** may be missing or refused. Do
 
 To check the file downloaded, compare its SHA-256 with the one of the releases page: `shasum -a 256 ~/Downloads/Secretum-*.zip`.
 
+### The author and IRCAP
+
+On the home screen, **The author and IRCAP** opens the public page of Secretum in your browser. It opens only when you click, and nothing about your documents or studies is sent. Secretum itself does not connect to the Internet.
+
 ### Update or uninstall
 
 Download the new version and open it in the same way. In **My studies**, click **Update or uninstall…**, then **Update**: it keeps your folders if you leave the box ticked. **Uninstall…** removes the program and the Quick Actions; your documents, lists, runs and mapping tables are kept.

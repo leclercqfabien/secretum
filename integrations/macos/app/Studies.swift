@@ -67,6 +67,10 @@ struct Footer<Buttons: View>: View {
     }
 }
 
+private let aboutAuthor = URL(
+    string: french ? "https://leclercqfabien.github.io/secretum/#auteur"
+                   : "https://leclercqfabien.github.io/secretum/en/#author")!
+
 struct HomeView: View {
     @ObservedObject var model: StudyModel
     @State private var targeted = false
@@ -175,6 +179,10 @@ struct HomeView: View {
             }
             .padding(24)
             Footer(note: tr("Nothing leaves your Mac.", "Rien ne quitte votre Mac.")) {
+                // The browser opens a fixed page, only on a click; nothing is added to its address (FR-92).
+                Link(tr("The author and IRCAP", "L'auteur et l'IRCAP"), destination: aboutAuthor)
+                    .help(tr("Opens the page of Secretum in your browser: the author, Fabien Leclercq, and the Institut de la Recherche Clinique Appliquée",
+                             "Ouvre la page de Secretum dans votre navigateur : l'auteur, Fabien Leclercq, et l'Institut de la Recherche Clinique Appliquée"))
                 Button(tr("Update or uninstall…", "Mettre à jour ou désinstaller…")) { model.installs = true }
             }
         }
