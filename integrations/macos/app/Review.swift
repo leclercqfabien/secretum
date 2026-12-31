@@ -440,7 +440,7 @@ struct ReviewResultView: View {
         if let result = review.result {
             Button(result.exported ? tr("Show in the Finder", "Afficher dans le Finder")
                                    : tr("Show the report", "Afficher le rapport")) {
-                NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: result.shown)])
+                showInFinder(result.shown)
             }
             if result.exported && !review.listsCompleted && review.completesLists {
                 Button(tr("Done without adding", "Terminer sans ajouter")) { model.cancel() }

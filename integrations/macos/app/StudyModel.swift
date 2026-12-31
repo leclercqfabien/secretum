@@ -7,6 +7,23 @@
 import AppKit
 import UniformTypeIdentifiers
 
+/// A Finder window with the file at *path* selected, in front of the others. After the request
+/// of macOS (Touch ID), Secretum may no longer be the active application: macOS then leaves
+/// the Finder behind. Secretum takes the front again, then gives it to the Finder.
+@MainActor
+func showInFinder(_ path: String) {
+    NSApp.activate()
+    Task { @MainActor in
+        try? await Task.sleep(nanoseconds: 300_000_000)
+        NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: path)])
+        guard let finder = NSRunningApplication.runningApplications(
+            withBundleIdentifier: "com.apple.finder").first
+        else { return }
+        NSApp.yieldActivation(to: finder)
+        _ = finder.activate(from: .current, options: [])
+    }
+}
+
 /// One family of the denylist, as in FR-84.
 struct Family: Identifiable, Hashable {
     let id: String
@@ -217,7 +234,7 @@ final class StudyModel: ObservableObject {
         let answer = try await Engine.ask("restore", ["file": file.path, "run": run], as: RestoreAnswer.self)
         restored = answer
         screen = .restored
-        NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: answer.shown)])
+        showInFinder(answer.shown)
     }
 
     func check(with study: String) {
@@ -307,7 +324,7 @@ final class StudyModel: ObservableObject {
         review.show(result)
         screen = .result
         if result.exported {
-            NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: result.shown)])
+            showInFinder(result.shown)
         }
     }
 

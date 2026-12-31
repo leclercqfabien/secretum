@@ -24,6 +24,7 @@ Only a version with a signed tag and an approved validation summary report is a 
 ### Fixed
 
 - A listed hospital stays whole when the language model joins its town to the words that follow, "CHU de Rennes Montclair" (FR-83, anomaly #11).
+- The Finder window that shows the file produced is brought to the front, also after Touch ID (FR-87, FR-90; trial of 0.1.0b3).
 - User guide: macOS asks once for an administrator of the Mac to open the unsigned beta (TR-02).
 
 ### Validation
