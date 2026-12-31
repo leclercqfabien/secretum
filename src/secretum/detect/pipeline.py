@@ -133,9 +133,11 @@ ALWAYS_KEPT = (
     "Helsinki Declaration",
     "Déclaration d'Helsinki",
     "Déclaration de Helsinki",
+    "SIRET",
 )
-"""Names of public texts, in clear text in every study as if they were in its allowlist
-(FR-05). "Helsinki" alone is still a town."""
+"""Names of public texts, and the word SIRET, in clear text in every study as if they were
+in its allowlist (FR-05). "Helsinki" alone is still a town, and a SIRET number is still
+replaced (FR-68)."""
 
 
 def _priority(detection: Detection) -> tuple[int, int, bool, int, str]:

@@ -158,3 +158,11 @@ def test_the_declaration_of_helsinki_is_kept_in_every_study(name: str) -> None:
         [parse_denylist(b"Helsinki ; LOCATION ; {LOCATION_0001}\n", "STUDY-99/denylist.txt")], []
     )
     assert _found(f"The {name}.", denylist=denylist) == [town]  # the denylist always wins
+
+
+@pytest.mark.req("FR-05")
+@pytest.mark.req("FR-68")
+def test_the_word_siret_is_kept_and_its_number_replaced() -> None:
+    text = "SIRET : 834 567 890 00019"
+    assert _found(text, ("SIRET", "PERSON")) == ["834 567 890 00019"]
+    assert _found(text, ("SIRET : 834 567 890 00019", "PERSON")) == ["834 567 890 00019"]
