@@ -27,7 +27,7 @@ On the home screen, **The author and IRCAP** opens the public page of Secretum i
 
 ### Update or uninstall
 
-Download the new version and open it in the same way. In **My studies**, click **Update or uninstall…**, then **Update**: it keeps your folders if you leave the box ticked. **Uninstall…** removes the program and the Quick Actions; your documents, lists, runs and mapping tables are kept.
+Download the new version and open it in the same way. Quit Secretum, drag the new application into **Applications**, choose **Replace**, and open it from there. The window opens on the update: click **Update**. Replacing the application is not enough, because the part that reads your documents is installed apart; you cannot work before the update is done. Your folders are kept if you leave the box ticked. A review that was waiting must be started again. To see this screen again, click **Update or uninstall…** at the bottom of **My studies**. **Uninstall…** removes the program and the Quick Actions; your documents, lists, runs and mapping tables are kept.
 
 The application cannot be closed while it works. If the installation fails, the window gives the cause. If the folder is refused, click **Back** and choose another one, outside iCloud Drive.
 

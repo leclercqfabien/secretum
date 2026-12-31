@@ -28,6 +28,7 @@ Second version for beta testers, corrected after the trial of 0.1.0b3. Not a val
 
 ### Fixed
 
+- When `Secretum.app` is replaced by a newer one, the window opens on the update and gives no access to the studies before it is done. In 0.1.0b3, the new window worked with the old detection, without a word (TR-02, R-25, DEV-2026-011).
 - Complete dates joined to another date or to a number, "12/01/2027-15/01/2027", "12/01-15/01/2027", "202-01-001-12/01/2027", were left in clear text, also in 0.1.0b3 (FR-02, DEV-2026-010). A range of two months, "01/2027-12/2027", stays in clear text.
 - A listed hospital stays whole when the language model joins its town to the words that follow, "CHU de Rennes Montclair" (FR-83, anomaly #11).
 - The Finder window that shows the file produced is brought to the front, also after Touch ID (FR-87, FR-90; trial of 0.1.0b3).
