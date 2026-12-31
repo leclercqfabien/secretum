@@ -95,6 +95,10 @@ struct WaitingReview: Decodable, Identifiable {
     let document: String
     let undecided: Int
     let to_export: Bool
+    /// It would be refused: the lists, the settings or Secretum changed. The copy of its
+    /// document can be neutralised again. Not given by an older version of Secretum.
+    let outdated: Bool?
+    let copy: String?
     var id: String { run }
 }
 

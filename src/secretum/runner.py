@@ -27,10 +27,10 @@ from pathlib import Path
 
 from secretum import __version__
 from secretum.check import CheckResult, Finding, RunValue, check_file, file_language
-from secretum.config import Config, DataRootLayout, load_study_config
+from secretum.config import Config, ConfigError, DataRootLayout, load_study_config
 from secretum.detect.labels import DocumentText
 from secretum.detect.language import ENGLISH, FRENCH
-from secretum.detect.lists import Denylist, DenylistEntry
+from secretum.detect.lists import Denylist, DenylistEntry, ListError
 from secretum.detect.matching import searched_everywhere
 from secretum.detect.normalise import normalise_term
 from secretum.detect.pipeline import Detector, NerBackend
@@ -578,6 +578,19 @@ class PendingReview:
     undecided: int
     to_export: bool = False
     """The decisions were applied and the check passed, but the export failed."""
+    copy: Path | None = field(default=None, repr=False)
+    """The copy of the document, for a review that would be refused: neutralise it again."""
+
+
+def _outdated(study: str, state: RunState, layout: DataRootLayout) -> bool:
+    """True when the lists, the settings or Secretum changed since the review was written.
+    The language model is not loaded to know it: its version is compared when the review is
+    opened (FR-49)."""
+    try:
+        now = _fingerprint(load_lists(layout, study), layout, study, None)
+    except (EnvironmentRefused, ConfigError, ListError):
+        return False  # the reason is given when it is opened
+    return {**now, "model": ""} != {**state.detection, "model": ""}
 
 
 def pending_reviews(layout: DataRootLayout) -> list[PendingReview]:
@@ -594,13 +607,17 @@ def pending_reviews(layout: DataRootLayout) -> list[PendingReview]:
             to_export = state.stage == "checked" and state.check_passed
             if state.stage != "review" and not to_export:
                 continue
-            copies = [p.name for p in (run_dir / SOURCE_DIR).iterdir() if p.is_file()]
+            copies = [p for p in (run_dir / SOURCE_DIR).iterdir() if p.is_file()]
             undecided = 0 if to_export else review_progress(run_dir / REVIEW_NAME).undecided
         except (EnvironmentRefused, ReviewError, OSError):
             continue
         if len(copies) == 1:
             study = run_dir.parent.parent.name
-            found.append(PendingReview(run_dir.name, study, copies[0], undecided, to_export))
+            old = not to_export and _outdated(study, state, layout)
+            copy = copies[0] if old else None
+            found.append(
+                PendingReview(run_dir.name, study, copies[0].name, undecided, to_export, copy)
+            )
     return sorted(found, key=lambda review: review.run_id, reverse=True)
 
 

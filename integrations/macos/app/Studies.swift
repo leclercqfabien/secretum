@@ -115,7 +115,11 @@ struct HomeView: View {
                     } else {
                         Button(tr("Delete…", "Supprimer…")) { model.giveUp(review) }
                             .help(tr("Deletes the review, not the document", "Supprime la relecture, pas le document"))
-                        Button(tr("Resume", "Reprendre")) { model.resume(review) }
+                        if review.outdated == true {
+                            Button(tr("Neutralise again", "Neutraliser de nouveau")) { model.neutraliseAgain(review) }
+                        } else {
+                            Button(tr("Resume", "Reprendre")) { model.resume(review) }
+                        }
                     }
                 }
             }
@@ -129,6 +133,10 @@ struct HomeView: View {
     private func details(_ review: WaitingReview) -> String {
         if review.to_export {
             return review.study + ", " + tr("checked, not exported yet", "contrôlé, pas encore exporté")
+        }
+        if review.outdated == true {
+            return review.study + ", " + tr("out of date: the lists, the settings or Secretum changed",
+                                            "périmée : les listes, les réglages ou Secretum ont changé")
         }
         let left = review.undecided == 0
             ? tr("ready to apply", "prête à appliquer")

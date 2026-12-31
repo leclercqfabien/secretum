@@ -66,7 +66,8 @@ struct ReviewView: View {
                 decisions
                     .frame(minWidth: 320, idealWidth: 380, maxWidth: 520, maxHeight: .infinity)
             }
-            Footer(note: tr("What is certain is already neutralised.", "Ce qui est certain est déjà neutralisé.")) {
+            Footer(note: tr("No file is made before Apply with Touch ID.",
+                                     "Aucun fichier n'est produit avant « Appliquer avec Touch ID ».")) {
                 Button(tr("Finish later", "Terminer plus tard")) { model.leaveReview() }
                 Button(tr("Apply with Touch ID", "Appliquer avec Touch ID")) { model.applyReview() }
                     .buttonStyle(.borderedProminent)
@@ -155,7 +156,8 @@ struct ReviewView: View {
 
     private var progress: String {
         guard review.undecided > 0 else {
-            return tr("Every decision is taken", "Toutes les décisions sont prises")
+            return tr("Every decision is taken: apply to make the file",
+                      "Toutes les décisions sont prises : appliquez pour produire le fichier")
         }
         return tr("\(review.undecided) decision(s) left out of \(review.toDecide)",
                   "\(review.undecided) décision(s) à prendre sur \(review.toDecide)")

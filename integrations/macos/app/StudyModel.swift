@@ -285,6 +285,15 @@ final class StudyModel: ObservableObject {
         screen = .review
     }
 
+    /// A review out of date: a new one starts, from the copy of its document.
+    func neutraliseAgain(_ waiting: WaitingReview) {
+        guard let copy = waiting.copy, !copy.isEmpty else { return }
+        clear()
+        toNeutralise = URL(fileURLWithPath: copy)
+        purpose = .neutralise
+        neutralise(in: waiting.study)
+    }
+
     func giveUp(_ waiting: WaitingReview) {
         work(tr("Waiting for your confirmation…", "En attente de votre confirmation…")) {
             _ = try await Engine.ask("discard", ["run": waiting.run], as: GivenUp.self)

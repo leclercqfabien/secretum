@@ -37,13 +37,13 @@ Secretum can miss a name. Read the text, not only the list.
 
 **Finish later** keeps your decisions. The review waits on the home screen, under **Reviews to finish**: click **Resume**. Decisions are kept in `review.xlsx`, in the folder of the run, so you can also finish in Numbers or Excel.
 
-- If the lists or settings of the study changed since, or if Secretum was updated, the review cannot be resumed: neutralise the document again.
+- If the lists or settings of the study changed since, or if Secretum was updated, the review cannot be resumed: it is marked **out of date**. Click **Neutralise again**: a new review starts from the copy of the document, without the decisions already taken. Then delete the old one.
 - A document marked **checked, not exported yet** passed the check, but the outputs folder could not be written: click **Export…**.
 - **Delete…** deletes a review that you do not want to finish, with its copy of the document, after Touch ID. Your document is not touched.
 
 ## Apply
 
-**Apply with Touch ID** is available once every decision is taken. The request of macOS gives the run, the study, and how many values are replaced and kept in clear. Secretum neutralises the document, checks the result, and exports it to the outputs folder.
+**No file is made before you click Apply with Touch ID**, even for the values that are certain. The button is available once every decision is taken. The request of macOS gives the run, the study, and how many values are replaced and kept in clear. Secretum neutralises the document, checks the result, and exports it to the outputs folder.
 
 - **The document is ready**: the Finder opens with the file selected; **Show in the Finder** opens it again. Go back to the window of Secretum to complete the study. Keep the run ID (`2026-12-30_R0001`) in the name of the file: Restore needs it. If Secretum says that places beside codes deserve a look, read the [run report](report-and-log.md) before you send the file.
 - **The check stopped the export**: a term to neutralise is still in the file. Nothing was exported. Neutralise the document again and add what is missing.

@@ -41,7 +41,7 @@ Request: `{}`. Answer:
 | --- | --- |
 | `studies` | List of `{"name", "readable", "families", "not_applicable"}`. `families`: number of denylist terms by category. `readable` is false when the study cannot be used; the others are still listed (FR-80) |
 | `set_aside` | Number of folders that are not studies |
-| `reviews` | Reviews that wait: `{"run", "study", "document", "undecided", "to_export"}`. `undecided`: values that still need a decision. `to_export`: decisions applied and check passed, export not done |
+| `reviews` | Reviews that wait: `{"run", "study", "document", "undecided", "to_export", "outdated", "copy"}`. `undecided`: values that still need a decision. `to_export`: decisions applied and check passed, export not done. `outdated`: the lists, the settings of the study or Secretum changed, so that `review` would refuse it; `copy` is then the path of the copy of its document, to give to `neutralise` as `file` (otherwise empty). A change of the language model alone is only seen by `review` |
 | `notice` | Notice of use |
 
 ### `study` (FR-86)
