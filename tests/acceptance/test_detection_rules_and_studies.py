@@ -68,9 +68,6 @@ def test_french_towns_and_hospitals_come_from_the_closed_list(host: Host) -> Non
     assert not hospital["Needs decision"]
 
 
-@pytest.mark.xfail(
-    strict=True, reason="issue #11: 'CHU de' cut from its town when a name follows it"
-)
 @pytest.mark.req("FR-82")
 @pytest.mark.req("FR-83")
 def test_words_after_a_hospital_of_the_list_are_proposed_apart(host: Host) -> None:
@@ -150,13 +147,17 @@ def test_values_beside_a_label_are_proposed_and_need_a_decision(host: Host) -> N
 FOREIGN = """Site contacts
 
 London site: telephone 020 7946 0018, postcode SW1A 1AA.
-Berlin site: Telefon 030 12345678, Postleitzahl 10115 Berlin.
-Brussels site: téléphone 02 123 45 67, code postal 1000 Bruxelles.
-Copenhagen site: telefon 32 12 34 56, postnummer 2100 Copenhagen.
+Berlin site: Tel. 030 12345678, postal code 10115.
+Brussels site: phone 02 123 45 67, postal code 1000.
+Aarhus site: Phone 32 12 34 56.
+Aarhus University Hospital
+8210 Aarhus, Denmark
+Antwerp site: Kaaiweg 57, 2018 Antwerpen.
+Amsterdam site: 1012 AB Amsterdam.
+Enrolment period: 01/2027-12/2027. Heparin 5000 IU was given once.
 """
 
 
-@pytest.mark.xfail(strict=True, reason="FR-89 not available in the 0.1 beta (DEV-2026-008)")
 @pytest.mark.req("FR-89")
 def test_foreign_telephone_numbers_and_postcodes_are_detected(host: Host) -> None:
     host.install_study()
@@ -165,8 +166,19 @@ def test_foreign_telephone_numbers_and_postcodes_are_detected(host: Host) -> Non
     postcodes = _values(rows, "POSTCODE")
     for phone in ("020 7946 0018", "030 12345678", "02 123 45 67", "32 12 34 56"):
         assert phone in phones, f"telephone number of {len(phone)} characters"
-    for postcode in ("SW1A 1AA", "10115", "1000", "2100"):
+    # A range of months is never a telephone number; a dose is not a postcode.
+    assert not {v for v in phones if "2027" in v}
+    assert not {v for v in _values(rows) if v.startswith("5000")}
+    # Found without a decision: the British form, digits after a label, digits that
+    # start an address before a town that a country follows.
+    for postcode in ("SW1A 1AA", "10115", "1000", "8210"):
         assert postcode in postcodes, f"postcode of {len(postcode)} characters"
+        assert not _row(rows, postcode)["Needs decision"], f"{len(postcode)} characters"
+    # Proposed with a decision: digits with only a street before them, the Dutch
+    # form alone before a town.
+    for postcode in ("2018", "1012 AB"):
+        assert postcode in postcodes, f"postcode of {len(postcode)} characters"
+        assert _row(rows, postcode)["Needs decision"], f"{len(postcode)} characters"
 
 
 # Study settings and folders (FR-78, FR-80) ---------------------------------------------

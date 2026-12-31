@@ -542,7 +542,8 @@ def _participants(texts: Sequence[DocumentText]) -> tuple[str | None, str]:
     groups: dict[tuple[str, str], dict[str, bool]] = {}
     for item in texts:
         text = item.text
-        others = [*detect_dates(text), *detect_phones(text), *detect_foreign_formats(text)]
+        others = [*detect_dates(text), *detect_phones(text)]
+        foreign = [(d.start, d.end) for d in detect_foreign_formats(text)]
         others_at = [(d.start, d.end) for d in others]
         others_at += [match.span() for match in _REGISTRATION.finditer(text)]
         for match in _NUMBER.finditer(text):
@@ -552,6 +553,10 @@ def _participants(texts: Sequence[DocumentText]) -> tuple[str | None, str]:
             around = text[max(0, match.start() - 60) : match.end() + 30]
             near = f"{item.label or ''} {item.column or ''} {around}"
             named = re.search(r"participant|patient|subject|sujet", near, re.IGNORECASE)
+            # "01-003-0045" also has the shape of a telephone number: the words beside it say
+            # which one it is.
+            if named is None and any(s < match.end() and match.start() < e for s, e in foreign):
+                continue
             group = groups.setdefault((head, re.sub(r"\d", "N", tail)), {})
             group[match.group()] = group.get(match.group(), False) or named is not None
     likely = [

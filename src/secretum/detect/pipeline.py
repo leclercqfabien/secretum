@@ -253,7 +253,7 @@ def beside_hospitals(text: str, found: Sequence[Detection]) -> list[Detection]:
         d
         for d in found
         if d.method == TOWN_METHOD
-        and any(h.end < d.start and not text[h.end : d.start].strip(" ,(") for h in hospitals)
+        and any(h.end < d.start and not text[h.end : d.start].strip() for h in hospitals)
     ]
     kept: list[Detection] = []
     for d in found:
