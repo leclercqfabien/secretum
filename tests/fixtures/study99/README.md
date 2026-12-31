@@ -90,8 +90,8 @@ The test set revealed four gaps in SRS v0.4. They were added to SRS v0.5 on 16 D
 ## Regenerating
 
 ```
-uv run python tests/fixtures/study99/generate.py tests/fixtures/study99
-uv run python tests/fixtures/study99/generate.py /tmp/study99 --perf   # adds perf/: 300-page Word, 100,000 x 200 table
+uv run --with python-docx python tests/fixtures/study99/generate.py tests/fixtures/study99
+uv run --with python-docx python tests/fixtures/study99/generate.py /tmp/study99 --perf   # adds perf/: 300-page Word, 5,000 x 200 table
 ```
 
 The output is byte-identical from one execution to the next. The performance files are not committed.
