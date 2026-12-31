@@ -40,7 +40,18 @@ Improvements drawn from this document belong to a later change. MARJOLAINE will 
 
 Trial by Fabien Leclercq on 30 December 2026, commit 7bda1d4, before the merge: **failed**. `Secretum.app` closed as soon as it opened. The version of Secretum installed was older than the window, so the application went from the studies to the installation screen; that screen waited for the FileVault check on the main thread, which ran the event loop in the middle of the update of the view, and macOS stopped the application (three identical crash reports, `Installer.init` to `waitUntilExit`). Nothing was installed or written.
 
-Corrected: no program is waited for on the main thread, and the wait no longer runs the event loop. The CI only compiled the window until then; `integrations/macos/app/check-window.sh` now opens it with Secretum absent, older, refusing and answering, and fails if it closes. The trial on the Mac is to be done again.
+Corrected: no program is waited for on the main thread, and the wait no longer runs the event loop. The CI only compiled the window until then; `integrations/macos/app/check-window.sh` now opens it with Secretum absent, older, refusing and answering, and fails if it closes. Run on the reference Mac, in empty home folders:
+
+| State | 7bda1d4 (build 434) | fc6fad5 (build 435) |
+| --- | --- | --- |
+| Secretum absent | ok | ok |
+| Older version | **closed with status 134** | ok |
+| Request refused | ok | ok |
+| List of studies | ok | ok |
+
+"ok" says that the application still runs after 8 seconds, not what the window shows.
+
+Second trial by Fabien Leclercq on the reference Mac, 30 December 2026, build 435 (fc6fad5): the installation and the creation of a study **passed**. Completing a study and "New study…" from the Finder were not reported on when this report was written.
 
 ## First terms of a study (FR-84)
 
