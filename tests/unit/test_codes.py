@@ -7,6 +7,7 @@ import json
 import os
 import random
 import shutil
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date
 from pathlib import Path
 
@@ -264,33 +265,66 @@ def test_run_ids_and_folders(tmp_path: Path) -> None:
 
 
 @pytest.mark.req("FR-22")
-def test_run_numbers_are_reserved_once_for_the_data_root(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_run_numbers_are_reserved_once_for_the_data_root(tmp_path: Path) -> None:
     layout = DataRootLayout(tmp_path / "Secretum")
     ensure_private_dir(layout.root, "data root")
     _, path = create_run(layout, "STUDY-99", date(2027, 1, 12))
     # A purge removes the run's files: the number stays taken.
     shutil.rmtree(path)
     assert create_run(layout, "STUDY-99", date(2027, 1, 12))[0] == "2027-01-12_R0002"
-    # Two runs started together in two studies see the same next number; only one
-    # reservation succeeds and the other run takes the following number.
-    monkeypatch.setattr(runs, "next_run_id", lambda _layout, _today: "2027-01-12_R0003")
+    counter = layout.root / runs.COUNTER
+    assert counter.read_text() == "0002\n" and counter.stat().st_mode & 0o777 == 0o600
+    # Even without the counter, a number in use is not given again.
+    counter.unlink()
     assert create_run(layout, "STUDY-42", date(2027, 1, 12))[0] == "2027-01-12_R0003"
-    monkeypatch.undo()
-    calls = iter(["2027-01-12_R0003", "2027-01-12_R0004"])
-    monkeypatch.setattr(runs, "next_run_id", lambda _layout, _today: next(calls))
-    assert create_run(layout, "STUDY-99", date(2027, 1, 12))[0] == "2027-01-12_R0004"
 
 
 @pytest.mark.req("FR-22")
-def test_run_numbers_exhausted(tmp_path: Path) -> None:
+def test_runs_started_together_get_different_numbers(tmp_path: Path) -> None:
     layout = DataRootLayout(tmp_path / "Secretum")
-    reserved = layout.root / runs.RESERVED
-    reserved.mkdir(parents=True)
-    (reserved / "R9999").touch()
-    with pytest.raises(EnvironmentRefused, match="start a new data root"):
-        runs.next_run_id(layout, date(2027, 1, 12))
+    ensure_private_dir(layout.root, "data root")
+    studies = [f"STUDY-{number % 4}" for number in range(40)]
+    for study in studies[:4]:
+        ensure_private_dir(layout.study(study), "study folder")
+        ensure_private_dir(layout.runs(study), "runs folder")
+    with ThreadPoolExecutor(8) as pool:
+        created = list(pool.map(lambda s: create_run(layout, s, date(2027, 1, 12))[0], studies))
+    assert sorted(run_id[-4:] for run_id in created) == [f"{n:04d}" for n in range(1, 41)]
+
+
+@pytest.mark.req("FR-22")
+def test_the_former_markers_are_taken_over_then_removed(tmp_path: Path) -> None:
+    layout = DataRootLayout(tmp_path / "Secretum")
+    former = layout.root / runs.FORMER_MARKERS
+    former.mkdir(parents=True)
+    for number in (1, 2, 11):
+        (former / f"R{number:04d}").write_text("2026-12-30\n")
+    assert create_run(layout, "STUDY-99", date(2027, 1, 12))[0] == "2027-01-12_R0012"
+    assert not former.exists()
+    assert create_run(layout, "STUDY-99", date(2027, 1, 12))[0] == "2027-01-12_R0013"
+    # A file that Secretum did not write is kept, and its folder with it.
+    former.mkdir()
+    (former / "R0050").touch()
+    (former / "notes.txt").touch()
+    assert create_run(layout, "STUDY-99", date(2027, 1, 12))[0] == "2027-01-12_R0051"
+    assert [p.name for p in former.iterdir()] == ["notes.txt"]
+
+
+@pytest.mark.req("FR-22")
+def test_a_counter_that_is_damaged_full_or_a_link_is_refused(tmp_path: Path) -> None:
+    layout = DataRootLayout(tmp_path / "Secretum")
+    ensure_private_dir(layout.root, "data root")
+    counter = layout.root / runs.COUNTER
+    for content, message in (("12", "damaged"), ("9999\n", "start a new data root")):
+        counter.write_text(content)
+        with pytest.raises(EnvironmentRefused, match=message):
+            create_run(layout, "STUDY-99", date(2027, 1, 12))
+        assert counter.read_text() == content
+    counter.unlink()
+    counter.symlink_to(tmp_path / "elsewhere")
+    with pytest.raises(EnvironmentRefused, match="cannot be opened"):
+        create_run(layout, "STUDY-99", date(2027, 1, 12))
+    assert not (tmp_path / "elsewhere").exists()
 
 
 @pytest.mark.req("FR-23")

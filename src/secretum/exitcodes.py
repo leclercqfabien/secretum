@@ -59,6 +59,9 @@ DESCRIPTIONS: dict[ExitStatus, str] = {
 UNSUPPORTED_FILE = "unsupported file format"
 FILE_RESTORED = "file restored, some codes to look at"
 STUDY_ONLY = "study created, document not processed"
+WINDOW_OPENED = "new study opened in the window, document not processed"
+"""Logged when Neutralise hands over to the window of Secretum.app (FR-85)."""
+
 SPECIFIC_DESCRIPTIONS = frozenset({UNSUPPORTED_FILE, FILE_RESTORED, STUDY_ONLY})
 """Shown and logged instead of the description of the status, where it would mislead:
 fixed text too, never data (SR-04)."""

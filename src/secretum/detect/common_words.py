@@ -16,7 +16,15 @@ import re
 
 from secretum.detect.normalise import normalise_term
 
-__all__ = ["TITLE_ARTICLES", "TITLE_WORDS", "after_title", "is_common_word", "only_titles"]
+__all__ = [
+    "TITLE_ARTICLES",
+    "TITLE_WORDS",
+    "after_title",
+    "heading_title",
+    "is_common_word",
+    "is_job",
+    "only_titles",
+]
 
 TITLE_WORDS = (
     "dr", "pr", "prof", "docteur", "professeur", "m", "mme", "mlle", "mr", "mrs", "ms",
@@ -36,19 +44,58 @@ _WORDS = frozenset(
     for word in (
         "audit", "centre", "centres", "champ", "champs", "critère", "critères", "list", "liste",
         "montant", "président", "présidente", "signature", "signatures", "téléphone",
-        "annex", "annexe", "appendix", "background", "biostatistician", "investigator",
+        "abbreviations", "annex", "annexe", "appendix", "background", "comité", "comités",
+        "committee", "committees", "concomitant", "example", "exemple", "glossary", "références",
+        "references", "résumé", "summary", "synopsis", "biostatistician", "investigator",
         "investigators", "item", "monitor", "participant", "participants", "patient",
         "patients", "sponsor", "visit", "visits",
     )
 )  # fmt: skip
 """Headings and form labels seen as false names or places on the test set."""
 
+_JOBS = frozenset(
+    normalise_term(word)
+    for word in (
+        "anaesthetist", "anesthésiste", "biologist", "biologiste", "biostatisticien",
+        "biostatisticienne", "biostatistician", "cardiologist", "cardiologue", "chirurgien",
+        "chirurgienne", "coordinateur", "coordinatrice", "coordinator", "coordonnateur",
+        "coordonnatrice", "dermatologist", "dermatologue", "diabetologist", "diabétologue",
+        "endocrinologist", "endocrinologue", "epidemiologist", "épidémiologiste",
+        "gastroenterologist", "gastroentérologue", "geriatrician", "gynaecologist",
+        "gynécologue", "gériatre", "haematologist", "hématologue", "hepatologist",
+        "hépatologue", "immunologist", "immunologiste", "infectiologue", "infirmier",
+        "infirmière", "internist", "interniste", "midwife", "nephrologist", "néphrologue",
+        "neurologist", "neurologue", "neurosurgeon", "nurse", "nutritionist", "obstetrician",
+        "obstétricien", "oncologist", "oncologue", "ophthalmologist", "ophtalmologue",
+        "orthopaedist", "orthopédiste", "paediatrician", "pédiatre", "pathologist",
+        "anatomopathologiste", "pharmacien", "pharmacienne", "pharmacist", "pharmacologist",
+        "pharmacologue", "physician", "physiotherapist", "kinésithérapeute", "pneumologue",
+        "psychiatre", "psychiatrist", "psychologist", "psychologue", "pulmonologist",
+        "radiologist", "radiologue", "rheumatologist", "rhumatologue", "sage-femme",
+        "statisticien", "statisticienne", "statistician", "stomatologue", "surgeon",
+        "toxicologist", "toxicologue", "urologist", "urologue", "virologist", "virologue",
+    )
+)  # fmt: skip
+"""Medical specialties and trades of a clinical study. A surname such as "Boulanger" is
+not on the list; after a courtesy title no word is set aside."""
+_JOB_QUALIFIERS = frozenset(
+    "chief clinical clinique clinician deputy general head hospitalier hospitaliere"
+    " interventional junior lead medical medicale paediatric principal research senior site"
+    " study trial".split()
+)
+
 _LABEL = re.compile(
     r"(?:annexe?|appendix|figure|item|section|table|tableau|visite?) "
-    r"(?:[A-Z]|\d{1,2}(?:\.\d{1,2})*)",
+    r"(?:[A-Z]|\d{1,2}(?:\.\d{1,2})*)|phases? (?:I|II|III|IV)[ab]?",
     re.IGNORECASE,
 )
-"""Label of a part of a document ("Annex B", "Table 3")."""
+"""Label of a part of a document ("Annex B", "Table 3") or phase of a study."""
+_PART = re.compile(
+    r"\s*(?:(?:annexe?|appendix|appendice|figure|item|section|table|tableau) "
+    r"(?:[IVX]{1,4}|[A-Z]|\d{1,2}(?:\.\d{1,2})*)\b(?:[ .:)–-]+|$)|\d{1,2}(?:\.\d{1,2})+\.? +)",
+    re.IGNORECASE,
+)
+"""Label or number that opens a heading ("Annex E. Committees", "6.7 Concomitant")."""
 _VISIT = re.compile(r"[SVJMDW](?!0\d\d)\d{1,3}")
 """Week, visit, day or month number (``S12``, ``V3``, ``J28``); ``S001`` has the usual
 shape of a subject number and is kept."""
@@ -75,6 +122,24 @@ def after_title(before: str) -> bool:
     return _TITLE_BEFORE.search(before) is not None
 
 
+def is_job(text: str) -> bool:
+    """True if *text* is only the name of a trade ("Urologist", "Lead statistician")."""
+    words = [normalise_term(word) for word in text.split()]
+    return any(word in _JOBS for word in words) and all(
+        word in _JOBS or word in _JOB_QUALIFIERS for word in words
+    )
+
+
+def heading_title(text: str, start: int, end: int) -> int | None:
+    """Where the title starts, if ``text[start:end]`` holds the first words of a heading
+    that a label or a number opens ("Annex B. Example"); None anywhere else."""
+    line = max(text.rfind(char, 0, start) for char in "\n\r") + 1
+    label = _PART.match(text, line)
+    if label is None or not start <= label.end() < end:
+        return None
+    return label.end()
+
+
 def is_common_word(text: str, start: int, end: int) -> bool:
     """True if ``text[start:end]`` is wholly a listed common word, used as such."""
     span = text[start:end]
@@ -85,5 +150,7 @@ def is_common_word(text: str, start: int, end: int) -> bool:
     if after_title(before):
         return False
     if normalise_term(span) in _WORDS or _VISIT.fullmatch(span) or _LABEL.fullmatch(span):
+        return True
+    if is_job(span):
         return True
     return _NUMERAL.fullmatch(span) is not None and _PHASE_BEFORE.search(before) is not None

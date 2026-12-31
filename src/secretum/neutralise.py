@@ -10,7 +10,7 @@ In batch 1 every detection is accepted; the review file comes in batch 2.
 """
 
 from collections import Counter
-from collections.abc import Iterable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass
 from pathlib import PurePath
 
@@ -20,6 +20,7 @@ from secretum.detect.patterns import CLINICAL_ACRONYMS, detect_initials_cell, de
 from secretum.detect.pipeline import DetectionResult, Detector, resolve_overlaps, yields_to_term
 from secretum.io.csvfile import CsvTable, parse_csv
 from secretum.io.docx import WordPackage
+from secretum.io.formats import FileFormat
 from secretum.io.ooxml import Unit
 from secretum.io.textfile import EncodedText, decode, encode
 from secretum.io.xlsx import ExcelPackage
@@ -33,6 +34,7 @@ from secretum.replace.engine import (
 from secretum.replace.mapping import CodeBook
 
 __all__ = [
+    "NEUTRALISERS",
     "NeutralisedFile",
     "TextUnit",
     "neutralise_csv",
@@ -285,3 +287,12 @@ def neutralise_xlsx(data: bytes, detector: Detector, book: CodeBook) -> Neutrali
     package = ExcelPackage(data)
     counts = _neutralise_package(package.units(), detector, book)
     return NeutralisedFile(package.to_bytes(), dict(counts), detector.participant_pattern_defined)
+
+
+NEUTRALISERS: dict[FileFormat, Callable[[bytes, Detector, CodeBook], NeutralisedFile]] = {
+    FileFormat.TEXT: neutralise_text,
+    FileFormat.MARKDOWN: neutralise_text,
+    FileFormat.CSV: neutralise_csv,
+    FileFormat.DOCX: neutralise_docx,
+    FileFormat.XLSX: neutralise_xlsx,
+}

@@ -24,9 +24,12 @@ from pathlib import Path
 
 from secretum.check import file_language
 from secretum.detect.lists import Allowlist, Denylist, parse_allowlist, parse_denylist
+from secretum.detect.normalise import normalise_term
 from secretum.detect.pipeline import Detector, NerBackend
+from secretum.io.document import document_texts
 from secretum.io.formats import identify
 from secretum.neutralise import neutralise_name
+from secretum.propose.document import propose_terms
 from secretum.replace.mapping import CodeBook
 from secretum.review import ReviewItem, review_items
 from tests.support.measure import Tally, count, fold, neutralise, output_texts, versions
@@ -64,6 +67,8 @@ CASES = (
     Case("calanque", "protocol-synopsis-en.docx", "304-NN-NNN"),
     Case("ortolan", "protocol-cip.docx", "301-NN-NNN"),
     Case("study99", "protocol-synopsis.docx", "202-NN-NNN"),
+    # Written apart from the rules, which were frozen before its first measurement.
+    Case("marjolaine", "protocol-ich-m11.docx", "305-NN-NNN"),
 )
 
 
@@ -107,6 +112,7 @@ def measure_new_study(
         ner=ner,
         french_places=french_places,
     ).for_language(language)
+    detector = detector.for_document(document_texts(data, identify(case.source)))
     book = CodeBook(denylist, record=True)
     output = neutralise(case.file, data, detector, book)
     texts = output_texts(neutralise_name(case.file, detector, book), output.data)
@@ -129,6 +135,49 @@ def measure_new_study(
         if not any(count(shown, [value]) or count(value, [shown]) for value in known):
             result.false_rows.append(item)
     return result
+
+
+@dataclass
+class Proposed:
+    """What the creation of the study proposes from the document (FR-84)."""
+
+    lines: int
+    ticked: int
+    terms: int
+    """Terms of the study denylist that the document holds."""
+    missed: list[str]
+    other_family: list[str]
+    unticked: list[str]
+
+
+def measure_proposal(case: Case, ner: NerBackend | None) -> Proposed:
+    file_format = identify(case.source)
+    data = case.source.read_bytes()
+    candidates = propose_terms([(data, file_format)], ner).candidates
+    text = "\n".join(item.text for item in document_texts(data, file_format))
+    forms = {normalise_term(form): item for item in candidates for form in item.forms}
+    entries = [e for e in case.lists()[0].entries if count(e.term, [text])]
+    found = {e.term: forms.get(normalise_term(e.term)) for e in entries}
+    return Proposed(
+        len(candidates),
+        sum(item.ticked for item in candidates),
+        len(entries),
+        [term for term, item in found.items() if item is None],
+        [e.term for e in entries if (c := found[e.term]) and c.category != e.category],
+        [term for term, item in found.items() if item is not None and not item.ticked],
+    )
+
+
+def render_proposals(results: dict[str, Proposed]) -> str:
+    lines = [
+        "| Document | Lines | Ticked | Terms of the list in the document | Missed"
+        " | In another family | Not ticked |",
+        "| --- | --- | --- | --- | --- | --- | --- |",
+    ]
+    for name, r in results.items():
+        named = (", ".join(terms) or "none" for terms in (r.missed, r.other_family, r.unticked))
+        lines.append(f"| {name} | {r.lines} | {r.ticked} | {r.terms} | {' | '.join(named)} |")
+    return "\n".join(lines) + "\n"
 
 
 def render(results: dict[str, Result], environment: dict[str, str]) -> str:
@@ -167,4 +216,7 @@ def measure_all(ner: NerBackend | None) -> dict[str, Result]:
 if __name__ == "__main__":
     from secretum.detect.presidio import PresidioNer
 
-    sys.stdout.write(render(measure_all(PresidioNer()), versions()))
+    model = PresidioNer()
+    proposals = {f"{c.study}/{c.file}": measure_proposal(c, model) for c in CASES}
+    sys.stdout.write(render_proposals(proposals) + "\n")
+    sys.stdout.write(render(measure_all(model), versions()))

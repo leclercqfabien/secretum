@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: EUPL-1.2
 // Copyright (c) Fabien Leclercq
 //
-// Secretum.app: installs, updates and removes Secretum without the Terminal (TR-02).
-// Interface only: every action is done by engine.sh, in the resources of the application.
+// Secretum.app: installs, updates and removes Secretum without the Terminal (TR-02), and
+// shows the studies (Studies.swift). Interface only: the installation is done by engine.sh,
+// in the resources of the application, and the rest by the command installed (Engine.swift).
 
 import AppKit
 import SwiftUI
@@ -11,41 +12,6 @@ let french = Locale.preferredLanguages.first?.lowercased().hasPrefix("fr") ?? fa
 
 /// The text in the language of the Mac: French, otherwise English (FR-76).
 func tr(_ english: String, _ inFrench: String) -> String { french ? inFrench : english }
-
-/// The home folder: the one of the environment, as for scripts/install.sh.
-let home = ProcessInfo.processInfo.environment["HOME"] ?? NSHomeDirectory()
-
-/// Runs a program with a minimal environment; its exit status and what it wrote.
-func run(_ program: String, _ arguments: [String]) -> (status: Int32, output: String, error: String) {
-    let process = Process()
-    process.executableURL = URL(fileURLWithPath: program)
-    process.arguments = arguments
-    process.environment = [
-        "HOME": home,
-        "PATH": "/usr/bin:/bin:/usr/sbin:/sbin",
-        "TMPDIR": NSTemporaryDirectory(),
-        "LANG": french ? "fr_FR.UTF-8" : "en_GB.UTF-8",
-    ]
-    process.standardInput = FileHandle.nullDevice
-    let output = Pipe(), error = Pipe()
-    process.standardOutput = output
-    process.standardError = error
-    do { try process.run() } catch { return (-1, "", error.localizedDescription) }
-    // Both pipes are read together: a full pipe would stop the program.
-    var errorData = Data()
-    let group = DispatchGroup()
-    DispatchQueue.global().async(group: group) {
-        errorData = error.fileHandleForReading.readDataToEndOfFile()
-    }
-    let outputData = output.fileHandleForReading.readDataToEndOfFile()
-    group.wait()
-    process.waitUntilExit()
-    return (
-        process.terminationStatus,
-        String(decoding: outputData, as: UTF8.self),
-        String(decoding: errorData, as: UTF8.self)
-    )
-}
 
 @MainActor
 final class Installer: ObservableObject {
@@ -73,7 +39,13 @@ final class Installer: ObservableObject {
         present = FileManager.default.fileExists(
             atPath: home + "/Library/Services/Secretum – Neutralise.workflow")
         configured = FileManager.default.fileExists(atPath: home + "/.config/secretum/config.toml")
-        fileVaultOff = run("/usr/bin/fdesetup", ["status"]).output.contains("FileVault is Off")
+        // Never on the main thread: waiting for a program there runs the event loop, in the
+        // middle of the update of the view that creates this object.
+        Task.detached {
+            let status = String(
+                decoding: run("/usr/bin/fdesetup", ["status"]).output, as: UTF8.self)
+            await MainActor.run { self.fileVaultOff = status.contains("FileVault is Off") }
+        }
     }
 
     func chooseFolder() {
@@ -113,7 +85,7 @@ final class Installer: ObservableObject {
                 self.setBusy(false)
                 self.refresh()
                 if result.status == 0 { self.keepFolders = self.configured }
-                let details = (result.output + "\n" + result.error)
+                let details = (String(decoding: result.output, as: UTF8.self) + "\n" + result.error)
                     .replacingOccurrences(of: "secretum install: ", with: "")
                     // The window has no script to run again: it has a Back button.
                     .replacingOccurrences(of: "then run this script again", with: "then try again")
@@ -134,8 +106,10 @@ extension Installer {
     }
 }
 
-struct ContentView: View {
+struct InstallerView: View {
     @StateObject private var installer = Installer()
+    /// Back to the studies, once Secretum is installed.
+    let close: () -> Void
     @State private var confirmsRemoval = false
 
     var body: some View {
@@ -149,7 +123,7 @@ struct ContentView: View {
             }
         }
         .padding(28)
-        .frame(width: 540, height: 400, alignment: .topLeading)
+        .frame(width: 540, height: 420, alignment: .topLeading)
     }
 
     private func title(_ text: String) -> some View { Text(text).font(.title.bold()) }
@@ -190,6 +164,9 @@ struct ContentView: View {
                 Button(tr("Uninstall…", "Désinstaller…")) { confirmsRemoval = true }
             }
             Spacer()
+            if installer.present {
+                Button(tr("My studies", "Mes études")) { close() }.keyboardShortcut(.cancelAction)
+            }
             Button(installer.present ? tr("Update", "Mettre à jour") : tr("Install", "Installer")) {
                 installer.install()
             }
@@ -213,11 +190,14 @@ struct ContentView: View {
         title(tr("Secretum is installed", "Secretum est installé"))
         Text(tr("In the Finder, right click on a document, then choose Quick Actions > Secretum – Neutralise.",
                 "Dans le Finder, faites un clic droit sur un document, puis choisissez Actions rapides > Secretum – Neutralise."))
-        Text(tr("Keep this application to update or uninstall Secretum.",
-                "Gardez cette application pour mettre à jour ou désinstaller Secretum."))
-            .foregroundStyle(.secondary)
+        Text(tr("Start with your first study: Secretum looks for the terms to protect in its documents.",
+                "Commencez par votre première étude : Secretum cherche dans ses documents les termes à protéger."))
         Spacer()
-        quit
+        HStack {
+            Spacer()
+            Button(tr("Open my studies", "Ouvrir mes études")) { close() }
+                .keyboardShortcut(.defaultAction)
+        }
     }
 
     @ViewBuilder private var removed: some View {
@@ -252,6 +232,16 @@ struct ContentView: View {
 
 @MainActor
 final class Delegate: NSObject, NSApplicationDelegate {
+    /// A program that stops before it has read its request must not stop the application.
+    func applicationWillFinishLaunching(_ notification: Notification) {
+        signal(SIGPIPE, SIG_IGN)
+    }
+
+    /// Documents opened with Secretum.app: "New study…" in the Finder (FR-79).
+    func application(_ application: NSApplication, open urls: [URL]) {
+        StudyModel.shared.open(urls.filter(\.isFileURL))
+    }
+
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
         !Installer.busy
     }
@@ -273,7 +263,25 @@ struct SecretumApp: App {
     @NSApplicationDelegateAdaptor(Delegate.self) private var delegate
 
     var body: some Scene {
-        Window("Secretum", id: "main") { ContentView() }
-            .windowResizability(.contentSize)
+        Window("Secretum", id: "main") { MainView() }
+            .windowResizability(.contentMinSize)
+            .defaultSize(width: 900, height: 620)
+    }
+}
+
+/// The studies, or the installation when Secretum is not there or is being updated.
+struct MainView: View {
+    @ObservedObject private var model = StudyModel.shared
+
+    var body: some View {
+        Group {
+            if model.installs {
+                InstallerView { model.start() }
+            } else {
+                StudiesView(model: model)
+            }
+        }
+        .frame(minWidth: 780, minHeight: 520)
+        .onAppear { model.start() }
     }
 }

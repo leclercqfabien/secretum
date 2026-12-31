@@ -239,6 +239,7 @@ IA/
 !tests/fixtures/study99/**
 !tests/fixtures/ortolan/**
 !tests/fixtures/calanque/**
+!tests/fixtures/marjolaine/**
 
 # Mutation testing work folder (mutmut)
 mutants/

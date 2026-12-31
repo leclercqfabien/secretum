@@ -18,17 +18,29 @@
 import copy
 import re
 from collections.abc import Collection, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Protocol
 
 from secretum.detect.common_words import (
     TITLE_ARTICLES,
     TITLE_WORDS,
+    heading_title,
     is_common_word,
     only_titles,
 )
-from secretum.detect.countries import is_country
-from secretum.detect.french_places import detect_french_places
+from secretum.detect.countries import without_countries
+from secretum.detect.french_places import HOSPITAL_METHOD, TOWN_METHOD, detect_french_places
+from secretum.detect.labels import (
+    LABEL_METHOD,
+    SHORT_LABEL_METHOD,
+    DocumentText,
+    LabelledTerm,
+    all_usual,
+    beside_hospital,
+    detect_establishments,
+    labelled_terms,
+    lower_case_words,
+)
 from secretum.detect.lists import Allowlist, Denylist
 from secretum.detect.matching import (
     ACCEPTED_METHOD,
@@ -116,10 +128,24 @@ def yield_to_denylist(
     return kept, aside
 
 
-def _priority(detection: Detection) -> tuple[int, int, int, str]:
+ALWAYS_KEPT = (
+    "Declaration of Helsinki",
+    "Helsinki Declaration",
+    "Déclaration d'Helsinki",
+    "Déclaration de Helsinki",
+)
+"""Names of public texts, in clear text in every study as if they were in its allowlist
+(FR-05). "Helsinki" alone is still a town."""
+
+
+def _priority(detection: Detection) -> tuple[int, int, bool, int, str]:
+    """The longest first, then a denylist term; a rule or a list knows better than the
+    model what a span is ("Hôpital Saint-Aurèle": a site, not a place)."""
     return (
         -(detection.end - detection.start),
         0 if detection.from_denylist else 1,
+        # An accepted value is no better placed than the model that found it.
+        detection.method.startswith(("presidio:", ACCEPTED_METHOD)),
         detection.start,
         detection.method,
     )
@@ -174,6 +200,23 @@ def resolve_overlaps(
     )
 
 
+def named_places(
+    text: str, found: Sequence[Detection], usual: frozenset[str] = frozenset()
+) -> list[Detection]:
+    """Establishments named by a usual word (FR-83). When one holds a hospital of the
+    French list, the hospital stays certain and the words beside it need a decision."""
+    hospitals = [(d.start, d.end) for d in found if d.method == HOSPITAL_METHOD]
+    places: list[Detection] = []
+    for place in detect_establishments(text):
+        held = [h for h in hospitals if place.start <= h[0] and h[1] <= place.end]
+        if held:
+            start, end = max(held, key=lambda h: h[1] - h[0])
+            places += beside_hospital(text, place, start, end, usual)
+        else:
+            places.append(place)
+    return places
+
+
 class Detector:
     """Everything needed to detect values in the texts of one run."""
 
@@ -200,7 +243,7 @@ class Detector:
         in the review file.
         """
         self.denylist = denylist
-        self.allowlist = allowlist
+        self.allowlist = replace(allowlist, terms=(*allowlist.terms, *ALWAYS_KEPT))
         self.participant: re.Pattern[str] | None = (
             participant_regex(participant_pattern) if participant_pattern else None
         )
@@ -214,6 +257,21 @@ class Detector:
             (value, index) for index, (value, _) in enumerate(self.accepted)
         )
         self._ner_cache: dict[str, list[Detection]] = {}
+        self.labelled: tuple[LabelledTerm, ...] = ()
+        self._labelled = TermMatcher(())
+        self._usual: frozenset[str] = frozenset()
+
+    def for_document(self, texts: Sequence[DocumentText]) -> "Detector":
+        """A copy of this detector that has read the whole document once (FR-83, FR-74).
+
+        It looks everywhere for the terms that the labels of the document point to,
+        and knows the words that the document writes in lower case.
+        """
+        other = copy.copy(self)
+        other._usual = lower_case_words(item.text for item in texts)
+        other.labelled = labelled_terms(texts, other._usual)
+        other._labelled = TermMatcher((t.term, i) for i, t in enumerate(other.labelled))
+        return other
 
     def with_accepted(self, accepted: Sequence[tuple[str, str]]) -> "Detector":
         """A copy of this detector that also finds *accepted* values everywhere.
@@ -241,10 +299,16 @@ class Detector:
         if cached is None:
             found = [d for d in ner.detect(text) if not is_common_word(text, d.start, d.end)]
             persons = [(d.start, d.end) for d in found if d.category == "PERSON"]
+            towns = detect_french_places(text) if self.french_places else []
+            places = [(d.start, d.end) for d in towns if d.method in (TOWN_METHOD, HOSPITAL_METHOD)]
             cached = self._ner_cache[text] = [
-                d
+                replace(d, start=start, end=end)
                 for d in found
-                if d.category != "LOCATION" or not is_country(text, d.start, d.end, persons)
+                for start, end in (
+                    without_countries(text, d.start, d.end, persons, places)
+                    if d.category == "LOCATION"
+                    else [(d.start, d.end)]
+                )
             ]
         return list(cached)
 
@@ -271,6 +335,27 @@ class Detector:
             if not d.method.startswith("list:french-")
             or not any(r.start <= d.start and d.end <= r.end for r in refused)
         ]
+
+    def _without_heading(self, text: str, detection: Detection) -> Detection | None:
+        """*detection* without the label of a heading, None if the title is made of usual
+        words ("Annex B. Example"); a name after a label is kept ("Annex B. Jane Roe")."""
+        title = heading_title(text, detection.start, detection.end)
+        if title is None:
+            return detection
+        rest = text[title : detection.end]
+        if all_usual(rest, self._usual) or is_common_word(text, title, detection.end):
+            return None
+        return replace(detection, start=max(title, detection.start))
+
+    def _detect_labelled(self, text: str) -> list[Detection]:
+        found: list[Detection] = []
+        for start, end, key in self._labelled.find(normalise(text)):
+            term = self.labelled[key]
+            # A single word may also be a usual one: with a capital letter only.
+            if not term.short or not text[start].islower():
+                method = SHORT_LABEL_METHOD if term.short else LABEL_METHOD
+                found.append(Detection(start, end, term.category, method))
+        return found
 
     def _detect_added(self, text: str) -> list[Detection]:
         return [
@@ -300,7 +385,11 @@ class Detector:
         if names and self.french_places:
             found += detect_french_places(text)
         if names and self.ner is not None:
-            found += self._ner(self.ner, text)
+            read = [self._without_heading(text, d) for d in self._ner(self.ner, text)]
+            found += [d for d in read if d is not None]
+        if names:
+            found += named_places(text, found, self._usual)
+            found += self._detect_labelled(text)
         # A value accepted in the review file is replaced at every occurrence, not
         # only where it was detected; the allowlist still applies (FR-05, FR-40).
         found += self._detect_accepted(text)

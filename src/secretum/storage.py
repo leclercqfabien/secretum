@@ -15,6 +15,7 @@ the folder is skipped; the file itself is always flushed.
 
 import errno
 import os
+import sys
 import tempfile
 from pathlib import Path
 
@@ -22,6 +23,7 @@ __all__ = [
     "InsideForbiddenFolder",
     "atomic_write_bytes",
     "is_inside",
+    "lock_file",
     "make_private_dirs",
     "sync_dir",
     "write_new_bytes",
@@ -43,6 +45,18 @@ def sync_dir(path: Path) -> None:
         os.fsync(fd)
     finally:
         os.close(fd)
+
+
+def lock_file(fd: int) -> None:
+    """Wait for, then hold, the exclusive lock of an open file until it is closed."""
+    if sys.platform == "win32":  # pragma: no cover - port planned (TR-04)
+        import msvcrt
+
+        msvcrt.locking(fd, msvcrt.LK_LOCK, 1)
+    else:
+        import fcntl
+
+        fcntl.flock(fd, fcntl.LOCK_EX)
 
 
 def atomic_write_bytes(path: Path, data: bytes, mode: int = 0o600) -> None:

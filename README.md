@@ -8,7 +8,7 @@ Secretum is a local tool for macOS. It **neutralises** sponsor-confidential cont
 
 - **Local only.** No outbound network access at run time, no telemetry, no automatic updates.
 - **The model never decides.** Models may suggest terms; replacement, restore and checks are deterministic code, and every denylist term is validated by a person.
-- **Original values stay in the data folder.** Original values never appear in logs, reports or error messages. Mapping tables and lists are confidential documents, kept outside the repository and protected by FileVault and folder permissions.
+- **Original values stay in the data folder.** Original values never appear in logs, reports or error messages. Mapping tables and denylists are confidential documents, kept outside the repository and protected by FileVault and folder permissions.
 - **Pseudonymisation, not anonymisation.** Secretum is reversible by design and does not claim to anonymise data.
 
 ## Notice of use

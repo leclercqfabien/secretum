@@ -54,6 +54,8 @@ class FakeDialogs:
         self.can_show = True
         self.revealed: list[Path] = []
         self.events: list[str] = []
+        self.has_window = False
+        self.opened: list[Path] = []
 
     def confirm(self, title: str, text: str) -> bool:
         self.shown.append(text)
@@ -76,6 +78,10 @@ class FakeDialogs:
     def reveal(self, path: Path) -> None:
         self.revealed.append(path)
         self.events.append("revealed")
+
+    def open_window(self, document: Path) -> bool:
+        self.opened.append(document)
+        return self.has_window
 
 
 def _finder(

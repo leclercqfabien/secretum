@@ -10,9 +10,23 @@ import pytest
 
 from secretum.detect.presidio import PresidioNer
 from tests.support.measure import IDENTIFIER_CATEGORIES
-from tests.support.new_study import CASES, Case, Result, measure_new_study, render
+from tests.support.new_study import (
+    CASES,
+    Case,
+    Result,
+    measure_new_study,
+    measure_proposal,
+    render,
+    render_proposals,
+)
 
 NAMES_AND_DATES = ("PERSON", "INVESTIGATOR", "LOCATION", "DATE")
+
+OUTSIDE_FR_01 = {
+    "marjolaine": {"030 23125 736", "07700 900 264", "07700 900 831", "2018", "5004", "8210"}
+}
+"""National telephone numbers and postcodes of other countries: outside the criterion of
+the VMP during the beta (DEV-2026-008, decision of 30/12/2026)."""
 
 
 @pytest.fixture(scope="module")
@@ -35,7 +49,14 @@ def test_names_and_dates_of_a_new_study_reach_the_v10_threshold(
     for category in NAMES_AND_DATES:
         assert category in result.categories
     assert result.rate(NAMES_AND_DATES) >= 0.90
-    assert result.rate(IDENTIFIER_CATEGORIES) == 1.0
+
+
+@pytest.mark.req("TR-17")
+@pytest.mark.req("FR-01")
+def test_known_formats_of_a_new_study_are_all_found(measured: tuple[Case, Result]) -> None:
+    case, result = measured
+    missed = {value for category, value, *_ in result.misses if category in IDENTIFIER_CATEGORIES}
+    assert missed == OUTSIDE_FR_01.get(case.study, set())
 
 
 @pytest.mark.req("TR-17")
@@ -53,3 +74,15 @@ def test_the_measurement_is_rendered(measured: tuple[Case, Result]) -> None:
     case, result = measured
     report = render({case.study: result}, {"Python": "3"})
     assert f"| {case.study} | {result.language} | {len(result.items)} |" in report
+
+
+@pytest.mark.req("FR-84")
+@pytest.mark.req("TR-17")
+@pytest.mark.parametrize("case", CASES, ids=lambda case: case.study)
+def test_the_terms_of_the_study_are_proposed(case: Case, ner: PresidioNer) -> None:
+    result = measure_proposal(case, ner)
+    # First measurement of MARJOLAINE, rules frozen before (report of 30/12/2026).
+    known = {"marjolaine": ["Quillmere Clinical Research", "Hartsmoor Logistics", "Osbert May"]}
+    assert result.missed == known.get(case.study, []), render_proposals({case.study: result})
+    # A list that a person can read: not much longer than the terms to find.
+    assert result.lines <= 3 * result.terms, render_proposals({case.study: result})

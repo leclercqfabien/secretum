@@ -1,6 +1,6 @@
 # Detection
 
-Secretum v1.0 detects values in "light mode": denylists, its own regular expressions, a list of French towns and hospitals, and Presidio with the French and English spaCy models. It needs no PyTorch, no eds-pseudo and no Hugging Face account (FR-04). Detection gives the same result every time for the same file, lists and configuration (FR-08).
+Secretum v1.0 detects values in "light mode": denylists, its own regular expressions, a list of French towns and hospitals, the labels of the document, and Presidio with the French and English spaCy models. It needs no PyTorch, no eds-pseudo and no Hugging Face account (FR-04). Detection gives the same result every time for the same file, lists and configuration (FR-08).
 
 ## What is detected
 
@@ -19,8 +19,9 @@ Secretum v1.0 detects values in "light mode": denylists, its own regular express
 | Pattern | `INITIALS` | Initials next to a participant number on the same line or in the next CSV cell, or in a table column headed "Initiales" or "Initials" (FR-69). Common clinical acronyms (`RAS`, `EIG`, `ECG`, `SAE`, `IRM`…) and the start of a longer word in capitals are not taken as initials |
 | Presidio | `PERSON`, `LOCATION` | Person and place names found by the spaCy model of the language of the document, line by line |
 | List | `LOCATION`, `SITE` | French towns that have a hospital, and French hospitals ([below](#french-towns-and-hospitals-fr-82)) |
+| Rule | `SITE`, `SPONSOR`, `CRO`, `VENDOR`, `PERSON` | Establishments, organisations and persons that the document names itself ([below](#names-given-by-the-document-fr-83)) |
 
-Each detection records its category, its method (`denylist`, `pattern:<name>`, `list:<name>`, `presidio:<entity>`) and its position (FR-07).
+Each detection records its category, its method (`denylist`, `pattern:<name>`, `list:<name>`, `rule:<name>`, `presidio:<entity>`) and its position (FR-07).
 
 ## French or English (FR-04)
 
@@ -35,7 +36,7 @@ For a study with sites in France, Secretum looks for the towns that have a hospi
 - a town, written with a capital letter: "Rennes", "RENNES", "La Rochelle", "du Mans"; not after a title ("Dr Laval" is a person);
 - a hospital, with a word such as "CHU", "Hôpital" or "Clinique" before a town or a known name ("CHU de Rennes", "Hôpital Pontchaillou"), or "Hospital" after a town ("Rennes University Hospital").
 
-A town whose name is also a common word, a first name, a common surname or an acronym ("Tours", "Vienne", "Nancy", "Beaumont", "Gap") is proposed too, but you must [decide](review-file.md): in "Change from baseline", it is not a town. If you accept it, only the places where it has a capital letter are replaced.
+A town whose name is also a common word, a first name, a common surname or an acronym ("Tours", "Vienne", "Nancy", "Beaumont", "Gap") is proposed too, but you must [decide](review-file.md): in "le sens de la rotation", "sens" is not a town. If you accept it, only the places where it has a capital letter are replaced.
 
 Not every hospital is in the register under its usual name: put your sites in the study denylist, which gives each one its own code. To leave a town or a hospital in clear text in every document of the study, add it to the [allowlist](lists.md).
 
@@ -47,20 +48,34 @@ sites_in_france = false
 
 Without this line, they are used. The run report says it.
 
+## Names given by the document (FR-83)
+
+A small company or a site abroad is on no list. Secretum reads what the document says of it, in French and in English:
+
+- an establishment, with a word such as "Centre hospitalier", "Clinique", "Institut", "Hospital" or "Infirmary" and a name with capital letters: "Institut pelvien de Valcourt", "Thornwick Infirmary". Beside a hospital of the list above, the words that follow are proposed apart: in "CHU de Rennes Montclair", "CHU de Rennes" is replaced and "Montclair" needs a decision;
+- the value beside a label in a table, below a column header, or after a label on a line ("Promoteur : …"): sponsor, CRO, central laboratory, supplier, site, centre investigateur, investigator, coordonnateur, project manager…; or after a phrase ("sponsored by …");
+- for a company, its shorter names: "Castelrive Clinical Research" also gives "Castelrive".
+
+These terms are then looked for in the whole file. You must [decide](review-file.md) on each one: Secretum only knows where it stands. A name of a single word is replaced only where it has a capital letter. To give a term its own code in every document of the study, add it to the study [denylist](lists.md): Secretum never does it for you.
+
 ## Words that are not proposed (FR-74)
 
 The language model takes some headings and labels for names or places. Secretum does not propose them when they stand alone:
 
 - `Audit`, `Centre(s)`, `Champ(s)`, `Critère(s)`, `List(e)`, `Montant`, `Président(e)`, `Signature(s)`, `Téléphone`;
-- visit numbers (`S12`, `V3`, `J28`), a phase numeral after "phase" ("phase II") and courtesy titles alone (`Dr`, `Monsieur`), but not `S001`, which may be a subject number, nor `Mme Le`, which may be a name;
+- visit numbers (`S12`, `V3`, `J28`), a phase ("Phase III", or "II" after "phase") and courtesy titles alone (`Dr`, `Monsieur`), but not `S001`, which may be a subject number, nor `Mme Le`, which may be a name;
 - the label of a part of the document (`Annex B`, `Table 3`), and English headings alone: `Annex`, `Appendix`, `Background`, `Biostatistician`, `Investigator(s)`, `Item`, `Monitor`, `Participant(s)`, `Patient(s)`, `Sponsor`, `Visit(s)`;
+- English and French headings and job titles alone: `Summary`, `Résumé`, `Committees`, `Comité(s)`, `Example`, `Exemple`, `Concomitant`, `Glossary`, `Abbreviations`, `References`, `Synopsis`; `Urologist`, `Cardiologue`, `Lead statistician` (medical specialties and trades of a study);
+- the title of a numbered heading or of an annex, when its words are also written in lower case in the document ("Annex B. Example"). In "Annex B. Jane Roe", only the name is proposed;
 - the names that Word gives to its own styles (`Quote Char`, `Strong`). Styles named by a user are still read.
+
+The "Declaration of Helsinki" ("Déclaration d'Helsinki") also stays in clear text in every study, as if it were in your allowlist (FR-05). "Helsinki" alone is still proposed as a town.
 
 After a courtesy title, the word is still proposed: "M. Champ" may be a person. A denylist term is always replaced, even if it is one of these words. If someone in your study bears one of these names, add it to the study denylist.
 
 ## Countries (FR-77)
 
-Country names, in French or in English ("France", "États-Unis", "UK"), are not proposed as places. Cities, regions and addresses still are; a place that holds more than the country ("Lyon, France") is proposed whole.
+Country names, in French or in English ("France", "États-Unis", "UK"), are not proposed as places. They tell the reader the context, so they stay in clear text, also at the end of a longer place: in "Lyon, France", only "Lyon" is replaced. A country is not proposed as a term of a new study either. Cities, regions and addresses still are.
 
 A country name that may be the name of a person is still proposed: after a title ("Mme France"), just before or after a word with a capital letter ("France Martin", "MARTIN France"), after a surname in capitals and a comma ("MARTIN, France"), after a label ("Prénom : France"), or beside a name. After a surname in small letters and a comma ("Martin, France"), it is not, because a city is written the same way ("Lyon, France"): look at the names of your document. Chad, Dominique, Georgia, Jordan and Maurice are always proposed, because they are above all first names. To replace a country in a study, add it to the study denylist, which always wins.
 
@@ -82,8 +97,8 @@ When two detections overlap, the longest wins; at equal length, the denylist win
 
 ## Known limitations
 
-- Postal addresses are recognised in the French form only: "17 Fennel Street" is not detected, and neither is a British postcode. Add such an address in the review.
-- The names of the sponsor, the product, the study and its service providers have no form that can be recognised: only the denylist finds them.
+- Postal addresses are recognised in the French form only: "17 Fennel Street" is not detected, and neither is a postcode of another country. A foreign telephone number is detected with its international prefix (`+44`, `+49`), not in its national form. Add them in the review (DEV-2026-008).
+- The names of the product and of the study have no form that can be recognised: only the denylist finds them. The sponsor, the service providers and the sites are found only where a label or a usual word names them.
 - Outside name columns, Presidio misses some names (names in capitals, first names alone) and finds some false names (medical eponyms, acronyms). The allowlist and the human review (batch 2) correct them.
 - A year alone ("en 2027") and ages are not detected in v1.0 (ages: FR-09, v1.1).
 - A 9-digit number with a valid Luhn key is reported as a SIREN number even when it is something else: Secretum prefers to replace too much.

@@ -19,7 +19,7 @@ Before replacement, Secretum searches the source for strings shaped like codes (
 
 ## Runs and mapping tables (FR-22, SR-01)
 
-Each processing of a file is a run, with an ID such as `2027-01-12_R0001` (date, then a number that is unique across all studies of the data root). Each number is reserved once in the data root's `run-numbers/` folder and is never given again, even after the run is purged. After run number 9999 the data root is full: archive it and start a new data root. Its folder is `<STUDY>/runs/<run ID>/`, with mode 0700. It holds:
+Each processing of a file is a run, with an ID such as `2027-01-12_R0001` (date, then a number that is unique across all studies of the data root). A number is never given again, even after the run is purged: the highest one is kept in the hidden file `.last-run` of the data root. The folder `run-numbers/` of the earlier versions is taken over at the first run, then removed. After run number 9999 the data root is full: archive it and start a new data root. Its folder is `<STUDY>/runs/<run ID>/`, with mode 0700. It holds:
 
 | File | Content | Original values |
 | --- | --- | --- |

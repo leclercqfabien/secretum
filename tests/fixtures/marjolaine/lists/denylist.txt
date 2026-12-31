@@ -1,0 +1,40 @@
+# Denylist of the MARJOLAINE study (Dravenholt Biopharma, DVH-417-305). All names are invented for testing.
+# Format: term ; category ; code ; variant | variant.
+# Any resemblance to a real organisation, product or person is coincidental.
+Dravenholt Biopharma ; SPONSOR ; {SPONSOR_0005} ; Dravenholt Biopharma A/S | Dravenholt
+Quillmere Clinical Research ; CRO ; {CRO_0002} ; Quillmere Clinical Research Ltd | Quillmere
+Ostervliet Bioanalysis ; VENDOR ; {VENDOR_0003} ; Ostervliet Bioanalysis B.V. | Ostervliet
+Rondelvane ; VENDOR ; {VENDOR_0004}
+Hartsmoor Logistics ; VENDOR ; {VENDOR_0005} ; Hartsmoor
+DVH-417 ; PRODUCT ; {PRODUCT_0011} ; DVH 417
+talorsetide ; PRODUCT ; {PRODUCT_0012}
+OLVIPEN ; PRODUCT ; {PRODUCT_0013}
+DVH-417-305 ; STUDY ; {STUDY_0020}
+MARJOLAINE ; STUDY ; {STUDY_0021}
+2027-511862-40-00 ; STUDY ; {STUDY_0022}
+NCT99041327 ; STUDY ; {STUDY_0023}
+DVH-417-101 ; STUDY ; {STUDY_0024}
+DVH-417-201 ; STUDY ; {STUDY_0025}
+ROMARIN ; STUDY ; {STUDY_0026}
+DVH-417-306 ; STUDY ; {STUDY_0027}
+SARRIETTE ; STUDY ; {STUDY_0028}
+Centre hospitalier Sainte-Aubierge ; SITE ; {SITE_21} ; CH Sainte-Aubierge
+Hôpital de la Combe-aux-Moines ; SITE ; {SITE_22}
+Clinique rhumatologique du Vieux-Moulinet ; SITE ; {SITE_23}
+Institut de rhumatologie Valmorin ; SITE ; {SITE_24}
+Clinique universitaire Saint-Ghislebert ; SITE ; {SITE_25}
+Klinikum Wiesenbrück ; SITE ; {SITE_26}
+Hospital Virgen de la Almedilla ; SITE ; {SITE_27}
+Marrowfield General Hospital ; SITE ; {SITE_28}
+Apolline Versepuech ; INVESTIGATOR ; {INVESTIGATOR_27} ; Prof. Versepuech | Versepuech A
+Corentin Malaterne ; INVESTIGATOR ; {INVESTIGATOR_28} ; Dr Malaterne
+Ghislain Torchebeuf ; INVESTIGATOR ; {INVESTIGATOR_29} ; Dr Torchebeuf
+Maialen Etcheverrigaray ; INVESTIGATOR ; {INVESTIGATOR_30} ; Dr Etcheverrigaray
+Hermeline Rivière ; INVESTIGATOR ; {INVESTIGATOR_31} ; Dr Rivière
+Rayan Oukhemanou ; INVESTIGATOR ; {INVESTIGATOR_32} ; Dr Oukhemanou
+Wivine Delforterie ; INVESTIGATOR ; {INVESTIGATOR_33} ; Dr Delforterie
+Reinhild Autenrieder ; INVESTIGATOR ; {INVESTIGATOR_34} ; Prof. Autenrieder
+Matthias Sonnleitner-Voss ; INVESTIGATOR ; {INVESTIGATOR_35} ; Dr Sonnleitner-Voss
+Nuria Barrientos-Olmeda ; INVESTIGATOR ; {INVESTIGATOR_36} ; Dr Barrientos-Olmeda
+Thelonia Baker ; INVESTIGATOR ; {INVESTIGATOR_37} ; Dr Baker
+Osbert May ; INVESTIGATOR ; {INVESTIGATOR_38} ; Dr May

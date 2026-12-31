@@ -98,6 +98,9 @@ class Unit:
     apply: Callable[[Sequence[Span]], None] = field(repr=False)
     column: str | None = None
     label: str | None = None
+    beside: str | None = None
+    """In a Word table of two columns, the text of the first cell of the row, also when
+    a marked header row stands above (FR-83)."""
     raw: "Unit | None" = field(default=None, repr=False)
     """For a path view, the unit with the text as stored (restore writes there)."""
     names: bool = True

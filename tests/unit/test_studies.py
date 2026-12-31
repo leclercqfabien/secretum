@@ -201,7 +201,9 @@ def test_an_answer_without_a_format_is_never_a_format(layout: DataRootLayout, an
 
 
 @pytest.mark.req("FR-79")
-@pytest.mark.parametrize("answer", ["N/A", "aucun", "None", "Orvance | n/a", "-", ".", "a ; -"])
+@pytest.mark.parametrize(
+    "answer", ["N/A", "aucun", "Aucun.", "n.a.", "None", "Orvance | n/a", "-", ".", "a ; -"]
+)
 def test_an_answer_without_a_term_is_never_a_term(layout: DataRootLayout, answer: str) -> None:
     asked: list[str] = []
     draft = ask_study(layout, _answering(["STUDY-77", "", answer, *[""] * 5], asked))

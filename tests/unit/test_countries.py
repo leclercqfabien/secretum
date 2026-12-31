@@ -81,12 +81,36 @@ def test_a_country_is_not_proposed_as_a_place(text: str, span: str) -> None:
         ("Jordan est venu", "Jordan"),
         ("Maurice est venu", "Maurice"),
         ("né en Île-de-France", "Île-de-France"),  # a region
-        ("né à Lyon, France", "Lyon, France"),  # not the whole span
+        ("MARTIN, France, infirmière", "MARTIN, France"),
         ("né à Toulouse", "Toulouse"),
     ],
 )
 def test_names_cities_and_regions_are_still_proposed(text: str, span: str) -> None:
     assert _found(text, (span, "LOCATION")) == [span]
+
+
+@pytest.mark.req("FR-77")
+@pytest.mark.parametrize(
+    ("text", "span", "left"),
+    [
+        ("né à Lyon, France", "Lyon, France", ["Lyon"]),
+        ("à Lyon (France).", "Lyon (France", ["Lyon"]),
+        ("in Rouen, France, and Ghent, Belgium", "Rouen, France, and Ghent, Belgium",
+         ["Rouen", "and Ghent"]),
+        ("in Ghent / Belgium", "Ghent / Belgium", ["Ghent"]),
+        ("in France, Belgium and Spain", "France, Belgium", []),
+        ("in St. Gallen, Switzerland", "St. Gallen, Switzerland", ["St. Gallen"]),
+        ("à Villeurbanne, Rhône", "Villeurbanne, Rhône", ["Villeurbanne, Rhône"]),
+        # A town of the French list just before: not a surname in capitals (FR-82).
+        ("69003 LYON, France", "LYON, France", ["LYON"]),
+        ("à Lyon France en mai", "Lyon France", ["Lyon"]),
+    ],
+)  # fmt: skip
+def test_the_country_of_a_longer_place_is_kept(text: str, span: str, left: list[str]) -> None:
+    empty, allowlist, _ = combine([], [])
+    detector = Detector(empty, allowlist, ner=Model((span, "LOCATION")), french_places=True)
+    places = [d for d in detector.detect(text).detections if d.category == "LOCATION"]
+    assert [text[d.start : d.end] for d in places] == left
 
 
 @pytest.mark.req("FR-77")
@@ -105,3 +129,32 @@ def test_a_country_of_the_denylist_is_still_replaced() -> None:
         [parse_denylist(b"France ; LOCATION ; {LOCATION_0001}\n", "STUDY-99/denylist.txt")], []
     )
     assert _found("en France", ("France", "LOCATION"), denylist=denylist) == ["France"]
+
+
+@pytest.mark.req("FR-05")
+@pytest.mark.parametrize(
+    "name",
+    [
+        "Declaration of Helsinki",
+        "DECLARATION OF HELSINKI",
+        "Helsinki Declaration",
+        "Déclaration d’Helsinki",
+        "déclaration d'Helsinki",
+    ],
+)
+def test_the_declaration_of_helsinki_is_kept_in_every_study(name: str) -> None:
+    text = f"Conduct: {name}, 2024. The site of Helsinki is open."
+    empty, allowlist, _ = combine([], [])
+    town = name[name.lower().index("helsinki") :][:8]
+    detector = Detector(
+        empty,
+        allowlist,
+        ner=Model((town, "LOCATION"), ("site of Helsinki", "LOCATION")),
+        accepted=[("Helsinki", "LOCATION")],
+    )
+    (found,) = detector.detect(text).detections
+    assert text[found.start : found.end] == "site of Helsinki"
+    denylist, _, _ = combine(
+        [parse_denylist(b"Helsinki ; LOCATION ; {LOCATION_0001}\n", "STUDY-99/denylist.txt")], []
+    )
+    assert _found(f"The {name}.", denylist=denylist) == [town]  # the denylist always wins

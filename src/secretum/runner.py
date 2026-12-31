@@ -20,7 +20,7 @@ import hashlib
 import json
 import shutil
 from collections import Counter
-from collections.abc import Callable, Collection, Iterable, Sequence
+from collections.abc import Collection, Iterable, Sequence
 from dataclasses import asdict, dataclass, field, replace
 from datetime import UTC, date, datetime
 from pathlib import Path
@@ -28,22 +28,17 @@ from pathlib import Path
 from secretum import __version__
 from secretum.check import CheckResult, Finding, RunValue, check_file, file_language
 from secretum.config import Config, DataRootLayout, load_study_config
+from secretum.detect.labels import DocumentText
 from secretum.detect.language import ENGLISH, FRENCH
 from secretum.detect.lists import Denylist, DenylistEntry
 from secretum.detect.matching import searched_everywhere
 from secretum.detect.normalise import normalise_term
 from secretum.detect.pipeline import Detector, NerBackend
 from secretum.environment import EnvironmentRefused
+from secretum.io.document import document_texts
 from secretum.io.formats import FileFormat, identify
 from secretum.liststore import LoadedLists, load_lists
-from secretum.neutralise import (
-    NeutralisedFile,
-    neutralise_csv,
-    neutralise_docx,
-    neutralise_name,
-    neutralise_text,
-    neutralise_xlsx,
-)
+from secretum.neutralise import NEUTRALISERS, neutralise_name
 from secretum.replace.mapping import (
     CodeBook,
     MappingError,
@@ -93,14 +88,6 @@ __all__ = [
 
 SOURCE_DIR = "source"
 """Folder of the run that holds the copy of the source until the export (FR-47)."""
-
-_NEUTRALISERS: dict[FileFormat, Callable[[bytes, Detector, CodeBook], NeutralisedFile]] = {
-    FileFormat.TEXT: neutralise_text,
-    FileFormat.MARKDOWN: neutralise_text,
-    FileFormat.CSV: neutralise_csv,
-    FileFormat.DOCX: neutralise_docx,
-    FileFormat.XLSX: neutralise_xlsx,
-}
 
 
 @dataclass(frozen=True)
@@ -168,9 +155,10 @@ def _detector(
     rejected: Collection[tuple[str, str]] = (),
     added: Sequence[tuple[str, str]] = (),
     accepted: Sequence[tuple[str, str]] = (),
+    texts: Sequence[DocumentText] = (),
 ) -> Detector:
     study_config = load_study_config(layout, study)
-    return Detector(
+    detector = Detector(
         lists.denylist,
         lists.allowlist,
         participant_pattern=study_config.participant_pattern,
@@ -179,7 +167,8 @@ def _detector(
         added=added,
         accepted=accepted,
         french_places=study_config.sites_in_france,
-    ).for_language(language)
+    )
+    return detector.for_language(language).for_document(texts)
 
 
 def _propose(
@@ -192,7 +181,7 @@ def _propose(
     the detection missed it; the context then says how many were detected.
     """
     book = CodeBook(denylist, record=True)
-    _NEUTRALISERS[file_format](data, detector, book)
+    NEUTRALISERS[file_format](data, detector, book)
     neutralise_name(name, detector, book)
     items = review_items(book.occurrences)
     everywhere = [
@@ -202,7 +191,7 @@ def _propose(
     for item in items:
         accepted.seed(item.value, item.category, item.code)
     widened = detector.with_accepted(everywhere)
-    _NEUTRALISERS[file_format](data, widened, accepted)
+    NEUTRALISERS[file_format](data, widened, accepted)
     neutralise_name(name, widened, accepted)
     counts = Counter(occurrence.code for occurrence in accepted.occurrences)
     return [
@@ -322,7 +311,14 @@ def prepare_review(
     data = _read_source(source, config)
     file_format = identify(source)
     lists = load_lists(layout, study)
-    detector = _detector(lists, layout, study, file_language(data, file_format), ner=ner)
+    detector = _detector(
+        lists,
+        layout,
+        study,
+        file_language(data, file_format),
+        ner=ner,
+        texts=document_texts(data, file_format),
+    )
     items = _propose(data, source.name, file_format, detector, lists.denylist)
 
     run_id, run_dir = create_run(layout, study, today)
@@ -475,7 +471,8 @@ def apply_review(
             " Secretum changed since the review file was written; start a new run"
         )
     language = file_language(data, file_format)
-    detector = _detector(lists, layout, study, language, ner=ner)
+    texts = document_texts(data, file_format)
+    detector = _detector(lists, layout, study, language, ner=ner, texts=texts)
     items = _propose(data, copy.name, file_format, detector, lists.denylist)
     copy_warnings = _check_review_copies(run_dir, run_id)
     try:
@@ -501,6 +498,7 @@ def apply_review(
         # An accepted value is replaced at every occurrence, not only where it was
         # detected (decision of 17/12/2026, anomaly #37); denylist matches already are.
         accepted=everywhere,
+        texts=texts,
     )
     book = CodeBook(lists.denylist)
     for item in items:  # accepted values keep the code shown in the review file
@@ -508,7 +506,7 @@ def apply_review(
             book.reserve(item.code)
         else:
             book.seed(item.value, item.category, item.code)
-    neutralised = _NEUTRALISERS[file_format](data, reviewed, book)
+    neutralised = NEUTRALISERS[file_format](data, reviewed, book)
     name = neutralise_name(copy.name, reviewed, book)
     out_name = output_name(name, run_id)
 

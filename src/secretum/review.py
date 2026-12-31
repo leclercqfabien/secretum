@@ -37,6 +37,7 @@ from typing import TYPE_CHECKING
 
 from secretum.codes import CATEGORIES
 from secretum.detect.french_places import UNSURE_TOWN_METHOD
+from secretum.detect.labels import RULE_METHODS, SHORT_LABEL_METHOD
 from secretum.detect.matching import searched_everywhere
 from secretum.detect.normalise import normalise_term
 from secretum.storage import InsideForbiddenFolder, write_new_bytes
@@ -88,7 +89,7 @@ HOW_TO = (
 )
 CONTEXT_CHARS = 40
 MAX_TERM = 200
-_UNCERTAIN = ("presidio:", UNSURE_TOWN_METHOD)
+_UNCERTAIN = ("presidio:", UNSURE_TOWN_METHOD, RULE_METHODS)
 """Methods that do not suffice to replace a value without a decision."""
 _TO_DECIDE_COLOUR = "FFF2AB"
 _DECISIONS = {"": False, "accept": False, "reject": True}
@@ -142,10 +143,11 @@ class ReviewItem:
         """True when an accept replaces the value at every occurrence (FR-40).
 
         A town whose name is also a common word is replaced only where it was found,
-        that is where it has a capital letter: "Tours" and not "tours".
+        that is where it has a capital letter: "Tours" and not "tours". So is a company
+        name of a single word (FR-83).
         """
         return searched_everywhere(self.value) and not any(
-            method.startswith(UNSURE_TOWN_METHOD) for method in self.methods
+            method.startswith((UNSURE_TOWN_METHOD, SHORT_LABEL_METHOD)) for method in self.methods
         )
 
     @property
@@ -220,6 +222,7 @@ def write_review(run_dir: Path, items: Sequence[ReviewItem], *, outputs: Path) -
 
     The review file holds original values: it is refused in *outputs*, checked by
     the identity of the folder actually written to, not by its name (SR-05).
+    Rows are sorted by category, then in order of first occurrence (FR-40).
     """
     if run_dir.parent.name != "runs":
         raise ReviewError("the review file is written only in a run folder (SR-05)")
@@ -228,6 +231,7 @@ def write_review(run_dir: Path, items: Sequence[ReviewItem], *, outputs: Path) -
     from openpyxl.styles import Font, PatternFill, Protection
     from openpyxl.worksheet.datavalidation import DataValidation
 
+    items = sorted(items, key=lambda item: item.category)  # stable: order kept inside each
     workbook = Workbook()
     sheet = workbook.create_sheet(REVIEW_SHEET, 0)
     for other in workbook.worksheets[1:]:

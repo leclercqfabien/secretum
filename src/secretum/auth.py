@@ -32,6 +32,7 @@ __all__ = [
     "ask_in_dialog",
     "confirm_human",
     "confirm_in_dialog",
+    "confirm_in_window",
     "require_terminal",
 ]
 
@@ -142,6 +143,17 @@ def confirm_in_dialog(
     if not dialogs.confirm(DIALOG_TITLE, text):
         raise HumanCancelled(f"{operation} not confirmed: cancelled in the dialog")
     _authenticate(operation, subject, host)
+
+
+def confirm_in_window(operation: str, reason: str, *, host: Host) -> None:
+    """Confirm the human-only *operation* from the window of Secretum.app, or raise.
+
+    The window has shown the person what they typed and ticked. The request of macOS
+    says it again (*reason*: name of the study and number of terms), because a program
+    could send the same request without a window: the authentication is the barrier
+    (SR-06, SR-07).
+    """
+    _authenticate(operation, reason, host)
 
 
 def ask_in_dialog(operation: str, question: str, *, dialogs: Dialogs) -> str:

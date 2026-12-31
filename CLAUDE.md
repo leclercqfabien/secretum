@@ -4,7 +4,7 @@ Secretum est un outil local pour macOS. Il neutralise les contenus confidentiels
 
 ## Règles impératives (à ne jamais enfreindre)
 
-1. **Aucune donnée réelle, jamais.** Utiliser uniquement les études fictives du jeu de test (un dossier par étude : `tests/fixtures/study99/`, `tests/fixtures/ortolan/` et `tests/fixtures/calanque/`) : noms, dates et centres inventés pour les tests. Ne jamais demander, ouvrir ni coller un document d'étude réel, une liste réelle, une mapping table ou un journal réel. Si un fichier semble réel, s'arrêter et le signaler.
+1. **Aucune donnée réelle, jamais.** Utiliser uniquement les études fictives du jeu de test (un dossier par étude : `tests/fixtures/study99/`, `tests/fixtures/ortolan/`, `tests/fixtures/calanque/` et `tests/fixtures/marjolaine/`) : noms, dates et centres inventés pour les tests. Ne jamais demander, ouvrir ni coller un document d'étude réel, une liste réelle, une mapping table ou un journal réel. Si un fichier semble réel, s'arrêter et le signaler.
 2. **Le modèle ne décide jamais.** La détection peut s'appuyer sur un modèle (eds-pseudo, ou Ollama pour les propositions). Le remplacement, le restore et les contrôles (check) doivent être du code déterministe. Un agent ne doit jamais pouvoir :
    - valider une denylist ;
    - lever un check bloquant ;
@@ -15,7 +15,7 @@ Secretum est un outil local pour macOS. Il neutralise les contenus confidentiels
    - un téléchargement unique de modèle, fait explicitement par l'installateur.
 
    Le module de reconnaissance des adresses électroniques de Presidio télécharge la liste publique des suffixes de domaines au premier usage (via tldextract). Livrer une copie locale de cette liste et désactiver le téléchargement.
-4. **Aucune valeur d'origine ne sort du dossier de données.** Les valeurs d'origine n'apparaissent jamais dans les journaux, rapports, messages d'erreur, exceptions, fichiers temporaires ou instantanés de test. Les mapping tables et les clés de dates ne sont pas chiffrées par l'outil (décision du 16 décembre 2026) : comme les listes, elles ont le statut de documents confidentiels, protégées par FileVault et par les droits du dossier de données (SRS, SR-01 et SR-02).
+4. **Aucune valeur d'origine ne sort du dossier de données.** Les valeurs d'origine n'apparaissent jamais dans les journaux, rapports, messages d'erreur, exceptions, fichiers temporaires ou instantanés de test. Les mapping tables et les clés de dates ne sont pas chiffrées par l'outil (décision du 16 décembre 2026) : comme les listes noires, elles ont le statut de documents confidentiels, protégées par FileVault et par les droits du dossier de données (SRS, SR-01 et SR-02).
 5. **Licences.** N'utiliser que des dépendances compatibles avec l'EUPL-1.2. Aucun code sous AGPL (par exemple PyMuPDF). Consigner chaque nouvelle dépendance, avec sa version et sa licence, dans `docs/validation/components.md`.
 6. **Langue.** Tout le projet est rédigé en anglais : code, commentaires, messages de la ligne de commande, documentation, documents de validation, noms de fichiers et de dossiers. Orthographe britannique (neutralise, pseudonymise). L'avertissement et les messages de l'installateur existent aussi en français, affichés sur un système en français (décision de Fabien du 28 décembre 2026) ; les commandes restent en anglais. Hors de cela, seul ce fichier d'instructions pour Claude est en français ; ce que Claude écrit dans le dépôt reste en anglais.
 
@@ -39,15 +39,17 @@ Les codes ont la forme `{SPONSOR}`, `{PRODUCT}`, `{STUDY}`, `{SITE_01}`, `{INVES
 
 ```
 src/secretum/
-  cli.py            point d'entrée : propose | neutralise | check | restore | purge | new-study
+  cli.py            point d'entrée : propose | neutralise | check | restore | purge | new-study | window
+  window.py         réponses à la fenêtre de Secretum.app (JSON) ; aucune règle dans le code Swift
   io/               lecture/écriture docx, xlsx, csv, texte (conserver mise en forme, parties masquées, métadonnées)
   detect/           denylist, allowlist, patterns (regex), presidio (+ spaCy fr et en), listes françaises (villes, hôpitaux), edspseudo (optionnel, v1.1)
-  propose/          propositions de denylist/allowlist par Ollama (suggestions seulement)
+  propose/          propositions de termes : document.py (règles, sans Ollama), puis Ollama (suggestions seulement)
   replace/          codes, mapping, dates (décalage par participant, v1.1)
   restore.py, check.py, report.py, auth.py (confirmation Touch ID des gestes humains), runlog.py
-tests/              unit/, integration/, acceptance/ (tests indépendants), fixtures/ (un dossier par étude fictive : study99/, ortolan/, calanque/)
+tests/              unit/, integration/, acceptance/ (tests indépendants), fixtures/ (un dossier par étude fictive : study99/, ortolan/, calanque/, marjolaine/)
 integrations/       anythingllm/agent-skills/secretum-{propose,neutralise,check}/handler.js
                     macos/quick-actions/ (clic droit dans le Finder, créé par l'installateur)
+                    macos/app/ (Secretum.app : installation et études, SwiftUI)
 docs/user-guide/    documentation d'utilisation versionnée
 docs/validation/    VMP.md, SRS.md, risk-assessment.md, traceability.csv, components.md, change-control.md,
                     test-protocols/, test-reports/, deviations/, reviews/
@@ -110,7 +112,7 @@ Claude est un outil de développement, sans pouvoir d'approbation (VMP, section 
 
 ## Périmètre de la v1.0 (mode léger)
 
-La v1.0 couvre U1 (neutraliser les documents du promoteur et les rétablir) et U4 (contrôler avant envoi). La détection repose sur la denylist, des expressions régulières (regex) et Presidio avec les modèles français et anglais de spaCy (choisis selon la langue du document). Elle n'utilise ni PyTorch, ni eds-pseudo, ni compte Hugging Face. Le décalage des dates, le module eds-pseudo et les tables de participants arrivent en v1.1. L'interface de relecture dans le navigateur arrive en v1.2, et le serveur MCP en v1.3. La version en cours est la 0.1 bêta (`0.1.0b2`) ; toutes les versions à venir restent en 1.x (SRS, section 1.3, décision de Fabien du 28 décembre 2026). Ne pas intégrer en v1.0 des fonctions prévues en v1.1 ou après sans modification de la SRS.
+La v1.0 couvre U1 (neutraliser les documents du promoteur et les rétablir) et U4 (contrôler avant envoi). La détection repose sur la denylist, des expressions régulières (regex) et Presidio avec les modèles français et anglais de spaCy (choisis selon la langue du document). Elle n'utilise ni PyTorch, ni eds-pseudo, ni compte Hugging Face. Le décalage des dates, le module eds-pseudo et les tables de participants arrivent en v1.1. La création des études et la relecture se font dans la fenêtre de Secretum.app, avancée dans la bêta (décision de Fabien du 30 décembre 2026) ; les PDF arrivent en v1.2, et le serveur MCP en v1.3. La version en cours est la 0.1 bêta (`0.1.0b2`) ; toutes les versions à venir restent en 1.x (SRS, section 1.3, décision de Fabien du 28 décembre 2026). Ne pas intégrer en v1.0 des fonctions prévues en v1.1 ou après sans modification de la SRS.
 
 ## Piège Word (.docx)
 

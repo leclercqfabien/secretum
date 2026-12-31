@@ -7,6 +7,7 @@ import io
 import re
 import zipfile
 from pathlib import Path
+from typing import Self
 
 import pytest
 
@@ -15,6 +16,7 @@ from secretum.check import RunValue, check_file, fold, render_check
 from secretum.detect.lists import combine, parse_allowlist, parse_denylist
 from secretum.detect.matching import Detection
 from secretum.detect.pipeline import DetectionResult, Detector
+from secretum.io.document import document_texts
 from secretum.io.formats import FileFormat, identify
 from secretum.neutralise import (
     neutralise_csv,
@@ -59,8 +61,10 @@ def test_sources_fail_and_neutralised_files_pass(file: str) -> None:
     source = check_bytes(path.read_bytes(), file, file_format)
     assert not source.passed and source.denylist_hits
     book = CodeBook(DENYLIST)
-    out = NEUTRALISE[file_format](path.read_bytes(), detector(), book)
-    result = check_bytes(out.data, neutralise_name(file, detector(), book), file_format)
+    data = path.read_bytes()
+    reader = detector().for_document(document_texts(data, file_format))  # as in a run
+    out = NEUTRALISE[file_format](data, reader, book)
+    result = check_bytes(out.data, neutralise_name(file, reader, book), file_format)
     assert result.passed, render_check(result)
     assert result.residual_codes > 0
 
@@ -203,6 +207,9 @@ def test_detection_next_to_a_code_is_kept_when_data_remains() -> None:
 class _FirstWordDetector:
     """Reports the first word of each text as a person: a NER false positive."""
 
+    def for_document(self, texts: object) -> Self:
+        return self
+
     def detect(self, text: str, *, names: bool = True) -> DetectionResult:
         end = next((i for i, char in enumerate(text) if char.isspace()), -1)
         found = (Detection(0, end, "PERSON", "presidio:PERSON"),) if end > 0 else ()
@@ -264,6 +271,9 @@ def test_hidden_features_follow_values_and_prefixes() -> None:
 
 class _SpanDetector:
     """Reports *span* as a person wherever it appears: a NER detection."""
+
+    def for_document(self, texts: object) -> Self:
+        return self
 
     def __init__(self, span: str) -> None:
         self.span = span
@@ -359,6 +369,9 @@ def test_detections_next_to_codes_are_listed_part_by_part() -> None:
 
 class _DateAsPlaceDetector:
     """Reports every ISO date as a place: the NER false positive of anomaly #57."""
+
+    def for_document(self, texts: object) -> Self:
+        return self
 
     def detect(self, text: str, *, names: bool = True) -> DetectionResult:
         found = tuple(

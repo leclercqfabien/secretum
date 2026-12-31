@@ -179,7 +179,9 @@ def apply_allowlist(
                 conflicts.append(detection)
         elif inside(detection):
             excluded.append(detection)
-        elif detection.method.startswith("presidio:") and (spans := overlapping(detection)):
+        elif detection.method.startswith(("presidio:", "rule:")) and (
+            spans := overlapping(detection)
+        ):
             excluded.append(detection)
             kept.extend(_allowlist_cut(text, detection, spans))
         else:
