@@ -169,13 +169,7 @@ struct ReviewView: View {
             Section {
                 ForEach(members) { ReviewRow(line: $0, showsFamily: false).tag($0.id) }
             } header: {
-                HStack {
-                    Text(title + tr(": ", " : ") + Family.name(family) + " (\(members.count))")
-                    Spacer()
-                    Button(tr("Select all", "Tout choisir")) { review.selection = Set(members.map(\.id)) }
-                        .buttonStyle(.link)
-                        .accessibilityLabel(tr("Select all: ", "Tout choisir : ") + Family.name(family))
-                }
+                Text(title + tr(": ", " : ") + Family.name(family) + " (\(members.count))")
             }
         }
     }

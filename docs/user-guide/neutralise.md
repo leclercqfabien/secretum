@@ -21,7 +21,7 @@ The list is on the right:
 | Certain | Dates, telephone numbers, French towns and hospitals… already neutralised | Read them; keep one in clear if it is a mistake |
 | Denylist, always neutralised | The terms of the lists of the study | Nothing: they cannot be kept in clear |
 
-The values to decide and the certain values are grouped by family: sponsor, sites, persons, towns, dates… A value that does not belong to its family is often a false positive. **Select all**, beside the name of a family, selects all its lines, for example to keep them in clear at once; read them before you decide.
+The values to decide and the certain values are grouped by family: sponsor, sites, persons, towns, dates… A value that does not belong to its family is often a false positive. Decide value by value: a real name can stand among the false positives.
 
 - **Neutralise** (key N) and **Keep in clear** (key K; G on a Mac in French) apply to the lines selected. Cmd-click selects several lines. Secretum then goes to the next decision; **Undo** (Cmd-Z) takes back the last one.
 - Click a value in the text to select its line. Click a line to go to its first place. A value that stands only inside a longer one ("Valcourt" in "Laurent Valcourt") is shown there when you select its line; it matters if you keep the longer one in clear.

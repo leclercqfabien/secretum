@@ -11,7 +11,7 @@ Only a version with a signed tag and an approved validation summary report is a 
 ### Added
 
 - National telephone numbers and postcodes of other countries (United Kingdom, Germany, Belgium, Denmark, Netherlands…) are detected. A postcode recognised only by the street before it needs a decision (FR-89, FR-40, R-02).
-- In the review in the window, the values are grouped by family, and all those of a family can be selected at once, to spot false positives (FR-87).
+- In the review in the window, the values are grouped by family, to spot false positives (FR-87).
 - `docs/validation/window-interface.md`: the exchanges between `Secretum.app` and `secretum window` (SRS 6.5).
 - Planned for v1.1: a sample of a table, for an online AI to write a program that runs locally (FR-91).
 
