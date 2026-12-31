@@ -28,6 +28,7 @@ Only a version with a signed tag and an approved validation summary report is a 
 ### Validation
 
 - SRS 0.10, risk assessment 0.15, VMP 0.11, change control 0.9. The merge commit message is prepared in full, the `Reviewed:` line included, to be confirmed or corrected before the merge (DEV-2026-009). Report of the trials of the restore and check screens.
+- Independent acceptance tests for v1.0: detection rules (FR-74, FR-77, FR-82, FR-83), study settings and folders (FR-78, FR-80), layout at a terminal (FR-76), creation of a study at the terminal (FR-79), source headers (TR-07), and every action of `secretum window` from its specification (FR-14, FR-75, FR-84 to FR-88, FR-90), postcodes and telephone numbers of other countries (FR-89), anomaly #11. The emulated LocalAuthentication answers a cancel with LAErrorUserCancel, as macOS does.
 
 ## [0.1.0b3] - 2026-12-31
 
@@ -49,7 +50,6 @@ First version given to beta testers, with `Secretum.app`. Not a validated versio
 - The family of a value found by Secretum can be changed during the review; its code and its proposal for the denylist follow (FR-87, FR-88).
 - After a document, Secretum proposes to add the values decided in the review to the denylist and to the allowlist of the study, and recalls the families still empty; `not_applicable` in `study.toml` says that a study has none. A short form that two people, sites or companies could bear ("Dr Petitjean") has its own line, not ticked, so that they never share a code (FR-14, FR-75, FR-88, R-09).
 - User guide page "Neutralise a document".
-- Independent acceptance tests for the 0.1 beta: detection rules (FR-74, FR-77, FR-82, FR-83), study settings and folders (FR-78, FR-80), layout at a terminal (FR-76), creation of a study at the terminal (FR-79), source headers (TR-07), and every action of `secretum window` from its specification (FR-14, FR-75, FR-84 to FR-88, FR-90); FR-89 pinned until it is available (DEV-2026-008), anomaly #11 pinned. The emulated LocalAuthentication answers a cancel with LAErrorUserCancel, as macOS does.
 - `Secretum.app`: installs, updates and uninstalls Secretum without the Terminal and without uv on the Mac. Not signed by Apple during the beta: the installation guide explains how to allow it (TR-02, SRS 0.9, R-36, risk assessment 0.14, change control 0.8).
 - An English document is read with an English model (`en_core_web_md`, installed by the installer next to the French one). The main language of the document chooses the model, and the report gives it (FR-04, FR-42, SRS 0.9).
 - French towns that have a hospital and names of French hospitals are looked for with a closed list taken from the national register (FINESS), kept in Secretum. It is an option of each study, `sites_in_france` in `study.toml`, on unless the study says no (FR-82).
