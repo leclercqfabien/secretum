@@ -32,6 +32,7 @@ Second version for beta testers, corrected after the trial of 0.1.0b3. Not a val
 - Complete dates joined to another date or to a number, "12/01/2027-15/01/2027", "12/01-15/01/2027", "202-01-001-12/01/2027", were left in clear text, also in 0.1.0b3 (FR-02, DEV-2026-010). A range of two months, "01/2027-12/2027", stays in clear text.
 - A listed hospital stays whole when the language model joins its town to the words that follow, "CHU de Rennes Montclair" (FR-83, anomaly #11).
 - The Finder window that shows the file produced is brought to the front, also after Touch ID (FR-87, FR-90; trial of 0.1.0b3).
+- In the review in the window, the key N neutralises again a value that was kept in clear text; only the button did (FR-87; trial of 0.1.0b4). A key held down decides once.
 - A review that would be refused because the lists, the settings or Secretum changed is marked as out of date on the home screen, with "Neutralise again" instead of "Resume"; the review screen says that no file is made before it is applied (FR-87, FR-49; trial of 0.1.0b3).
 - User guide: macOS asks once for an administrator of the Mac to open the unsigned beta (TR-02).
 
