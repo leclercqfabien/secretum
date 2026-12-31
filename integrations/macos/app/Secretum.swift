@@ -141,9 +141,10 @@ extension Installer {
         let started = Date()
         Task {
             let before = await Task.detached { downloadedBytes() }.value
+            var megabytes = 0 // the highest value: the download folder is deleted at the end
             while Installer.busy {
                 let bytes = await Task.detached { downloadedBytes() }.value
-                let megabytes = (bytes - before) / 1_000_000
+                megabytes = max(megabytes, (bytes - before) / 1_000_000)
                 var lines = currentStep.isEmpty ? [] : [currentStep]
                 if megabytes > 0 {
                     lines.append(tr("Downloaded and unpacked: \(megabytes) MB",
