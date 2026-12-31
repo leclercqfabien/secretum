@@ -94,6 +94,67 @@ def test_uninstall_calls_the_script(engine: Path) -> None:
     assert (home / "arguments").read_text().strip() == "--uninstall"
 
 
+@pytest.fixture
+def installed(engine: Path) -> Path:
+    """The code of the application, installed as ``install.sh`` leaves it."""
+    code = engine.parent / "secretum/src/secretum"
+    (code / "detect").mkdir(parents=True)
+    (code / "cli.py").write_text("VERSION = 1\n")
+    (code / "detect/patterns.py").write_text("PATTERNS = ()\n")
+    home = engine.parents[2] / "home"
+    venv = home / ".local/share/secretum/venv"
+    package = venv / "lib/python3.13/site-packages/secretum"
+    shutil.copytree(code, package)
+    (venv / "bin").mkdir()
+    (venv / "bin/secretum").touch()
+    (home / ".local/bin").mkdir(parents=True)
+    (home / ".local/bin/secretum").symlink_to(venv / "bin/secretum")
+    return package
+
+
+@pytest.mark.req("TR-02")
+def test_the_code_of_the_application_is_current(engine: Path, installed: Path) -> None:
+    (installed / "__pycache__").mkdir()
+    status, home = _run(engine, "current")
+    assert status == 0
+    assert not (home / "arguments").exists()
+
+
+@pytest.mark.req("TR-02")
+@pytest.mark.req("SR-16")
+@pytest.mark.parametrize(
+    "difference",
+    ["changed", "missing", "added", "not installed", "two", "other command", "no copy"],
+)
+def test_other_code_is_not_current(engine: Path, installed: Path, difference: str) -> None:
+    command = engine.parents[2] / "home/.local/bin/secretum"
+    if difference == "changed":
+        (installed / "detect/patterns.py").write_text("PATTERNS = (1,)\n")
+    elif difference == "missing":
+        (installed / "detect/patterns.py").unlink()
+    elif difference == "added":
+        (installed / "detect/old.py").touch()
+    elif difference == "not installed":
+        shutil.rmtree(installed)
+    elif difference == "two":
+        shutil.copytree(installed, installed.parents[2] / "python3.14/site-packages/secretum")
+    elif difference == "other command":
+        command.unlink()
+        command.touch()
+    else:
+        shutil.rmtree(engine.parent / "secretum/src")
+    assert _run(engine, "current")[0] == 1
+
+
+@pytest.mark.req("TR-02")
+def test_the_window_asks_nothing_to_other_code() -> None:
+    source = (ENGINE.parent / "Engine.swift").read_text()
+    asking = source[source.index("static func ask<") :]
+    assert asking.index("guard isCurrent()") < asking.index("run(command")
+    others = [path for path in ENGINE.parent.glob("*.swift") if path.name != "Engine.swift"]
+    assert not any("run(Engine.command" in path.read_text() for path in others)
+
+
 @pytest.mark.req("TR-02")
 @pytest.mark.parametrize("args", [(), ("other",)])
 def test_an_unknown_action_is_refused(engine: Path, args: tuple[str, ...]) -> None:
