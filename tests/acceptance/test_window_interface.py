@@ -305,8 +305,8 @@ def test_apply_exports_and_proposes_additions_without_writing_a_list(host: Host)
     assert all(any(form in accepted for form in t["forms"]) or t["known"] for t in data["terms"]), (
         "denylist proposals come from values neutralised by a decision"
     )
-    assert [k["term"] for k in data["kept"]] == [str(rejected["value"])] or not data["kept"], (
-        "allowlist proposals come from values kept in clear text"
+    assert [k["term"] for k in data["kept"]] == [str(rejected["value"])], (
+        "FR-75: the value rejected in the review is proposed for the allowlist, alone"
     )
     assert data["version"]
 
