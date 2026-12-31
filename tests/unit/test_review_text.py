@@ -153,3 +153,12 @@ def test_a_value_covered_by_a_longer_one_is_still_shown() -> None:
     shown = review_text([unit], [long], ([unit], [short]))
     assert shown.marks == (Mark(0, 24, "{PERSON_0001}"),)
     assert shown.inside == (Mark(16, 8, "{PERSON_0002}"),)
+
+
+@pytest.mark.req("FR-88")
+def test_a_surname_of_two_words_is_a_surname_alone() -> None:
+    yann = ("PERSON", "Yann Le Goff")
+    assert _forms([("PERSON", "Dr Le Goff")]) == [(("Dr Le Goff",), False, "")]
+    assert _forms([("PERSON", "Le Goff")]) == [(("Le Goff",), False, "")]
+    assert _forms([("PERSON", "Dr Le Goff"), yann]) == [(("Yann Le Goff", "Dr Le Goff"), True, "")]
+    assert _forms([("PERSON", "Le Goff"), yann]) == [(("Yann Le Goff",), True, "")]
