@@ -49,8 +49,10 @@ install -m 0755 "${work}/${UV_NAME}/uv" "${RESOURCES}/bin/uv"
 
 version="$(sed -n 's/^version = "\(.*\)"$/\1/p' "${REPO}/pyproject.toml" | head -1)"
 build="$(git -C "${REPO}" rev-list --count HEAD)"
+commit="$(git -C "${REPO}" rev-parse --short=7 HEAD)" # tells two builds of a version apart
 # Apple accepts digits and dots only: 0.1.0b1 is shown as 0.1.0.
 sed -e "s/@VERSION@/${version%%[!0-9.]*}/" -e "s/@BUILD@/${build}/" \
+    -e "s/@FULLVERSION@/${version}/" -e "s/@COMMIT@/${commit}/" \
     "${HERE}/Info.plist" >"${APP}/Contents/Info.plist"
 
 options=(--force --sign "${SIGNING_IDENTITY:--}")

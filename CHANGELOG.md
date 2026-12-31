@@ -30,6 +30,7 @@ Only a version with a signed tag and an approved validation summary report is a 
 - Where `Secretum.app` is installed, Neutralise in the Finder opens the document in its window instead of dialogs (FR-79, FR-81, FR-87).
 - **Review: a name or place found by the language model alone, or an ambiguous French town, needs a decision.** Its Decision cell is yellow; nothing is exported while one is empty. Before, a line without a decision was accepted. The other proposals are still accepted without a decision (FR-40, SRS Q4 revised, R-23, risk assessment 0.14).
 - The review file is sorted by category (FR-40).
+- `Secretum.app` shows the step of the installation and the size downloaded: the bar moved back and forth and looked stuck. The bar now fills during a first installation. It shows its version and commit, and asks to be moved into the Applications folder; the guide and the failure message mention firewalls (TR-02, trial of 30/12/2026).
 - Allowlists no longer have the status of confidential documents (SR-02); their protection is unchanged.
 - The Declaration of Helsinki stays in clear text in every study (FR-05).
 - Country names stay in clear text also at the end of a longer place: only "Lyon" is replaced in "Lyon, France" (FR-77).

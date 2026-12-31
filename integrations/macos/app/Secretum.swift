@@ -13,6 +13,32 @@ let french = Locale.preferredLanguages.first?.lowercased().hasPrefix("fr") ?? fa
 /// The text in the language of the Mac: French, otherwise English (FR-76).
 func tr(_ english: String, _ inFrench: String) -> String { french ? inFrench : english }
 
+/// Version and commit of this application, set by build.sh.
+let build = Bundle.main.object(forInfoDictionaryKey: "SecretumBuild") as? String ?? ""
+
+/// False when the application is run from the downloads: macOS then starts it from a
+/// temporary place, and the person may lose it.
+let inApplications = ["/Applications/", home + "/Applications/"]
+    .contains { Bundle.main.bundlePath.hasPrefix($0) }
+
+/// What a first installation downloads, unpacked: Python and the components of uv.lock for
+/// this Mac, measured on 31/12/2026. Only the bar depends on it: a rough value is enough.
+private let firstInstallationBytes = 345_000_000
+
+/// Size of the folders where engine.sh makes uv download the components and Python.
+private func downloadedBytes() -> Int {
+    var bytes = 0
+    for folder in ["cache", "python"] {
+        let url = URL(fileURLWithPath: home + "/.local/share/secretum/" + folder)
+        guard let files = FileManager.default.enumerator(
+            at: url, includingPropertiesForKeys: [.fileSizeKey]) else { continue }
+        while let file = files.nextObject() as? URL {
+            bytes += (try? file.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0
+        }
+    }
+    return bytes
+}
+
 @MainActor
 final class Installer: ObservableObject {
     enum Stage: Equatable {
@@ -28,6 +54,13 @@ final class Installer: ObservableObject {
     @Published private(set) var configured = false
     @Published private(set) var present = false
     @Published private(set) var fileVaultOff = false
+    /// Where the installation is: the step given by the script, and what it has downloaded.
+    @Published private(set) var progress = ""
+    /// How much of a first installation is done, from 0 to 1. Unknown (nil) for an update,
+    /// which downloads only what changed.
+    @Published private(set) var fraction: Double?
+    private var currentStep = ""
+    private var following: Task<Void, Never>?
 
     init() {
         refresh()
@@ -78,9 +111,15 @@ final class Installer: ObservableObject {
             return
         }
         stage = .working(message)
+        progress = ""
+        fraction = nil
         setBusy(true)
+        following?.cancel()
+        if success == .installed { followProgress() }
         Task.detached {
-            let result = run("/bin/bash", [engine] + arguments)
+            let result = run("/bin/bash", [engine] + arguments) { line in
+                Task { @MainActor in self.step(line) }
+            }
             await MainActor.run {
                 self.setBusy(false)
                 self.refresh()
@@ -98,6 +137,47 @@ final class Installer: ObservableObject {
 }
 
 extension Installer {
+    /// The lines "Step 1 of 3: …" of the script are shown as they are.
+    private func step(_ line: String) {
+        let text = line.replacingOccurrences(of: "secretum install: ", with: "")
+        if text.hasPrefix(tr("Step ", "Étape ")) { currentStep = text }
+    }
+
+    /// Every second, what was downloaded since the start: a figure that grows shows that the
+    /// installation is not stuck. Step 1 fills the bar up to 95 %, never back. Nothing at
+    /// step 1 after 15 seconds: a firewall is probably waiting for an answer (trial of
+    /// 31/12/2026). An update downloads little, but always the build tool: more than 100 kB.
+    private func followProgress() {
+        currentStep = ""
+        let started = Date()
+        following = Task {
+            let before = await Task.detached { downloadedBytes() }.value
+            let first = before < 1_000_000
+            var downloaded = 0 // the highest value: the download folder is deleted at the end
+            while Installer.busy {
+                let bytes = await Task.detached { downloadedBytes() }.value
+                downloaded = max(downloaded, bytes - before)
+                if Task.isCancelled { return }
+                var lines = currentStep.isEmpty ? [] : [currentStep]
+                if downloaded >= 1_000_000 {
+                    lines.append(tr("Downloaded and unpacked: \(downloaded / 1_000_000) MB",
+                                    "Téléchargé et décompressé : \(downloaded / 1_000_000) Mo"))
+                } else if downloaded < 100_000, currentStep.hasPrefix(tr("Step 1 ", "Étape 1 ")),
+                          Date().timeIntervalSince(started) > 15 {
+                    lines.append(tr("Nothing downloaded yet. If a firewall asks about uv, the tool that downloads the components, allow it.",
+                                    "Rien n'est encore téléchargé. Si un pare-feu vous interroge sur uv, l'outil qui télécharge les composants, autorisez-le."))
+                }
+                progress = lines.joined(separator: "\n")
+                if first {
+                    let done = Double(downloaded) / Double(firstInstallationBytes)
+                    fraction = currentStep.isEmpty || currentStep.hasPrefix(tr("Step 1 ", "Étape 1 "))
+                        ? min(done, 1) * 0.95 : 0.95
+                }
+                try? await Task.sleep(for: .seconds(1))
+            }
+        }
+    }
+
     private func setBusy(_ value: Bool) {
         Installer.busy = value
         for window in NSApp.windows {
@@ -159,6 +239,8 @@ struct InstallerView: View {
                   systemImage: "exclamationmark.triangle")
         }
         Spacer()
+        Text(tr("This application: \(build)", "Cette application : \(build)"))
+            .font(.caption).foregroundStyle(.secondary)
         HStack {
             if installer.present {
                 Button(tr("Uninstall…", "Désinstaller…")) { confirmsRemoval = true }
@@ -183,7 +265,14 @@ struct InstallerView: View {
     @ViewBuilder private func working(_ message: String) -> some View {
         title(tr("Please wait", "Veuillez patienter"))
         Text(message)
-        ProgressView().progressViewStyle(.linear)
+        // A bar only when it can fill: one that goes back and forth was taken for a bar that
+        // does not advance (trials of 30 and 31/12/2026).
+        if let fraction = installer.fraction {
+            ProgressView(value: fraction)
+        } else {
+            ProgressView().controlSize(.small)
+        }
+        Text(installer.progress).font(.callout).monospacedDigit().foregroundStyle(.secondary)
     }
 
     @ViewBuilder private var installed: some View {
@@ -192,6 +281,11 @@ struct InstallerView: View {
                 "Dans le Finder, faites un clic droit sur un document, puis choisissez Actions rapides > Secretum – Neutralise."))
         Text(tr("Start with your first study: Secretum looks for the terms to protect in its documents.",
                 "Commencez par votre première étude : Secretum cherche dans ses documents les termes à protéger."))
+        if !inApplications {
+            Text(tr("Keep this application: after you quit it, drag it from the Finder into your Applications folder.",
+                    "Gardez cette application : après l'avoir quittée, glissez-la depuis le Finder dans votre dossier Applications."))
+                .foregroundStyle(.secondary)
+        }
         Spacer()
         HStack {
             Spacer()
@@ -210,8 +304,8 @@ struct InstallerView: View {
 
     @ViewBuilder private func failed(_ details: String) -> some View {
         title(tr("Secretum could not finish", "L'opération n'a pas abouti"))
-        Text(tr("Check your Internet connection and the folder chosen, then try again.",
-                "Vérifiez votre connexion à Internet et le dossier choisi, puis réessayez."))
+        Text(tr("Check your Internet connection and the folder chosen, then try again. If a firewall asks about uv, the tool that downloads the components, it must be allowed.",
+                "Vérifiez votre connexion à Internet et le dossier choisi, puis réessayez. Si un pare-feu vous interroge sur uv, l'outil qui télécharge les composants, il faut l'autoriser."))
         ScrollView {
             Text(details).font(.callout.monospaced()).textSelection(.enabled)
                 .frame(maxWidth: .infinity, alignment: .leading)

@@ -6,6 +6,7 @@ The application itself is built and tried on macOS only.
 """
 
 import os
+import re
 import shutil
 import subprocess
 from pathlib import Path
@@ -99,3 +100,19 @@ def test_an_unknown_action_is_refused(engine: Path, args: tuple[str, ...]) -> No
     status, home = _run(engine, *args)
     assert status == 2
     assert not (home / "arguments").exists()
+
+
+@pytest.mark.req("TR-02")
+def test_the_window_recognises_the_steps_of_the_script() -> None:
+    script = (ENGINE.parents[3] / "scripts/install.sh").read_text()
+    window = (ENGINE.parent / "Secretum.swift").read_text()
+    assert 'hasPrefix(tr("Step ", "Étape "))' in window
+    assert len(re.findall(r'say "Step \d of 3: ', script)) == 3
+    assert len(re.findall(r'"Étape \d sur 3 : ', script)) == 3
+
+
+@pytest.mark.req("TR-02")
+def test_the_build_fills_every_placeholder_of_the_application() -> None:
+    names = set(re.findall(r"@[A-Z]+@", (ENGINE.parent / "Info.plist").read_text()))
+    assert "@COMMIT@" in names
+    assert all(f"s/{name}/" in (ENGINE.parent / "build.sh").read_text() for name in names)

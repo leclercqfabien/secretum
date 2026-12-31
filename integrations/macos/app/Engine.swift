@@ -16,9 +16,13 @@ struct Finished {
     let error: String
 }
 
-/// Runs a program with a minimal environment and gives it `input`. It blocks: never call
-/// it on the main thread, where the window would freeze.
-func run(_ program: String, _ arguments: [String], input: Data = Data()) -> Finished {
+/// Runs a program with a minimal environment and gives it `input`. `onLine` receives each
+/// line of its output as soon as it is written. It blocks: never call it on the main
+/// thread, where the window would freeze.
+func run(
+    _ program: String, _ arguments: [String], input: Data = Data(),
+    onLine: ((String) -> Void)? = nil
+) -> Finished {
     let process = Process()
     process.executableURL = URL(fileURLWithPath: program)
     process.arguments = arguments
@@ -52,7 +56,19 @@ func run(_ program: String, _ arguments: [String], input: Data = Data()) -> Fini
     DispatchQueue.global().async(group: group) {
         errorData = error.fileHandleForReading.readDataToEndOfFile()
     }
-    let outputData = output.fileHandleForReading.readDataToEndOfFile()
+    var outputData = Data()
+    var pending = Data()
+    while true {
+        let chunk = output.fileHandleForReading.availableData
+        if chunk.isEmpty { break }
+        outputData.append(chunk)
+        guard let onLine else { continue }
+        pending.append(chunk)
+        while let end = pending.firstIndex(of: UInt8(ascii: "\n")) {
+            onLine(String(decoding: pending[..<end], as: UTF8.self))
+            pending = Data(pending[(end + 1)...])
+        }
+    }
     group.wait()
     ended.wait()
     return Finished(
