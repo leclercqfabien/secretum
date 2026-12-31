@@ -30,7 +30,7 @@ writes and reads the file.
 
 import io
 import unicodedata
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -40,20 +40,24 @@ from secretum.detect.french_places import UNSURE_TOWN_METHOD
 from secretum.detect.labels import RULE_METHODS, SHORT_LABEL_METHOD
 from secretum.detect.matching import searched_everywhere
 from secretum.detect.normalise import normalise_term
-from secretum.storage import InsideForbiddenFolder, write_new_bytes
+from secretum.storage import InsideForbiddenFolder, atomic_write_bytes, write_new_bytes
 
 if TYPE_CHECKING:
     from openpyxl.worksheet.worksheet import Worksheet
 
 __all__ = [
+    "MAX_TERM",
     "REVIEW_NAME",
     "Addition",
     "Occurrence",
     "ReviewDecisions",
     "ReviewError",
     "ReviewItem",
+    "ReviewProgress",
     "read_review",
     "review_items",
+    "review_progress",
+    "save_decisions",
     "visible",
     "write_review",
 ]
@@ -171,10 +175,14 @@ class Addition:
 
 @dataclass(frozen=True)
 class ReviewDecisions:
-    """The decisions read back: rejected codes and added terms."""
+    """The decisions read back: rejected codes and added terms.
+
+    *accepted* holds the codes accepted in words, not those left without a decision.
+    """
 
     rejected: frozenset[str]
     additions: tuple[Addition, ...]
+    accepted: frozenset[str] = frozenset()
 
 
 def _context(occurrence: Occurrence) -> str:
@@ -306,8 +314,14 @@ def _text(value: object) -> str:
     return str(value).strip()
 
 
-def read_review(path: Path, items: Sequence[ReviewItem]) -> ReviewDecisions:
-    """The decisions of the review file *path* written for *items* (FR-40, SR-11)."""
+def read_review(
+    path: Path, items: Sequence[ReviewItem], *, unfinished: bool = False
+) -> ReviewDecisions:
+    """The decisions of the review file *path* written for *items* (FR-40, SR-11).
+
+    With *unfinished*, a row that needs a decision may still have none: the review is
+    opened again, not applied.
+    """
     try:
         from openpyxl import load_workbook
 
@@ -322,7 +336,84 @@ def read_review(path: Path, items: Sequence[ReviewItem]) -> ReviewDecisions:
         raise
     except Exception:  # noqa: BLE001 - any failure to read stops the run, quoting nothing
         raise ReviewError("the review file cannot be read") from None
-    return ReviewDecisions(_rejected(rows, items), _additions(add_rows))
+    accepted, rejected = _decided(rows, items, unfinished=unfinished)
+    return ReviewDecisions(rejected, _additions(add_rows), accepted)
+
+
+@dataclass(frozen=True)
+class ReviewProgress:
+    """How far a review is: numbers only."""
+
+    accepted: int
+    rejected: int
+    undecided: int
+    """Values that need a decision and have none."""
+
+
+def _progress(sheet: "Worksheet") -> ReviewProgress:
+    accepted = rejected = undecided = 0
+    for _, row in _rows(sheet)[1:]:
+        cells = (row + ("",) * len(HEADERS))[: len(HEADERS)]
+        methods, decision = cells[2].split(", "), cells[7].casefold()
+        if decision == "reject":
+            rejected += 1
+        elif not decision and all(method.startswith(_UNCERTAIN) for method in methods):
+            undecided += 1
+        else:
+            accepted += 1
+    return ReviewProgress(accepted, rejected, undecided)
+
+
+def review_progress(path: Path) -> ReviewProgress:
+    """How far the review file *path* is, without reading the document again."""
+    try:
+        from openpyxl import load_workbook
+
+        return _progress(load_workbook(path, data_only=True)[REVIEW_SHEET])
+    except Exception:  # noqa: BLE001 - any failure to read, quoting nothing
+        raise ReviewError("the review file cannot be read") from None
+
+
+def save_decisions(
+    path: Path, decisions: Mapping[int, str], additions: Sequence[Addition]
+) -> ReviewProgress:
+    """Write in the review file *path* what a person decided in the window (FR-87).
+
+    *decisions* gives ``accept``, ``reject`` or an empty text by row ID; the rows it
+    does not name keep their decision. *additions* replace the terms of the Add sheet.
+    The file stays the only record of the decisions, whether they are taken here or in
+    a spreadsheet; it is read and verified again when they are applied.
+    """
+    _additions([(1, ADD_HEADERS), *((2, (a.term, a.category)) for a in additions)])
+    if any(decision not in _DECISIONS for decision in decisions.values()):
+        raise ReviewError("a decision must be accept, reject or empty")
+    try:
+        from openpyxl import load_workbook
+
+        workbook = load_workbook(path)
+        sheet, add_sheet = workbook[REVIEW_SHEET], workbook[ADD_SHEET]
+    except Exception:  # noqa: BLE001 - any failure to read, quoting nothing
+        raise ReviewError("the review file cannot be read") from None
+    left = {str(number): decision for number, decision in decisions.items()}
+    for row in sheet.iter_rows(min_row=2, max_col=len(HEADERS)):
+        decision = left.pop(_text(row[0].value), None)
+        if decision is None:
+            continue
+        if "denylist" in _text(row[2].value).split(", "):
+            raise ReviewError("a denylist match cannot be rejected (FR-40)")
+        row[7].value = decision or None
+    if left:
+        raise ReviewError("a decision is not about a row of this run")
+    add_sheet.delete_rows(2, add_sheet.max_row)
+    for number, addition in enumerate(additions, start=2):
+        for column, value in enumerate((addition.term, addition.category), start=1):
+            cell = add_sheet.cell(row=number, column=column, value=value)
+            cell.data_type = "s"  # never a formula
+    progress = _progress(sheet)
+    buffer = io.BytesIO()
+    workbook.save(buffer)
+    atomic_write_bytes(path, buffer.getvalue())
+    return progress
 
 
 Row = tuple[int, tuple[str, ...]]
@@ -337,11 +428,15 @@ def _rows(sheet: "Worksheet") -> list[Row]:
     ]
 
 
-def _rejected(rows: list[Row], items: Sequence[ReviewItem]) -> frozenset[str]:
+def _decided(
+    rows: list[Row], items: Sequence[ReviewItem], *, unfinished: bool
+) -> tuple[frozenset[str], frozenset[str]]:
+    """The codes accepted in words, and the codes rejected."""
     if not rows or rows[0][1][: len(HEADERS)] != HEADERS:
         raise ReviewError("the columns of the Review sheet were changed")
     by_id = {str(item.item_id): item for item in items}
     seen: set[str] = set()
+    accepted: set[str] = set()
     rejected: set[str] = set()
     undecided: list[int] = []
     for number, row in rows[1:]:
@@ -369,17 +464,19 @@ def _rejected(rows: list[Row], items: Sequence[ReviewItem]) -> frozenset[str]:
             raise ReviewError(f"row {number}: the decision must be accept, reject or empty")
         if _DECISIONS[decision]:
             rejected.add(item.code)
+        elif decision:
+            accepted.add(item.code)
         if not decision and item.to_decide:
             undecided.append(number)
     if len(seen) != len(by_id):
         raise ReviewError("rows are missing from the Review sheet")
-    if undecided:
+    if undecided and not unfinished:
         raise ReviewError(
             f"{len(undecided)} name(s) or place(s) have no decision yet: write accept or"
             f" reject in each yellow cell of the Decision column (the first is on row"
             f" {undecided[0]})"
         )
-    return frozenset(rejected)
+    return frozenset(accepted), frozenset(rejected)
 
 
 def _additions(rows: list[Row]) -> tuple[Addition, ...]:

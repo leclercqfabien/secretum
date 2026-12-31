@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: EUPL-1.2
 // Copyright (c) Fabien Leclercq
 //
-// The screens of the studies: my studies, documents, terms by family, result.
+// The home screen, and the screens of the studies: documents, terms by family, result.
 
 import SwiftUI
 import UniformTypeIdentifiers
@@ -17,6 +17,9 @@ struct StudiesView: View {
                 case .documents: DocumentsView(model: model)
                 case .terms: TermsView(model: model)
                 case .saved: SavedView(model: model)
+                case .chooseStudy: ChooseStudyView(model: model)
+                case .review: ReviewView(model: model, review: model.review)
+                case .result: ReviewResultView(model: model, review: model.review)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -63,12 +66,76 @@ struct Footer<Buttons: View>: View {
 
 struct HomeView: View {
     @ObservedObject var model: StudyModel
+    @State private var targeted = false
+
+    private var neutralise: some View {
+        HStack(spacing: 14) {
+            Image(systemName: "doc.badge.plus").font(.largeTitle).foregroundStyle(.secondary)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(tr("Neutralise a document", "Neutraliser un document")).font(.title2.bold())
+                Text(tr("Drop it here before you send it anywhere.", "Déposez-le ici avant de l'envoyer."))
+                    .foregroundStyle(.secondary)
+            }
+            Spacer()
+            Button(tr("Choose a document…", "Choisir un document…")) { model.chooseDocumentToNeutralise() }
+                .keyboardShortcut("o")
+        }
+        .padding(16)
+        .background(
+            RoundedRectangle(cornerRadius: 10)
+                .strokeBorder(targeted ? Color.accentColor : Color.secondary.opacity(0.4),
+                              style: StrokeStyle(lineWidth: 2, dash: [6]))
+        )
+        .contentShape(Rectangle())
+        .dropDestination(for: URL.self) { urls, _ in
+            model.open(urls.filter(\.isFileURL))
+            return true
+        } isTargeted: { targeted = $0 }
+    }
+
+    private var waiting: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(tr("Reviews to finish", "Relectures en attente")).font(.title2.bold())
+            ForEach(model.reviews.prefix(4)) { review in
+                HStack {
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(review.document).lineLimit(1).truncationMode(.middle)
+                        Text(details(review)).font(.callout).foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    if review.to_export {
+                        Button(tr("Export…", "Exporter…")) { model.export(review) }
+                    } else {
+                        Button(tr("Delete…", "Supprimer…")) { model.giveUp(review) }
+                            .help(tr("Deletes the review, not the document", "Supprime la relecture, pas le document"))
+                        Button(tr("Resume", "Reprendre")) { model.resume(review) }
+                    }
+                }
+            }
+            if model.reviews.count > 4 {
+                Text(tr("and \(model.reviews.count - 4) older one(s)", "et \(model.reviews.count - 4) plus ancienne(s)"))
+                    .font(.callout).foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    private func details(_ review: WaitingReview) -> String {
+        if review.to_export {
+            return review.study + ", " + tr("checked, not exported yet", "contrôlé, pas encore exporté")
+        }
+        let left = review.undecided == 0
+            ? tr("ready to apply", "prête à appliquer")
+            : tr("\(review.undecided) decision(s) left", "\(review.undecided) décision(s) à prendre")
+        return review.study + ", " + left
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: 14) {
+                neutralise
+                if !model.reviews.isEmpty { waiting }
                 HStack {
-                    Text(tr("My studies", "Mes études")).font(.title.bold())
+                    Text(tr("My studies", "Mes études")).font(.title2.bold())
                     Spacer()
                     Button(tr("New study…", "Nouvelle étude…")) { model.newStudy() }
                         .keyboardShortcut("n")
@@ -86,7 +153,7 @@ struct HomeView: View {
                                 Text(details(study)).foregroundStyle(.secondary)
                             }
                             Spacer()
-                            Button(tr("Complete…", "Compléter…")) { model.complete(study) }
+                            Button(tr("Complete…", "Compléter…")) { model.complete(study.name) }
                                 .disabled(!study.readable)
                         }
                         .padding(.vertical, 4)
@@ -97,8 +164,8 @@ struct HomeView: View {
                             "\(model.setAside) dossier(s) du dossier de données non affiché(s) : pas de liste noire, ou un nom qui n'est pas permis."))
                         .font(.callout).foregroundStyle(.secondary)
                 }
-                Text(tr("To protect a document, right click on it in the Finder, then choose Quick Actions > Secretum – Neutralise.",
-                        "Pour protéger un document, faites un clic droit dessus dans le Finder, puis choisissez Actions rapides > Secretum – Neutralise."))
+                Text(tr("To restore or check a document, right click on it in the Finder, then choose Quick Actions > Secretum – Restore or Check.",
+                        "Pour rétablir ou contrôler un document, faites un clic droit dessus dans le Finder, puis choisissez Actions rapides > Secretum – Restore ou Check."))
                 Text(model.notice).font(.callout).foregroundStyle(.secondary)
             }
             .padding(24)
@@ -114,8 +181,8 @@ struct HomeView: View {
                       "Sa liste ou ses réglages contiennent une erreur : ouvrez le dossier de l'étude dans le Finder.")
         }
         // A reminder, never a refusal: these terms may not be known yet.
-        let empty = ["SPONSOR", "CRO", "PRODUCT", "SITE", "INVESTIGATOR"]
-            .filter { study.families[$0] == nil }
+        let empty = ["SPONSOR", "CRO", "VENDOR", "PRODUCT", "SITE", "INVESTIGATOR"]
+            .filter { study.families[$0] == nil && !study.not_applicable.contains($0) }
             .map { Family.name($0).lowercased(with: .current) }
             .map { $0 == "cro" ? "CRO" : $0 }
         let count = tr("\(study.count) term(s)", "\(study.count) terme(s)")
@@ -439,18 +506,23 @@ struct SavedView: View {
                     .font(.title.bold())
                 Text(tr("\(model.name): \(model.savedTerms) term(s) added to its denylist.",
                         "\(model.name) : \(model.savedTerms) terme(s) ajouté(s) à sa liste noire."))
-                Text(tr("Next, in the Finder: right click on a document, then choose Quick Actions > Secretum – Neutralise.",
-                        "Ensuite, dans le Finder : clic droit sur un document, puis Actions rapides > Secretum – Neutralise."))
+                if model.toNeutralise == nil {
+                    Text(tr("Next: drop a document of this study on the home screen to neutralise it.",
+                            "Ensuite : déposez un document de cette étude sur l'écran d'accueil pour le neutraliser."))
+                }
             }
             .padding(24)
             Spacer()
             Footer(note: "") {
-                if !model.documents.isEmpty {
-                    Button(tr("Show the document in the Finder", "Afficher le document dans le Finder")) {
-                        model.showInFinder()
+                if model.toNeutralise == nil {
+                    Button(tr("Done", "Terminer")) { model.cancel() }.keyboardShortcut(.defaultAction)
+                } else {
+                    Button(tr("Done", "Terminer")) { model.cancel() }
+                    Button(tr("Neutralise \(model.documentName)", "Neutraliser \(model.documentName)")) {
+                        model.neutralise(in: model.name)
                     }
+                    .keyboardShortcut(.defaultAction)
                 }
-                Button(tr("Done", "Terminer")) { model.cancel() }.keyboardShortcut(.defaultAction)
             }
         }
     }

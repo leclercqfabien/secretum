@@ -75,6 +75,7 @@ _STUDY_CONFIG = """\
 # letter), between straight quotes, for example "202-NN-NNN".
 # sites_in_france: true or false, without quotes. Unless it is false, French towns
 # and hospitals are looked for.
+# not_applicable: families of terms that the study does not have, for example ["CRO"].
 """
 
 
@@ -408,11 +409,18 @@ def check_draft(layout: DataRootLayout, draft: StudyDraft) -> None:
         ) from None
 
 
-def _with_settings(text: str, pattern: str | None, sites_in_france: bool | None) -> str:
+def _with_settings(
+    text: str,
+    pattern: str | None,
+    sites_in_france: bool | None,
+    not_applicable: Sequence[str] | None = None,
+) -> str:
     """The text of ``study.toml`` with these settings; None leaves a setting as it is."""
+    quoted = ", ".join(f'"{family}"' for family in not_applicable or ())
     new = {
         "participant_pattern": None if pattern is None else f'"{pattern}"',
         "sites_in_france": None if sites_in_france is None else str(sites_in_france).lower(),
+        "not_applicable": None if not_applicable is None else f"[{quoted}]",
     }
     for key, value in new.items():
         if value is None:
@@ -434,6 +442,7 @@ class StudyContent:
     entries: tuple[DenylistEntry, ...]
     participant_pattern: str | None
     sites_in_france: bool
+    not_applicable: tuple[str, ...] = ()
 
 
 def read_study(layout: DataRootLayout, name: str) -> StudyContent:
@@ -453,6 +462,7 @@ def read_study(layout: DataRootLayout, name: str) -> StudyContent:
         parse_denylist(data, label).entries,
         settings.participant_pattern,
         settings.sites_in_france,
+        settings.not_applicable,
     )
 
 
@@ -467,6 +477,10 @@ class StudyChange:
     """New spellings of a term of the study denylist: (term, spellings)."""
     participant_pattern: str | None = None
     sites_in_france: bool | None = None
+    allowed: tuple[str, ...] = ()
+    """Terms to add to the allowlist of the study (FR-75)."""
+    not_applicable: tuple[str, ...] = ()
+    """Families that the study does not have, added to those already said (FR-88)."""
 
 
 def _check_settings(text: str, change: StudyChange) -> None:
@@ -475,6 +489,7 @@ def _check_settings(text: str, change: StudyChange) -> None:
     asked = {
         "participant_pattern": change.participant_pattern,
         "sites_in_france": change.sites_in_france,
+        "not_applicable": list(change.not_applicable) or None,
     }
     try:
         read = tomllib.loads(text)
@@ -485,6 +500,35 @@ def _check_settings(text: str, change: StudyChange) -> None:
             "the settings of this study cannot be completed: correct study.toml by hand;"
             " nothing was changed"
         )
+
+
+def _with_allowed(layout: DataRootLayout, change: StudyChange, denied: set[str]) -> bytes | None:
+    """The allowlist of the study with the terms to add (FR-75), or None if it does not
+    change. A term of the study denylist is refused: the denylist would win (FR-05)."""
+    path = layout.allowlist(change.name)
+    try:
+        text = path.read_bytes().decode("utf-8-sig") if path.exists() else _ALLOWLIST_HEADER
+    except (OSError, UnicodeDecodeError):
+        raise EnvironmentRefused("an allowlist cannot be read") from None
+    known = {normalise_term(t) for t in parse_allowlist(text.encode(), "allowlist.txt").terms}
+    lines = text.splitlines()
+    for term in change.allowed:
+        term = " ".join(term.split())
+        key = normalise_term(term)
+        if not any(char.isalnum() for char in key) or term.startswith("#") or ";" in term:
+            raise InvalidAnswer(
+                "a term must hold letters or digits, and hold no semicolon nor start with #"
+            )
+        if key in denied:
+            raise EnvironmentRefused(
+                "a term cannot be both always neutralised and always kept in clear text;"
+                " nothing was changed"
+            )
+        if key not in known:
+            known.add(key)
+            lines.append(term)
+    new = "".join(f"{line}\n" for line in lines).encode("utf-8")
+    return new if lines != text.splitlines() else None
 
 
 def complete_study(layout: DataRootLayout, change: StudyChange, *, write: bool = True) -> int:
@@ -524,12 +568,25 @@ def complete_study(layout: DataRootLayout, change: StudyChange, *, write: bool =
         ) from None
     settings_path = layout.study_config(change.name)
     settings = settings_path.read_text("utf-8") if settings_path.exists() else _STUDY_CONFIG
-    new_settings = _with_settings(settings, change.participant_pattern, change.sites_in_france)
+    if change.not_applicable:  # those already said are kept
+        families = dict.fromkeys((*study.not_applicable, *change.not_applicable))
+        change = replace(change, not_applicable=tuple(families))
+    new_settings = _with_settings(
+        settings,
+        change.participant_pattern,
+        change.sites_in_france,
+        change.not_applicable or None,
+    )
     _check_settings(new_settings, change)
+    denied = {normalise_term(f) for e in parse_denylist(data, label).entries for f in e.forms}
+    allowlist = _with_allowed(layout, change, denied)
     if not write:
         return count
     if data != path.read_bytes():
         save_list(path, label, data, is_denylist=True)
+    if allowlist is not None:
+        allowlist_label = f"{change.name}/allowlist.txt"
+        save_list(layout.allowlist(change.name), allowlist_label, allowlist, is_denylist=False)
     if new_settings != settings:
         atomic_write_bytes(settings_path, new_settings.encode("utf-8"))
     return count

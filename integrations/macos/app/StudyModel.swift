@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: EUPL-1.2
 // Copyright (c) Fabien Leclercq
 //
-// What the window of the studies knows, and what the person can do in it (FR-84 to FR-86).
+// What the window knows, and what the person can do in it (FR-84 to FR-88).
 // Nothing is written before the last step, which macOS confirms with Touch ID.
 
 import AppKit
@@ -25,7 +25,16 @@ struct Family: Identifiable, Hashable {
         Family(id: "TERM", name: tr("Other terms", "Autres termes")),
     ]
 
-    static func name(_ id: String) -> String { all.first { $0.id == id }?.name ?? id }
+    /// Values found by their format: never terms of a list (FR-88).
+    private static let others = [
+        "PATIENT": tr("Participant", "Participant"), "DATE": "Date",
+        "EMAIL": tr("E-mail address", "Adresse électronique"), "PHONE": tr("Telephone", "Téléphone"),
+        "NIR": tr("Social security number", "Numéro de sécurité sociale"),
+        "ADDRESS": tr("Address", "Adresse"), "POSTCODE": tr("Postcode", "Code postal"),
+        "ID": tr("Identifier", "Identifiant"), "INITIALS": tr("Initials", "Initiales"),
+    ]
+
+    static func name(_ id: String) -> String { all.first { $0.id == id }?.name ?? others[id] ?? id }
 }
 
 /// One line: a term with its other spellings.
@@ -50,7 +59,7 @@ struct TermRow: Identifiable {
 final class StudyModel: ObservableObject {
     static let shared = StudyModel()
 
-    enum Screen { case home, documents, terms, saved }
+    enum Screen { case home, documents, terms, saved, chooseStudy, review, result }
 
     @Published var installs = false
     @Published var screen = Screen.home
@@ -58,6 +67,13 @@ final class StudyModel: ObservableObject {
     @Published var problem: String?
 
     @Published private(set) var studies: [StudyItem] = []
+    @Published private(set) var reviews: [WaitingReview] = []
+
+    /// The document to neutralise, while its study is chosen or created.
+    @Published private(set) var toNeutralise: URL?
+    let review = ReviewModel()
+
+    var documentName: String { toNeutralise?.lastPathComponent ?? "" }
     @Published private(set) var setAside = 0
     @Published private(set) var notice = ""
 
@@ -83,15 +99,24 @@ final class StudyModel: ObservableObject {
 
     func start() {
         installs = !FileManager.default.isExecutableFile(atPath: Engine.command)
-        if !installs { refresh() }
+        if !installs { refresh(thenOpen: Self.reviewToOpen()) }
     }
 
-    func refresh() {
+    /// `Secretum --review RUN` opens a review that waits.
+    private static func reviewToOpen() -> String? {
+        let arguments = CommandLine.arguments
+        guard let option = arguments.firstIndex(of: "--review"), option + 1 < arguments.count else { return nil }
+        return arguments[option + 1]
+    }
+
+    func refresh(thenOpen run: String? = nil) {
         work("") {
             let list = try await Engine.ask("studies", as: StudyList.self)
             self.studies = list.studies
+            self.reviews = list.reviews
             self.setAside = list.set_aside
             self.notice = list.notice
+            if let run { try await self.show(run) }
         }
     }
 
@@ -101,19 +126,120 @@ final class StudyModel: ObservableObject {
         screen = .documents
     }
 
-    /// Documents opened with the application. A study being written is not lost.
+    /// A document opened with the application, or dropped on the home screen, is to be
+    /// neutralised (FR-87). Work in progress is not lost.
     func open(_ files: [URL]) {
-        guard !files.isEmpty else { return }
-        if screen == .documents { add(files) } else if screen != .terms { newStudy(from: files) } else {
-            problem = tr("Finish or cancel the study shown first, then open the document again.",
-                         "Terminez ou annulez d'abord l'étude affichée, puis rouvrez le document.")
+        guard let file = files.first else { return }
+        switch screen {
+        case .documents, .terms, .review:
+            problem = tr("Finish or leave what is shown first, then open the document again.",
+                         "Terminez ou quittez d'abord ce qui est affiché, puis rouvrez le document.")
+        case .home, .saved, .chooseStudy, .result:
+            if files.count > 1 {
+                problem = tr("One document at a time.", "Un seul document à la fois.")
+            } else if !Self.types.contains(file.pathExtension.lowercased()) {
+                problem = Self.formats
+            } else {
+                clear()
+                toNeutralise = file
+                screen = .chooseStudy
+                refresh()
+            }
         }
     }
 
-    func complete(_ study: StudyItem) {
+    func chooseDocumentToNeutralise() {
+        let panel = documentPanel(several: false, prompt: tr("Neutralise", "Neutraliser"))
+        if panel.runModal() == .OK { open(panel.urls) }
+    }
+
+    /// The study does not exist yet: it is created from this document, then used for it.
+    func newStudyForDocument() {
+        guard let document = toNeutralise else { return }
+        newStudy(from: [document])
+        toNeutralise = document
+    }
+
+    // MARK: Review of a document
+
+    func neutralise(in study: String) {
+        guard let document = toNeutralise else { return }
+        work(tr("Reading the document, on your Mac only. This can take a minute.",
+                "Lecture du document, sur votre Mac seulement. Cela peut prendre une minute.")) {
+            let content = try await Engine.ask(
+                "neutralise", ["file": document.path, "study": study], as: ReviewContent.self)
+            self.review.show(content)
+            self.screen = .review
+        }
+    }
+
+    func resume(_ waiting: WaitingReview) {
+        work(tr("Opening the review…", "Ouverture de la relecture…")) { try await self.show(waiting.run) }
+    }
+
+    private func show(_ run: String) async throws {
+        review.show(try await Engine.ask("review", ["run": run], as: ReviewContent.self))
+        screen = .review
+    }
+
+    func giveUp(_ waiting: WaitingReview) {
+        work(tr("Waiting for your confirmation…", "En attente de votre confirmation…")) {
+            _ = try await Engine.ask("discard", ["run": waiting.run], as: GivenUp.self)
+            self.reviews.removeAll { $0.run == waiting.run }
+        }
+    }
+
+    /// The review waits on the home screen, with the decisions already taken.
+    func leaveReview() {
+        work(" ") {
+            // The last decisions could not be kept: the review stays open and says so.
+            guard await self.review.finishSaving() else { return }
+            self.clear()
+            self.screen = .home
+            self.refreshSoon()
+        }
+    }
+
+    /// The file was checked but could not be exported: only the export is done again.
+    func export(_ waiting: WaitingReview) {
+        work(tr("Waiting for your confirmation…", "En attente de votre confirmation…")) {
+            self.review.show(try await Engine.ask("apply", ["run": waiting.run], as: ReviewResult.self))
+            self.screen = .result
+        }
+    }
+
+    func applyReview() {
+        work(tr("Confirm with Touch ID. Secretum then neutralises the document and checks it.",
+                "Confirmez avec Touch ID. Secretum neutralise ensuite le document et le contrôle.")) {
+            guard await self.review.finishSaving() else { return }
+            let result = try await Engine.ask("apply", self.review.request, as: ReviewResult.self)
+            self.review.show(result)
+            self.screen = .result
+        }
+    }
+
+    /// Adds what is ticked on the last screen to the lists of the study (FR-88).
+    func completeLists() {
+        work(tr("Waiting for your confirmation…", "En attente de votre confirmation…")) {
+            _ = try await Engine.ask("complete", self.review.listsRequest, as: Saved.self)
+            self.review.listsCompleted = true
+        }
+    }
+
+    func completeAfterReview() {
+        // The study may be younger than the list of the home screen.
+        if let name = review.result?.study { complete(name) }
+    }
+
+    /// Once the action in progress has ended: only one runs at a time.
+    private func refreshSoon() {
+        Task { @MainActor in self.refresh() }
+    }
+
+    func complete(_ study: String) {
         clear()
         work(tr("Opening the study…", "Ouverture de l'étude…")) {
-            let details = try await Engine.ask("study", ["name": study.name], as: StudyDetails.self)
+            let details = try await Engine.ask("study", ["name": study], as: StudyDetails.self)
             self.name = details.name
             self.version = details.version
             self.pattern = details.participant_pattern
@@ -133,6 +259,7 @@ final class StudyModel: ObservableObject {
 
     private func clear() {
         name = ""
+        toNeutralise = nil
         documents = []
         sitesInFrance = true
         pattern = ""
@@ -147,19 +274,28 @@ final class StudyModel: ObservableObject {
     // MARK: Documents
 
     func chooseDocuments() {
+        let panel = documentPanel(several: true, prompt: tr("Add", "Ajouter"))
+        if panel.runModal() == .OK { add(panel.urls) }
+    }
+
+    private func documentPanel(several: Bool, prompt: String) -> NSOpenPanel {
         let panel = NSOpenPanel()
-        panel.allowsMultipleSelection = true
+        panel.allowsMultipleSelection = several
         panel.canChooseDirectories = false
         panel.allowedContentTypes = Self.types.compactMap { UTType(filenameExtension: $0) }
-        panel.prompt = tr("Add", "Ajouter")
-        if panel.runModal() == .OK { add(panel.urls) }
+        panel.prompt = prompt
+        return panel
+    }
+
+    private static var formats: String {
+        tr("Secretum reads Word, Excel, CSV and text documents. Export the others to one of these formats.",
+           "Secretum lit les documents Word, Excel, CSV et texte. Exportez les autres dans l'un de ces formats.")
     }
 
     func add(_ files: [URL]) {
         let accepted = files.filter { Self.types.contains($0.pathExtension.lowercased()) }
         if accepted.count < files.count {
-            problem = tr("Secretum reads Word, Excel, CSV and text documents. Export the others to one of these formats.",
-                         "Secretum lit les documents Word, Excel, CSV et texte. Exportez les autres dans l'un de ces formats.")
+            problem = Self.formats
         }
         documents += accepted.filter { !documents.contains($0) }
     }
@@ -279,7 +415,7 @@ final class StudyModel: ObservableObject {
         return nil
     }
 
-    private static func key(_ form: String) -> String {
+    static func key(_ form: String) -> String {
         form.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
             .split(whereSeparator: \.isWhitespace).joined(separator: " ")
     }
@@ -305,12 +441,6 @@ final class StudyModel: ObservableObject {
             self.savedTerms = self.toSave.count
             self.screen = .saved
         }
-    }
-
-    func showInFinder() {
-        // The folder of the data is in the settings of Secretum, not in the window.
-        guard let document = documents.first else { return }
-        NSWorkspace.shared.activateFileViewerSelecting([document])
     }
 
     // MARK: -

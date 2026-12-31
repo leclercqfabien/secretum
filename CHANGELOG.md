@@ -13,6 +13,9 @@ Only a version with a signed tag and an approved validation summary report is a 
 - `new-study`, also offered as "New study…" at the end of the list of studies of Neutralise: a person creates a study by answering questions, confirmed with Touch ID (FR-79, SR-06, SR-07, SRS 0.9, risk assessment 0.14).
 - User guide page "Create a study".
 - **Studies in the window of `Secretum.app`.** "My studies" lists the studies and their families still empty. A new study starts from one or several documents, or from its name only: Secretum proposes the terms of the denylist by family, with their other spellings and their context, and the person ticks, corrects, groups or completes them, then confirms with Touch ID. A study can be completed at any time; its codes never change. "New study…" in the Finder opens this window (FR-84, FR-85, FR-86, TR-02, SR-04, SR-06, SR-07). The CI opens the window in each state of a Mac.
+- **Documents neutralised in the window of `Secretum.app`.** Drop a document or use Neutralise in the Finder, choose its study, then review: the text with the values marked beside the list of decisions, "Neutralise" and "Keep in clear" for one or several values, a missing term added by selecting it in the text, a view of the neutralised text. A review can be left and resumed; the decisions stay in `review.xlsx`. They are applied with Touch ID, then the file is checked and exported as before (FR-87, FR-40, SR-06, SR-07, R-12, R-23).
+- After a document, Secretum proposes to add the values decided in the review to the denylist and to the allowlist of the study, and recalls the families still empty; `not_applicable` in `study.toml` says that a study has none. A short form that two people, sites or companies could bear ("Dr Petitjean") has its own line, not ticked, so that they never share a code (FR-14, FR-75, FR-88, R-09).
+- User guide page "Neutralise a document".
 - `Secretum.app`: installs, updates and uninstalls Secretum without the Terminal and without uv on the Mac. Not signed by Apple during the beta: the installation guide explains how to allow it (TR-02, SRS 0.9, R-36, risk assessment 0.14, change control 0.8).
 - An English document is read with an English model (`en_core_web_md`, installed by the installer next to the French one). The main language of the document chooses the model, and the report gives it (FR-04, FR-42, SRS 0.9).
 - French towns that have a hospital and names of French hospitals are looked for with a closed list taken from the national register (FINESS), kept in Secretum. It is an option of each study, `sites_in_france` in `study.toml`, on unless the study says no (FR-82).
@@ -20,9 +23,11 @@ Only a version with a signed tag and an approved validation summary report is a 
 - Codes `CRO` and `VENDOR` for the service providers of the study (FR-21, SRS Appendix A).
 - Validation: CALANQUE, the fictitious synopsis of a trial in English, and the measurement of the detection on a new study with empty lists (TR-17, VMP 0.10).
 - Test set: MARJOLAINE, a complete fictitious protocol in English laid out under the headings of ICH M11, with its lists and ground truth (TR-10), written apart from the rules and measured once they were frozen (TR-17, DEV-2026-008).
+- Validation: DEV-2026-008 closed, its residual risk being accepted during the beta by Fabien Leclercq (31/12/2026); the detection of the telephone numbers and postcodes of other countries is planned for v1.0 (FR-89, R-02).
 
 ### Changed
 
+- Where `Secretum.app` is installed, Neutralise in the Finder opens the document in its window instead of dialogs (FR-79, FR-81, FR-87).
 - **Review: a name or place found by the language model alone, or an ambiguous French town, needs a decision.** Its Decision cell is yellow; nothing is exported while one is empty. Before, a line without a decision was accepted. The other proposals are still accepted without a decision (FR-40, SRS Q4 revised, R-23, risk assessment 0.14).
 - The review file is sorted by category (FR-40).
 - Allowlists no longer have the status of confidential documents (SR-02); their protection is unchanged.

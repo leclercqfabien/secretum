@@ -676,18 +676,29 @@ def _new_study(args: argparse.Namespace, context: Context) -> CommandResult:
 def _window(args: argparse.Namespace, context: Context) -> CommandResult:
     """One request of the window; a refusal is explained in the language of the Mac."""
     language = context.language
-    needs = Needs(context.layout, context.ner, context.host, language)
+    needs = Needs(
+        context.config, context.layout, context.today, context.ner, context.host, language
+    )
     try:
         data = window_answer(args.action, read_request(context.stdin, context.out), needs)
     except WindowRequestError as error:
         return CommandResult(ExitStatus.USAGE, str(error))
     except InvalidAnswer as error:
         return CommandResult(ExitStatus.REFUSED, _in_language(str(error), language))
-    except EnvironmentRefused as error:
+    except UnsupportedContent as error:
+        what = "ce document contient un élément que Secretum ne peut pas traiter : "
+        return CommandResult(ExitStatus.REFUSED, (what if language == "fr" else "") + str(error))
+    except (EnvironmentRefused, SourceHasCodes) as error:
         return CommandResult(ExitStatus.REFUSED, _in_language(str(error), language))
     except HumanCancelled:
         return CommandResult(ExitStatus.NOT_CONFIRMED, "cancelled", cancelled=True)
-    return CommandResult(ExitStatus.OK, "done", data=data)
+    run_id = data.get("run")
+    return CommandResult(
+        ExitStatus.FINDINGS if data.get("exported") is False else ExitStatus.OK,
+        "done",
+        run_id if isinstance(run_id, str) else None,
+        data=data,
+    )
 
 
 def _in_language(message: str, language: Language) -> str:
@@ -756,6 +767,16 @@ def _complete_from_finder(
         and getattr(args, "review_file", None) is None
     )
     if needs_study and args.study is None and args.file is not None:
+        if args.command == "neutralise":
+            document = Path(args.file).resolve()
+            require_supported_extension(document)  # an alert that says what to do
+            if dialogs.open_window(document):
+                return CommandResult(
+                    ExitStatus.OK,
+                    "the document is opened in the window of Secretum; nothing was replaced yet",
+                    title=WINDOW_OPENED,
+                    cancelled=True,
+                )
         studies, set_aside = find_studies(layout)
         note = (
             f"\n\n{set_aside} folder(s) of the data folder not listed: no denylist.txt, or a"
@@ -775,13 +796,6 @@ def _complete_from_finder(
         if chosen is None:
             return CommandResult(
                 ExitStatus.NOT_CONFIRMED, "no study chosen; nothing was done", cancelled=True
-            )
-        if chosen == NEW_STUDY and dialogs.open_window(Path(args.file).resolve()):
-            return CommandResult(
-                ExitStatus.OK,
-                "the new study goes on in the window of Secretum; the document was not processed",
-                title=WINDOW_OPENED,
-                cancelled=True,
             )
         if chosen == NEW_STUDY:
             return _new_study_for_a_document(args, context)

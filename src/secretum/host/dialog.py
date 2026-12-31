@@ -73,7 +73,7 @@ class Dialogs(Protocol):
         ...
 
     def open_window(self, document: Path) -> bool:
-        """Open the window of Secretum.app, for a new study that starts from *document*;
+        """Open the window of Secretum.app on *document*, to neutralise it (FR-87);
         False if the application is not there."""
         ...
 

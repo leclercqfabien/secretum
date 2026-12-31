@@ -21,7 +21,7 @@ In a terminal, each message is a block: a title between two lines of dashes, the
 | `secretum restore --run RUN_ID FILE` | Restore the original values into a returned text | Yes |
 | `secretum purge --run RUN_ID` | Delete a run's mapping table, date keys, review file, copies of the review and override justification | Yes |
 | `secretum new-study [--study STUDY]` | [Create a study](new-study.md): folder, first denylist, settings | Yes |
-| `secretum window ACTION` | Used by the window of `Secretum.app` only; refuses to answer in a terminal | `create` and `complete` |
+| `secretum window ACTION` | Used by the window of `Secretum.app` only; refuses to answer in a terminal | `create`, `complete`, `apply` and `discard` |
 
 Human-only operations require, in this order (SR-06, SR-07). The terminal check stops scripts and agent skills; the macOS authentication is the one an agent cannot pass, so never approve a Touch ID request you did not start.
 

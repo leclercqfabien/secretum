@@ -97,7 +97,7 @@ When two detections overlap, the longest wins; at equal length, the denylist win
 
 ## Known limitations
 
-- Postal addresses are recognised in the French form only: "17 Fennel Street" is not detected, and neither is a postcode of another country. A foreign telephone number is detected with its international prefix (`+44`, `+49`), not in its national form. Add them in the review (DEV-2026-008).
+- Postal addresses are recognised in the French form only: "17 Fennel Street" is not detected, and neither is a postcode of another country. A foreign telephone number is detected with its international prefix (`+44`, `+49`), not in its national form. Add them in the review (DEV-2026-008); their detection is planned for v1.0 (FR-89).
 - The names of the product and of the study have no form that can be recognised: only the denylist finds them. The sponsor, the service providers and the sites are found only where a label or a usual word names them.
 - Outside name columns, Presidio misses some names (names in capitals, first names alone) and finds some false names (medical eponyms, acronyms). The allowlist and the human review (batch 2) correct them.
 - A year alone ("en 2027") and ages are not detected in v1.0 (ages: FR-09, v1.1).

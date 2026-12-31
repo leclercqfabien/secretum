@@ -86,10 +86,9 @@ def test_neutralise_goes_on_with_the_new_study(home: Path) -> None:  # noqa: F81
     assert "new-study" in log.splitlines()[-2] and "neutralise" in log.splitlines()[-1]
 
 
-@pytest.mark.req("FR-79")
+@pytest.mark.req("FR-87")
 @pytest.mark.req("FR-81")
-@pytest.mark.req("FR-85")
-def test_new_study_goes_on_in_the_window(home: Path) -> None:  # noqa: F811
+def test_a_document_goes_on_in_the_window(home: Path) -> None:  # noqa: F811
     dialogs = Answers([])
     dialogs.has_window = True
     status, _ = _finder(["neutralise", str(home / NARRATIVE)], home, dialogs)
@@ -97,7 +96,12 @@ def test_new_study_goes_on_in_the_window(home: Path) -> None:  # noqa: F811
     assert dialogs.opened == [home / NARRATIVE]
     assert dialogs.shown == [] and dialogs.reports == []  # the window is the answer
     log = (home / ROOT / "logs/secretum.log").read_text(encoding="utf-8")
-    assert "document not processed" in log.splitlines()[-1]
+    assert "not processed yet" in log.splitlines()[-1]
+    # A document that Secretum does not read is refused at once, with what to do.
+    dialogs.opened.clear()
+    status, _ = _finder(["neutralise", str(home / "notes.pages")], home, dialogs)
+    assert status == ExitStatus.REFUSED and dialogs.opened == []
+    assert "choose File > Export To" in dialogs.reports[0][0]
 
 
 @pytest.mark.req("FR-79")
