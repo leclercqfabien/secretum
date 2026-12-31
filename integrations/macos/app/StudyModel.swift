@@ -35,6 +35,13 @@ struct Family: Identifiable, Hashable {
     ]
 
     static func name(_ id: String) -> String { all.first { $0.id == id }?.name ?? others[id] ?? id }
+
+    /// The order of the families in the review: those of the lists, then the formats by name.
+    static func comesBefore(_ first: String, _ second: String) -> Bool {
+        let ranks = [first, second].map { id in all.firstIndex { $0.id == id } ?? all.count }
+        if ranks[0] != ranks[1] { return ranks[0] < ranks[1] }
+        return ranks[0] == all.count && name(first).localizedCompare(name(second)) == .orderedAscending
+    }
 }
 
 /// One line: a term with its other spellings.

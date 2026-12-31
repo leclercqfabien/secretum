@@ -70,7 +70,7 @@ With `--dialog`, as the [Finder Quick Actions](quick-actions.md) run it, a human
 With `--json`, a command prints one line of JSON on the standard output, for the agent skills. The notice and the error messages stay on the standard error.
 
 ```json
-{"secretum_version": "0.1.0b2", "command": "check", "exit_status": 3, "status": "refused",
+{"secretum_version": "0.1.0b3", "command": "check", "exit_status": 3, "status": "refused",
  "description": "configuration or environment refused",
  "message": "FileVault is not enabled, or its state cannot be confirmed; Secretum refuses to run without disk encryption (SR-02)"}
 ```

@@ -10,6 +10,35 @@ Only a version with a signed tag and an approved validation summary report is a 
 
 ### Added
 
+- National telephone numbers and postcodes of other countries (United Kingdom, Germany, Belgium, Denmark, Netherlands…) are detected. A postcode recognised only by the street before it needs a decision (FR-89, FR-40, R-02).
+- In the review in the window, the values are grouped by family, and all those of a family can be selected at once, to spot false positives (FR-87).
+- `docs/validation/window-interface.md`: the exchanges between `Secretum.app` and `secretum window` (SRS 6.5).
+- Planned for v1.1: a sample of a table, for an online AI to write a program that runs locally (FR-91).
+
+### Changed
+
+- Tables are neutralised and checked about twice as fast, with the same results; the target is now 5,000 rows of 200 columns in less than 10 minutes (TR-03).
+- Terms proposed by a local model (`propose`, Ollama) and the AnythingLLM agent skills are postponed to v1.1 (FR-12, FR-13, FR-44, FR-64, TR-09, SR-12).
+
+### Fixed
+
+- A listed hospital stays whole when the language model joins its town to the words that follow, "CHU de Rennes Montclair" (FR-83, anomaly #11).
+
+### Validation
+
+- SRS 0.10, risk assessment 0.15, VMP 0.11, change control 0.9. The merge commit message is prepared in full, the `Reviewed:` line included, to be confirmed or corrected before the merge (DEV-2026-009). Report of the trials of the restore and check screens.
+
+## [0.1.0b3] - 2026-12-31
+
+First version given to beta testers, with `Secretum.app`. Not a validated version: use fictitious documents only.
+
+### Validation
+
+- Release of a beta: a lighter procedure, chosen by Fabien Leclercq on 31/12/2026 (change control 0.8, section 6.1; VMP 0.10).
+- Release report `2026-12-31_beta-0.1.0b3.md`; the unit and integration tests were run on the reference Mac.
+
+### Added
+
 - `new-study`, also offered as "New study…" at the end of the list of studies of Neutralise: a person creates a study by answering questions, confirmed with Touch ID (FR-79, SR-06, SR-07, SRS 0.9, risk assessment 0.14).
 - User guide page "Create a study".
 - **Studies in the window of `Secretum.app`.** "My studies" lists the studies and their families still empty. A new study starts from one or several documents, or from its name only: Secretum proposes the terms of the denylist by family, with their other spellings and their context, and the person ticks, corrects, groups or completes them, then confirms with Touch ID. A study can be completed at any time; its codes never change. "New study…" in the Finder opens this window (FR-84, FR-85, FR-86, TR-02, SR-04, SR-06, SR-07). The CI opens the window in each state of a Mac.

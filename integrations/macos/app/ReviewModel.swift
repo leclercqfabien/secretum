@@ -204,12 +204,13 @@ final class ReviewModel: ObservableObject {
         inside = content.inside
         unsaved = false
         warned = false
-        lines = content.items.map {
+        let found = content.items.map {
             ReviewLine(
                 id: "row-\($0.id)", row: $0.id, category: $0.category, code: $0.code,
                 value: $0.value, occurrences: $0.occurrences, locked: $0.locked,
                 toDecide: $0.to_decide, moved: $0.moved, decision: $0.decision)
         }
+        lines = Self.byFamily(found.filter(\.toDecide)) + Self.byFamily(found.filter { !$0.toDecide })
         lines += content.additions.map { Self.added($0.term, $0.category, $0.places) }
         notes = Self.notes(content)
         history = []
@@ -219,6 +220,15 @@ final class ReviewModel: ObservableObject {
         problem = nil
         result = nil
         selectNext()
+    }
+
+    /// In the order of the families, so that the next decision is the next line of the list.
+    /// Inside a family, in the order of the document.
+    private static func byFamily(_ lines: [ReviewLine]) -> [ReviewLine] {
+        lines.enumerated().sorted { first, second in
+            if first.element.category == second.element.category { return first.offset < second.offset }
+            return Family.comesBefore(first.element.category, second.element.category)
+        }.map(\.element)
     }
 
     private static func added(_ term: String, _ category: String, _ places: [[Int]]) -> ReviewLine {

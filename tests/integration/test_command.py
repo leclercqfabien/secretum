@@ -51,8 +51,8 @@ def test_command_in_a_separate_process(tmp_path: Path) -> None:
     summary = json.loads(completed.stdout)
     assert summary["exit_status"] == completed.returncode
     if sys.platform == "darwin":
-        # Depends on the machine: FileVault on gives "not implemented", off gives "refused".
-        assert completed.returncode in (ExitStatus.NOT_IMPLEMENTED, ExitStatus.REFUSED)
+        # Depends on the machine: with FileVault on, the study is missing; off gives "refused".
+        assert completed.returncode in (ExitStatus.USAGE, ExitStatus.REFUSED)
     else:
         # FileVault cannot be confirmed outside macOS: fail safe.
         assert completed.returncode == ExitStatus.REFUSED

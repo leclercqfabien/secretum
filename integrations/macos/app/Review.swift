@@ -140,10 +140,10 @@ struct ReviewView: View {
                     "Un terme manque ? Sélectionnez-le dans le texte, puis utilisez ce menu."))
                 .font(.callout).foregroundStyle(.secondary)
             List(selection: $review.selection) {
-                section(tr("To decide", "À décider"), review.listed.filter(\.toDecide))
+                families(tr("To decide", "À décider"), review.listed.filter(\.toDecide))
                 section(tr("Added", "Ajoutés"), review.lines.filter(\.isAdded))
-                section(tr("Certain", "Certains"),
-                        review.listed.filter { !$0.toDecide && !$0.isAdded && !$0.locked })
+                families(tr("Certain", "Certains"),
+                         review.listed.filter { !$0.toDecide && !$0.isAdded && !$0.locked })
                 section(tr("Denylist, always neutralised", "Liste noire, toujours neutralisés"),
                         review.lines.filter(\.locked))
             }
@@ -161,6 +161,25 @@ struct ReviewView: View {
                   "\(review.undecided) décision(s) à prendre sur \(review.toDecide)")
     }
 
+    /// One section for each family, so that a value that does not belong there stands out.
+    private func families(_ title: String, _ lines: [ReviewLine]) -> some View {
+        let names = lines.reduce(into: [String]()) { if $0.last != $1.category { $0.append($1.category) } }
+        return ForEach(names, id: \.self) { family in
+            let members = lines.filter { $0.category == family }
+            Section {
+                ForEach(members) { ReviewRow(line: $0, showsFamily: false).tag($0.id) }
+            } header: {
+                HStack {
+                    Text(title + tr(": ", " : ") + Family.name(family) + " (\(members.count))")
+                    Spacer()
+                    Button(tr("Select all", "Tout choisir")) { review.selection = Set(members.map(\.id)) }
+                        .buttonStyle(.link)
+                        .accessibilityLabel(tr("Select all: ", "Tout choisir : ") + Family.name(family))
+                }
+            }
+        }
+    }
+
     @ViewBuilder
     private func section(_ title: String, _ lines: [ReviewLine]) -> some View {
         if !lines.isEmpty {
@@ -173,12 +192,13 @@ struct ReviewView: View {
 
 private struct ReviewRow: View {
     let line: ReviewLine
+    var showsFamily = true
 
     var body: some View {
         HStack(alignment: .firstTextBaseline) {
             VStack(alignment: .leading, spacing: 1) {
                 Text(line.value).lineLimit(2)
-                Text(Family.name(line.category) + ", " + tr("\(line.occurrences) time(s)", "\(line.occurrences) fois"))
+                Text((showsFamily ? Family.name(line.category) + ", " : "") + tr("\(line.occurrences) time(s)", "\(line.occurrences) fois"))
                     .font(.callout).foregroundStyle(.secondary)
             }
             Spacer()
