@@ -21,6 +21,10 @@ let build = Bundle.main.object(forInfoDictionaryKey: "SecretumBuild") as? String
 let inApplications = ["/Applications/", home + "/Applications/"]
     .contains { Bundle.main.bundlePath.hasPrefix($0) }
 
+/// What a first installation downloads, unpacked: Python and the components of uv.lock for
+/// this Mac, measured on 31/12/2026. Only the bar depends on it: a rough value is enough.
+private let firstInstallationBytes = 345_000_000
+
 /// Size of the folders where engine.sh makes uv download the components and Python.
 private func downloadedBytes() -> Int {
     var bytes = 0
@@ -52,6 +56,9 @@ final class Installer: ObservableObject {
     @Published private(set) var fileVaultOff = false
     /// Where the installation is: the step given by the script, and what it has downloaded.
     @Published private(set) var progress = ""
+    /// How much of a first installation is done, from 0 to 1. Unknown (nil) for an update,
+    /// which downloads only what changed.
+    @Published private(set) var fraction: Double?
     private var currentStep = ""
     private var following: Task<Void, Never>?
 
@@ -105,6 +112,7 @@ final class Installer: ObservableObject {
         }
         stage = .working(message)
         progress = ""
+        fraction = nil
         setBusy(true)
         following?.cancel()
         if success == .installed { followProgress() }
@@ -135,8 +143,8 @@ extension Installer {
         if text.hasPrefix(tr("Step ", "Étape ")) { currentStep = text }
     }
 
-    /// Every two seconds, what was downloaded since the start. The total is not known, so no
-    /// percentage: a figure that grows shows that the installation is not stuck. Nothing at
+    /// Every second, what was downloaded since the start: a figure that grows shows that the
+    /// installation is not stuck. Step 1 fills the bar up to 95 %, never back. Nothing at
     /// step 1 after 15 seconds: a firewall is probably waiting for an answer (trial of
     /// 31/12/2026). An update downloads little, but always the build tool: more than 100 kB.
     private func followProgress() {
@@ -144,6 +152,7 @@ extension Installer {
         let started = Date()
         following = Task {
             let before = await Task.detached { downloadedBytes() }.value
+            let first = before < 1_000_000
             var downloaded = 0 // the highest value: the download folder is deleted at the end
             while Installer.busy {
                 let bytes = await Task.detached { downloadedBytes() }.value
@@ -159,7 +168,12 @@ extension Installer {
                                     "Rien n'est encore téléchargé. Si un pare-feu vous interroge sur uv, l'outil qui télécharge les composants, autorisez-le."))
                 }
                 progress = lines.joined(separator: "\n")
-                try? await Task.sleep(for: .seconds(2))
+                if first {
+                    let done = Double(downloaded) / Double(firstInstallationBytes)
+                    fraction = currentStep.isEmpty || currentStep.hasPrefix(tr("Step 1 ", "Étape 1 "))
+                        ? min(done, 1) * 0.95 : 0.95
+                }
+                try? await Task.sleep(for: .seconds(1))
             }
         }
     }
@@ -251,7 +265,13 @@ struct InstallerView: View {
     @ViewBuilder private func working(_ message: String) -> some View {
         title(tr("Please wait", "Veuillez patienter"))
         Text(message)
-        ProgressView().progressViewStyle(.linear)
+        // A bar only when it can fill: one that goes back and forth was taken for a bar that
+        // does not advance (trials of 30 and 31/12/2026).
+        if let fraction = installer.fraction {
+            ProgressView(value: fraction)
+        } else {
+            ProgressView().controlSize(.small)
+        }
         Text(installer.progress).font(.callout).monospacedDigit().foregroundStyle(.secondary)
     }
 
