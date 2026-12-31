@@ -1,0 +1,45 @@
+# Known limitations (FR-64)
+
+Secretum helps you to find confidential content and personal data. It does not guarantee that everything is found, and its result is not anonymised. Read the whole document in the review, not only the list of values, and read the exported file before you send it.
+
+## What the result is
+
+- **Pseudonymised, not anonymised.** The mapping table gives the original values back, and the text that stays can be enough to recognise a person or a study: a rare disease, an unusual course of events, an age, a set of dates. The rules on personal data still apply to the file you send.
+- **Not a validated version.** Validation qualifies a version of Secretum on fictitious studies, on one reference Mac. Qualify it in your own environment, on your own documents, before you rely on it (FR-66).
+
+## What Secretum can miss
+
+| Limitation | What to do |
+| --- | --- |
+| The names of the product and of the study have no form that can be recognised | Put them in the denylist before the first document |
+| The sponsor, the service providers and the sites are found only beside a label ("Sponsor", "Site") or with a usual word ("Hospital") | Put them in the denylist |
+| Some names of persons: in capitals, a first name alone, a foreign name far from any sentence | Read the text; add the name in the review |
+| A name that is also a common word, or a country | Read the text; put it in the denylist |
+| Addresses that are not in the French form, telephone numbers in the national format of another country, foreign postcodes | Add them in the review |
+| A year alone, and ages | Add them in the review if they matter |
+| A document in a language other than French or English | Names are less well found: read the whole result |
+| Pictures: logo, scanned page, signature, text inside a picture | Pictures are kept as they are and are not read. Look at each one, and take it out of the document if needed |
+
+The page [Detection](detection.md#known-limitations) gives the details of each form.
+
+## What Secretum can replace by mistake
+
+A common word, a medical eponym or a heading can be taken for a name. Keep it in clear in the review, and add it to the allowlist if it comes back. A 9-digit number can be taken for a SIREN number.
+
+## Files
+
+- Word (`.docx`), Excel (`.xlsx`), CSV, text and Markdown files only. PDF files, `.doc`, `.xls`, `.pages` and `.numbers` files are refused.
+- A file that holds a part that cannot be processed (an embedded object, for example) is refused, not processed in part ([Supported files](formats.md)).
+- Very large tables take a long time: count several minutes from a few thousand rows of 200 columns. Split them if you can.
+
+## Restore
+
+- Only codes written exactly as they were sent are restored. Changed codes are listed, and left to you.
+- All the spellings of a denylist term come back as the first one, the term of the list.
+- An Excel date comes back as text. A defined name keeps its code ([Restore](restore.md)).
+
+## Protection on the Mac
+
+- Secretum does not encrypt the lists, the mapping tables or the review files. FileVault and the permissions of the folder protect them: a program that runs in your session can read them.
+- The data folder is refused in iCloud Drive. Other synchronised folders (Dropbox, OneDrive, Google Drive) are not recognised: do not put it there.
+- After `purge`, copies may remain in backups such as Time Machine.
