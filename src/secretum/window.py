@@ -424,6 +424,7 @@ def _complete(request: Request, needs: Needs) -> Request:
 
 def _shown(review: OpenReview) -> Request:
     rejected, accepted = review.decisions.rejected, review.decisions.accepted
+    added = {normalise_term(addition.term) for addition in review.decisions.additions}
     text = review.text
     return {
         "run": review.run_id,
@@ -447,6 +448,8 @@ def _shown(review: OpenReview) -> Request:
                 else "accept"
                 if item.code in accepted
                 else "",
+                # Another family was given to the value: it stands among the additions.
+                "moved": item.code in rejected and normalise_term(item.value) in added,
             }
             for item in review.items
         ],
@@ -524,8 +527,11 @@ def _for_the_lists(outcome: RunOutcome, study: str, needs: Needs) -> Request:
     others: list[tuple[str, str]] = []  # they may share a name with one that is proposed
     kept: dict[str, Request] = {}
     if outcome.decisions is not None:
+        added = {normalise_term(a.term) for a in outcome.decisions.additions}
         for item in outcome.items:
             value, key = clean_value(item.value), normalise_term(item.value)
+            if item.code in outcome.decisions.rejected and key in added:
+                continue  # proposed below with the family that the person chose
             if item.code in outcome.decisions.accepted:
                 values.append((item.category, value, item.everywhere))
                 continue

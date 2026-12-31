@@ -53,10 +53,10 @@ readonly REVIEW='{"message": "", "data": {"run": "2026-12-30_R0001", "study": "S
   {"start": 8, "length": 13, "code": "{DATE_0001}"}, {"start": 22, "length": 6, "code": "{PERSON_0001}"}],
  "inside": [{"start": 0, "length": 3, "code": "{PERSON_0002}"}],
  "items": [{"id": 3, "category": "PERSON", "code": "{PERSON_0002}", "value": "Vau",
-  "occurrences": 1, "locked": false, "to_decide": true, "decision": ""}, {"id": 1, "category": "PERSON", "code": "{PERSON_0001}", "value": "Vauban",
-  "occurrences": 2, "locked": false, "to_decide": true, "decision": ""},
+  "occurrences": 1, "locked": false, "to_decide": true, "decision": "", "moved": false}, {"id": 1, "category": "PERSON", "code": "{PERSON_0001}", "value": "Vauban",
+  "occurrences": 2, "locked": false, "to_decide": true, "decision": "", "moved": false},
   {"id": 2, "category": "DATE", "code": "{DATE_0001}", "value": "14 March 2027",
-  "occurrences": 1, "locked": false, "to_decide": false, "decision": ""}],
+  "occurrences": 1, "locked": false, "to_decide": false, "decision": "", "moved": false}],
  "additions": [{"term": "March", "category": "TERM", "places": [[11, 5]]}]}}'
 check "not-installed"
 check "older-version" 'echo "usage: secretum" >&2; exit 2'

@@ -124,14 +124,20 @@ struct ReviewView: View {
                 }
             }
             .disabled(review.selectedText.isEmpty)
+            Menu(tr("Change the family of the lines selected…", "Changer la famille des lignes choisies…")) {
+                ForEach(Family.all) { family in
+                    Button(family.name) { review.move(to: family.id) }
+                }
+            }
+            .disabled(!review.canDecide)
             Text(tr("A term is missing? Select it in the text, then use this menu.",
                     "Un terme manque ? Sélectionnez-le dans le texte, puis utilisez ce menu."))
                 .font(.callout).foregroundStyle(.secondary)
             List(selection: $review.selection) {
-                section(tr("To decide", "À décider"), review.lines.filter(\.toDecide))
+                section(tr("To decide", "À décider"), review.listed.filter(\.toDecide))
                 section(tr("Added", "Ajoutés"), review.lines.filter(\.isAdded))
                 section(tr("Certain", "Certains"),
-                        review.lines.filter { !$0.toDecide && !$0.isAdded && !$0.locked })
+                        review.listed.filter { !$0.toDecide && !$0.isAdded && !$0.locked })
                 section(tr("Denylist, always neutralised", "Liste noire, toujours neutralisés"),
                         review.lines.filter(\.locked))
             }

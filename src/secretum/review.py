@@ -350,13 +350,15 @@ class ReviewProgress:
     """Values that need a decision and have none."""
 
 
-def _progress(sheet: "Worksheet") -> ReviewProgress:
+def _progress(sheet: "Worksheet", additions: Sequence[Addition] = ()) -> ReviewProgress:
+    """A value refused in one category and added in another is not kept in clear text."""
+    added = {normalise_term(visible(addition.term)) for addition in additions}
     accepted = rejected = undecided = 0
     for _, row in _rows(sheet)[1:]:
         cells = (row + ("",) * len(HEADERS))[: len(HEADERS)]
         methods, decision = cells[2].split(", "), cells[7].casefold()
         if decision == "reject":
-            rejected += 1
+            rejected += normalise_term(cells[4]) not in added
         elif not decision and all(method.startswith(_UNCERTAIN) for method in methods):
             undecided += 1
         else:
@@ -409,7 +411,7 @@ def save_decisions(
         for column, value in enumerate((addition.term, addition.category), start=1):
             cell = add_sheet.cell(row=number, column=column, value=value)
             cell.data_type = "s"  # never a formula
-    progress = _progress(sheet)
+    progress = _progress(sheet, additions)
     buffer = io.BytesIO()
     workbook.save(buffer)
     atomic_write_bytes(path, buffer.getvalue())

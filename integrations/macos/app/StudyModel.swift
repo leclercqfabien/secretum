@@ -203,8 +203,7 @@ final class StudyModel: ObservableObject {
     /// The file was checked but could not be exported: only the export is done again.
     func export(_ waiting: WaitingReview) {
         work(tr("Waiting for your confirmation…", "En attente de votre confirmation…")) {
-            self.review.show(try await Engine.ask("apply", ["run": waiting.run], as: ReviewResult.self))
-            self.screen = .result
+            self.show(try await Engine.ask("apply", ["run": waiting.run], as: ReviewResult.self))
         }
     }
 
@@ -213,8 +212,16 @@ final class StudyModel: ObservableObject {
                 "Confirmez avec Touch ID. Secretum neutralise ensuite le document et le contrôle.")) {
             guard await self.review.finishSaving() else { return }
             let result = try await Engine.ask("apply", self.review.request, as: ReviewResult.self)
-            self.review.show(result)
-            self.screen = .result
+            self.show(result)
+        }
+    }
+
+    /// The Finder shows the exported file at once; the lists can still be completed here.
+    private func show(_ result: ReviewResult) {
+        review.show(result)
+        screen = .result
+        if result.exported {
+            NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: result.shown)])
         }
     }
 
