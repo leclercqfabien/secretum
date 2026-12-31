@@ -3,7 +3,8 @@
 """Emulated macOS LocalAuthentication framework (acceptance tests only).
 
 The person's answer is set by ``ACCEPTANCE_TOUCH_ID``: ``approve`` (default) or
-``cancel``. It stands for the person at the Mac, never for an agent: the real
+``cancel`` (the reply then carries the error LAErrorUserCancel, as on a Mac when the
+person clicks Cancel). It stands for the person at the Mac, never for an agent: the real
 framework is the barrier an agent cannot pass (SRS SR-06).
 """
 
@@ -14,6 +15,28 @@ LAPolicyDeviceOwnerAuthenticationWithBiometrics = 1
 kLAPolicyDeviceOwnerAuthentication = 2
 kLAPolicyDeviceOwnerAuthenticationWithBiometrics = 1
 
+# Error codes of the real framework (LAError.h).
+LAErrorAuthenticationFailed = -1
+LAErrorUserCancel = -2
+LAErrorUserFallback = -3
+LAErrorSystemCancel = -4
+LAErrorAppCancel = -9
+LAErrorDomain = "com.apple.LocalAuthentication"
+
+
+class _Error:
+    """What the real framework passes to the reply when the person cancels: an NSError
+    of the LocalAuthentication domain with the code LAErrorUserCancel."""
+
+    def code(self):
+        return LAErrorUserCancel
+
+    def domain(self):
+        return LAErrorDomain
+
+    def localizedDescription(self):
+        return "Canceled by user."
+
 
 class _Context:
     def init(self):
@@ -23,7 +46,8 @@ class _Context:
         return (True, None)
 
     def evaluatePolicy_localizedReason_reply_(self, policy, reason, reply):
-        reply(os.environ.get("ACCEPTANCE_TOUCH_ID", "approve") == "approve", None)
+        approved = os.environ.get("ACCEPTANCE_TOUCH_ID", "approve") == "approve"
+        reply(approved, None if approved else _Error())
 
     def invalidate(self):
         return None
