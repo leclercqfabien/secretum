@@ -77,7 +77,7 @@ def test_words_after_a_hospital_of_the_list_are_proposed_apart(host: Host) -> No
     _, rows = _first_step(host, "Compte rendu\n\nPatient adressé au CHU de Rennes Montclair.\n")
     hospital = _row(rows, "CHU de Rennes")
     assert hospital["Category"] == "SITE" and not hospital["Needs decision"]
-    assert "Montclair" in _values(rows)
+    assert _row(rows, "Montclair")["Needs decision"], "the words beside it need a decision"
     assert not any("Rennes" in v and v != "CHU de Rennes" for v in _values(rows))
 
 
