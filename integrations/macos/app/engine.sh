@@ -34,7 +34,8 @@ case "${1:-}" in
     install)
         # Needed only during the installation, whether it succeeds or not.
         trap 'rm -rf "${UV_CACHE_DIR}"' EXIT
-        # No automatic sleep while downloading: it can cut the network. A closed lid still puts the Mac to sleep.
+        # No automatic sleep while downloading: it can cut the network.
+        # A closed lid still puts the Mac to sleep.
         if [ -x /usr/bin/caffeinate ]; then
             /usr/bin/caffeinate -i -w $$ >/dev/null 2>&1 &
         fi
