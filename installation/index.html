@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<!-- SPDX-License-Identifier: EUPL-1.2 -->
+<!-- Copyright (c) Fabien Leclercq -->
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Installer la bêta</title>
+<meta name="claude:search" content="Page d'instructions pour installer la version bêta de Secretum sur un Mac : prérequis, lien de téléchargement, autorisation d'ouverture dans les réglages de macOS avec captures d'écran, installation, vérification, mise à jour et désinstallation.">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="mark" href="../index.html"><svg viewBox="0 0 64 40" width="44" height="28" aria-hidden="true"><g fill="none" stroke="var(--acc)" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3C9 3 9 6 9 11V15C9 18.5 7.5 20 4 20C7.5 20 9 21.5 9 25V29C9 34 9 37 15 37"/><path d="M49 3C55 3 55 6 55 11V15C55 18.5 56.5 20 60 20C56.5 20 55 21.5 55 25V29C55 34 55 37 49 37"/></g><rect x="20" y="14.5" width="24" height="11" rx="1.5" fill="currentColor"/></svg>Secretum</a>
+  <nav aria-label="Navigation">
+    <a href="../index.html">Présentation</a>
+    <a href="../en/installation/index.html" hreflang="en" lang="en">English</a>
+  </nav>
+</div></header>
+<main class="doc-page">
+<h1>Installer la bêta de Secretum</h1>
+<p class="lead" style="margin-top:0">Version bêta 0.1 (0.1.0b3). Comptez une dizaine de minutes. Vous n'avez pas besoin du Terminal. L'installation se fait dans votre compte, mais macOS demande une fois l'accord d'un administrateur du Mac pour ouvrir l'application.</p>
+
+<div class="note"><b>Pour vos essais, utilisez seulement des documents fictifs.</b> Secretum est en bêta et n'est pas validé. Il ne remplace pas votre relecture.</div>
+
+<h2>Avant de commencer</h2>
+<ul>
+  <li>Votre Mac a une puce Apple (M1 ou plus récente) et macOS&nbsp;15 ou une version plus récente. Pour le vérifier&nbsp;: menu Pomme &gt; À propos de ce Mac.</li>
+  <li>FileVault est activé&nbsp;: Réglages Système &gt; Confidentialité et sécurité &gt; FileVault. Sans lui, Secretum refuse de fonctionner.</li>
+  <li>Vous êtes connecté à Internet. Secretum télécharge ses composants pendant l'installation ou une mise à jour, jamais pendant le traitement de vos documents.</li>
+</ul>
+
+<h2>1. Télécharger</h2>
+<div class="dl"><a class="btn solid" href="https://github.com/leclercqfabien/secretum/releases/download/v0.1.0b3/Secretum-0.1.0b3.zip">Télécharger Secretum 0.1.0b3</a><span>Fichier .zip pour Mac à puce Apple<small>SHA-256&nbsp;: 7e4197996e0e26f393639f547bc378ddfe1e91d26637bd7435d14954e82fc4ae</small></span></div>
+<p>Ne prenez Secretum nulle part ailleurs que sur cette page ou sur la <a href="https://github.com/leclercqfabien/secretum/releases">page des versions du projet</a>. S'il ne s'ouvre pas tout seul, double-cliquez sur le fichier téléchargé&nbsp;: vous obtenez l'application <b>Secretum</b>.</p>
+<p class="soft">Pour vérifier le fichier, comparez son empreinte avec celle ci-dessus&nbsp;: <code>shasum -a 256 ~/Downloads/Secretum-0.1.0b3.zip</code></p>
+
+<h2>2. Autoriser l'ouverture</h2>
+<p>La bêta n'est pas encore signée auprès d'Apple. macOS la bloque donc à la première ouverture.</p>
+<ol>
+  <li>Double-cliquez sur <b>Secretum</b>. macOS affiche «&nbsp;Élément «&nbsp;Secretum&nbsp;» non ouvert&nbsp;». Cliquez sur <b>Terminé</b>, surtout pas sur <b>Placer dans la corbeille</b>.
+    <figure class="narrow"><img src="../img/install/1-non-ouvert.png" alt="Fenêtre de macOS : Élément « Secretum » non ouvert, avec les boutons Placer dans la corbeille et Terminé" width="288" height="290" loading="lazy"></figure></li>
+  <li>Ouvrez <b>Réglages Système &gt; Confidentialité et sécurité</b> et descendez jusqu'à <b>Sécurité</b>. À côté du message «&nbsp;Secretum a été bloqué pour protéger votre Mac&nbsp;», cliquez sur <b>Ouvrir quand même</b>. Ce bouton reste affiché environ une heure après l'étape précédente.
+    <figure><img src="../img/install/2-ouvrir-quand-meme.png" alt="Réglages Système, section Sécurité : « Secretum » a été bloqué pour protéger votre Mac, bouton Ouvrir quand même" width="548" height="170" loading="lazy"></figure></li>
+  <li>macOS demande une confirmation&nbsp;: cliquez de nouveau sur <b>Ouvrir quand même</b>.
+    <figure class="narrow"><img src="../img/install/3-confirmer.png" alt="Fenêtre de macOS : Ouvrir « Secretum » ?, avec le bouton Ouvrir quand même" width="301" height="341" loading="lazy"></figure></li>
+  <li>Confirmez avec Touch ID, ou cliquez sur <b>Utiliser le mot de passe…</b> et saisissez le mot de passe d'un administrateur du Mac.
+    <figure class="narrow"><img src="../img/install/4-touch-id.png" alt="Fenêtre de macOS : demande de Touch ID ou du mot de passe d'un administrateur" width="296" height="345" loading="lazy"></figure></li>
+</ol>
+<p>Sur un Mac géré par votre employeur, ce bouton peut être absent ou refusé. N'essayez pas de contourner le blocage&nbsp;: demandez à votre service informatique.</p>
+
+<h2>3. Installer</h2>
+<ol>
+  <li>Dans la fenêtre de Secretum, gardez le dossier de travail proposé (<code>IA</code>, dans votre dossier personnel) ou choisissez-en un autre. Il ne doit être synchronisé ni par iCloud Drive, ni par un autre service en ligne.</li>
+  <li>Cliquez sur <b>Installer</b> et patientez quelques minutes. La fenêtre affiche l'étape en cours et la quantité téléchargée. Gardez le Mac ouvert pendant ce temps&nbsp;: la mise en veille coupe le téléchargement. Si un pare-feu comme LuLu ou Little Snitch vous interroge sur <code>uv</code>, l'outil qui télécharge les composants, autorisez-le.
+    <figure><img src="../img/install/5-installation.png" alt="Fenêtre de Secretum pendant l'installation : Veuillez patienter, barre de progression, étape 1 sur 3" width="903" height="380" loading="lazy"></figure></li>
+  <li>Quand la fenêtre indique «&nbsp;Secretum est installé&nbsp;», quittez Secretum (Cmd+Q), puis glissez l'application dans votre dossier <b>Applications</b>. Vous en aurez besoin pour vos études et pour les mises à jour.</li>
+</ol>
+
+<h2>4. Vérifier</h2>
+<p>Ouvrez <b>Secretum</b> depuis Applications&nbsp;: la fenêtre affiche <b>Mes études</b>. Pour votre premier essai, cliquez sur <b>Nouvelle étude…</b> et déposez un document fictif. Dans le Finder, un clic droit sur un document, puis <b>Actions rapides</b>, montre aussi quatre actions qui commencent par «&nbsp;Secretum&nbsp;»&nbsp;: Neutralise, Apply review, Check et Restore. Si elles n'apparaissent pas, ouvrez Réglages Système &gt; Clavier &gt; Raccourcis clavier &gt; Services et cochez-les sous «&nbsp;Fichiers et dossiers&nbsp;».</p>
+<p>La même fenêtre sert aussi à <b>Rétablir un document</b> qui vous revient et à <b>Contrôler un document</b> avant de l'envoyer. Gardez le numéro du traitement dans le nom du fichier, par exemple <code>2026-12-31_R0004</code>&nbsp;: Secretum en a besoin pour rétablir.</p>
+
+<h2>Mettre à jour ou désinstaller</h2>
+<ul>
+  <li><b>Mettre à jour&nbsp;:</b> téléchargez la nouvelle version, remplacez l'ancienne dans Applications et autorisez-la comme à l'étape&nbsp;2. Dans <b>Mes études</b>, cliquez sur <b>Mettre à jour ou désinstaller…</b>, puis sur <b>Mettre à jour</b>. Laissez cochée la case qui garde vos dossiers.</li>
+  <li><b>Désinstaller&nbsp;:</b> dans <b>Mes études</b>, cliquez sur <b>Mettre à jour ou désinstaller…</b>, puis sur <b>Désinstaller…</b>. Vos documents, vos listes et vos tables de correspondance restent dans votre dossier de travail.</li>
+</ul>
+
+<h2>En cas de problème</h2>
+<p>La fenêtre donne la cause de l'échec. Vérifiez votre connexion et le dossier choisi, puis cliquez sur <b>Retour</b> pour recommencer.</p>
+<p>Si le problème persiste, écrivez à <b>secretum.tool@gmail.com</b> en copiant le message affiché et votre version de macOS. N'envoyez jamais de document d'étude, de liste ni de table de correspondance.</p>
+<p class="back"><a href="../index.html">Retour à la présentation de Secretum</a></p>
+</main>
+<footer><div class="wrap"><span>Secretum, © Fabien Leclercq</span><span>Contact&nbsp;: secretum.tool@gmail.com</span></div></footer>
+</body>
+</html>
