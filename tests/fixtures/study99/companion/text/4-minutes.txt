@@ -1,0 +1,29 @@
+%file: steering-committee-minutes.docx
+%title: Compte rendu du comité de pilotage PERSÉE
+%author: Julien Maréchaux
+%company: Velmorance Pharma
+%header: VLM-2817-202 – Comité de pilotage n° 3 – <21 septembre 2027>
+%footer: Velmorance Pharma – Confidentiel
+# Compte rendu du comité de pilotage
+Réunion tenue à l'Hôpital Saint-Aurèle, à Lyon, le <mardi 21 septembre 2027>, de 14 h à 16 h 30.
+Présents : Pr Jean-Baptiste Petit (président), Dr Marie Blanc, Dr Agathe Ronsard, Dr Élodie Strasser, M. Gaétan Loubressac (biostatisticien), M. Julien Maréchaux (secrétaire).
+Excusés : Pr Olivier Delahaye-Kervran, M. Laurent Ferrand-Valcourt.
+## 1. Approbation du compte rendu précédent
+Le compte rendu du <15 juin 2027> est approuvé sans modification.
+## 2. Recrutement
+Julien Maréchaux présente le rapport d'avancement au <31 août 2027>. Depuis cette date, quatre participants de plus ont été inclus, dont deux à Strasbourg.
+Le Dr Blanc remarque que les patients âgés refusent surtout à cause du transport. Elle demande si un taxi peut être pris en charge. Élodie Strasser répond que le budget le permet, sous réserve de l'accord du comité de protection des personnes.
+Le Pr Petit rappelle que l'analyse principale porte sur la capacité d'effort : un allongement des inclusions ne change pas la méthode. Gaétan Loubressac confirme que le nombre de sujets reste de 120.
+## 3. Sécurité
+Le comité prend connaissance de l'hypotension du participant 202-06-002. Le Dr Ronsard précise que la patiente avait commencé un nouveau traitement antihypertenseur le <12 août 2027>. Le comité ne demande pas de mesure particulière.
+## 4. Audit du centre 06
+L'audit du <7 septembre 2027> n'a relevé aucun constat critique. Deux constats mineurs portent sur le registre de délégation. Mathieu Grandval transmettra les corrections avant le <8 octobre 2027>.
+## 5. Décisions
+| N° | Décision | Responsable | Échéance |
+| 1 | Prolonger les inclusions jusqu'au <31 janvier 2028> ; dernière visite attendue en <juillet 2028> | Élodie Strasser | <15 octobre 2027> |
+| 2 | Rembourser le taxi des participants de plus de 75 ans | Sabine Orlhac | <29 octobre 2027> |
+| 3 | Présenter les caractéristiques des participants à un congrès, à Lille | Jean-Baptiste Petit | <mars 2028> |
+| 4 | Proposer à Yann Kerbrat de rejoindre le comité | Julien Maréchaux | <30 septembre 2027> |
+Prochaine réunion : par visioconférence, le
+!tracked Élodie Strasser | <7 décembre 2027> | <14 décembre 2027>
+Compte rendu approuvé par le Pr Petit le <24 septembre 2027>.

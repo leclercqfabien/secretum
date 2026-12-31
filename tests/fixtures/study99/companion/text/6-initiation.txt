@@ -1,0 +1,62 @@
+%file: site-initiation-slides.docx
+%layout: slides
+%title: Ouverture du centre 05 – PERSÉE
+%author: Julien Maréchaux
+%company: Velmorance Pharma
+%header: VLM-2817-202 – Visite d'ouverture – Institut cardiovasculaire Belle-Rive
+%footer: Velmorance Pharma – Confidentiel – <23 février 2027>
+# Étude PERSÉE : visite d'ouverture du centre
+Institut cardiovasculaire Belle-Rive, Lille
+<23 février 2027>
+Julien Maréchaux, attaché de recherche clinique, et Élodie Strasser, responsable médicale
+## Programme de la visite
+| Heure | Sujet | Intervenant |
+| 9 h 00 | Présentation de l'étude et du produit | Élodie Strasser |
+| 9 h 45 | Critères, visites, cahier d'observation | Julien Maréchaux |
+| 10 h 45 | Pharmacie et laboratoire | Julien Maréchaux |
+| 11 h 30 | Sécurité, documents, questions | Élodie Strasser |
+Participants attendus : Pr Olivier Delahaye-Kervran, l'infirmière de recherche et le pharmacien de l'institut.
+## L'étude en une page
+- Phase II, randomisée, en double aveugle, contre placebo
+- 120 participants, 60 par groupe, dans 6 centres en France
+- VLM-2817 (tirvoplatide), un comprimé de 40 mg par jour pendant 24 semaines
+- Critère principal : test de marche de six minutes à S24
+- Coordonnateur : Pr Jean-Baptiste Petit, Hôpital Saint-Aurèle, Lyon
+## Qui inclure ?
+| Inclure | Ne pas inclure |
+| 50 ans ou plus | Furosémide à plus de 80 mg par jour |
+| Classification NYHA II ou III | Insuffisance rénale sévère |
+| FEVG supérieure ou égale à 50 % | Grossesse |
+| BNP élevé | Refus ou incapacité de consentir |
+## Les visites
+| Examen | J1 | S4 | S12 | S24 |
+| Consentement | X | | | |
+| Examen clinique, classification NYHA | X | X | X | X |
+| NT-proBNP | X | X | X | X |
+| Échographie, FEVG | X | | | X |
+| Test de marche de six minutes, échelle de Borg | X | | X | X |
+| Remise des comprimés | X | X | X | |
+## Numéro de participant
+Le numéro contient l'étude, le centre et le rang. Le premier participant de votre centre sera 202-05-001.
+Ne notez jamais le nom d'un participant dans le cahier d'observation, dans un courriel ou sur un tube.
+## Sécurité
+- Tout événement indésirable grave se déclare dans les 24 heures.
+- Contact médical : Dr Élodie Strasser, 01 99 00 41 27, e.strasser@velmorance.example
+- La levée d'aveugle se fait dans le système de randomisation, à toute heure.
+## Pharmacie
+- Conserver les boîtes entre 15 et 25 °C, avec un relevé quotidien
+- Mettre en quarantaine toute boîte exposée à plus de 25 °C et prévenir le promoteur
+- Ne détruire aucune boîte avant le passage de l'attaché de recherche clinique
+## Avant la première inclusion
+| Document ou action | État | Échéance |
+| Convention signée | Reçue le <9 février 2027> | |
+| CV du Pr Delahaye-Kervran | Reçu | |
+| Registre de délégation | À signer pendant la visite | <23 février 2027> |
+| Livraison des comprimés | Commandée | <1er mars 2027> |
+| Accès au cahier d'observation | À activer | <26 février 2027> |
+## Vos contacts
+| Rôle | Nom | Téléphone | Courriel |
+| Attaché de recherche clinique | Julien Maréchaux | 06 39 98 55 03 | j.marechaux@velmorance.example |
+| Responsable médicale | Élodie Strasser | 01 99 00 41 27 | e.strasser@velmorance.example |
+| Conventions | Sabine Orlhac | 01 99 00 41 80 | s.orlhac@velmorance.example |
+Première visite de monitoring : dans les deux semaines qui suivent la première inclusion.
