@@ -21,16 +21,18 @@ let build = Bundle.main.object(forInfoDictionaryKey: "SecretumBuild") as? String
 let inApplications = ["/Applications/", home + "/Applications/"]
     .contains { Bundle.main.bundlePath.hasPrefix($0) }
 
-/// Size of the download folder that engine.sh gives to uv, removed at the end.
-private func downloadedMegabytes() -> Int {
-    let cache = URL(fileURLWithPath: home + "/.local/share/secretum/cache")
-    guard let files = FileManager.default.enumerator(
-        at: cache, includingPropertiesForKeys: [.fileSizeKey]) else { return 0 }
+/// Size of the folders where engine.sh makes uv download the components and Python.
+private func downloadedBytes() -> Int {
     var bytes = 0
-    while let file = files.nextObject() as? URL {
-        bytes += (try? file.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0
+    for folder in ["cache", "python"] {
+        let url = URL(fileURLWithPath: home + "/.local/share/secretum/" + folder)
+        guard let files = FileManager.default.enumerator(
+            at: url, includingPropertiesForKeys: [.fileSizeKey]) else { continue }
+        while let file = files.nextObject() as? URL {
+            bytes += (try? file.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0
+        }
     }
-    return bytes / 1_000_000
+    return bytes
 }
 
 @MainActor
@@ -103,7 +105,7 @@ final class Installer: ObservableObject {
         stage = .working(message)
         progress = ""
         setBusy(true)
-        followProgress()
+        if success == .installed { followProgress() }
         Task.detached {
             let result = run("/bin/bash", [engine] + arguments) { line in
                 Task { @MainActor in self.step(line) }
@@ -131,17 +133,24 @@ extension Installer {
         if text.hasPrefix(tr("Step ", "Étape ")) { currentStep = text }
     }
 
-    /// Every two seconds, the size of the download folder of uv. The total is not known,
-    /// so no percentage: a figure that grows shows that the installation is not stuck.
+    /// Every two seconds, what was downloaded since the start. The total is not known, so no
+    /// percentage: a figure that grows shows that the installation is not stuck. Nothing
+    /// after 15 seconds: a firewall is probably waiting for an answer (trial of 31/12/2026).
     private func followProgress() {
         currentStep = ""
+        let started = Date()
         Task {
+            let before = await Task.detached { downloadedBytes() }.value
             while Installer.busy {
-                let megabytes = await Task.detached { downloadedMegabytes() }.value
+                let bytes = await Task.detached { downloadedBytes() }.value
+                let megabytes = (bytes - before) / 1_000_000
                 var lines = currentStep.isEmpty ? [] : [currentStep]
                 if megabytes > 0 {
                     lines.append(tr("Downloaded and unpacked: \(megabytes) MB",
                                     "Téléchargé et décompressé : \(megabytes) Mo"))
+                } else if Date().timeIntervalSince(started) > 15 {
+                    lines.append(tr("Nothing downloaded yet. If a firewall asks about uv, the tool that downloads the components, allow it.",
+                                    "Rien n'est encore téléchargé. Si un pare-feu vous interroge sur uv, l'outil qui télécharge les composants, autorisez-le."))
                 }
                 progress = lines.joined(separator: "\n")
                 try? await Task.sleep(for: .seconds(2))
