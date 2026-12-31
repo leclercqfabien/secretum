@@ -103,9 +103,13 @@ struct HomeView: View {
                         Text(details(review)).font(.callout).foregroundStyle(.secondary)
                     }
                     Spacer()
-                    Button(tr("Delete…", "Supprimer…")) { model.giveUp(review) }
-                        .help(tr("Deletes the review, not the document", "Supprime la relecture, pas le document"))
-                    Button(tr("Resume", "Reprendre")) { model.resume(review) }
+                    if review.to_export {
+                        Button(tr("Export…", "Exporter…")) { model.export(review) }
+                    } else {
+                        Button(tr("Delete…", "Supprimer…")) { model.giveUp(review) }
+                            .help(tr("Deletes the review, not the document", "Supprime la relecture, pas le document"))
+                        Button(tr("Resume", "Reprendre")) { model.resume(review) }
+                    }
                 }
             }
             if model.reviews.count > 4 {
@@ -116,6 +120,9 @@ struct HomeView: View {
     }
 
     private func details(_ review: WaitingReview) -> String {
+        if review.to_export {
+            return review.study + ", " + tr("checked, not exported yet", "contrôlé, pas encore exporté")
+        }
         let left = review.undecided == 0
             ? tr("ready to apply", "prête à appliquer")
             : tr("\(review.undecided) decision(s) left", "\(review.undecided) décision(s) à prendre")
@@ -146,7 +153,7 @@ struct HomeView: View {
                                 Text(details(study)).foregroundStyle(.secondary)
                             }
                             Spacer()
-                            Button(tr("Complete…", "Compléter…")) { model.complete(study) }
+                            Button(tr("Complete…", "Compléter…")) { model.complete(study.name) }
                                 .disabled(!study.readable)
                         }
                         .padding(.vertical, 4)

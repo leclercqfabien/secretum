@@ -21,7 +21,7 @@ product and the study, whose names have no known format:
 
 import re
 from collections import Counter
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field, replace
 
 from secretum.check import file_language
@@ -311,43 +311,114 @@ class _Person:
             return mine[1:] == theirs[1:] and mine[0][0] == theirs[0][0]
         return mine[1:] == theirs
 
+    def equals(self, other: "_Person") -> bool:
+        """The same words, in any order: "Petitjean Anne" is "Anne Petitjean"."""
+        return sorted(map(normalise_term, self.names)) == sorted(map(normalise_term, other.names))
+
+    def could_be(self, other: "_Person") -> bool:
+        """Whether *other*, with a title or an initial, could also name this person. Wider
+        than :meth:`same`: it only serves to see that a short form has several readings."""
+        mine = {normalise_term(word) for word in self.names}
+        theirs = {normalise_term(word) for word in other.names if not _initial(word)}
+        initials = {normalise_term(word)[0] for word in other.names if _initial(word)}
+        firsts = {word[0] for word in mine - theirs}
+        return bool(theirs) and theirs <= mine and initials <= firsts
+
 
 def _initial(word: str) -> bool:
     letters = word.replace(".", "").replace("-", "")
     return ("." in word and len(letters) <= 2) or len(letters) == 1
 
 
-def _group_persons(found: Sequence[_Found]) -> list[_Found]:
+@dataclass
+class _Line:
+    """A person: the line made for them, and how they were written until now."""
+
+    found: _Found
+    names: list[_Person]
+    proposed: bool
+    """False for a person that the list or the document only makes known."""
+    joins: bool = True
+
+    def is_full(self, person: _Person) -> bool:
+        return any(name.full and name.equals(person) for name in self.names)
+
+    def takes(self, person: _Person) -> bool:
+        return self.joins and any(len(n.names) > 1 and n.same(person) for n in self.names)
+
+
+def _listed(*lists: Denylist | None) -> list[_Line]:
+    """The people that the lists already hold."""
+    entries = [entry for one in lists if one is not None for entry in one.entries]
+    return [
+        _Line(
+            _Found(entry.category, False, _Mention("", 0, 0), list(entry.forms)),
+            [_Person.read(form) for form in entry.forms],
+            proposed=False,
+        )
+        for entry in entries
+        if entry.category in ("INVESTIGATOR", "PERSON")
+    ]
+
+
+def _group_persons(
+    found: Sequence[_Found], listed: Sequence[_Line] = (), others: Sequence[str] = ()
+) -> list[_Found]:
     """One line per person, with the forms that hold a title or a first name.
 
     A surname alone is never a spelling: "Page" or "Petit" would be replaced as a word.
+    A title and a surname, or an initial, join a line only when one person can bear them,
+    among those found, those *listed* and the *others* that the document names: two people
+    must never share a code (R-09).
     """
     people = [(item, _Person.read(item.forms[0])) for item in found]
-    lines: list[tuple[_Found, _Person]] = []
+    lines = list(listed)
+
+    def propose(line: _Line, item: _Found, form: str | None) -> None:
+        if form is not None and not line.proposed:
+            line.proposed = True
+            line.found.where = item.where
+        _join(line.found, item, form)
+
+    titled: list[tuple[_Line, _Person]] = []
     for item, person in people:
         if not person.full:
             continue
-        same = next((line for line in lines if line[1].same(person)), None)
-        if same is None:
-            name = " ".join(person.names)
-            line = _Found(item.category, item.ticked, item.where, [name])
-            lines.append((line, person))
+        name = " ".join(person.names)
+        line = next((line for line in lines if line.is_full(person)), None)
+        if line is None:
+            line = _Line(_Found(item.category, item.ticked, item.where, [name]), [person], True)
+            lines.append(line)
         else:
-            _join(same[0], item, " ".join(person.names))
-        line, known = lines[-1] if same is None else same
+            propose(line, item, name)
         if person.title:
-            _add_form(line, f"{person.title} {' '.join(known.names[1:])}")
+            titled.append((line, person))
+    for name in others:
+        person = _Person.read(name)
+        if person.names and not any(line.is_full(person) for line in lines):
+            unused = _Found("PERSON", False, _Mention("", 0, 0), [name])
+            lines.append(_Line(unused, [person], proposed=False, joins=False))
+
+    def bearers(person: _Person) -> list[_Line]:
+        return [line for line in lines if any(name.could_be(person) for name in line.names)]
+
+    for line, person in titled:
+        full = next(name for name in line.names if name.full)
+        short = _Person(person.title, full.names[1:])
+        if bearers(short) == [line]:
+            _add_form(line.found, " ".join((short.title, *short.names)))
     rest: list[_Found] = []
     for item, person in people:
         if person.full or not person.names:
             continue
-        matches = [line for line, known in lines if known.same(person)]
+        matches = bearers(person)
         written = " ".join((person.title, *person.names)).strip()
-        if len(matches) == 1:
-            _join(matches[0], item, written if person.title or len(person.names) > 1 else None)
-        elif not matches or person.title:
+        if len(matches) == 1 and matches[0].takes(person):
+            keep = person.title or len(person.names) > 1
+            propose(matches[0], item, written if keep else None)
+        elif not matches or person.title or len(person.names) > 1:
             rest.append(_Found(item.category, False, item.where, [written]))
-    return [line for line, _ in lines] + rest
+    return [line.found for line in lines if line.proposed] + rest
 
 
 def _add_form(line: _Found, form: str) -> None:
@@ -388,6 +459,58 @@ def _group_sites(found: Sequence[_Found]) -> list[_Found]:
             lines[key] = _Found(item.category, item.ticked, item.where, [item.forms[0]])
     order = {id(item.where): index for index, item in enumerate(found)}
     return sorted(lines.values(), key=lambda line: order[id(line.where)])
+
+
+_KINDS = {
+    "ch": "centre hospitalier",
+    "chr": "centre hospitalier regional",
+    "chu": "centre hospitalier universitaire",
+    "chru": "centre hospitalier regional universitaire",
+    "gh": "groupe hospitalier",
+    "hp": "hopital prive",
+    "centres": "centre",
+    "hospitaliers": "hospitalier",
+    "hopitaux": "hopital",
+    "hospital": "hopital",
+    "privee": "prive",
+}
+_LITTLE_WORDS = frozenset("de du des la le les l d the of".split())
+
+
+def _kind(site: str) -> frozenset[str]:
+    """The kind of a site: "CHU de Rennes" and "Centre Hospitalier Universitaire de Rennes"
+    have the same, "Clinique du Lac" and "Hopital du Lac" do not."""
+    words = [w for w in re.findall(r"[^\W_]+", normalise_term(site)) if w in _KIND_WORDS]
+    long = " ".join(_KINDS.get(word, word) for word in words).split()
+    return frozenset(long) - _LITTLE_WORDS
+
+
+def _same_site(name: str, short: str) -> bool:
+    return _own_words(name) == _own_words(short) and _kind(short) in (_kind(name), frozenset())
+
+
+def _same_company(name: str, short: str) -> bool:
+    shorter = {normalise_term(form) for form in (name, *short_forms(name))}
+    return normalise_term(short) in shorter
+
+
+def _group_certain(
+    found: Sequence[_Found], others: Sequence[str], same: Callable[[str, str], bool]
+) -> list[_Found]:
+    """The forms of one site or company on one line, the longest first, when nothing says
+    that they could be two: a short form that fits several names, among those found and the
+    *others* already listed or left as they are, has its own line, not ticked."""
+    lines: list[_Found] = []
+    for item in sorted(found, key=lambda f: -len(f.forms[0])):
+        name = item.forms[0]
+        fits = [line for line in lines if same(line.forms[0], name)]
+        apart = [o for o in others if same(o, name) and not any(same(f.forms[0], o) for f in fits)]
+        if len(fits) == 1 and not apart:
+            _join(fits[0], item, name)
+        else:
+            ticked = item.ticked and len(fits) + len(apart) < 2
+            lines.append(_Found(item.category, ticked, item.where, [name]))
+    return lines
 
 
 # ---------------------------------------------------------------- participant numbers
@@ -508,26 +631,23 @@ def propose_terms(
             elif category == "LOCATION":
                 line = towns.setdefault(key, _Found("LOCATION", ticked, where, [value]))
                 line.ticked = line.ticked or ticked
-    found += [*organisations.values(), *_group_sites(sites), *_group_persons(persons)]
+    found += [
+        *organisations.values(),
+        *_group_sites(sites),
+        *_group_persons(persons, _listed(known, common)),
+    ]
     found += towns.values()
     pattern, example = _participants(texts)
     candidates = _counted([item.candidate() for item in found], texts)
     return Proposal(_without_known(candidates, known, common), languages, pattern, example)
 
 
-def _group_companies(found: Sequence[_Found]) -> list[_Found]:
-    """ "X Pharma SAS", "X Pharma" and "X" are one company, on one line, the longest first."""
-    companies: dict[str, _Found] = {}
-    for item in sorted(found, key=lambda f: -len(f.forms[0])):
-        name = item.forms[0]
-        own = normalise_term((short_forms(name) or [name])[-1])
-        line = companies.setdefault(own, _Found(item.category, item.ticked, item.where, []))
-        _add_form(line, name)
-    return list(companies.values())
-
-
 def terms_of_review(
-    values: Sequence[tuple[str, str, bool]], *, known: Denylist, common: Denylist
+    values: Sequence[tuple[str, str, bool]],
+    *,
+    known: Denylist,
+    common: Denylist,
+    others: Sequence[tuple[str, str]] = (),
 ) -> tuple[Candidate, ...]:
     """The terms that a finished review can add to the study denylist (FR-14).
 
@@ -535,6 +655,10 @@ def terms_of_review(
     neutralise, and False when the value is also a usual word ("Tours"): in a denylist it
     would be replaced everywhere, so its line is not ticked. Nor is a surname alone. The
     forms of one person, site or company are on one line. Terms already listed are left out.
+
+    The person decided on each value apart, and cannot split a line afterwards: forms share
+    a line only when they can name one person, site or company. *others* holds the category
+    and the text of the values of the document that are not proposed.
     """
     lines: dict[str, list[_Found]] = {family: [] for family in FAMILIES}
     for category, value, own in values:
@@ -542,10 +666,18 @@ def terms_of_review(
         # A list has one line per term, with these marks between its forms.
         if category in lines and not text.startswith("#") and not re.search(r"[;|]", text):
             lines[category].append(_Found(category, own, _Mention(text, 0, len(text)), [text]))
-    people = _group_persons([*lines.pop("INVESTIGATOR"), *lines.pop("PERSON")])
-    found = [*_group_sites(lines.pop("SITE")), *people]
+    beside: dict[str, list[str]] = {family: [] for family in FAMILIES}
+    for category, value in others:
+        if category in beside:
+            beside[category].append(" ".join(value.split()))
+    people = [*beside["INVESTIGATOR"], *beside["PERSON"]]
+    persons = [*lines.pop("INVESTIGATOR"), *lines.pop("PERSON")]
+    for entry in (*known.entries, *common.entries):
+        beside.setdefault(entry.category, []).extend(entry.forms)
+    found = _group_certain(lines.pop("SITE"), beside["SITE"], _same_site)
+    found += _group_persons(persons, _listed(known, common), people)
     for family in ("SPONSOR", "CRO", "VENDOR"):
-        found += _group_companies(lines.pop(family))
+        found += _group_certain(lines.pop(family), beside[family], _same_company)
     found += [item for family in lines.values() for item in family]
     candidates = sorted(
         (item.candidate() for item in found), key=lambda item: FAMILIES.index(item.category)

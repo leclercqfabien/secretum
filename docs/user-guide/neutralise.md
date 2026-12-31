@@ -22,7 +22,7 @@ The list is on the right:
 | Denylist, always neutralised | The terms of the lists of the study | Nothing: they cannot be kept in clear |
 
 - **Neutralise** (key N) and **Keep in clear** (key K; G on a Mac in French) apply to the lines selected. Cmd-click selects several lines. Secretum then goes to the next decision; **Undo** (Cmd-Z) takes back the last one.
-- Click a value in the text to select its line.
+- Click a value in the text to select its line. Click a line to go to its first place. A value that stands only inside a longer one ("Valcourt" in "Laurent Valcourt") is shown there when you select its line; it matters if you keep the longer one in clear.
 - **A term is missing?** Select it in the text, then choose its family in **Neutralise the selected text as…**. It is neutralised everywhere in the document, whatever the capital letters and accents.
 - **Neutralised document** shows the text with the codes. It helps you to decide; the file itself is made, then checked, when you apply.
 
@@ -35,6 +35,7 @@ Secretum can miss a name. Read the text, not only the list.
 **Finish later** keeps your decisions. The review waits on the home screen, under **Reviews to finish**: click **Resume**. Decisions are kept in `review.xlsx`, in the folder of the run, so you can also finish in Numbers or Excel.
 
 - If the lists or settings of the study changed since, or if Secretum was updated, the review cannot be resumed: neutralise the document again.
+- A document marked **checked, not exported yet** passed the check, but the outputs folder could not be written: click **Export…**.
 - **Delete…** deletes a review that you do not want to finish, with its copy of the document, after Touch ID. Your document is not touched.
 
 ## Apply
@@ -48,7 +49,7 @@ Secretum can miss a name. Read the text, not only the list.
 
 After a document, Secretum proposes to keep your decisions for the next ones. All of this is optional.
 
-- **Always neutralise**: the values that you neutralised, for the denylist of the study. A surname alone and a word with a usual meaning ("Tours") are not ticked, because they would be replaced everywhere in the next documents.
+- **Always neutralise**: the values that you neutralised, for the denylist of the study. A surname alone and a word with a usual meaning ("Tours") are not ticked, because they would be replaced everywhere in the next documents. Nor is a short form that two people or sites could bear, such as "Dr Petitjean" when the study knows Jean and Anne Petitjean: tick it only if it is one person in all your documents.
 - **Always keep in clear**: the values that you kept, for the allowlist. None is ticked: tick only terms that never name a person, a site or a company of the study.
 - **Still empty in this study**: for example, no service provider is known yet. Leave **Not known yet**, or choose **Not applicable** if the study has none: the reminder then stops. To give the terms, click **Complete the study…**.
 

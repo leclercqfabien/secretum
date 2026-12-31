@@ -76,3 +76,80 @@ def test_the_terms_of_a_review_are_grouped_and_ticked_with_care() -> None:
         ("PERSON", ("Petit",), False),
         ("LOCATION", ("Tours",), False),
     ]
+
+
+def _forms(
+    values: list[tuple[str, str]],
+    known: list[tuple[str, str]] | None = None,
+    others: list[tuple[str, str]] | None = None,
+) -> list[tuple[tuple[str, ...], bool, str]]:
+    entries = tuple(
+        DenylistEntry(term, category, f"{{{category}_{n:04}}}", (), "s", n)
+        for n, (category, term) in enumerate(known or [], start=1)
+    )
+    terms = terms_of_review(
+        [(category, value, True) for category, value in values],
+        known=Denylist(entries),
+        common=Denylist(()),
+        others=others or [],
+    )
+    return [(t.forms, t.ticked, t.known) for t in terms]
+
+
+@pytest.mark.req("FR-14")
+@pytest.mark.req("FR-88")
+def test_two_people_never_share_a_line() -> None:
+    short, anne = ("PERSON", "Dr Petitjean"), ("PERSON", "Anne Petitjean")
+    jean = ("INVESTIGATOR", "Jean Petitjean")
+    apart = [(("Anne Petitjean",), True, ""), (("Dr Petitjean",), False, "")]
+    # The other person is in the denylist, or only named by the document, or proposed too.
+    assert _forms([short, anne], known=[jean]) == apart
+    assert _forms([short, anne], known=[("PERSON", "Petitjean Jean")]) == apart
+    assert _forms([short, anne], others=[jean]) == apart
+    assert _forms([short, anne, jean])[-1] == (("Dr Petitjean",), False, "")
+    # The title written with a full name makes no short form that two people could bear.
+    titled = ("PERSON", "Dr Anne Petitjean")
+    assert _forms([titled], known=[jean]) == [(("Anne Petitjean",), True, "")]
+    assert _forms([titled]) == [(("Anne Petitjean", "Dr Petitjean"), True, "")]
+    # A longer name is not the same person, whatever its last words.
+    assert len(_forms([("PERSON", "Jean Marie Petitjean"), ("PERSON", "Marie Petitjean")])) == 2
+    # One person only can bear it: a new spelling of the term already listed.
+    assert _forms([short], known=[jean]) == [(("Dr Petitjean",), True, "Jean Petitjean")]
+    # Not proposed itself, a person of the document does not take the term either.
+    assert _forms([short], others=[anne]) == [(("Dr Petitjean",), False, "")]
+    # An initial tells two people apart.
+    initial = ("PERSON", "A. Petitjean")
+    assert _forms([initial, anne], known=[jean]) == [(("Anne Petitjean", "A. Petitjean"), True, "")]
+
+
+@pytest.mark.req("FR-14")
+@pytest.mark.req("FR-88")
+@pytest.mark.parametrize(
+    ("category", "values", "others", "lines"),
+    [
+        ("SITE", ["Clinique du Lac", "Hopital du Lac"], [], 2),
+        ("SITE", ["CHU de Montclair", "Centre Hospitalier Universitaire de Montclair"], [], 1),
+        ("SITE", ["CHU de Montclair", "Montclair"], [], 1),
+        ("SITE", ["CHU de Montclair", "Montclair"], ["Clinique de Montclair"], 2),
+        ("VENDOR", ["Orvance Pharma SAS", "Orvance Pharma", "Orvance"], [], 1),
+        ("VENDOR", ["Orvance SAS", "Orvance GmbH"], [], 2),
+        ("VENDOR", ["Orvance SAS", "Orvance GmbH", "Orvance"], [], 3),
+    ],
+)
+def test_two_sites_or_companies_never_share_a_line(
+    category: str, values: list[str], others: list[str], lines: int
+) -> None:
+    found = _forms([(category, v) for v in values], others=[(category, o) for o in others])
+    assert len(found) == lines
+    if lines == 3 or others:  # the short form has two readings
+        assert found[-1][1] is False
+
+
+@pytest.mark.req("FR-87")
+def test_a_value_covered_by_a_longer_one_is_still_shown() -> None:
+    unit = UnitStart("body", "Laurent Ferrand-Valcourt", True, 0)
+    long = _occurrence(unit.text, "Laurent Ferrand-Valcourt", "{PERSON_0001}")
+    short = _occurrence(unit.text, "Valcourt", "{PERSON_0002}")
+    shown = review_text([unit], [long], ([unit], [short]))
+    assert shown.marks == (Mark(0, 24, "{PERSON_0001}"),)
+    assert shown.inside == (Mark(16, 8, "{PERSON_0002}"),)

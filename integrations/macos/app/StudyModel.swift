@@ -192,17 +192,26 @@ final class StudyModel: ObservableObject {
     /// The review waits on the home screen, with the decisions already taken.
     func leaveReview() {
         work(" ") {
-            await self.review.finishSaving()
+            // The last decisions could not be kept: the review stays open and says so.
+            guard await self.review.finishSaving() else { return }
             self.clear()
             self.screen = .home
             self.refreshSoon()
         }
     }
 
+    /// The file was checked but could not be exported: only the export is done again.
+    func export(_ waiting: WaitingReview) {
+        work(tr("Waiting for your confirmation…", "En attente de votre confirmation…")) {
+            self.review.show(try await Engine.ask("apply", ["run": waiting.run], as: ReviewResult.self))
+            self.screen = .result
+        }
+    }
+
     func applyReview() {
         work(tr("Confirm with Touch ID. Secretum then neutralises the document and checks it.",
                 "Confirmez avec Touch ID. Secretum neutralise ensuite le document et le contrôle.")) {
-            await self.review.stopSaving()
+            guard await self.review.finishSaving() else { return }
             let result = try await Engine.ask("apply", self.review.request, as: ReviewResult.self)
             self.review.show(result)
             self.screen = .result
@@ -218,8 +227,8 @@ final class StudyModel: ObservableObject {
     }
 
     func completeAfterReview() {
-        guard let name = review.result?.study, let study = studies.first(where: { $0.name == name }) else { return }
-        complete(study)
+        // The study may be younger than the list of the home screen.
+        if let name = review.result?.study { complete(name) }
     }
 
     /// Once the action in progress has ended: only one runs at a time.
@@ -227,10 +236,10 @@ final class StudyModel: ObservableObject {
         Task { @MainActor in self.refresh() }
     }
 
-    func complete(_ study: StudyItem) {
+    func complete(_ study: String) {
         clear()
         work(tr("Opening the study…", "Ouverture de l'étude…")) {
-            let details = try await Engine.ask("study", ["name": study.name], as: StudyDetails.self)
+            let details = try await Engine.ask("study", ["name": study], as: StudyDetails.self)
             self.name = details.name
             self.version = details.version
             self.pattern = details.participant_pattern

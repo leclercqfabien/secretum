@@ -255,8 +255,13 @@ struct DocumentText: NSViewRepresentable {
             for place in shown.places {
                 storage.addAttributes(attributes(place), range: place.range)
             }
+            // Inside a longer value, only the value chosen stands out.
+            for place in shown.inside where selection.contains(place.line) {
+                storage.addAttributes(attributes(place), range: place.range)
+            }
             storage.endEditing()
-            if moved, selection.count == 1, let place = shown.places.first(where: { selection.contains($0.line) }) {
+            let places = shown.places + shown.inside
+            if moved, selection.count == 1, let place = places.first(where: { selection.contains($0.line) }) {
                 view.scrollRangeToVisible(place.range)
             }
         }

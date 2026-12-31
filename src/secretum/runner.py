@@ -191,7 +191,8 @@ def _propose(
     data: bytes, name: str, file_format: FileFormat, detector: Detector, denylist: Denylist
 ) -> tuple[list[ReviewItem], ReviewText]:
     """The replacements proposed for a file and its name, as review items (FR-40), and
-    the text of the file with a mark on each place that an accept replaces (FR-87).
+    the text of the file with a mark on each place that an accept replaces, and the
+    places found inside a longer one (FR-87).
 
     The number of occurrences of an item is the number that an accept replaces:
     an accepted value is replaced at every occurrence (anomaly #37), also where
@@ -221,7 +222,8 @@ def _propose(
         else item
         for item in items
     ]
-    return counted, review_text(accepted.units, accepted.occurrences)
+    detected = (book.units, book.occurrences)
+    return counted, review_text(accepted.units, accepted.occurrences, detected)
 
 
 STATE = "state.json"
@@ -490,6 +492,19 @@ class _Proposed:
     text: ReviewText
 
 
+def _same_settings(
+    study: str, state: RunState, layout: DataRootLayout, ner: NerBackend | None
+) -> LoadedLists:
+    """The lists of the study, refused if what the proposals depend on changed (FR-49)."""
+    lists = load_lists(layout, study)
+    if _fingerprint(lists, layout, study, ner) != state.detection:
+        raise EnvironmentRefused(
+            "the lists, the participant pattern or another setting of the study, the model or"
+            " Secretum changed since the review file was written; start a new run"
+        )
+    return lists
+
+
 def _propose_again(
     study: str,
     run_dir: Path,
@@ -501,12 +516,7 @@ def _propose_again(
     changed since the review file was written (FR-49)."""
     copy, data = _source_copy(run_dir, read_run_info(run_dir))
     file_format = identify(copy)
-    lists = load_lists(layout, study)
-    if _fingerprint(lists, layout, study, ner) != state.detection:
-        raise EnvironmentRefused(
-            "the lists, the participant pattern or another setting of the study, the model or"
-            " Secretum changed since the review file was written; start a new run"
-        )
+    lists = _same_settings(study, state, layout, ner)
     language = file_language(data, file_format)
     texts = document_texts(data, file_format)
     detector = _detector(lists, layout, study, language, ner=ner, texts=texts)
@@ -532,6 +542,14 @@ def open_review(run_id: str, layout: DataRootLayout, *, ner: NerBackend | None) 
     return OpenReview(run_id, study, again.copy.name, tuple(again.items), again.text, decisions)
 
 
+def check_applicable(run_id: str, layout: DataRootLayout, *, ner: NerBackend | None) -> None:
+    """Refuse, before anyone is asked to confirm, what :func:`apply_review` would refuse
+    whatever the decisions are."""
+    study, run_dir, state = _in_review(layout, run_id)
+    _same_settings(study, state, layout, ner)
+    _check_review_copies(run_dir, run_id)
+
+
 def awaits_export(run_id: str, layout: DataRootLayout) -> bool:
     """Whether the review was applied and the check passed, but the export failed: a
     second :func:`apply_review` only exports the checked file."""
@@ -552,17 +570,19 @@ def save_review(
 
 @dataclass(frozen=True)
 class PendingReview:
-    """A review that waits for decisions, or to be applied (FR-87)."""
+    """A review that waits for decisions, or to be applied, or only to be exported (FR-87)."""
 
     run_id: str
     study: str
     name: str = field(repr=False)
     undecided: int
+    to_export: bool = False
+    """The decisions were applied and the check passed, but the export failed."""
 
 
 def pending_reviews(layout: DataRootLayout) -> list[PendingReview]:
-    """The reviews not applied yet, the latest first. A run that cannot be read is left
-    out: the reason is given when it is applied."""
+    """The reviews not applied yet or not exported, the latest first. A run that cannot be
+    read is left out: the reason is given when it is applied."""
     found: list[PendingReview] = []
     folders = [*layout.root.glob(f"*/runs/*/{STATE}")] if layout.root.is_dir() else []
     for state_file in folders:
@@ -570,15 +590,17 @@ def pending_reviews(layout: DataRootLayout) -> list[PendingReview]:
         if not RUN_ID.fullmatch(run_dir.name) or run_dir.is_symlink():
             continue
         try:
-            if _read_state(run_dir).stage != "review":
+            state = _read_state(run_dir)
+            to_export = state.stage == "checked" and state.check_passed
+            if state.stage != "review" and not to_export:
                 continue
             copies = [p.name for p in (run_dir / SOURCE_DIR).iterdir() if p.is_file()]
-            undecided = review_progress(run_dir / REVIEW_NAME).undecided
+            undecided = 0 if to_export else review_progress(run_dir / REVIEW_NAME).undecided
         except (EnvironmentRefused, ReviewError, OSError):
             continue
         if len(copies) == 1:
             study = run_dir.parent.parent.name
-            found.append(PendingReview(run_dir.name, study, copies[0], undecided))
+            found.append(PendingReview(run_dir.name, study, copies[0], undecided, to_export))
     return sorted(found, key=lambda review: review.run_id, reverse=True)
 
 

@@ -49,6 +49,8 @@ class ReviewText:
     text: str = field(repr=False)
     sections: tuple[Section, ...]
     marks: tuple[Mark, ...]
+    inside: tuple[Mark, ...] = ()
+    """Places found that have no mark of their own, because a longer value covers them."""
 
 
 def _units(text: str) -> int:
@@ -56,12 +58,29 @@ def _units(text: str) -> int:
     return len(text) + sum(1 for char in text if ord(char) > 0xFFFF)
 
 
-def review_text(units: Sequence[UnitStart], occurrences: Sequence[Occurrence]) -> ReviewText:
-    """The text to show, with a mark on each of the *occurrences* found in the *units*."""
+def _by_unit(
+    units: Sequence[UnitStart], occurrences: Sequence[Occurrence]
+) -> list[Sequence[Occurrence]]:
     limits = [*(unit.first for unit in units), len(occurrences)]
+    return [occurrences[first:end] for first, end in pairwise(limits)]
+
+
+def review_text(
+    units: Sequence[UnitStart],
+    occurrences: Sequence[Occurrence],
+    detected: tuple[Sequence[UnitStart], Sequence[Occurrence]] = ((), ()),
+) -> ReviewText:
+    """The text to show, with a mark on each of the *occurrences* found in the *units*.
+
+    *detected* holds the same texts with what was found first: a value that stands only
+    inside a longer one is replaced with it, and the person must still see where it is.
+    """
+    first_found = _by_unit(*detected) if detected[0] else [()] * len(units)
+    covered: dict[int, list[Occurrence]] = {}
     parts: dict[str, list[tuple[UnitStart, Sequence[Occurrence]]]] = {BODY: []}
-    for unit, (first, end) in zip(units, pairwise(limits), strict=True):
-        found = occurrences[first:end]
+    for unit, found, before in zip(units, _by_unit(units, occurrences), first_found, strict=True):
+        places = {(item.start, item.end) for item in found}
+        covered[id(unit)] = [item for item in before if (item.start, item.end) not in places]
         # The names of the styles, for example, are read but interest nobody.
         if found or (unit.names and unit.text.strip()):
             part = BODY if unit.part in _IN_BODY else unit.part
@@ -69,18 +88,20 @@ def review_text(units: Sequence[UnitStart], occurrences: Sequence[Occurrence]) -
     pieces: list[str] = []
     sections: list[Section] = []
     marks: list[Mark] = []
+    inside: list[Mark] = []
     position = 0
     for part, texts in parts.items():
         if texts:
             sections.append(Section(position, part))
         for unit, found in texts:
-            for item in found:
-                start = position + _units(unit.text[: item.start])
-                length = _units(unit.text[item.start : item.end])
-                marks.append(Mark(start, length, item.code))
+            for items, kept in ((found, marks), (covered[id(unit)], inside)):
+                for item in items:
+                    start = position + _units(unit.text[: item.start])
+                    length = _units(unit.text[item.start : item.end])
+                    kept.append(Mark(start, length, item.code))
             pieces.append(unit.text + "\n")
             position += _units(pieces[-1])
-    return ReviewText("".join(pieces), tuple(sections), tuple(marks))
+    return ReviewText("".join(pieces), tuple(sections), tuple(marks), tuple(inside))
 
 
 def find_term(term: str, text: str) -> list[tuple[int, int]]:

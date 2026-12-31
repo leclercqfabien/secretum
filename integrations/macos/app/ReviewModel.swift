@@ -44,6 +44,8 @@ struct ReviewContent: Decodable {
     let text: String
     let sections: [ReviewSection]
     let marks: [ReviewMark]
+    /// Places of values that a longer one covers.
+    let inside: [ReviewMark]
     let items: [ReviewValue]
     let additions: [ReviewAddition]
     // Given by the first step only.
@@ -136,6 +138,8 @@ struct ShownText {
     var text = ""
     var headings: [NSRange] = []
     var places: [Place] = []
+    /// Places of values that a longer one covers.
+    var inside: [Place] = []
 }
 
 /// A term proposed for a list of the study, on the last screen.
@@ -170,8 +174,13 @@ final class ReviewModel: ObservableObject {
     private var text: NSString = ""
     private var sections: [ReviewSection] = []
     private var marks: [ReviewMark] = []
+    private var inside: [ReviewMark] = []
     @Published private var history: [[ReviewLine]] = []
     private var saving: Task<Void, Never>?
+    /// Decisions that review.xlsx does not hold yet.
+    private var unsaved = false
+    /// The person was told that they could not be kept, and may leave without them.
+    private var warned = false
 
     var undecided: Int { lines.filter { $0.state == .undecided }.count }
     var toDecide: Int { lines.filter(\.toDecide).count }
@@ -188,6 +197,9 @@ final class ReviewModel: ObservableObject {
         text = content.text as NSString
         sections = content.sections
         marks = content.marks
+        inside = content.inside
+        unsaved = false
+        warned = false
         lines = content.items.map {
             ReviewLine(
                 id: "row-\($0.id)", row: $0.id, category: $0.category, code: $0.code,
@@ -301,6 +313,8 @@ final class ReviewModel: ObservableObject {
     private func save() {
         let previous = saving
         previous?.cancel()
+        unsaved = true
+        warned = false
         let request = self.request
         saving = Task { @MainActor in
             await previous?.value
@@ -313,6 +327,8 @@ final class ReviewModel: ObservableObject {
     private func keep(_ request: [String: Any]) async {
         do {
             _ = try await Engine.ask("decide", request, as: KeptDecisions.self)
+            // A decision taken in the meantime has its own request.
+            if NSDictionary(dictionary: request).isEqual(to: self.request) { unsaved = false }
         } catch let error as EngineError {
             problem = error.message
         } catch {
@@ -327,11 +343,18 @@ final class ReviewModel: ObservableObject {
         saving = nil
     }
 
-    /// Before the review is left: the last decisions are kept.
-    func finishSaving() async {
-        guard saving != nil else { return }
+    /// Before the review is left: the last decisions are kept. False if they could not be:
+    /// the person is told, and leaves without them only by asking again.
+    func finishSaving() async -> Bool {
         await stopSaving()
+        guard unsaved, !warned else { return true }
         await keep(request)
+        guard unsaved else { return true }
+        warned = true
+        problem = (problem ?? "") + "\n\n" + tr(
+            "Your last decisions are not kept. Choose Finish later again to leave without them.",
+            "Vos dernières décisions ne sont pas enregistrées. Choisissez de nouveau Terminer plus tard pour quitter sans elles.")
+        return false
     }
 
     // MARK: Text
@@ -351,6 +374,10 @@ final class ReviewModel: ObservableObject {
             if !taken.intersects(integersIn: range) { found.append((NSRange(range), line)) }
         }
         found.sort { $0.range.location < $1.range.location }
+        let covered: [Found] = inside.compactMap { mark in
+            byCode[mark.code].map { (range: NSRange(location: mark.start, length: mark.length), line: $0) }
+        }
+        found = ReviewModel.opened(found, covered)
 
         let shown = NSMutableString()
         var answer = ShownText()
@@ -377,12 +404,48 @@ final class ReviewModel: ObservableObject {
             answer.places.append(
                 .init(range: NSRange(location: shown.length, length: (piece as NSString).length),
                       line: line.id, state: line.state))
+            // A value inside this one is shown where it stands, or by the code that covers it.
+            for inner in covered where inner.line.id != line.id {
+                let common = NSIntersectionRange(inner.range, range)
+                guard common.length > 0 else { continue }
+                let place = replaced
+                    ? NSRange(location: shown.length, length: (piece as NSString).length)
+                    : NSRange(location: shown.length + common.location - range.location, length: common.length)
+                answer.inside.append(.init(range: place, line: inner.line.id, state: inner.line.state))
+            }
             shown.append(piece)
             position = NSMaxRange(range)
         }
         copy(to: text.length)
         answer.text = shown as String
         return answer
+    }
+
+    private typealias Found = (range: NSRange, line: ReviewLine)
+
+    /// A long value kept in clear text no longer covers the shorter ones that stand in it:
+    /// each of them is then replaced, or not, by its own decision.
+    private static func opened(_ found: [Found], _ covered: [Found]) -> [Found] {
+        found.flatMap { place -> [Found] in
+            guard place.line.state == .clear else { return [place] }
+            var pieces: [Found] = []
+            var position = place.range.location
+            let inner = covered.filter {
+                $0.line.id != place.line.id && NSIntersectionRange($0.range, place.range) == $0.range
+            }
+            for one in inner.sorted(by: { $0.range.location < $1.range.location })
+            where one.range.location >= position {
+                if one.range.location > position {
+                    pieces.append((NSRange(location: position, length: one.range.location - position), place.line))
+                }
+                pieces.append(one)
+                position = NSMaxRange(one.range)
+            }
+            if position < NSMaxRange(place.range) {
+                pieces.append((NSRange(location: position, length: NSMaxRange(place.range) - position), place.line))
+            }
+            return pieces
+        }
     }
 
     static func name(ofPart part: String) -> String {

@@ -78,6 +78,7 @@ struct WaitingReview: Decodable, Identifiable {
     let study: String
     let document: String
     let undecided: Int
+    let to_export: Bool
     var id: String { run }
 }
 

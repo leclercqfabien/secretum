@@ -50,6 +50,7 @@ from secretum.runner import (
     RunOutcome,
     apply_review,
     awaits_export,
+    check_applicable,
     find_run,
     open_review,
     pending_reviews,
@@ -274,7 +275,13 @@ def _studies(_request: Request, needs: Needs) -> Request:
         "set_aside": set_aside,
         "notice": NOTICE[needs.language],
         "reviews": [
-            {"run": r.run_id, "study": r.study, "document": r.name, "undecided": r.undecided}
+            {
+                "run": r.run_id,
+                "study": r.study,
+                "document": r.name,
+                "undecided": r.undecided,
+                "to_export": r.to_export,
+            }
             for r in pending_reviews(needs.layout)
         ],
     }
@@ -425,6 +432,7 @@ def _shown(review: OpenReview) -> Request:
         "text": text.text,
         "sections": [asdict(section) for section in text.sections],
         "marks": [asdict(mark) for mark in text.marks],
+        "inside": [asdict(mark) for mark in text.inside],
         "items": [
             {
                 "id": item.item_id,
@@ -513,17 +521,20 @@ def _for_the_lists(outcome: RunOutcome, study: str, needs: Needs) -> Request:
     listed = {normalise_term(f) for e in (*known.entries, *common.entries) for f in e.forms}
     listed |= {normalise_term(term) for term in allowlist.terms}
     values: list[tuple[str, str, bool]] = []
+    others: list[tuple[str, str]] = []  # they may share a name with one that is proposed
     kept: dict[str, Request] = {}
     if outcome.decisions is not None:
         for item in outcome.items:
             value, key = clean_value(item.value), normalise_term(item.value)
             if item.code in outcome.decisions.accepted:
                 values.append((item.category, value, item.everywhere))
-            elif item.code in outcome.decisions.rejected and item.category in FAMILIES:
+                continue
+            others.append((item.category, value))
+            if item.code in outcome.decisions.rejected and item.category in FAMILIES:
                 if key not in listed and ";" not in value and not value.startswith("#"):
                     kept.setdefault(key, {"category": item.category, "term": value})
         values += [(a.category, clean_value(a.term), True) for a in outcome.decisions.additions]
-    terms = terms_of_review(values, known=known, common=common)
+    terms = terms_of_review(values, known=known, common=common, others=others)
     found = {entry.category for entry in (*known.entries, *common.entries)}
     found |= {item.category for item in terms if item.ticked}
     return {
@@ -537,9 +548,11 @@ def _for_the_lists(outcome: RunOutcome, study: str, needs: Needs) -> Request:
 def _apply(request: Request, needs: Needs) -> Request:
     run_id = _text(request, "run")
     study, run_dir = find_run(needs.layout, run_id)
+    ner = needs.ner()
     if awaits_export(run_id, needs.layout):
         _confirm("export", run_id, 0, needs, study=study)
     else:
+        check_applicable(run_id, needs.layout, ner=ner)
         progress = _keep(request, needs)  # what is applied is what the window shows
         if progress.undecided:
             raise EnvironmentRefused("some names or places have no decision yet")
@@ -547,7 +560,7 @@ def _apply(request: Request, needs: Needs) -> Request:
         added = len(additions) if isinstance(additions, list) else 0
         count = progress.accepted + added
         _confirm("apply", run_id, count, needs, study=study, allowed=progress.rejected)
-    outcome = apply_review(run_id, needs.config, needs.layout, ner=needs.ner())
+    outcome = apply_review(run_id, needs.config, needs.layout, ner=ner)
     check = outcome.check
     findings = () if check is None else (*check.denylist_hits, *check.detections)
     return {
@@ -567,7 +580,8 @@ def _discard(request: Request, needs: Needs) -> Request:
     A run already applied has a mapping table: it is purged from the terminal only."""
     run_id = _text(request, "run")
     study, _ = find_run(needs.layout, run_id)
-    if run_id not in {review.run_id for review in pending_reviews(needs.layout)}:
+    waiting = {review.run_id for review in pending_reviews(needs.layout) if not review.to_export}
+    if run_id not in waiting:
         raise EnvironmentRefused("the review decisions of this run were already applied")
     _confirm("discard", run_id, 0, needs, study=study)
     purge_run(run_id, needs.layout)

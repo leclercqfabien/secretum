@@ -7,6 +7,7 @@ that some values need a decision (FR-40).
 """
 
 import json
+import os
 import re
 from pathlib import Path
 from typing import Any
@@ -122,6 +123,7 @@ def test_a_review_can_be_left_and_opened_again(names: Path) -> None:
     assert answer["data"] == {"undecided": 1} and host.reasons == []
     status, answer, _ = ask(names, "studies")
     waiting = {"run": data["run"], "study": "STUDY-99", "document": "letter.md", "undecided": 1}
+    waiting["to_export"] = False
     assert answer["data"]["reviews"] == [waiting]
     status, answer, _ = ask(names, "review", {"run": data["run"]})
     again = answer["data"]
@@ -305,6 +307,9 @@ def test_a_run_already_applied_is_never_given_up_in_the_window(names: Path) -> N
     status, answer, _ = ask(names, "discard", {"run": data["run"]}, host=host)
     assert status == ExitStatus.REFUSED and answer["message"] in FRENCH and host.reasons == []
     assert (run_folder(names) / "mapping.json").exists()  # restore stays possible
+    for action in ("review", "decide", "apply"):
+        assert ask(names, action, {"run": data["run"]}, host=host)[0] == ExitStatus.REFUSED
+    assert host.reasons == []
 
 
 @pytest.mark.req("FR-87")
@@ -340,7 +345,13 @@ def test_an_export_that_failed_is_tried_again(names: Path, monkeypatch: pytest.M
     with monkeypatch.context() as patch:
         patch.setattr(runner, "_export", refuse)
         assert ask(names, "apply", request)[0] == ExitStatus.REFUSED
+    # It waits on the home screen, to be exported only: nothing of it can be deleted there.
+    (waiting,) = ask(names, "studies")[1]["data"]["reviews"]
+    assert waiting["run"] == data["run"] and waiting["to_export"] and waiting["undecided"] == 0
     host = FakeHost()
+    assert ask(names, "discard", {"run": data["run"]}, host=host)[0] == ExitStatus.REFUSED
+    assert host.reasons == [] and (run_folder(names) / "mapping.json").exists()
+    request = {"run": data["run"]}
     status, answer, _ = ask(names, "apply", request, host=host)
     assert status == ExitStatus.OK and answer["data"]["exported"]
     assert "export the neutralised document" in host.reasons[0] and len(outputs(names)) == 1
@@ -364,3 +375,118 @@ def test_a_document_already_neutralised_is_refused(names: Path, language: str) -
     status, answer, _ = ask(names, "neutralise", request, language=language)
     known = FRENCH.values() if language.startswith("fr") else FRENCH.keys()
     assert status == ExitStatus.REFUSED and answer["message"] in known
+
+
+def set_names(home: Path, monkeypatch: pytest.MonkeyPatch, text: str, *found: str) -> None:  # noqa: F811
+    (home / DOCUMENT).write_text(text, encoding="utf-8")
+    monkeypatch.setattr("tests.integration.test_window_review.NAMES", found)
+
+
+@pytest.mark.req("FR-14")
+@pytest.mark.req("FR-88")
+@pytest.mark.req("FR-20")
+def test_two_people_keep_two_codes_in_the_next_document(
+    names: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    denylist = names / ROOT / "STUDY-99" / "denylist.txt"
+    with denylist.open("a", encoding="utf-8") as lines:
+        lines.write("Jean Petitjean ; INVESTIGATOR ; {INVESTIGATOR_90}\n")
+    text = "Jean Petitjean came. Then Dr Petitjean left. Later Anne Petitjean called.\n"
+    set_names(names, monkeypatch, text, "Dr Petitjean", "Anne Petitjean")
+    data = start(names)
+    choices = {str(i["id"]): "accept" for i in data["items"] if not i["locked"]}
+    _, answer, _ = ask(names, "apply", {"run": data["run"], "decisions": choices})
+    result = answer["data"]
+    assert [(t["forms"], t["ticked"]) for t in result["terms"]] == [
+        (["Anne Petitjean"], True),
+        (["Dr Petitjean"], False),
+    ]
+    ticked = [
+        {"category": t["category"], "forms": t["forms"], "known": t["known"]}
+        for t in result["terms"]
+        if t["ticked"]
+    ]
+    request = {"name": "STUDY-99", "version": result["version"], "terms": ticked}
+    assert ask(names, "complete", request)[0] == ExitStatus.OK
+    again = start(names)
+    short, anne = item(again, "Dr Petitjean"), item(again, "Anne Petitjean")
+    assert short["to_decide"] and anne["locked"] and short["code"] != anne["code"]
+
+
+@pytest.mark.req("FR-87")
+@pytest.mark.req("FR-40")
+def test_a_value_inside_a_longer_one_is_shown_and_follows_its_own_decision(
+    names: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    class Partial(Names):
+        """Finds the long name in one line, and only its end in the next."""
+
+        def detect(self, text: str) -> list[Detection]:
+            long, short = text.find("Laurent Ferrand"), text.rfind("Ferrand Valcourt")
+            if not 0 <= long < short:
+                return []
+            return [
+                Detection(long, long + 24, "PERSON", "presidio:PERSON"),
+                Detection(short, short + 16, "PERSON", "presidio:PERSON"),
+            ]
+
+    monkeypatch.setattr(cli, "_presidio", Partial)
+    text = "Seen by Laurent Ferrand Valcourt.\n\nThen Laurent Ferrand Valcourt left.\n"
+    (names / DOCUMENT).write_text(text, encoding="utf-8")
+    data = start(names)
+    long, short = item(data, "Laurent Ferrand Valcourt"), item(data, "Ferrand Valcourt")
+    assert short["to_decide"]
+    assert [m["code"] for m in data["marks"]] == [long["code"]] * 2
+    (inside,) = data["inside"]
+    assert inside["code"] == short["code"]
+    assert shown(data, inside["start"], inside["length"]) == "Ferrand Valcourt"
+    choices = {str(long["id"]): "reject", str(short["id"]): "accept"}
+    ask(names, "apply", {"run": data["run"], "decisions": choices})
+    (exported,) = outputs(names)
+    assert "Laurent {PERSON_" in exported.read_text(encoding="utf-8")
+
+
+@pytest.mark.req("FR-87")
+@pytest.mark.req("SR-06")
+@pytest.mark.parametrize("change", ["lists", "copy"])
+def test_nobody_confirms_a_review_that_would_be_refused(names: Path, change: str) -> None:
+    data = start(names)
+    if change == "lists":
+        allowlist = names / ROOT / "STUDY-99" / "allowlist.txt"
+        allowlist.write_text(allowlist.read_text("utf-8") + "Foley\n", "utf-8")
+    else:
+        copy = run_folder(names) / "review copy.xlsx"
+        copy.write_bytes(b"")
+        os.utime(copy, (4e9, 4e9))
+    host = FakeHost()
+    request = {"run": data["run"], "decisions": decisions(data, foley="reject", theo="accept")}
+    status, answer, _ = ask(names, "apply", request, host=host)
+    assert status == ExitStatus.REFUSED and answer["message"] in FRENCH
+    assert host.reasons == [] and outputs(names) == []
+
+
+@pytest.mark.req("FR-87")
+@pytest.mark.req("FR-24")
+@pytest.mark.req("SR-07")
+def test_a_purged_run_is_not_a_review_any_more(names: Path) -> None:
+    data = start(names)
+    assert ask(names, "discard", {"run": data["run"]})[0] == ExitStatus.OK
+    status, answer, _ = ask(names, "review", {"run": data["run"]})
+    assert status == ExitStatus.REFUSED and "purged" in answer["message"]
+
+
+@pytest.mark.req("FR-87")
+def test_a_run_that_cannot_be_read_does_not_hide_the_others(names: Path) -> None:
+    data = start(names)
+    folder = run_folder(names)
+    runs = folder.parent
+    (runs / "not-a-run").mkdir()
+    (runs / "not-a-run" / "state.json").write_text("{}", encoding="utf-8")
+    broken = runs / "2026-12-30_R0098"
+    broken.mkdir()
+    (broken / "state.json").write_text("{", encoding="utf-8")
+    (folder / "source" / "other.md").write_text("x", encoding="utf-8")
+    assert ask(names, "studies")[1]["data"]["reviews"] == []  # two sources: not a review
+    (folder / "source" / "other.md").unlink()
+    (waiting,) = ask(names, "studies")[1]["data"]["reviews"]
+    assert waiting["run"] == data["run"]
