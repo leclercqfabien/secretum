@@ -75,6 +75,17 @@ The signed tag is created by Fabien Leclercq with his own key; the AI developmen
 7. Approval of the report by the system owner (and the independent quality reviewer before a release to clients).
 8. Create a signed, annotated tag `v<version>` on the approved commit. Publish the release with the package, `Secretum.app` and their hashes.
 
+### 6.1 Beta releases
+
+A beta (`bN`) is not a validated version (section 5). It is published for trials with fictitious documents, and its release is lighter:
+
+1. Steps 1 and 2 apply.
+2. The full automated suite passes on Linux on the release commit. The `macos` job is run on demand on the release commit; if GitHub assigns no runner, or if it fails, the result is recorded in DEV-2026-004 and the trial of step 4 is the macOS evidence of the beta. A test set replay is reported when the detection, the replacement, the restore or the check changed since the last beta.
+3. `Secretum.app` is built from the release commit. Its SHA-256 is given in the release notes.
+4. In place of IQ and OQ, the system owner tries the file downloaded from the release page on the reference workstation before the testers are told of it: opening allowed in System Settings, installation, a document neutralised, checked and restored, uninstallation. If the trial fails, the release is withdrawn.
+5. No validation summary report is written. No critical deviation may be open. An open major deviation is named in the release notes, and the decision to publish is the system owner's.
+6. The system owner creates the tag `v<version>` with the release page of GitHub, on the release commit, and marks the release as a pre-release. This tag need not be signed. The notes say that the version is not validated and is for fictitious documents only.
+
 ## 7. Configuration items
 
 | Item | Identification |
@@ -97,4 +108,4 @@ The signed tag is created by Fabien Leclercq with his own key; the AI developmen
 | 0.5 | 16 December 2026 | Section 3, step 6: the draft merge commit message carries `Human review: approved` (decision of the system owner, 16 December 2026, after two merges kept the placeholder); the `Reviewed:` line is left for the reviewer; the draft is withdrawn while a blocking finding is open |
 | 0.6 | 17 December 2026 | Section 3, step 4: automatic Gemini comment, advisory, not the independent review; data sent to Google; section 7: the automatic review as a configuration item |
 | 0.7 | 28 December 2026 | Section 5: beta versions (`bN`), roadmap kept in 1.x |
-| 0.8 | 29 December 2026 | Section 6: `Secretum.app` built, hashed and published with the release (TR-02) |
+| 0.8 | 29 December 2026 | Section 6: `Secretum.app` built, hashed and published with the release (TR-02); section 6.1: release of a beta |

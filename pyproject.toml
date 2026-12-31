@@ -1,6 +1,6 @@
 [project]
 name = "secretum"
-version = "0.1.0b2"
+version = "0.1.0b3"
 description = "Local macOS tool to neutralise sponsor-confidential content and pseudonymise personal data in clinical study documents, with deterministic restore."
 readme = "README.md"
 license = "EUPL-1.2"
