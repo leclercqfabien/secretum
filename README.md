@@ -2,7 +2,7 @@
 
 Secretum is a local tool for macOS. It **neutralises** sponsor-confidential content and **pseudonymises** personal data in clinical study documents (Word, Excel, CSV and plain text), so that the resulting copy can be processed outside the controlled environment and then **restored** with the original values.
 
-> **Status: 0.1 beta, not a validated version.** Neutralise, review, check, restore and purge work from the command line and from the Finder; studies are created and documents are neutralised in the window of `Secretum.app`; `propose` is not available yet. The requirements are in [`docs/validation/SRS.md`](docs/validation/SRS.md) and the user guide in [`docs/user-guide/`](docs/user-guide/). Version 1.0 is planned for March 2027.
+> **Status: 0.1 beta, not a validated version.** Neutralise, review, check, restore and purge work from the command line and from the Finder; studies are created and documents are neutralised in the window of `Secretum.app`; `propose` is planned for v1.1. The requirements are in [`docs/validation/SRS.md`](docs/validation/SRS.md) and the user guide in [`docs/user-guide/`](docs/user-guide/). Version 1.0 is planned for March 2027.
 
 ## Principles
 

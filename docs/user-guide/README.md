@@ -2,7 +2,7 @@
 
 This guide is versioned with the code. It describes the version of Secretum in the same commit.
 
-> **Status: 0.1 beta, not a validated version.** `new-study`, `neutralise`, `check`, `restore` and `purge` are available; `propose` is not available yet and exits with status 5.
+> **Status: 0.1 beta, not a validated version.** `new-study`, `neutralise`, `check`, `restore` and `purge` are available; `propose` is planned for v1.1 and exits with status 5.
 
 ## Notice of use
 

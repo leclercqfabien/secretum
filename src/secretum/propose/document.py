@@ -26,6 +26,7 @@ from dataclasses import dataclass, field, replace
 
 from secretum.check import file_language
 from secretum.detect.common_words import TITLE_WORDS, is_job
+from secretum.detect.foreign_formats import detect_foreign_formats
 from secretum.detect.french_places import TOWN_METHOD
 from secretum.detect.labels import (
     RULE_METHODS,
@@ -541,7 +542,7 @@ def _participants(texts: Sequence[DocumentText]) -> tuple[str | None, str]:
     groups: dict[tuple[str, str], dict[str, bool]] = {}
     for item in texts:
         text = item.text
-        others = [*detect_dates(text), *detect_phones(text)]
+        others = [*detect_dates(text), *detect_phones(text), *detect_foreign_formats(text)]
         others_at = [(d.start, d.end) for d in others]
         others_at += [match.span() for match in _REGISTRATION.finditer(text)]
         for match in _NUMBER.finditer(text):

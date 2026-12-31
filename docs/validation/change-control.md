@@ -3,8 +3,8 @@
 | Item | Value |
 | --- | --- |
 | Document | `docs/validation/change-control.md` |
-| Version | 0.8, draft for review |
-| Date | 29 December 2026 |
+| Version | 0.9, draft for review |
+| Date | 31 December 2026 |
 | Status | Not approved. Part of the validation package (VMP section 9) |
 
 ## 1. Scope
@@ -36,13 +36,13 @@ The author proposes the class in the pull request. The human reviewer confirms i
    Human review: approved
    Change class: <major | minor | editorial>
    Independent review: <link, filled in by the author>
-   Reviewed: <what the reviewer actually read, written by the reviewer, for example: complete diff + Gemini diff audit>
+   Reviewed: <what the reviewer actually read: proposed in the draft, confirmed or corrected by the reviewer>
    Remarks: <none, or remarks>
    ```
 
    A pull request that is not approved is not merged: the reviewer then writes a pull request comment that starts with `Human review: changes requested` (or `rejected`) and gives the reasons.
 
-   The author prepares a draft of this message at the end of the pull request description (section "Merge commit message"), with the change class it proposes and what the reviewer may have read (the independent review, with its link). The draft carries `Human review: approved`, because a merge commit can only record an approval: a pull request that is not approved is not merged. The decision is the reviewer's act of merging with this message; to refuse, the reviewer does not merge and writes a `Human review: changes requested` comment instead. Each time the author has worked in the findings of a review (independent or external, such as Gemini), it updates this draft (the commits and reviews it covers) and gives it to the system owner, ready to copy. The author leaves the `Reviewed:` line empty: only the reviewer fills it in, with what he actually read. While a review has an open blocking finding, the author withdraws the draft from the description (and does not hand it over); it puts it back, updated, once the finding is answered. The reviewer completes the `Reviewed:` line, confirms or corrects the class and the rest, and pastes the result into the merge dialog. The record exists only once the reviewer has merged with it. The AI development tool never merges, never approves a pull request and never writes a comment that starts with `Human review:`.
+   The author prepares a draft of this message at the end of the pull request description (section "Merge commit message"), with the change class it proposes and a complete `Reviewed:` line. The draft carries `Human review: approved`, because a merge commit can only record an approval: a pull request that is not approved is not merged. The decision is the reviewer's act of merging with this message; to refuse, the reviewer does not merge and writes a `Human review: changes requested` comment instead. Each time the author has worked in the findings of a review (independent or external, such as Gemini), it updates this draft (the commits and reviews it covers) and gives it to the system owner, ready to copy. The `Reviewed:` line is filled in beforehand, at the request of the system owner (31 December 2026), with what the reviewer is expected to have read; whoever hands over the message reminds the reviewer to correct it if it does not say what was actually read. While a review has an open blocking finding, the author withdraws the draft from the description (and does not hand it over); it puts it back, updated, once the finding is answered. The reviewer confirms or corrects the `Reviewed:` line, the class and the rest, and pastes the result into the merge dialog. The record exists only once the reviewer has merged with it. The AI development tool never merges, never approves a pull request and never writes a comment that starts with `Human review:`.
 7. **Merge.** Only Fabien Leclercq merges, after a passing CI, with a merge commit whose message is the human review record that says "approved". Squash and rebase merges are not used, because they would not keep the record as a merge commit; they should also be turned off in the repository settings (General, Pull Requests), which only the system owner can do. Stacked pull requests are merged in order.
 
 ## 4. Anomalies and deviations
@@ -98,3 +98,4 @@ The signed tag is created by Fabien Leclercq with his own key; the AI developmen
 | 0.6 | 17 December 2026 | Section 3, step 4: automatic Gemini comment, advisory, not the independent review; data sent to Google; section 7: the automatic review as a configuration item |
 | 0.7 | 28 December 2026 | Section 5: beta versions (`bN`), roadmap kept in 1.x |
 | 0.8 | 29 December 2026 | Section 6: `Secretum.app` built, hashed and published with the release (TR-02) |
+| 0.9 | 31 December 2026 | Section 3, step 6: the `Reviewed:` line of the draft is filled in beforehand, and confirmed or corrected by the reviewer (decision of the system owner, 31 December 2026, DEV-2026-009) |
