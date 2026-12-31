@@ -80,7 +80,7 @@ The signed tag is created by Fabien Leclercq with his own key; the AI developmen
 A beta (`bN`) is not a validated version (section 5). It is published for trials with fictitious documents, and its release is lighter:
 
 1. Steps 1 and 2 apply.
-2. The full automated suite passes on Linux on the release commit. The `macos` job is run on demand on the release commit; if GitHub assigns no runner, or if it fails, the result is recorded in DEV-2026-004 and the trial of step 4 is the macOS evidence of the beta. A test set replay is reported when the detection, the replacement, the restore or the check changed since the last beta.
+2. The full automated suite passes on Linux on the release commit. The `macos` job is run on demand on the release commit; if GitHub assigns no runner (DEV-2026-004), the unit and integration tests are run on the reference workstation instead. The report gives the result. A test set replay is reported when the detection, the replacement, the restore or the check changed since the last beta.
 3. `Secretum.app` is built from the release commit. Its SHA-256 is given in the release notes.
 4. In place of IQ and OQ, the system owner tries the file downloaded from the release page on the reference workstation before the testers are told of it: opening allowed in System Settings, installation, a document neutralised, checked and restored, uninstallation. If the trial fails, the release is withdrawn.
 5. No validation summary report is written. No critical deviation may be open. An open major deviation is named in the release notes, and the decision to publish is the system owner's.
