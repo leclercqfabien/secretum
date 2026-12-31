@@ -23,6 +23,8 @@ Only a version with a signed tag and an approved validation summary report is a 
 - Codes `CRO` and `VENDOR` for the service providers of the study (FR-21, SRS Appendix A).
 - Validation: CALANQUE, the fictitious synopsis of a trial in English, and the measurement of the detection on a new study with empty lists (TR-17, VMP 0.10).
 - Test set: MARJOLAINE, a complete fictitious protocol in English laid out under the headings of ICH M11, with its lists and ground truth (TR-10), written apart from the rules and measured once they were frozen (TR-17, DEV-2026-008).
+- Validation: DEV-2026-008 closed, its residual risk being accepted during the beta by Fabien Leclercq (31/12/2026); the detection of the telephone numbers and postcodes of other countries is planned for v1.0 (FR-89, R-02).
+
 
 ### Changed
 
