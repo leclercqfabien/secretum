@@ -931,6 +931,20 @@ def exported_run(path: Path, config: Config, layout: DataRootLayout) -> str | No
     return parts[-2]
 
 
+def reviewed_run(path: Path, config: Config, layout: DataRootLayout) -> str | None:
+    """:func:`exported_run`, only if :func:`check_run` can check it: a run that was purged,
+    or whose review was not applied, has no values to look for. The file is then checked
+    with the lists of a study, like any other."""
+    run_id = exported_run(path, config, layout)
+    if run_id is None:
+        return None
+    try:
+        stage = _read_state(find_run(layout, run_id)[1]).stage
+    except EnvironmentRefused:
+        return None
+    return run_id if stage in ("checked", "exported") else None
+
+
 def restorable_runs(layout: DataRootLayout) -> list[tuple[str, str]]:
     """(run ID, study) of the runs that have a mapping table, the latest first."""
     tables = layout.root.glob("*/runs/*/mapping.json") if layout.root.is_dir() else ()
@@ -1058,6 +1072,12 @@ class RunCheckOutcome:
     list_warnings: tuple[str, ...] = ()
 
 
+SEVERAL_FILES = (
+    "several files of this run are in the run folder and the outputs folder: keep one there,"
+    " move the others elsewhere, then start again"
+)
+
+
 def _run_file(run_dir: Path, run_id: str, outputs: Path) -> tuple[Path, bool]:
     left = _transformed(run_dir, run_id)
     try:
@@ -1069,10 +1089,11 @@ def _run_file(run_dir: Path, run_id: str, outputs: Path) -> tuple[Path, bool]:
     except OSError:
         raise EnvironmentRefused("the outputs folder cannot be read") from None
     files = [(p, True) for p in left] + [(p, False) for p in exported]
-    if len(files) != 1:
+    if len(files) > 1:
+        raise EnvironmentRefused(SEVERAL_FILES)
+    if not files:
         raise EnvironmentRefused(
-            "the file of this run was not found, or several were found, in the run folder and"
-            " the outputs folder"
+            "the file of this run was not found in the run folder and the outputs folder"
         )
     return files[0]
 

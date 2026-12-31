@@ -48,6 +48,7 @@ from secretum.review import MAX_TERM, Addition, ReviewError, ReviewProgress, vis
 from secretum.review_text import find_term
 from secretum.runner import (
     ALREADY_RESTORED,
+    SEVERAL_FILES,
     OpenReview,
     RunOutcome,
     apply_review,
@@ -56,7 +57,6 @@ from secretum.runner import (
     check_path,
     check_restorable,
     check_run,
-    exported_run,
     find_run,
     open_review,
     pending_reviews,
@@ -64,6 +64,7 @@ from secretum.runner import (
     purge_run,
     restorable_runs,
     restore_run,
+    reviewed_run,
     run_in_name,
     save_review,
 )
@@ -175,8 +176,8 @@ FRENCH = {
     " peut pas être lu, ou le dossier des fichiers rétablis n'accepte pas l'écriture",
     "the restore report cannot be written in the run folder; nothing was restored": "le rapport ne"
     " peut pas être écrit ; rien n'a été rétabli",
-    "the file of this run was not found, or several were found, in the run folder and the outputs"
-    " folder": "plusieurs fichiers portent ce numéro dans le dossier des fichiers neutralisés",
+    SEVERAL_FILES: "plusieurs fichiers portent le numéro de ce document dans le dossier des"
+    " fichiers neutralisés : gardez-en un seul, déplacez les autres, puis recommencez",
     "this file format is not supported; Secretum reads .txt, .md, .csv, .docx and"
     " .xlsx files": "Secretum lit les documents Word,"
     " Excel, CSV et texte ; exportez ce fichier dans l'un de ces"
@@ -635,7 +636,7 @@ def _document(request: Request, needs: Needs) -> Request:
     named = run_in_name(path.name) or ""
     return {
         "run": named if named in runs else "",
-        "checked_as_run": exported_run(path, needs.config, needs.layout) is not None,
+        "checked_as_run": reviewed_run(path, needs.config, needs.layout) is not None,
         "runs": [{"run": run, "study": study} for run, study in runs.items()],
     }
 
@@ -655,7 +656,7 @@ def _restore(request: Request, needs: Needs) -> Request:
         "report": str(run_dir / outcome.report_name),
         "restored": sum(outcome.result.restored.values()),
         "anomalies": [
-            {"kind": a.kind, "code": a.code or a.likely_code or a.found or ""}
+            {"kind": a.kind, "code": a.code or a.likely_code or "", "found": a.found or ""}
             for a in outcome.result.anomalies
         ],
         "absent_properties": len(outcome.result.absent_properties),
@@ -666,7 +667,7 @@ def _check(request: Request, needs: Needs) -> Request:
     """Check a document before it is sent (FR-45); nothing is written. A file that
     Secretum exported is checked as the file of its run."""
     path = Path(_text(request, "file"))
-    run_id = exported_run(path, needs.config, needs.layout)
+    run_id = reviewed_run(path, needs.config, needs.layout)
     others: tuple[Finding, ...] = ()
     if run_id is not None:
         study, _ = find_run(needs.layout, run_id)

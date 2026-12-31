@@ -23,7 +23,14 @@ struct DocumentOrigin: Decodable {
 
 struct RestoreAnomaly: Decodable {
     let kind: String
+    /// The code expected, and what is written in the document.
     let code: String
+    let found: String
+
+    var text: String {
+        if found.isEmpty || found == code { return code }
+        return code.isEmpty ? found : tr("\(found) (expected: \(code))", "\(found) (attendu : \(code))")
+    }
 }
 
 struct RestoreAnswer: Decodable {
@@ -196,7 +203,7 @@ struct RestoredView: View {
     private func group(_ kind: String, _ answer: RestoreAnswer, _ title: String) -> some View {
         let found = answer.anomalies.filter { $0.kind == kind }
         if !found.isEmpty {
-            let codes = Set(found.map(\.code)).subtracting([""]).sorted()
+            let codes = Set(found.map(\.text)).subtracting([""]).sorted()
             VStack(alignment: .leading, spacing: 4) {
                 Label("\(title) (\(found.count))", systemImage: "exclamationmark.triangle").font(.headline)
                 Text(codes.joined(separator: ", ")).foregroundStyle(.secondary).textSelection(.enabled)

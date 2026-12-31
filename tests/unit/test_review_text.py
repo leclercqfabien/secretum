@@ -162,3 +162,11 @@ def test_a_surname_of_two_words_is_a_surname_alone() -> None:
     assert _forms([("PERSON", "Le Goff")]) == [(("Le Goff",), False, "")]
     assert _forms([("PERSON", "Dr Le Goff"), yann]) == [(("Yann Le Goff", "Dr Le Goff"), True, "")]
     assert _forms([("PERSON", "Le Goff"), yann]) == [(("Yann Le Goff",), True, "")]
+    assert _forms([("PERSON", "de la Tour")]) == [(("de la Tour",), False, "")]
+    # The surname first is still a full name.
+    last_first = ("PERSON", "Le Goff Yann")
+    assert _forms([last_first]) == [(("Le Goff Yann",), True, "")]
+    assert _forms([yann, last_first]) == [(("Yann Le Goff", "Le Goff Yann"), True, "")]
+    assert _forms([("PERSON", "Dr Le Goff Yann")]) == [(("Le Goff Yann",), True, "")]
+    both = [("PERSON", "Dr Le Goff Yann"), yann]
+    assert _forms(both) == [(("Le Goff Yann", "Yann Le Goff"), True, "")]

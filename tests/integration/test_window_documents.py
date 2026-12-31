@@ -86,8 +86,9 @@ def test_a_changed_code_is_shown(exported: tuple[Path, str, Path]) -> None:
     assert ask(home, "document", {"file": str(returned)})[1]["data"]["run"] == ""
     status, answer, _ = ask(home, "restore", {"file": str(returned), "run": run})
     assert status == ExitStatus.FINDINGS
-    kinds = {(a["kind"], a["code"]) for a in answer["data"]["anomalies"]}
-    assert ("altered", "{DATE_0001}") in kinds and ("unknown", "{SITE_77}") in kinds
+    found = {(a["kind"], a["code"], a["found"]) for a in answer["data"]["anomalies"]}
+    assert ("altered", "{DATE_0001}", "{Date_0001}") in found
+    assert ("unknown", "", "{SITE_77}") in found
     assert "file restored, some codes to look at" in _log(home)
 
 
@@ -165,3 +166,27 @@ def test_a_purged_run_is_not_offered(exported: tuple[Path, str, Path]) -> None:
     (run_folder(home) / "mapping.json").unlink()
     origin = ask(home, "document", {"file": str(file)})[1]["data"]
     assert origin["runs"] == [] and origin["run"] == ""
+
+
+@pytest.mark.req("FR-90")
+@pytest.mark.req("FR-45")
+@pytest.mark.parametrize("state", ["purged", "review", "unreadable"])
+def test_a_file_whose_run_cannot_check_it_is_checked_with_a_study(
+    exported: tuple[Path, str, Path], state: str
+) -> None:
+    home, _, file = exported  # noqa: F811
+    path = run_folder(home) / "state.json"
+    content = json.loads(path.read_text(encoding="utf-8"))
+    path.write_text("{" if state == "unreadable" else json.dumps({**content, "stage": state}))
+    assert not ask(home, "document", {"file": str(file)})[1]["data"]["checked_as_run"]
+    _, answer, _ = ask(home, "check", {"file": str(file), "study": "STUDY-99"})
+    assert answer["data"]["run"] == "" and "passed" in answer["data"]
+
+
+@pytest.mark.req("FR-90")
+def test_two_files_of_one_run_are_explained(exported: tuple[Path, str, Path]) -> None:
+    home, run, file = exported  # noqa: F811
+    (file.parent / f"copy.{run}.md").write_bytes(file.read_bytes())
+    request = {"file": str(file), "study": ""}
+    status, answer, _ = ask(home, "check", request, language="fr_FR.UTF-8")
+    assert status == ExitStatus.REFUSED and "recommencez" in answer["message"]
