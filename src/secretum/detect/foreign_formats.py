@@ -15,7 +15,13 @@ from secretum.detect.countries import names_a_country
 from secretum.detect.matching import Detection
 from secretum.detect.patterns import detect_dates, detect_phones, detect_postcodes
 
-__all__ = ["NOT_LETTERS", "POSTCODE_METHOD", "UNSURE_POSTCODE_METHOD", "detect_foreign_formats"]
+__all__ = [
+    "COUNTED",
+    "NOT_LETTERS",
+    "POSTCODE_METHOD",
+    "UNSURE_POSTCODE_METHOD",
+    "detect_foreign_formats",
+]
 
 PHONE_METHOD = "pattern:phone-national"
 POSTCODE_METHOD = "pattern:postcode-foreign"
@@ -79,7 +85,7 @@ _LABELLED_CODE = re.compile(
 )
 _BEFORE_TOWN = re.compile(rf"(?<![\w.,/\-])(?P<n>\d{{4,5}}){_S}+(?P<town>{_TOWN})")
 _YEAR = re.compile(r"(?:19|20)\d\d")
-_COUNTED = re.compile(
+COUNTED = re.compile(
     r"(?:patient|participant|subject|sujet|site|centre|center)e?s?\b", re.IGNORECASE
 )
 _PIECE_START = re.compile(r"(?:^|[,;\n(|]|\.\s)\s*$")
@@ -123,7 +129,7 @@ def _postcodes(text: str) -> list[Detection]:
         starts = _PIECE_START.search(text[max(0, match.start() - 80) : match.start()])
         plain = not (
             _YEAR.fullmatch(match["n"])
-            or _COUNTED.match(match["town"])
+            or COUNTED.match(match["town"])
             or match["town"] in NOT_LETTERS
         )
         if country and starts and plain:

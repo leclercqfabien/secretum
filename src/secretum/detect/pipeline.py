@@ -29,7 +29,7 @@ from secretum.detect.common_words import (
     only_titles,
 )
 from secretum.detect.countries import without_countries
-from secretum.detect.foreign_addresses import detect_foreign_addresses
+from secretum.detect.foreign_addresses import detect_foreign_addresses, without_known_values
 from secretum.detect.foreign_formats import detect_foreign_formats
 from secretum.detect.french_places import HOSPITAL_METHOD, TOWN_METHOD, detect_french_places
 from secretum.detect.labels import (
@@ -435,7 +435,8 @@ class Detector:
         """
         found = detect_denylist(text, self.denylist, self._denied)
         found += detect_patterns(text, self.participant)
-        found += detect_foreign_formats(text) + detect_foreign_addresses(text)
+        formats = detect_foreign_formats(text)
+        found += formats
         if names and self.french_places:
             found += detect_french_places(text)
         if names and self.ner is not None:
@@ -444,6 +445,7 @@ class Detector:
         if names:
             found += named_places(text, found, self._usual)
             found += self._detect_labelled(text)
+        found += without_known_values(detect_foreign_addresses(text, formats), found)
         # A value accepted in the review file is replaced at every occurrence, not
         # only where it was detected; the allowlist still applies (FR-05, FR-40).
         found += self._detect_accepted(text)

@@ -9,6 +9,7 @@ import pytest
 
 from secretum.detect.foreign_addresses import detect_foreign_addresses
 from secretum.detect.lists import Allowlist, Denylist
+from secretum.detect.matching import Detection
 from secretum.detect.pipeline import Detector
 from secretum.review import Occurrence, review_items
 
@@ -73,6 +74,16 @@ def test_street_or_town_alone(text: str, expected: list[tuple[str, str]]) -> Non
         "Patients received 5000 IU Heparin daily",
         "Results were shown at ESMO 2019 Barcelona, Spain.",
         "8000 Denmark, Germany",
+        "Via Oral 10 mg",
+        "Via IV 5 mg",
+        "Via Subcutaneous Injection 10 mg",
+        "Rosenstraat 12 mg",
+        "Stage Gate 2",
+        "The 4 Parameter Hill model",
+        "2 Site Close Out visits",
+        "ECOG Status 2, 1500 Patients, Belgium",
+        "Pr Jean Dupont 4, 44000 Nantes",
+        "Dr Whitlow, NR9 9ZZ",
     ],
 )
 def test_neither_street_nor_town(text: str) -> None:
@@ -94,3 +105,39 @@ def test_a_street_and_a_town_need_a_decision() -> None:
         ("LOCATION", "Leeds", True),
         ("POSTCODE", "NR9 9ZZ", False),
     ]
+
+
+class _Persons:
+    """A language model that finds one person."""
+
+    model_version = "persons-1"
+
+    def for_language(self, _language: str) -> "_Persons":
+        return self
+
+    def detect(self, text: str) -> list[Detection]:
+        start = text.find("Emma Whitlow")
+        return [] if start < 0 else [Detection(start, start + 12, "PERSON", "presidio:PERSON")]
+
+
+@pytest.mark.req("FR-89")
+@pytest.mark.req("FR-82")
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        # A hospital of the French list stays certain when a number follows it.
+        ("CHU Pontchaillou 2, 35000 Rennes", ("SITE", "CHU Pontchaillou")),
+        ("CHU de Rennes 2, 35000 Rennes", ("SITE", "CHU de Rennes")),
+        ("Hôpital Necker 149, 75015 Paris", ("SITE", "Hôpital Necker")),
+        # A person stays a person beside a postcode.
+        ("Emma Whitlow, NR9 9ZZ", ("PERSON", "Emma Whitlow")),
+        ("Emma Whitlow 4, NR9 9ZZ", ("PERSON", "Emma Whitlow")),
+        # A usual street word says more than the model.
+        ("12 Emma Whitlow Road", ("ADDRESS", "12 Emma Whitlow Road")),
+    ],
+)
+def test_an_address_hides_nothing_better_known(text: str, expected: tuple[str, str]) -> None:
+    detector = Detector(Denylist(()), Allowlist(()), ner=_Persons(), french_places=True)
+    first = detector.detect(text).detections[0]
+    assert (first.category, text[first.start : first.end]) == expected
+    assert first.method.startswith("list:") == (expected[0] == "SITE")
