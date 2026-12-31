@@ -275,6 +275,11 @@ class _Model:
                 ("Montclair", "SITE", True),
             ],
         ),
+        (  # after a comma, another item starts: a person is not cut
+            "CHU de Nantes, Lorient Martin",
+            ("Lorient Martin", "PERSON"),
+            [("CHU de Nantes", "SITE", False), ("Lorient Martin", "PERSON", True)],
+        ),
     ],
 )
 def test_a_listed_hospital_and_town_stay_certain_whatever_the_model_joins(
