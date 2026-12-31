@@ -8,6 +8,15 @@ Only a version with a signed tag and an approved validation summary report is a 
 
 ## [Unreleased]
 
+## [0.1.0b3] - 2026-12-31
+
+First version given to beta testers, with `Secretum.app`. Not a validated version: use fictitious documents only.
+
+### Validation
+
+- Release of a beta: a lighter procedure, chosen by Fabien Leclercq on 31/12/2026 (change control 0.8, section 6.1; VMP 0.10).
+- Release report `2026-12-31_beta-0.1.0b3.md`; the unit and integration tests were run on the reference Mac.
+
 ### Added
 
 - `new-study`, also offered as "New study…" at the end of the list of studies of Neutralise: a person creates a study by answering questions, confirmed with Touch ID (FR-79, SR-06, SR-07, SRS 0.9, risk assessment 0.14).
