@@ -283,6 +283,10 @@ _TITLED = re.compile(
 _TITLE_BEFORE = re.compile(rf"\b(?:{'|'.join(TITLE_WORDS)})\b\.?[ \u00a0]$", re.IGNORECASE)
 
 
+_PARTICLES = frozenset("le la les de du des d van von der den ter ten del della di da dos".split())
+"""Words that start a surname, never a first name."""
+
+
 @dataclass
 class _Person:
     title: str
@@ -297,7 +301,16 @@ class _Person:
 
     @property
     def full(self) -> bool:
-        return len(self.names) >= 2 and not _initial(self.names[0])
+        """A first name and a surname, in any order: "Yann Le Goff", "Le Goff Yann"; but
+        "Le Goff" is a surname alone."""
+        own = self.names[self.particles :]
+        return len(own) >= 2 and not _initial(self.names[0])
+
+    @property
+    def particles(self) -> int:
+        """How many words of a surname stand before its main word, at the start."""
+        words = [normalise_term(name) in _PARTICLES for name in self.names]
+        return words.index(False) if False in words else len(words)
 
     def same(self, other: "_Person") -> bool:
         """Whether *other*, a shorter or reversed form, may be this person."""
@@ -403,9 +416,10 @@ def _group_persons(
         return [line for line in lines if any(name.could_be(person) for name in line.names)]
 
     for line, person in titled:
-        full = next(name for name in line.names if name.full)
-        short = _Person(person.title, full.names[1:])
-        if bearers(short) == [line]:
+        # "Le Goff Yann" does not say where the surname ends.
+        full = next((n for n in line.names if n.full and not n.particles), None)
+        short = _Person(person.title, full.names[1:] if full else ())
+        if full and bearers(short) == [line]:
             _add_form(line.found, " ".join((short.title, *short.names)))
     rest: list[_Found] = []
     for item, person in people:
@@ -414,7 +428,7 @@ def _group_persons(
         matches = bearers(person)
         written = " ".join((person.title, *person.names)).strip()
         if len(matches) == 1 and matches[0].takes(person):
-            keep = person.title or len(person.names) > 1
+            keep = person.title or _initial(person.names[0])
             propose(matches[0], item, written if keep else None)
         elif not matches or person.title or len(person.names) > 1:
             rest.append(_Found(item.category, False, item.where, [written]))

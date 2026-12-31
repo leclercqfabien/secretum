@@ -69,7 +69,7 @@ The language model takes some headings and labels for names or places. Secretum 
 - the title of a numbered heading or of an annex, when its words are also written in lower case in the document ("Annex B. Example"). In "Annex B. Jane Roe", only the name is proposed;
 - the names that Word gives to its own styles (`Quote Char`, `Strong`). Styles named by a user are still read.
 
-The "Declaration of Helsinki" ("Déclaration d'Helsinki") also stays in clear text in every study, as if it were in your allowlist (FR-05). "Helsinki" alone is still proposed as a town.
+The "Declaration of Helsinki" ("Déclaration d'Helsinki") also stays in clear text in every study, as if it were in your allowlist (FR-05). "Helsinki" alone is still proposed as a town. The word "SIRET" stays too; the numbers are replaced.
 
 After a courtesy title, the word is still proposed: "M. Champ" may be a person. A denylist term is always replaced, even if it is one of these words. If someone in your study bears one of these names, add it to the study denylist.
 

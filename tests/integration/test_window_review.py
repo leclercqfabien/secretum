@@ -490,3 +490,28 @@ def test_a_run_that_cannot_be_read_does_not_hide_the_others(names: Path) -> None
     (folder / "source" / "other.md").unlink()
     (waiting,) = ask(names, "studies")[1]["data"]["reviews"]
     assert waiting["run"] == data["run"]
+
+
+@pytest.mark.req("FR-87")
+@pytest.mark.req("FR-88")
+@pytest.mark.req("FR-40")
+def test_the_family_of_a_value_can_be_changed(names: Path) -> None:
+    data = start(names)
+    request = {
+        "run": data["run"],
+        "decisions": decisions(data, foley="reject", theo="reject"),
+        "additions": [{"term": "Foley", "category": "PRODUCT"}],
+    }
+    assert ask(names, "decide", request)[0] == ExitStatus.OK
+    again = ask(names, "review", {"run": data["run"]})[1]["data"]
+    assert item(again, "Foley")["moved"] and not item(again, "Théo Lambrecht")["moved"]
+    host = FakeHost()
+    status, answer, _ = ask(names, "apply", request, host=host)
+    assert status == ExitStatus.OK, answer
+    assert "1 kept in clear text" in host.reasons[0]  # the value moved is replaced
+    (exported,) = outputs(names)
+    text = exported.read_text(encoding="utf-8")
+    assert re.search(r"A \{PRODUCT_\d+\} catheter", text) and "Théo Lambrecht" in text
+    result = answer["data"]
+    assert [(t["category"], t["forms"]) for t in result["terms"]] == [("PRODUCT", ["Foley"])]
+    assert [kept["term"] for kept in result["kept"]] == ["Théo Lambrecht"]

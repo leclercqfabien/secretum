@@ -20,6 +20,9 @@ struct StudiesView: View {
                 case .chooseStudy: ChooseStudyView(model: model)
                 case .review: ReviewView(model: model, review: model.review)
                 case .result: ReviewResultView(model: model, review: model.review)
+                case .chooseRun: ChooseRunView(model: model)
+                case .restored: RestoredView(model: model)
+                case .checked: CheckedView(model: model)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -77,7 +80,7 @@ struct HomeView: View {
                     .foregroundStyle(.secondary)
             }
             Spacer()
-            Button(tr("Choose a document…", "Choisir un document…")) { model.chooseDocumentToNeutralise() }
+            Button(tr("Choose a document…", "Choisir un document…")) { model.chooseDocument(to: .neutralise) }
                 .keyboardShortcut("o")
         }
         .padding(16)
@@ -133,6 +136,7 @@ struct HomeView: View {
         VStack(alignment: .leading, spacing: 0) {
             VStack(alignment: .leading, spacing: 14) {
                 neutralise
+                OtherDocuments(model: model).fixedSize(horizontal: false, vertical: true)
                 if !model.reviews.isEmpty { waiting }
                 HStack {
                     Text(tr("My studies", "Mes études")).font(.title2.bold())
@@ -164,8 +168,9 @@ struct HomeView: View {
                             "\(model.setAside) dossier(s) du dossier de données non affiché(s) : pas de liste noire, ou un nom qui n'est pas permis."))
                         .font(.callout).foregroundStyle(.secondary)
                 }
-                Text(tr("To restore or check a document, right click on it in the Finder, then choose Quick Actions > Secretum – Restore or Check.",
-                        "Pour rétablir ou contrôler un document, faites un clic droit dessus dans le Finder, puis choisissez Actions rapides > Secretum – Restore ou Check."))
+                Text(tr("The same actions are in the Finder: right click on a document, then Quick Actions.",
+                        "Les mêmes actions sont dans le Finder : clic droit sur un document, puis Actions rapides."))
+                    .font(.callout).foregroundStyle(.secondary)
                 Text(model.notice).font(.callout).foregroundStyle(.secondary)
             }
             .padding(24)

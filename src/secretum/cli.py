@@ -63,11 +63,13 @@ from secretum.runner import (
     apply_review,
     check_path,
     check_run,
+    exported_run,
     find_run,
     override_check,
     prepare_review,
     purge_run,
     restore_run,
+    run_in_name,
 )
 from secretum.runs import RUN_ID, RunInfoError
 from secretum.studies import InvalidAnswer, StudyDraft, ask_study, create_study, find_studies
@@ -688,15 +690,18 @@ def _window(args: argparse.Namespace, context: Context) -> CommandResult:
     except UnsupportedContent as error:
         what = "ce document contient un élément que Secretum ne peut pas traiter : "
         return CommandResult(ExitStatus.REFUSED, (what if language == "fr" else "") + str(error))
-    except (EnvironmentRefused, SourceHasCodes) as error:
+    except (EnvironmentRefused, SourceHasCodes, UnsupportedFile) as error:
         return CommandResult(ExitStatus.REFUSED, _in_language(str(error), language))
     except HumanCancelled:
         return CommandResult(ExitStatus.NOT_CONFIRMED, "cancelled", cancelled=True)
     run_id = data.get("run")
+    findings = data.get("exported") is False or data.get("passed") is False
+    findings = findings or bool(data.get("anomalies"))
     return CommandResult(
-        ExitStatus.FINDINGS if data.get("exported") is False else ExitStatus.OK,
+        ExitStatus.FINDINGS if findings else ExitStatus.OK,
         "done",
-        run_id if isinstance(run_id, str) else None,
+        run_id if isinstance(run_id, str) and run_id else None,
+        title=FILE_RESTORED if args.action == "restore" and findings else None,
         data=data,
     )
 
@@ -756,11 +761,11 @@ def _complete_from_finder(
 ) -> CommandResult | None:
     """Fill in what a Quick Action cannot pass: the study, or the run of a file."""
     config, layout = context.config, context.layout
-    exported_run = _run_of_exported_file(args, config, layout)
-    if exported_run is not None:
+    of_run = _run_of_exported_file(args, config, layout)
+    if of_run is not None:
         # A file that Secretum exported was reviewed: check it as the file of its run
         # (FR-45), not cold (finding on the reference Mac, 18/12/2026).
-        args.run, args.file = exported_run, None
+        args.run, args.file = of_run, None
     needs_study = args.command in ("neutralise", "check") and (
         getattr(args, "run", None) is None
         and getattr(args, "override", None) is None
@@ -801,15 +806,13 @@ def _complete_from_finder(
             return _new_study_for_a_document(args, context)
         args.study = chosen
     if args.command == "restore" and args.run is None and args.file is not None:
-        # The run ID is the last one in the name (FR-62: name, run ID, extension); a
-        # run-ID-like string in the original name comes before it.
-        found = next(reversed(list(RUN_ID.finditer(Path(args.file).name))), None)
+        found = run_in_name(Path(args.file).name)
         if found is None:
             return CommandResult(
                 ExitStatus.USAGE,
                 "the run ID is not in the file name; run 'secretum restore --run RUN_ID FILE'",
             )
-        args.run = found.group(0)
+        args.run = found
     return None
 
 
@@ -843,17 +846,7 @@ def _run_of_exported_file(
         return None
     if args.override is not None or args.study is not None:
         return None
-    path = Path(args.file)
-    parts = path.name.split(".")
-    if len(parts) < 3 or not RUN_ID.fullmatch(parts[-2]):
-        return None
-    try:
-        if path.resolve().parent != config.outputs.resolve():
-            return None
-        find_run(layout, parts[-2])
-    except (OSError, EnvironmentRefused):
-        return None
-    return parts[-2]
+    return exported_run(Path(args.file), config, layout)
 
 
 def _run_named(args: argparse.Namespace) -> str | None:
@@ -861,8 +854,7 @@ def _run_named(args: argparse.Namespace) -> str | None:
     a string that has the shape of a run ID, never another text."""
     run = getattr(args, "run", None)
     if run is None and args.command == "restore":
-        found = list(RUN_ID.finditer(Path(args.file).name))
-        run = found[-1].group(0) if found else None
+        run = run_in_name(Path(args.file).name)
     return run if run is not None and RUN_ID.fullmatch(run) else None
 
 

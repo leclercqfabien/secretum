@@ -24,13 +24,14 @@ the window, never to a terminal, a file or the log (SR-04).
 
 import json
 from collections import Counter
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import asdict, dataclass
 from datetime import date
 from pathlib import Path
 from typing import TextIO
 
 from secretum.auth import confirm_in_window
+from secretum.check import Finding
 from secretum.codes import CATEGORIES
 from secretum.config import Config, ConfigError, DataRootLayout, load_study_config
 from secretum.detect.lists import Denylist, ListError
@@ -38,7 +39,7 @@ from secretum.detect.normalise import normalise_term
 from secretum.detect.pipeline import NerBackend
 from secretum.environment import EnvironmentRefused
 from secretum.host import Host
-from secretum.io.formats import identify
+from secretum.io.formats import identify, require_supported_extension
 from secretum.notice import NOTICE, Language
 from secretum.propose.document import FAMILIES, propose_terms, terms_of_review
 from secretum.replace.mapping import clean_value
@@ -46,16 +47,25 @@ from secretum.report import REPORT
 from secretum.review import MAX_TERM, Addition, ReviewError, ReviewProgress, visible
 from secretum.review_text import find_term
 from secretum.runner import (
+    ALREADY_RESTORED,
+    SEVERAL_FILES,
     OpenReview,
     RunOutcome,
     apply_review,
     awaits_export,
     check_applicable,
+    check_path,
+    check_restorable,
+    check_run,
     find_run,
     open_review,
     pending_reviews,
     prepare_review,
     purge_run,
+    restorable_runs,
+    restore_run,
+    reviewed_run,
+    run_in_name,
     save_review,
 )
 from secretum.studies import (
@@ -155,6 +165,23 @@ FRENCH = {
     "a file of the same name already exists in the outputs folder; nothing was exported, the"
     " transformed file and the report stay in the run folder": "un fichier du même nom existe"
     " déjà dans le dossier des fichiers neutralisés ; rien n'a été exporté",
+    "this run was purged: its values can no longer be restored": "les valeurs de ce document ont"
+    " été supprimées : elles ne peuvent plus être rétablies",
+    "the review decisions of this run were not applied: there is nothing to restore": "la"
+    " relecture de ce document n'est pas terminée : il n'y a rien à rétablir",
+    "the returned file does not exist or is not a regular file": "ce fichier n'existe pas",
+    ALREADY_RESTORED: "ce document a déjà été rétabli ; rien n'a été écrit. Déplacez ou renommez"
+    " le fichier déjà rétabli pour recommencer",
+    "the returned file cannot be read, or the restored folder cannot be written": "ce fichier ne"
+    " peut pas être lu, ou le dossier des fichiers rétablis n'accepte pas l'écriture",
+    "the restore report cannot be written in the run folder; nothing was restored": "le rapport ne"
+    " peut pas être écrit ; rien n'a été rétabli",
+    SEVERAL_FILES: "plusieurs fichiers portent le numéro de ce document dans le dossier des"
+    " fichiers neutralisés : gardez-en un seul, déplacez les autres, puis recommencez",
+    "this file format is not supported; Secretum reads .txt, .md, .csv, .docx and"
+    " .xlsx files": "Secretum lit les documents Word,"
+    " Excel, CSV et texte ; exportez ce fichier dans l'un de ces"
+    " formats",
 }
 """The messages that a person can meet in the window, in French (FR-76)."""
 
@@ -361,6 +388,10 @@ _REASON: dict[str, dict[Language, str]] = {
         "en": "export the neutralised document of run {name} (study {study})",
         "fr": "exporter le document neutralisé {name} (étude {study})",
     },
+    "restore": {
+        "en": "restore the original values of run {name} (study {study}) in the returned document",
+        "fr": "rétablir les valeurs d'origine du document {name} (étude {study})",
+    },
     "discard": {
         "en": "delete the review {name} (study {study}), without neutralising the document",
         "fr": "supprimer la relecture {name} (étude {study}), sans neutraliser le document",
@@ -424,6 +455,7 @@ def _complete(request: Request, needs: Needs) -> Request:
 
 def _shown(review: OpenReview) -> Request:
     rejected, accepted = review.decisions.rejected, review.decisions.accepted
+    added = {normalise_term(addition.term) for addition in review.decisions.additions}
     text = review.text
     return {
         "run": review.run_id,
@@ -447,6 +479,8 @@ def _shown(review: OpenReview) -> Request:
                 else "accept"
                 if item.code in accepted
                 else "",
+                # Another family was given to the value: it stands among the additions.
+                "moved": item.code in rejected and normalise_term(item.value) in added,
             }
             for item in review.items
         ],
@@ -524,8 +558,11 @@ def _for_the_lists(outcome: RunOutcome, study: str, needs: Needs) -> Request:
     others: list[tuple[str, str]] = []  # they may share a name with one that is proposed
     kept: dict[str, Request] = {}
     if outcome.decisions is not None:
+        added = {normalise_term(a.term) for a in outcome.decisions.additions}
         for item in outcome.items:
             value, key = clean_value(item.value), normalise_term(item.value)
+            if item.code in outcome.decisions.rejected and key in added:
+                continue  # proposed below with the family that the person chose
             if item.code in outcome.decisions.accepted:
                 values.append((item.category, value, item.everywhere))
                 continue
@@ -568,7 +605,7 @@ def _apply(request: Request, needs: Needs) -> Request:
         "study": study,
         "exported": outcome.exported,
         "shown": str(outcome.exported_to or run_dir / REPORT),
-        "findings": [{"category": f.category, "part": f.where} for f in findings],
+        "findings": _places(findings),
         "near_codes": 0 if check is None else len(check.near_codes),
         "list_warnings": len(outcome.list_warnings),
         **_for_the_lists(outcome, study, needs),
@@ -588,6 +625,98 @@ def _discard(request: Request, needs: Needs) -> Request:
     return {"run": run_id}
 
 
+# ------------------------------------------------- documents to restore or to check
+
+
+def _document(request: Request, needs: Needs) -> Request:
+    """What the name of a document says of its run, and the runs that can be restored."""
+    path = Path(_text(request, "file"))
+    require_supported_extension(path)
+    runs = dict(restorable_runs(needs.layout))
+    named = run_in_name(path.name) or ""
+    return {
+        "run": named if named in runs else "",
+        "checked_as_run": reviewed_run(path, needs.config, needs.layout) is not None,
+        "runs": [{"run": run, "study": study} for run, study in runs.items()],
+    }
+
+
+def _restore(request: Request, needs: Needs) -> Request:
+    """Restore a returned file, human-only (FR-23, SR-07). The answer names codes only."""
+    returned, run_id = Path(_text(request, "file")), _text(request, "run")
+    require_supported_extension(returned)
+    check_restorable(run_id, returned, needs.config, needs.layout)
+    study, run_dir = find_run(needs.layout, run_id)
+    _confirm("restore", run_id, 0, needs, study=study)
+    outcome = restore_run(run_id, returned, needs.config, needs.layout)
+    return {
+        "run": run_id,
+        "study": study,
+        "shown": str(outcome.restored_to),
+        "report": str(run_dir / outcome.report_name),
+        "restored": sum(outcome.result.restored.values()),
+        "anomalies": [
+            {"kind": a.kind, "code": a.code or a.likely_code or "", "found": a.found or ""}
+            for a in outcome.result.anomalies
+        ],
+        "absent_properties": len(outcome.result.absent_properties),
+    }
+
+
+def _check(request: Request, needs: Needs) -> Request:
+    """Check a document before it is sent (FR-45); nothing is written. A file that
+    Secretum exported is checked as the file of its run."""
+    path = Path(_text(request, "file"))
+    run_id = reviewed_run(path, needs.config, needs.layout)
+    others: tuple[Finding, ...] = ()
+    if run_id is not None:
+        study, _ = find_run(needs.layout, run_id)
+        of_run = check_run(run_id, needs.config, needs.layout, ner=needs.ner())
+        result, others, warnings = of_run.check, of_run.detections, of_run.list_warnings
+    else:
+        study = read_study(needs.layout, _text(request, "study")).name
+        outcome = check_path(path, study, needs.layout, ner=needs.ner())
+        result, warnings = outcome.check, outcome.list_warnings
+    return {
+        "run": run_id or "",
+        "study": study,
+        "passed": result.passed,
+        "findings": _places((*result.denylist_hits, *result.detections)),
+        "to_look_at": _places((*others, *result.near_codes)),
+        "features": [
+            {"name": _FEATURES[needs.language].get(name, name), "count": count}
+            for name, count in result.features.items()
+        ],
+        "codes": result.residual_codes,
+        "list_warnings": len(warnings),
+    }
+
+
+def _places(findings: Sequence[Finding]) -> list[Request]:
+    """Categories and places, never a value (SR-04)."""
+    return [{"category": f.category, "part": f.where} for f in findings]
+
+
+_FEATURES: dict[Language, dict[str, str]] = {
+    "en": {},
+    "fr": {
+        "comments": "commentaires",
+        "tracked changes": "modifications suivies",
+        "hidden text": "texte masqué",
+        "hidden sheets": "feuilles masquées",
+        "hidden rows": "lignes masquées",
+        "hidden columns": "colonnes masquées",
+        "author property": "propriété « auteur »",
+        "last modified by property": "propriété « modifié par »",
+        "company property": "propriété « société »",
+        "manager property": "propriété « responsable »",
+        "possible RPPS numbers, not replaced": "numéros RPPS possibles, non remplacés",
+        "values replaced only where detected, left elsewhere": "valeurs remplacées seulement là"
+        " où elles ont été trouvées, laissées ailleurs",
+    },
+}
+
+
 ACTIONS: dict[str, Callable[[Request, Needs], Request]] = {
     "studies": _studies,
     "study": _study,
@@ -600,6 +729,9 @@ ACTIONS: dict[str, Callable[[Request, Needs], Request]] = {
     "decide": _decide,
     "apply": _apply,
     "discard": _discard,
+    "document": _document,
+    "restore": _restore,
+    "check": _check,
 }
 
 

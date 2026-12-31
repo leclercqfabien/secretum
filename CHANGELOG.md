@@ -14,6 +14,9 @@ Only a version with a signed tag and an approved validation summary report is a 
 - User guide page "Create a study".
 - **Studies in the window of `Secretum.app`.** "My studies" lists the studies and their families still empty. A new study starts from one or several documents, or from its name only: Secretum proposes the terms of the denylist by family, with their other spellings and their context, and the person ticks, corrects, groups or completes them, then confirms with Touch ID. A study can be completed at any time; its codes never change. "New study…" in the Finder opens this window (FR-84, FR-85, FR-86, TR-02, SR-04, SR-06, SR-07). The CI opens the window in each state of a Mac.
 - **Documents neutralised in the window of `Secretum.app`.** Drop a document or use Neutralise in the Finder, choose its study, then review: the text with the values marked beside the list of decisions, "Neutralise" and "Keep in clear" for one or several values, a missing term added by selecting it in the text, a view of the neutralised text. A review can be left and resumed; the decisions stay in `review.xlsx`. They are applied with Touch ID, then the file is checked and exported as before (FR-87, FR-40, SR-06, SR-07, R-12, R-23).
+- **Documents restored and checked in the window of `Secretum.app`.** The home screen takes a document to restore, with Touch ID, or to check; the Quick Actions of the Finder stay (FR-90, FR-23, FR-45, SR-06).
+- After a document is exported from the window, the Finder opens with the file selected (FR-87).
+- The family of a value found by Secretum can be changed during the review; its code and its proposal for the denylist follow (FR-87, FR-88).
 - After a document, Secretum proposes to add the values decided in the review to the denylist and to the allowlist of the study, and recalls the families still empty; `not_applicable` in `study.toml` says that a study has none. A short form that two people, sites or companies could bear ("Dr Petitjean") has its own line, not ticked, so that they never share a code (FR-14, FR-75, FR-88, R-09).
 - User guide page "Neutralise a document".
 - `Secretum.app`: installs, updates and uninstalls Secretum without the Terminal and without uv on the Mac. Not signed by Apple during the beta: the installation guide explains how to allow it (TR-02, SRS 0.9, R-36, risk assessment 0.14, change control 0.8).
@@ -32,7 +35,7 @@ Only a version with a signed tag and an approved validation summary report is a 
 - The review file is sorted by category (FR-40).
 - `Secretum.app` shows the step of the installation and the size downloaded: the bar moved back and forth and looked stuck. The bar now fills during a first installation. It shows its version and commit, and asks to be moved into the Applications folder; the guide and the failure message mention firewalls (TR-02, trial of 30/12/2026).
 - Allowlists no longer have the status of confidential documents (SR-02); their protection is unchanged.
-- The Declaration of Helsinki stays in clear text in every study (FR-05).
+- The Declaration of Helsinki and the word "SIRET" stay in clear text in every study; SIRET numbers are still replaced (FR-05).
 - Country names stay in clear text also at the end of a longer place: only "Lyon" is replaced in "Lyon, France" (FR-77).
 - The last run number is kept in one hidden file, `.last-run`, instead of the folder `run-numbers/`, which is taken over at the first run, then removed (FR-22).
 - Content of the releases: the review and the studies in the window of `Secretum.app`, and the additions to the lists proposed from the review (FR-14, FR-75), are brought forward to the beta (SRS section 1.3).

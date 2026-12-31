@@ -29,6 +29,7 @@ struct ReviewValue: Decodable {
     let locked: Bool
     let to_decide: Bool
     let decision: String
+    let moved: Bool
 }
 
 struct ReviewAddition: Decodable {
@@ -107,12 +108,14 @@ struct ReviewLine: Identifiable, Equatable {
     let id: String
     /// Row of review.xlsx; 0 for a term added by the person.
     let row: Int
-    let category: String
-    let code: String
+    var category: String
+    var code: String
     let value: String
     let occurrences: Int
     let locked: Bool
     let toDecide: Bool
+    /// The person gave it another family: an added term stands for it in the list.
+    var moved = false
     /// What the person decided: "accept", "reject", or nothing.
     var decision: String
     /// Places of an added term, in the text of the document.
@@ -186,6 +189,7 @@ final class ReviewModel: ObservableObject {
     var toDecide: Int { lines.filter(\.toDecide).count }
     var selectedLines: [ReviewLine] { lines.filter { selection.contains($0.id) } }
     var canDecide: Bool { selectedLines.contains { !$0.locked } }
+    var listed: [ReviewLine] { lines.filter { !$0.moved } }
     var canUndo: Bool { !history.isEmpty }
 
     func show(_ content: ReviewContent) {
@@ -204,7 +208,7 @@ final class ReviewModel: ObservableObject {
             ReviewLine(
                 id: "row-\($0.id)", row: $0.id, category: $0.category, code: $0.code,
                 value: $0.value, occurrences: $0.occurrences, locked: $0.locked,
-                toDecide: $0.to_decide, decision: $0.decision)
+                toDecide: $0.to_decide, moved: $0.moved, decision: $0.decision)
         }
         lines += content.additions.map { Self.added($0.term, $0.category, $0.places) }
         notes = Self.notes(content)
@@ -253,7 +257,14 @@ final class ReviewModel: ObservableObject {
         for index in lines.indices where chosen.contains(lines[index].id) && !lines[index].locked {
             lines[index].decision = neutralise ? "accept" : "reject"
         }
-        if !neutralise { lines.removeAll { $0.isAdded && chosen.contains($0.id) } }
+        if !neutralise {
+            let dropped = Set(lines.filter { $0.isAdded && chosen.contains($0.id) }.map { StudyModel.key($0.value) })
+            lines.removeAll { $0.isAdded && chosen.contains($0.id) }
+            // A value found by Secretum comes back in its own line, in clear text.
+            for index in lines.indices where dropped.contains(StudyModel.key(lines[index].value)) {
+                lines[index].moved = false
+            }
+        }
         let last = lines.lastIndex { chosen.contains($0.id) } ?? -1
         selectNext(after: last)
         save()
@@ -290,6 +301,49 @@ final class ReviewModel: ObservableObject {
                 self.history.append(self.lines)
                 self.lines.append(line)
                 self.selection = [line.id]
+                self.save()
+            } catch let error as EngineError {
+                if !error.cancelled { self.problem = error.message }
+            } catch {
+                self.problem = error.localizedDescription
+            }
+        }
+    }
+
+    /// The lines selected belong to another family. A value found by Secretum is refused in
+    /// its family and added in the other one: review.xlsx keeps both (FR-40, FR-87).
+    func move(to category: String) {
+        let chosen = selectedLines.filter { !$0.locked && $0.category != category }
+        guard !chosen.isEmpty else { return }
+        let sent = run
+        Task { @MainActor in
+            do {
+                var places: [String: [[Int]]] = [:]
+                for line in chosen where !line.isAdded {
+                    places[line.id] = try await Engine.ask(
+                        "locate", ["term": line.value, "text": self.text as String], as: LocatedTerm.self).places
+                }
+                guard self.run == sent else { return }
+                var changed = self.lines
+                var selected = Set<String>()
+                for line in chosen {
+                    guard let index = changed.firstIndex(where: { $0.id == line.id }) else { continue }
+                    if line.isAdded {
+                        changed[index].category = category
+                        changed[index].code = "{\(category)}"
+                        selected.insert(line.id)
+                        continue
+                    }
+                    let added = Self.added(line.value, category, places[line.id] ?? [])
+                    changed[index].decision = "reject"
+                    changed[index].moved = true
+                    changed.removeAll { $0.id == added.id }
+                    changed.append(added)
+                    selected.insert(added.id)
+                }
+                self.history.append(self.lines)
+                self.lines = changed
+                self.selection = selected
                 self.save()
             } catch let error as EngineError {
                 if !error.cancelled { self.problem = error.message }
@@ -364,7 +418,7 @@ final class ReviewModel: ObservableObject {
     func shownText() -> ShownText {
         var found: [(range: NSRange, line: ReviewLine)] = []
         let byCode = Dictionary(
-            lines.filter { !$0.isAdded }.map { ($0.code, $0) }, uniquingKeysWith: { first, _ in first })
+            lines.filter { !$0.isAdded && !$0.moved }.map { ($0.code, $0) }, uniquingKeysWith: { first, _ in first })
         let added = lines.filter(\.isAdded).flatMap { line in line.places.map { (range: $0, line: line) } }
         found += added
         let taken = IndexSet(added.compactMap { Range<Int>($0.range) }.flatMap { Array($0) })
@@ -446,6 +500,25 @@ final class ReviewModel: ObservableObject {
             }
             return pieces
         }
+    }
+
+    /// Where the check found something: a part of the text, with its number, or a member of
+    /// the Word or Excel file.
+    static func place(_ found: String) -> String {
+        let pieces = found.components(separatedBy: ", ")
+        let number = pieces.count > 1 ? pieces[1].filter(\.isNumber) : ""
+        let part = pieces[0]
+        let name: String
+        if part == "word/document.xml" || part.hasPrefix("xl/worksheets/") || part == "xl/sharedStrings.xml" {
+            name = self.name(ofPart: "body")
+        } else if part.hasPrefix("word/") || part.hasPrefix("xl/") || part.hasPrefix("docProps/") {
+            let known = ["header", "footer", "footnotes", "endnotes", "comments", "styles", "docProps"]
+            let kind = known.first { part.contains($0) } ?? part
+            name = self.name(ofPart: kind == "docProps" ? "properties" : kind)
+        } else {
+            name = self.name(ofPart: part == "file name" ? "file-name" : part)
+        }
+        return number.isEmpty ? name : name + tr(", no. \(number)", ", n° \(number)")
     }
 
     static func name(ofPart part: String) -> String {

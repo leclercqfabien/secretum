@@ -53,6 +53,8 @@ Corrected: no program is waited for on the main thread, and the wait no longer r
 
 Second trial by Fabien Leclercq on the reference Mac, 30 December 2026, build 435 (fc6fad5): the installation and the creation of a study **passed**. Completing a study and "New study…" from the Finder were not reported on when this report was written; Fabien Leclercq then reported that both **passed** on the same build (addition of 30 December 2026, 21:02 UTC).
 
+Trial of the review window (pull request #8, FR-87, FR-88) by Fabien Leclercq on the reference Mac, 31 December 2026, build 441 (ef434e8), with the fictitious ORTOLAN protocol: reported as **passed** as a whole, without a result step by step. Steps asked for: installation over the earlier version, decisions with undo, a term added from the text, "Finish later" then "Resume", application with Touch ID, completion of the lists, and Neutralise from the Finder. Requests made during the trial: change the family of a value already found, open the Finder on the exported file, keep the word "SIRET" in clear text.
+
 ## First terms of a study (FR-84)
 
 | Document | Lines | Ticked | Terms of the list in the document | Missed | In another family | Not ticked |
