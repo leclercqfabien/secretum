@@ -1,0 +1,55 @@
+%file: participant-information-notice.docx
+%title: Note d'information et consentement ORTOLAN
+%author: Ophélie Danjou-Marceau
+%editor: Kévin Trébuchet
+%company: Pellavane Medical SAS
+%header: PLV-TS4-301 – Note d'information – version 3.1 du <16 septembre 2027>
+%footer: Pellavane Medical – Centre 14, Groupe hospitalier Sainte-Isaure
+# Note d'information du participant
+| Rubrique | Information |
+| Investigation | ORTOLAN : stimulation du nerf tibial à domicile dans la vessie hyperactive |
+| Promoteur | Pellavane Medical SAS, 8 rue des Cerisiers-Gris, 69007 Lyon |
+| Médecin investigateur | Dr Yanis Bekhoucha, Groupe hospitalier Sainte-Isaure, 27 quai des Mésanges, 37100 Tours |
+| Téléphone | 02 61 91 74 06 |
+| Numéro d'enregistrement | 2027-A00418-52 |
+Madame, Monsieur,
+Nous vous proposons de participer à une investigation clinique, c'est-à-dire une recherche sur un dispositif médical qui n'est pas encore vendu. Cette note explique pourquoi elle est faite, ce qui vous sera demandé et ce que deviendront vos données. Rien ne presse : emportez-la chez vous et parlez-en avec les personnes de votre choix.
+## 1. À quoi sert cette recherche ?
+Les envies d'uriner soudaines et difficiles à retenir gênent la vie quotidienne. Le stimulateur TIBRAVIA envoie de petites impulsions électriques à un nerf de la cheville, qui agit aussi sur la vessie. Nous voulons savoir s'il réduit ces envies. 198 personnes participeront, dans six centres en France.
+## 2. Que se passera-t-il si vous acceptez ?
+Vous viendrez cinq fois à l'hôpital en six mois environ. Chez vous, vous ferez une séance assise de trente minutes par jour. Un tirage au sort décide de l'appareil que vous recevez : deux personnes sur trois ont un appareil actif, une sur trois un appareil qui s'arrête de stimuler après quelques secondes. Vous ne saurez pas lequel vous avez. Après douze semaines, tout le monde reçoit un appareil actif.
+Avant chaque visite, vous noterez vos passages aux toilettes pendant trois jours. Aucune prise de sang n'est prévue.
+## 3. Quels sont les bénéfices et les risques ?
+Vos symptômes peuvent s'améliorer, mais ce n'est pas certain. La peau peut rougir ou démanger sous les électrodes ; plus rarement, une petite brûlure peut apparaître. Les fourmillements peuvent être désagréables : vous pouvez baisser l'intensité ou arrêter la séance. N'utilisez pas l'appareil debout, dans le bain ou en conduisant. Il est interdit aux personnes qui portent un stimulateur cardiaque et aux femmes enceintes.
+## 4. Quelles sont les autres possibilités ?
+Votre médecin peut vous proposer un autre médicament, des séances à l'hôpital, des injections dans la vessie ou des exercices de Kegel. Refuser cette recherche ne vous prive d'aucun de ces soins.
+## 5. Vos droits de participant
+Votre participation est volontaire et vous pouvez l'arrêter à tout moment, sans vous justifier. Le promoteur a souscrit une assurance conforme à la loi. Vos frais de déplacement sont remboursés sur justificatif, jusqu'à 40 euros par visite. Vous serez informé des résultats globaux si vous le demandez.
+La recherche a reçu un avis favorable du comité d'éthique le <24 février 2027> et l'autorisation de l'autorité compétente le <3 mars 2027>. Cette version de la note a été approuvée le <6 octobre 2027>.
+## 6. Vos données personnelles
+| Question | Réponse |
+| Qui est responsable de vos données ? | Pellavane Medical SAS, 8 rue des Cerisiers-Gris, 69007 Lyon. Son délégué à la protection des données : dpo@pellavane.example |
+| À quoi servent-elles ? | À évaluer l'efficacité et la sécurité du dispositif, puis à demander sa mise sur le marché |
+| Sur quelle base juridique ? | L'intérêt légitime du promoteur à mener une recherche scientifique (articles 6.1.f et 9.2.j du règlement général sur la protection des données) ; les obligations légales de vigilance et de qualité des dispositifs (articles 6.1.c et 9.2.i). Ce n'est pas votre consentement à la recherche qui sert de base |
+| Quelles données ? | Votre année de naissance, votre sexe, vos antécédents, vos traitements, vos calendriers, vos réponses aux questions, les séances enregistrées par la tablette et les incidents. Elles viennent de vous, de votre dossier médical et de l'appareil |
+| Votre nom est-il transmis ? | Non. Vos données portent un numéro et vos initiales. Seule l'équipe du Dr Bekhoucha garde la liste qui relie ce numéro à votre nom |
+| Qui les reçoit ? | Le promoteur, Castelrive Clinical Research, qui gère et analyse les données pour lui, et les autorités de santé. Des attachés de recherche clinique, auditeurs et inspecteurs peuvent consulter votre dossier sur place ; ils sont soumis au secret professionnel |
+| Où sont-elles gardées ? | En France. Aucun transfert hors de l'Union européenne n'est prévu |
+| Combien de temps ? | Quinze ans après la fin de l'investigation, puis elles sont détruites |
+| Y a-t-il une décision automatique ? | Non. Aucune décision vous concernant n'est prise par un programme informatique seul |
+### Comment exercer vos droits ?
+Vous pouvez demander à consulter vos données, à les faire corriger, à limiter leur utilisation, à vous y opposer ou à les faire effacer. L'effacement peut être refusé pour les données déjà recueillies, si la loi impose de les garder ou si leur suppression rendait la recherche impossible. Adressez-vous au Dr Bekhoucha, qui transmettra votre demande sans révéler votre identité au promoteur. La réponse vous parvient dans un délai d'un mois.
+Vous pouvez aussi adresser une réclamation à la CNIL (Commission nationale de l'informatique et des libertés). Le traitement suit la méthodologie de référence MR-001.
+### La tablette
+L'application MICTEO enregistre la date, la durée et l'intensité des séances. Elle ne connaît pas votre nom, ne vous localise pas et n'envoie rien par internet.
+## 7. Vos contacts
+Le Dr Yanis Bekhoucha, le Dr Mathilde Kegel et Albane Frémicourt, infirmière de recherche, vous répondent au 02 61 91 74 06, du lundi au vendredi. En cas d'urgence, appelez le 15 et montrez votre carte de participant.
+!pagebreak
+## Formulaire de consentement
+Je confirme avoir lu la note d'information, version 3.1 du <16 septembre 2027>, avoir reçu des réponses à mes questions et avoir eu le temps de réfléchir. J'accepte de participer à l'investigation ORTOLAN.
+| Choix facultatif | Oui | Non |
+| J'accepte que mes données codées soient réutilisées pour des recherches sur la vessie | ☐ | ☐ |
+| J'accepte que mon médecin traitant soit prévenu | ☐ | ☐ |
+| | Participant | Investigateur |
+| Nom et prénom | | |
+| Date et signature | | |

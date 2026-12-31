@@ -1,0 +1,576 @@
+{
+  "file": "monitoring-visit-report_site15.docx",
+  "study": "STUDY-99",
+  "fictitious": true,
+  "entities": [
+    {
+      "part": "properties",
+      "category": "SITE",
+      "value": "Thornwick Infirmary",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{SITE_20}",
+      "release": "v1.0"
+    },
+    {
+      "part": "properties",
+      "category": "PERSON",
+      "value": "Ottilie Brankworth",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "properties",
+      "category": "PERSON",
+      "value": "Loïc Gwernig",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "properties",
+      "category": "CRO",
+      "value": "Brennmoor Clinical Services",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{CRO_0001}",
+      "release": "v1.0"
+    },
+    {
+      "part": "header",
+      "category": "STUDY",
+      "value": "ORV-5120-304",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{STUDY_0015}",
+      "release": "v1.0"
+    },
+    {
+      "part": "footer",
+      "category": "CRO",
+      "value": "Brennmoor",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{CRO_0001}",
+      "release": "v1.0"
+    },
+    {
+      "part": "footer",
+      "category": "SPONSOR",
+      "value": "Orvandel Biosciences",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{SPONSOR_0004}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "STUDY",
+      "value": "CALANQUE",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{STUDY_0016}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "STUDY",
+      "value": "ORV-5120-304",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{STUDY_0015}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "STUDY",
+      "value": "2027-509876-14-00",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{STUDY_0017}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "SITE",
+      "value": "Thornwick Infirmary",
+      "occurrences": 2,
+      "method": "denylist",
+      "expected_code": "{SITE_20}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "LOCATION",
+      "value": "Leeds",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "DATE",
+      "value": "Tuesday 18 January 2028",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "PERSON",
+      "value": "Ottilie Brankworth",
+      "occurrences": 3,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "EMAIL",
+      "value": "o.brankworth@brennmoor.example",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "INVESTIGATOR",
+      "value": "Harriet Olverson",
+      "occurrences": 2,
+      "method": "denylist",
+      "expected_code": "{INVESTIGATOR_26}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "PERSON",
+      "value": "Nerys Calderbrook",
+      "occurrences": 3,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "PERSON",
+      "value": "Desmond Achterby",
+      "occurrences": 3,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "DATE",
+      "value": "30 November 2027",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "PATIENT",
+      "value": "304-15-001",
+      "occurrences": 2,
+      "method": "detection",
+      "release": "v1.0",
+      "note": "Participant number, study-specific pattern (FR-67)."
+    },
+    {
+      "part": "body",
+      "category": "DATE",
+      "value": "03/06/1961",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "DATE",
+      "value": "18/10/2027",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "DATE",
+      "value": "15/11/2027",
+      "occurrences": 2,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "PATIENT",
+      "value": "304-15-002",
+      "occurrences": 3,
+      "method": "detection",
+      "release": "v1.0",
+      "note": "Participant number, study-specific pattern (FR-67)."
+    },
+    {
+      "part": "body",
+      "category": "DATE",
+      "value": "22/11/1954",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "DATE",
+      "value": "19/10/2027",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "DATE",
+      "value": "16/11/2027",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "PATIENT",
+      "value": "304-15-004",
+      "occurrences": 2,
+      "method": "detection",
+      "release": "v1.0",
+      "note": "Participant number, study-specific pattern (FR-67)."
+    },
+    {
+      "part": "body",
+      "category": "DATE",
+      "value": "09/02/1970",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "DATE",
+      "value": "25/10/2027",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "DATE",
+      "value": "22/11/2027",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "PATIENT",
+      "value": "304-15-006",
+      "occurrences": 3,
+      "method": "detection",
+      "release": "v1.0",
+      "note": "Participant number, study-specific pattern (FR-67)."
+    },
+    {
+      "part": "body",
+      "category": "DATE",
+      "value": "17/08/1948",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "DATE",
+      "value": "02/11/2027",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "DATE",
+      "value": "30/11/2027",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "PATIENT",
+      "value": "304-15-009",
+      "occurrences": 2,
+      "method": "detection",
+      "release": "v1.0",
+      "note": "Participant number, study-specific pattern (FR-67)."
+    },
+    {
+      "part": "body",
+      "category": "DATE",
+      "value": "28/12/1966",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "DATE",
+      "value": "13/12/2027",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "PERSON",
+      "value": "Linus Farthingale",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "DATE",
+      "value": "7 August 1948",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "DATE",
+      "value": "4 January 2028",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "INVESTIGATOR",
+      "value": "Dr Olverson",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{INVESTIGATOR_26}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "DATE",
+      "value": "6 December 2027",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "AGE",
+      "value": "57-year-old",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.1",
+      "note": "Age: detection planned in v1.1 (FR-09)."
+    },
+    {
+      "part": "body",
+      "category": "DATE",
+      "value": "20 December 2027",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "DATE",
+      "value": "27 December 2027",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "DATE",
+      "value": "2 January 2028",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "EMAIL",
+      "value": "safety@orvandel.example",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "DATE",
+      "value": "30 December 2027",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "PERSON",
+      "value": "Fergus Allanby",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "DATE",
+      "value": "5 January 2028",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "PRODUCT",
+      "value": "nerulafant",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{PRODUCT_0010}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "CRO",
+      "value": "Brennmoor",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{CRO_0001}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "VENDOR",
+      "value": "Lumiquay Laboratories",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{VENDOR_0001}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "PERSON",
+      "value": "Beatriz Quintanar",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "DATE",
+      "value": "21/01/2028",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "DATE",
+      "value": "31/01/2028",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "DATE",
+      "value": "28/01/2028",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "DATE",
+      "value": "4 February 2028",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "DATE",
+      "value": "14 March 2028",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "comments",
+      "category": "PERSON",
+      "value": "Rosalind Peverhurst",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "comments",
+      "category": "PATIENT",
+      "value": "304-15-002",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0",
+      "note": "Participant number, study-specific pattern (FR-67)."
+    },
+    {
+      "part": "comment-author",
+      "category": "PERSON",
+      "value": "Loïc Gwernig",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "tracked-deletion",
+      "category": "DATE",
+      "value": "27 January 2028",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "revision-author",
+      "category": "PERSON",
+      "value": "Loïc Gwernig",
+      "occurrences": 2,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "tracked-insertion",
+      "category": "DATE",
+      "value": "28 January 2028",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    }
+  ],
+  "must_keep": [
+    {
+      "part": "body",
+      "value": "United Kingdom",
+      "occurrences": 1
+    },
+    {
+      "part": "body",
+      "value": "Leicester Cough Questionnaire",
+      "occurrences": 1
+    },
+    {
+      "part": "body",
+      "value": "Cockcroft-Gault",
+      "occurrences": 1
+    }
+  ],
+  "notes": [
+    "Counts are exclusive: a value inside a longer listed value of the same part is not counted again."
+  ]
+}

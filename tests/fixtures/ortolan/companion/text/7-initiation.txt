@@ -1,0 +1,57 @@
+%file: site-initiation-slides.docx
+%layout: slides
+%title: Mise en place du centre 13 – ORTOLAN
+%author: Tiphaine Courmelles
+%editor: Kévin Trébuchet
+%company: Castelrive Clinical Research
+%header: PLV-TS4-301 – Mise en place – Institut pelvien de Valcourt
+%footer: Pellavane Medical et Castelrive – Confidentiel – <20 avril 2027>
+# ORTOLAN : mise en place du centre 13
+Institut pelvien de Valcourt, Montpellier
+<20 avril 2027>
+Tiphaine Courmelles (Castelrive Clinical Research) et Kévin Trébuchet (Pellavane Medical)
+## Au programme
+| Heure | Sujet | Avec |
+| 13 h 30 | L'investigation et son calendrier | Kévin Trébuchet |
+| 14 h 15 | Atelier : poser et régler le stimulateur | Rodrigue Vallentin et toute l'équipe |
+| 15 h 30 | Registre des dispositifs | Maël Coatanéa |
+| 16 h 00 | Cahier d'observation, incidents, questions | Tiphaine Courmelles |
+## Pourquoi ORTOLAN ?
+- Une vessie hyperactive résiste souvent aux médicaments.
+- PINSON, l'étude de faisabilité, a donné un signal favorable chez 24 participants.
+- ORTOLAN doit apporter la preuve : TIBRAVIA contre un dispositif factice.
+- 198 participants, six centres, dernière visite en <novembre 2028>
+## Le système
+| Élément | Nom | À retenir |
+| Stimulateur | PLV-TS4 | Micrologiciel 2.4 seulement |
+| Électrodes | SURALINK | Une paire neuve par séance |
+| Application | MICTEO | Aucun nom, aucun envoi par internet |
+## Le parcours du participant
+| Visite | Moment | Qui fait quoi ? |
+| V0 | Sélection | Dr Hortense Lavaudieu : consentement, manœuvre de Valsalva, résidu |
+| V1 | Jour 1 | Rodrigue Vallentin : tirage au sort et réglage |
+| V2 et V3 | Semaines 6 et 12 | Évaluateur en aveugle : calendrier et impression globale |
+| V4 | Semaine 24 | Retour du dispositif |
+## L'aveugle repose sur vous
+- La personne qui règle l'intensité connaît le groupe. Elle ne recueille jamais le calendrier.
+- Ne commentez pas les sensations du participant.
+- En cas d'urgence médicale, la levée d'aveugle est rarement utile : elle ne change pas le traitement.
+## Incidents : que déclarer, et quand ?
+| Situation | Délai | À qui ? |
+| Événement indésirable grave | 3 jours | vigilance@pellavane.example |
+| Défectuosité qui aurait pu être grave | 3 jours | Lorraine Abiven, 05 36 49 20 66 |
+| Autre défectuosité | À la prochaine saisie | Cahier d'observation |
+## Numéros et initiales
+Exemple : 301-13-001 est le premier participant sélectionné dans votre centre.
+Le nom reste dans votre armoire fermée à clé. Il ne figure ni sur le calendrier, ni sur la tablette, ni dans un courriel.
+## Avant d'ouvrir
+| Élément | État |
+| Convention avec l'institut | Signée le <8 avril 2027> |
+| Livraison de huit stimulateurs | Prévue le <29 avril 2027> |
+| Registre de délégation | À signer aujourd'hui |
+| Accès au cahier d'observation | Gwendal Astruquier, avant le <23 avril 2027> |
+## Vos interlocuteurs
+| Rôle | Nom | Téléphone |
+| Suivi du centre | Tiphaine Courmelles | 06 39 98 31 64 |
+| Chef de projet | Kévin Trébuchet | 06 39 98 47 03 |
+| Expert médical | Dr Ophélie Danjou-Marceau | 01 99 00 52 18 |

@@ -18,7 +18,7 @@
 | 06 | Hôpital privé des Quatre-Vents | Strasbourg | Dr Agathe Ronsard | Investigateur principal | a.ronsard@quatrevents.example | 03 53 01 67 21 | <04/03/2027> | | Oui | |
 | 06 | Hôpital privé des Quatre-Vents | Strasbourg | Dr Mathieu Grandval | Co-investigateur | m.grandval@quatrevents.example | 03 53 01 67 35 | <04/03/2027> | | Oui | Contact de l'audit |
 !note D5 | Julien Maréchaux | Le Dr Belkadi a rendu ses accès le <31/05/2027>.
-!note K8 | Élodie Strasser | Relancer le Dr Fourcadel.
+!note K9 | Élodie Strasser | Relancer le Dr Fourcadel.
 === Équipes
 | N° | Centre | Nom | Fonction | Téléphone |
 | 01 | Clinique des Tilleuls | Hugo Lemarchal | Contact des participants | 02 61 91 23 58 |
@@ -26,5 +26,5 @@
 | 03 | CC Val-Fleuri | Kevin Rastoul | Pharmacien | 05 36 49 88 10 |
 === Suivi interne | hidden
 | Sujet | Responsable | Échéance |
-| Convention du co-investigateur de Belle-Rive | Sabine Orlhac | <30/09/2027> |
+| Convention du co-investigateur de l'ICV Belle-Rive | Sabine Orlhac | <30/09/2027> |
 | Accès au cahier d'observation de Yann Kerbrat | Julien Maréchaux | <10/06/2027> |

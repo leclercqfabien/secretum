@@ -13,6 +13,25 @@ Until 28 December 2026 this folder was `tests/fixtures/study99/cip/`; the docume
 | `source/protocol-cip.docx` | Clinical investigation plan |
 | `expected/protocol-cip.docx.json` | Ground truth |
 
+## Companion documents
+
+`companion/` holds the other documents that the study produces, in French, written on 31 December 2026 without running the detection on them. They use the lists of the study; `text/` is their text in a light markup, `values.txt` the values added for them, `source/` and `expected/` the generated documents and their ground truth. Every value is invented.
+
+| File | Content |
+| --- | --- |
+| `investigation-synopsis-fr.docx` | Synopsis of the clinical investigation plan, in French |
+| `investigator-list.xlsx` | List of investigators |
+| `PLV-TS4-301_monitoring-visit-report_site12.docx` | Monitoring visit report; the file name holds the study code |
+| `newsletter-03.docx` | Newsletter to the sites |
+| `progress-report.docx` | Progress report |
+| `participant-information-notice.docx` | Participant information and consent form, with the data protection section |
+| `site-initiation-slides.docx` | Support of a site initiation visit, one page per slide |
+| `device-deficiency-report.docx` | Device deficiency report |
+
+```
+uv run --with python-docx python tests/fixtures/companion.py tests/fixtures ortolan
+```
+
 ## Regenerating
 
 ```

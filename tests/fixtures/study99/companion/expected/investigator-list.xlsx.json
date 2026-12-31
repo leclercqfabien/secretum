@@ -562,6 +562,15 @@
     },
     {
       "part": "hidden-sheet",
+      "category": "SITE",
+      "value": "ICV Belle-Rive",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{SITE_05}",
+      "release": "v1.0"
+    },
+    {
+      "part": "hidden-sheet",
       "category": "PERSON",
       "value": "Sabine Orlhac",
       "occurrences": 1,

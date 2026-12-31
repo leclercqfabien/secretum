@@ -1,0 +1,31 @@
+%file: investigator-list.xlsx
+%title: Liste des investigateurs ORTOLAN
+%author: Tiphaine Courmelles
+%editor: Kévin Trébuchet
+%header: Pellavane Medical – PLV-TS4-301
+%footer: Liste au <30 novembre 2027>
+=== Investigateurs
+| Centre | Établissement | Adresse | Code postal | Ville | Nom | Rôle | Courriel | Téléphone | Mise en place | Formation au dispositif |
+| 10 | Centre hospitalier Sainte-Ombeline | 14 allée des Guimauves | 35200 | Rennes | Pr Armelle Quintaval | Coordonnateur | a.quintaval@ste-ombeline.example | 02 61 91 37 40 | <24/03/2027> | <24/03/2027> |
+| 10 | Centre hospitalier Sainte-Ombeline | 14 allée des Guimauves | 35200 | Rennes | Dr Bastien Morvillers | Co-investigateur | b.morvillers@ste-ombeline.example | 02 61 91 37 40 | <24/03/2027> | <24/03/2027> |
+| 11 | Clinique urologique des Hauts-Prés | 3 rue du Docteur-Fargemont | 21000 | Dijon | Dr Noémie Kerjean-Duprat | Investigateur principal | n.kerjean@hauts-pres.example | 03 53 01 22 81 | <13/04/2027> | <13/04/2027> |
+| 12 | Hôpital privé du Grand-Ormeau | 52 boulevard des Ondines | 49100 | Angers | Dr Raphaël Sauvignac | Investigateur principal | r.sauvignac@grand-ormeau.example | 02 61 91 58 12 | <30/03/2027> | <30/03/2027> |
+| 12 | Hôpital privé du Grand-Ormeau | 52 boulevard des Ondines | 49100 | Angers | Dr Clémence Page | Co-investigateur | c.page@grand-ormeau.example | 02 61 91 58 12 | <30/03/2027> | <11/05/2027> |
+| 13 | Institut pelvien de Valcourt | 9 impasse des Tisserands-Bleus | 34000 | Montpellier | Dr Hortense Lavaudieu | Investigateur principal | h.lavaudieu@ipvalcourt.example | 04 65 71 09 33 | <20/04/2027> | <20/04/2027> |
+| 14 | Groupe hospitalier Sainte-Isaure | 27 quai des Mésanges | 37100 | Tours | Dr Yanis Bekhoucha | Investigateur principal | y.bekhoucha@gh-isaure.example | 02 61 91 74 06 | <06/04/2027> | <06/04/2027> |
+| 14 | Groupe hospitalier Sainte-Isaure | 27 quai des Mésanges | 37100 | Tours | Dr Mathilde Kegel | Co-investigateur | m.kegel@gh-isaure.example | 02 61 91 74 06 | <06/04/2027> | <06/04/2027> |
+| 15 | Polyclinique de la Croix-Verdière | 61 avenue des Glycines-Hautes | 87000 | Limoges | Dr Lucas Ferrabouc | Investigateur principal | l.ferrabouc@croix-verdiere.example | 05 36 49 81 15 | <27/04/2027> | <27/04/2027> |
+!note F6 | Tiphaine Courmelles | Le Dr Page a suivi la formation avec retard : ne pas lui confier de réglage avant le <11/05/2027>.
+=== Équipes des centres
+| Centre | Établissement | Pharmacien | Téléphone de la pharmacie | Infirmier ou infirmière de recherche |
+| 10 | CH Sainte-Ombeline | Solveig Marchetti-Ruiz | 02 61 91 37 52 | Capucine Lévêque-Tardy |
+| 11 | Clinique des Hauts-Prés | Anatole Brévignon | 03 53 01 22 90 | Jordan Mabboux |
+| 12 | HP du Grand-Ormeau | Perrine Gaudrillet | 02 61 91 58 27 | Sixtine Haudebourg |
+| 13 | Institut pelvien de Valcourt | Maël Coatanéa | 04 65 71 09 48 | Rodrigue Vallentin |
+| 14 | GH Sainte-Isaure | Ludivine Ostermeyer | 02 61 91 74 19 | Albane Frémicourt |
+| 15 | Polyclinique de la Croix-Verdière | Félicien Arbogast | 05 36 49 81 30 | Wassim Djeradi |
+=== Castelrive | hidden
+| Rôle | Nom | Courriel | Téléphone |
+| Responsable de projet | Théo Lambrecht | t.lambrecht@castelrive.example | 05 36 49 20 71 |
+| Attachée de recherche clinique | Tiphaine Courmelles | t.courmelles@castelrive.example | 06 39 98 31 64 |
+| Gestion des données | Gwendal Astruquier | g.astruquier@castelrive.example | 05 36 49 20 71 |

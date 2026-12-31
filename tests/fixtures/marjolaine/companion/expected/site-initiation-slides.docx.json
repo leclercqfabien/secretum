@@ -1,0 +1,391 @@
+{
+  "file": "site-initiation-slides.docx",
+  "study": "STUDY-99",
+  "fictitious": true,
+  "entities": [
+    {
+      "part": "properties",
+      "category": "STUDY",
+      "value": "MARJOLAINE",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{STUDY_0021}",
+      "release": "v1.0"
+    },
+    {
+      "part": "properties",
+      "category": "LOCATION",
+      "value": "Kassel",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "properties",
+      "category": "PERSON",
+      "value": "Imogen Tarrowby",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "properties",
+      "category": "PERSON",
+      "value": "Rowena Thistlebury",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "properties",
+      "category": "CRO",
+      "value": "Quillmere Clinical Research Ltd",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{CRO_0002}",
+      "release": "v1.0"
+    },
+    {
+      "part": "header",
+      "category": "STUDY",
+      "value": "DVH-417-305",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{STUDY_0020}",
+      "release": "v1.0"
+    },
+    {
+      "part": "header",
+      "category": "SITE",
+      "value": "Klinikum Wiesenbrück",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{SITE_26}",
+      "release": "v1.0"
+    },
+    {
+      "part": "footer",
+      "category": "SPONSOR",
+      "value": "Dravenholt Biopharma",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{SPONSOR_0005}",
+      "release": "v1.0"
+    },
+    {
+      "part": "footer",
+      "category": "CRO",
+      "value": "Quillmere",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{CRO_0002}",
+      "release": "v1.0"
+    },
+    {
+      "part": "footer",
+      "category": "DATE",
+      "value": "8 November 2027",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "STUDY",
+      "value": "MARJOLAINE",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{STUDY_0021}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "SITE",
+      "value": "Klinikum Wiesenbrück",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{SITE_26}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "LOCATION",
+      "value": "Kassel",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "DATE",
+      "value": "8 November 2027",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "PERSON",
+      "value": "Imogen Tarrowby",
+      "occurrences": 4,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "CRO",
+      "value": "Quillmere",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{CRO_0002}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "PERSON",
+      "value": "Joakim Rendtorff-Hale",
+      "occurrences": 2,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "SPONSOR",
+      "value": "Dravenholt Biopharma",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{SPONSOR_0005}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "PRODUCT",
+      "value": "talorsetide",
+      "occurrences": 2,
+      "method": "denylist",
+      "expected_code": "{PRODUCT_0012}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "PERSON",
+      "value": "Solveig Aumont",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "STUDY",
+      "value": "ROMARIN",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{STUDY_0026}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "PERSON",
+      "value": "Klinkhöver",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "EMAIL",
+      "value": "safety-305@quillmere.example",
+      "occurrences": 2,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "PHONE",
+      "value": "+44 20 7946 0644",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "PERSON",
+      "value": "Declan Moorhurst",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "VENDOR",
+      "value": "Rondelvane",
+      "occurrences": 2,
+      "method": "denylist",
+      "expected_code": "{VENDOR_0004}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "PHONE",
+      "value": "+44 20 7946 0718",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "PRODUCT",
+      "value": "OLVIPEN",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{PRODUCT_0013}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "VENDOR",
+      "value": "Hartsmoor",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{VENDOR_0005}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "PATIENT",
+      "value": "305-26-001",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0",
+      "note": "Participant number, study-specific pattern (FR-67)."
+    },
+    {
+      "part": "body",
+      "category": "INVESTIGATOR",
+      "value": "Dr Sonnleitner-Voss",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{INVESTIGATOR_35}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "DATE",
+      "value": "19 October 2027",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "DATE",
+      "value": "27 August 2027",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "LOCATION",
+      "value": "Antwerp",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "DATE",
+      "value": "12 November 2027",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "INVESTIGATOR",
+      "value": "Prof. Autenrieder",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{INVESTIGATOR_34}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "DATE",
+      "value": "15 November 2027",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "PHONE",
+      "value": "+44 20 7946 0127",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "PERSON",
+      "value": "Benedikt Rosenhagel",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "PHONE",
+      "value": "030 23125 736",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "PERSON",
+      "value": "Benoît Castagnoux",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "PHONE",
+      "value": "01 99 00 73 46",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    }
+  ],
+  "must_keep": [
+    {
+      "part": "body",
+      "value": "Germany",
+      "occurrences": 1
+    },
+    {
+      "part": "body",
+      "value": "allopurinol",
+      "occurrences": 1
+    },
+    {
+      "part": "body",
+      "value": "febuxostat",
+      "occurrences": 1
+    },
+    {
+      "part": "body",
+      "value": "Baker's cyst",
+      "occurrences": 1
+    },
+    {
+      "part": "body",
+      "value": "Hy's law",
+      "occurrences": 1
+    }
+  ],
+  "notes": [
+    "Counts are exclusive: a value inside a longer listed value of the same part is not counted again."
+  ]
+}

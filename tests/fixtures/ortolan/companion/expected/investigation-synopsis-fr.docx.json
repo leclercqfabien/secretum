@@ -1,0 +1,363 @@
+{
+  "file": "investigation-synopsis-fr.docx",
+  "study": "STUDY-99",
+  "fictitious": true,
+  "entities": [
+    {
+      "part": "properties",
+      "category": "STUDY",
+      "value": "PLV-TS4-301",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{STUDY_0009}",
+      "release": "v1.0"
+    },
+    {
+      "part": "properties",
+      "category": "PERSON",
+      "value": "Kévin Trébuchet",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "properties",
+      "category": "PERSON",
+      "value": "Ophélie Danjou-Marceau",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "properties",
+      "category": "SPONSOR",
+      "value": "Pellavane Medical SAS",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{SPONSOR_0003}",
+      "release": "v1.0"
+    },
+    {
+      "part": "header",
+      "category": "STUDY",
+      "value": "ORTOLAN",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{STUDY_0010}",
+      "release": "v1.0"
+    },
+    {
+      "part": "header",
+      "category": "DATE",
+      "value": "9 mars 2027",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "footer",
+      "category": "SPONSOR",
+      "value": "Pellavane Medical",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{SPONSOR_0003}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "STUDY",
+      "value": "ORTOLAN",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{STUDY_0010}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "PRODUCT",
+      "value": "TIBRAVIA",
+      "occurrences": 2,
+      "method": "denylist",
+      "expected_code": "{PRODUCT_0005}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "STUDY",
+      "value": "PLV-TS4-301",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{STUDY_0009}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "DATE",
+      "value": "9 mars 2027",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "STUDY",
+      "value": "2027-A00418-52",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{STUDY_0011}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "STUDY",
+      "value": "CIV-27-03-048211",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{STUDY_0012}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "SPONSOR",
+      "value": "Pellavane Medical SAS",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{SPONSOR_0003}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "ADDRESS",
+      "value": "8 rue des Cerisiers-Gris",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "POSTCODE",
+      "value": "69007",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "LOCATION",
+      "value": "Lyon",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "INVESTIGATOR",
+      "value": "Armelle Quintaval",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{INVESTIGATOR_13}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "SITE",
+      "value": "Centre hospitalier Sainte-Ombeline",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{SITE_10}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "LOCATION",
+      "value": "Rennes",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "TERM",
+      "value": "Castelrive Clinical Research",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{TERM_0002}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "ADDRESS",
+      "value": "40 cours des Tanneurs-Neufs",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "POSTCODE",
+      "value": "33300",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "LOCATION",
+      "value": "Bordeaux",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "STUDY",
+      "value": "PLV-TS3-101",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{STUDY_0013}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "STUDY",
+      "value": "PINSON",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{STUDY_0014}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "PRODUCT",
+      "value": "PLV-TS4",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{PRODUCT_0006}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "PRODUCT",
+      "value": "SURALINK",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{PRODUCT_0007}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "PRODUCT",
+      "value": "MICTEO",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{PRODUCT_0008}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "PERSON",
+      "value": "Inès Varoquier",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "TERM",
+      "value": "Castelrive",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{TERM_0002}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "DATE",
+      "value": "mai 2027",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "DATE",
+      "value": "novembre 2028",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "DATE",
+      "value": "24 février 2027",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "DATE",
+      "value": "3 mars 2027",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "PERSON",
+      "value": "Bérénice Aufrère",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "hyperlink",
+      "category": "PERSON",
+      "value": "Kévin Trébuchet",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "hyperlink-target",
+      "category": "EMAIL",
+      "value": "k.trebuchet@pellavane.example",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "PHONE",
+      "value": "06 39 98 47 03",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    }
+  ],
+  "must_keep": [
+    {
+      "part": "body",
+      "value": "France",
+      "occurrences": 1
+    },
+    {
+      "part": "body",
+      "value": "manœuvre de Valsalva",
+      "occurrences": 1
+    },
+    {
+      "part": "body",
+      "value": "exercices de Kegel",
+      "occurrences": 1
+    },
+    {
+      "part": "body",
+      "value": "ISO 14155",
+      "occurrences": 1
+    }
+  ],
+  "notes": [
+    "Counts are exclusive: a value inside a longer listed value of the same part is not counted again."
+  ]
+}

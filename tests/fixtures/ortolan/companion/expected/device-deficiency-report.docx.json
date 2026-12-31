@@ -1,0 +1,280 @@
+{
+  "file": "device-deficiency-report.docx",
+  "study": "STUDY-99",
+  "fictitious": true,
+  "entities": [
+    {
+      "part": "properties",
+      "category": "PATIENT",
+      "value": "301-15-004",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0",
+      "note": "Participant number, study-specific pattern (FR-67)."
+    },
+    {
+      "part": "properties",
+      "category": "PERSON",
+      "value": "Lorraine Abiven",
+      "occurrences": 2,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "properties",
+      "category": "SPONSOR",
+      "value": "Pellavane Medical SAS",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{SPONSOR_0003}",
+      "release": "v1.0"
+    },
+    {
+      "part": "header",
+      "category": "STUDY",
+      "value": "ORTOLAN",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{STUDY_0010}",
+      "release": "v1.0"
+    },
+    {
+      "part": "footer",
+      "category": "SPONSOR",
+      "value": "Pellavane Medical",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{SPONSOR_0003}",
+      "release": "v1.0"
+    },
+    {
+      "part": "footer",
+      "category": "EMAIL",
+      "value": "vigilance@pellavane.example",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "STUDY",
+      "value": "PLV-TS4-301",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{STUDY_0009}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "STUDY",
+      "value": "ORTOLAN",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{STUDY_0010}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "SITE",
+      "value": "Polyclinique de la Croix-Verdière",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{SITE_15}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "LOCATION",
+      "value": "Limoges",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "PERSON",
+      "value": "Wassim Djeradi",
+      "occurrences": 2,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "PHONE",
+      "value": "05 36 49 81 15",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "INVESTIGATOR",
+      "value": "Lucas Ferrabouc",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{INVESTIGATOR_21}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "PATIENT",
+      "value": "301-15-004",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0",
+      "note": "Participant number, study-specific pattern (FR-67)."
+    },
+    {
+      "part": "body",
+      "category": "AGE",
+      "value": "63 ans",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.1",
+      "note": "Age: detection planned in v1.1 (FR-09)."
+    },
+    {
+      "part": "body",
+      "category": "DATE",
+      "value": "mardi 12 octobre 2027",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "DATE",
+      "value": "13 octobre 2027",
+      "occurrences": 2,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "PRODUCT",
+      "value": "PLV-TS4",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{PRODUCT_0006}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "TERM",
+      "value": "LORIOT",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{TERM_0003}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "DATE",
+      "value": "14 octobre 2027",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "PERSON",
+      "value": "Félicien Arbogast",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "DATE",
+      "value": "15 octobre 2027",
+      "occurrences": 2,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "PERSON",
+      "value": "Ophélie Danjou-Marceau",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "INVESTIGATOR",
+      "value": "Armelle Quintaval",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{INVESTIGATOR_13}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "LOCATION",
+      "value": "Lyon",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "DATE",
+      "value": "18 octobre 2027",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "DATE",
+      "value": "12 novembre 2027",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "PERSON",
+      "value": "Lorraine Abiven",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "DATE",
+      "value": "8 décembre 2027",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "DATE",
+      "value": "9 décembre 2027",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "comments",
+      "category": "PERSON",
+      "value": "Bérénice Aufrère",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "comment-author",
+      "category": "PERSON",
+      "value": "Ophélie Danjou-Marceau",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    }
+  ],
+  "must_keep": [],
+  "notes": [
+    "Counts are exclusive: a value inside a longer listed value of the same part is not counted again."
+  ]
+}

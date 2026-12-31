@@ -1,0 +1,48 @@
+%file: DVH-417-305_monitoring-visit-report_site28.docx
+%title: Monitoring visit report, Marrowfield General Hospital
+%author: Rowena Thistlebury
+%editor: Imogen Tarrowby
+%company: Quillmere Clinical Research Ltd
+%header: DVH-417-305 – Monitoring visit 2 – site 28
+%footer: Quillmere for Dravenholt Biopharma – Confidential
+# Monitoring visit report
+| Item | Information |
+| Trial | MARJOLAINE, DVH-417-305, protocol version 3.0 |
+| Site | 28 – Marrowfield General Hospital, 71 Larkspur Road, Norwich, United Kingdom |
+| Dates of visit | <8 February 2028> and <9 February 2028> |
+| Monitor | Rowena Thistlebury, +44 20 7946 0193 |
+| People met | Dr Thelonia Baker, Dr Osbert May, Keziah Dunstaple (research nurse), Alasdair Wrenfield (pharmacist) |
+| Previous visit | <7 December 2027> |
+## 1. Summary
+Eleven people have been screened and eight randomised. The visits are well documented. The main finding is a box of pens kept above 8 °C for one night. One participant was seen five days after the start of a flare instead of within 72 hours.
+## 2. Status of participants
+| Participant | Year of birth | Day 1 | Last visit | Status |
+| 305-28-001 | <1959> | <15-Nov-2027> | Week 12 | On treatment |
+| 305-28-002 | <1971> | <18-Nov-2027> | Week 8 | On treatment |
+| 305-28-004 | <1948> | <02-Dec-2027> | Week 8 | Interrupted from <13-Jan-2028> to <27-Jan-2028> |
+| 305-28-005 | <1966> | <09-Dec-2027> | Week 8 | On treatment |
+| 305-28-007 | <1980> | <16-Dec-2027> | Week 4 | Withdrew consent on <20-Jan-2028> |
+| 305-28-008 | <1955> | <06-Jan-2028> | Week 4 | On treatment |
+| 305-28-010 | <1963> | <20-Jan-2028> | Week 2 | On treatment |
+| 305-28-011 | <1974> | <27-Jan-2028> | Day 8 | On treatment |
+The three screening failures (305-28-003, 305-28-006 and 305-28-009) had a serum urate below 300 µmol/L.
+## 3. Source data
+- 305-28-002: the flare of <3 January 2028> was assessed on <8 January 2028>. The participant called on a Sunday and nobody answered. Important deviation.
+- 305-28-004: neutrophil count of 0.8 × 10⁹/L on <13 January 2028>. The unblinded physician asked for an interruption. The count was 1.9 × 10⁹/L on <27 January 2028> and the injections resumed.
+- 305-28-005: a letter from the family doctor, Dr {PERSON:Morwenna Askerigg}, reports colchicine every day until <30 November 2027>. This is less than 2 weeks before randomisation. Eligibility to be discussed with Benoît Castagnoux.
+- 305-28-008: allopurinol 300 mg unchanged since <4 March 2026>. No finding.
+## 4. Pens and pharmacy
+Alasdair Wrenfield showed the records of the refrigerator. On <22 January 2028> a power cut brought the temperature to 13 °C for nine hours. Twelve OLVIPEN pens were put in quarantine. Hartsmoor Logistics confirmed on <25 January 2028> that they may be used, because the total time out of the cold is below 7 days.
+The number of pens dispensed and returned agrees with the Rondelvane system.
+## 5. Staff and documents
+Dr May signed the delegation log on <1 February 2028>. He sees participants on Thursdays. The certificate of Good Clinical Practice of Keziah Dunstaple expires on <31 May 2028>.
+## 6. Actions
+| No. | Action | Owner | Due |
+| 1 | Set up a telephone line for weekends | Dr Thelonia Baker | <18 February 2028> |
+| 2 | Report the late flare visit as an important deviation | Keziah Dunstaple | <10 February 2028> |
+| 3 | Decide on the eligibility of 305-28-005 | Dr Benoît Castagnoux | <16 February 2028> |
+| 4 | Test the alarm of the refrigerator | Alasdair Wrenfield | <29 February 2028> |
+Next visit: <4 April 2028>.
+!comment Imogen Tarrowby | Tell Nanna Skovgreen about 305-28-005 today.
+Report completed by Rowena Thistlebury on
+!tracked Imogen Tarrowby | <17 February 2028> | <18 February 2028>

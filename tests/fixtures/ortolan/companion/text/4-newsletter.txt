@@ -1,0 +1,38 @@
+%file: newsletter-03.docx
+%title: Lettre ORTOLAN n° 3
+%author: Kévin Trébuchet
+%editor: Tiphaine Courmelles
+%company: Pellavane Medical SAS
+%header: Le fil d'ORTOLAN – n° 3 – <décembre 2027>
+%footer: Pellavane Medical – Réservé aux centres de l'investigation PLV-TS4-301
+# Le fil d'ORTOLAN
+Chères équipes,
+Quatre-vingt-sept participants randomisés en un peu plus de six mois : merci. L'investigation avance bien, mais il nous reste 111 personnes à inclure d'ici <mai 2028>. Vous trouverez dans ce numéro les idées des centres qui recrutent le mieux, et la réponse à la question que vous nous posez le plus : que faire quand une électrode se décolle ?
+Pr Armelle Quintaval et Kévin Trébuchet
+!box Merci à Rennes ! Le Centre hospitalier Sainte-Ombeline a randomisé son vingtième participant le <18 novembre 2027>.
+## Où en sommes-nous ?
+| Centre | Ville | Randomisés |
+| CH Sainte-Ombeline | Rennes | 22 |
+| Clinique des Hauts-Prés | Dijon | 12 |
+| HP du Grand-Ormeau | Angers | 21 |
+| Institut pelvien de Valcourt | Montpellier | 9 |
+| GH Sainte-Isaure | Tours | 16 |
+| Polyclinique de la Croix-Verdière | Limoges | 7 |
+## La bonne idée : l'affiche d'Angers
+À l'HP du Grand-Ormeau, Sixtine Haudebourg a posé une affiche dans la salle d'attente de la consultation du soir. En un mois, onze personnes ont demandé des renseignements et quatre ont été randomisées. « Les gens n'osent pas parler de leur vessie. L'affiche ouvre la conversation », dit-elle. L'affiche a été approuvée par le comité d'éthique le <6 octobre 2027> ; demandez-la à Tiphaine Courmelles.
+## Portrait : Mathilde Kegel
+Avec un nom pareil, le Dr Kegel devait bien finir en urologie. « On me demande chaque semaine si j'ai inventé les exercices de Kegel ! » À Tours, Mathilde Kegel suit seize participants avec Yanis Bekhoucha et Albane Frémicourt. Son conseil : appeler le participant trois jours après la première séance.
+## Pratique : l'électrode se décolle
+- Lavez la peau à l'eau, sans crème, et séchez-la bien.
+- Changez la paire SURALINK à chaque séance.
+- Si le symbole de contact s'allume, arrêtez la séance et recommencez avec une paire neuve.
+- Notez l'incident : c'est une défectuosité, même s'il n'y a aucune conséquence.
+## Nouvelles du comité de surveillance
+Le comité présidé par Bérénice Aufrère s'est réuni pour la première fois le <5 octobre 2027>. Il recommande de poursuivre l'investigation sans changement.
+## Dates à retenir
+| Date | Événement |
+| <13 janvier 2028> | Réunion des investigateurs, à Lyon |
+| <8 février 2028> | Atelier en ligne sur l'application MICTEO, avec Gwendal Astruquier |
+| <28 mars 2028> | Prochaine réunion du comité de surveillance |
+## Nous joindre
+Suivi des centres : [[Tiphaine Courmelles -> t.courmelles@castelrive.example]], 06 39 98 31 64. Vigilance : vigilance@pellavane.example, 05 36 49 20 66.

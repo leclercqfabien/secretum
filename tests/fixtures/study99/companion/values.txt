@@ -3,4 +3,4 @@
 PERSON: Gaétan Loubressac
 ADDRESS: 18 rue des Ateliers
 PHONE: 02 61 91 23 58 ; 04 65 71 30 19 ; 05 36 49 12 90 ; 03 53 01 67 35
-KEEP: CNIL ; Commission nationale de l'informatique et des libertés
+KEEP: MR-001 ; CNIL ; Commission nationale de l'informatique et des libertés

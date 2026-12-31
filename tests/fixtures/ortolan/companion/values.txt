@@ -1,0 +1,5 @@
+# Values of the companion documents that are neither in the lists nor in the ground truth of the study.
+# Format: CATEGORY: value ; value. All are invented.
+PERSON: Tiphaine Courmelles ; Gwendal Astruquier
+PHONE: 06 39 98 31 64 ; 05 36 49 20 71
+KEEP: MR-001 ; CNIL ; Commission nationale de l'informatique et des libertés ; exercices de Kegel ; manœuvre de Valsalva ; sonde de Foley

@@ -1,0 +1,895 @@
+{
+  "file": "investigator-list.xlsx",
+  "study": "STUDY-99",
+  "fictitious": true,
+  "entities": [
+    {
+      "part": "header",
+      "category": "SPONSOR",
+      "value": "Dravenholt Biopharma",
+      "occurrences": 3,
+      "method": "denylist",
+      "expected_code": "{SPONSOR_0005}",
+      "release": "v1.0"
+    },
+    {
+      "part": "header",
+      "category": "STUDY",
+      "value": "DVH-417-305",
+      "occurrences": 3,
+      "method": "denylist",
+      "expected_code": "{STUDY_0020}",
+      "release": "v1.0"
+    },
+    {
+      "part": "footer",
+      "category": "DATE",
+      "value": "31 March 2028",
+      "occurrences": 3,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "SITE",
+      "value": "Centre hospitalier Sainte-Aubierge",
+      "occurrences": 2,
+      "method": "denylist",
+      "expected_code": "{SITE_21}",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "ADDRESS",
+      "value": "24 rue des Drapiers-Blancs",
+      "occurrences": 2,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "POSTCODE",
+      "value": "76000",
+      "occurrences": 2,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "LOCATION",
+      "value": "Rouen",
+      "occurrences": 2,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "INVESTIGATOR",
+      "value": "Apolline Versepuech",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{INVESTIGATOR_27}",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "EMAIL",
+      "value": "a.versepuech@ch-ste-aubierge.example",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "PHONE",
+      "value": "02 61 91 64 27",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "DATE",
+      "value": "13/09/2027",
+      "occurrences": 2,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "INVESTIGATOR",
+      "value": "Corentin Malaterne",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{INVESTIGATOR_28}",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "EMAIL",
+      "value": "c.malaterne@ch-ste-aubierge.example",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "PHONE",
+      "value": "02 61 91 64 35",
+      "occurrences": 3,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "SITE",
+      "value": "Hôpital de la Combe-aux-Moines",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{SITE_22}",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "ADDRESS",
+      "value": "11 chemin des Grandes-Vignes",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "POSTCODE",
+      "value": "25000",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "LOCATION",
+      "value": "Besançon",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "INVESTIGATOR",
+      "value": "Ghislain Torchebeuf",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{INVESTIGATOR_29}",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "EMAIL",
+      "value": "g.torchebeuf@combe-aux-moines.example",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "PHONE",
+      "value": "03 53 01 48 95",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "DATE",
+      "value": "04/10/2027",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "SITE",
+      "value": "Clinique rhumatologique du Vieux-Moulinet",
+      "occurrences": 2,
+      "method": "denylist",
+      "expected_code": "{SITE_23}",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "ADDRESS",
+      "value": "5 allée du Gave-Vert",
+      "occurrences": 2,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "POSTCODE",
+      "value": "64000",
+      "occurrences": 2,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "LOCATION",
+      "value": "Pau",
+      "occurrences": 2,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "INVESTIGATOR",
+      "value": "Maialen Etcheverrigaray",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{INVESTIGATOR_30}",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "EMAIL",
+      "value": "m.etcheverrigaray@vieux-moulinet.example",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "PHONE",
+      "value": "05 36 49 37 52",
+      "occurrences": 2,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "DATE",
+      "value": "11/10/2027",
+      "occurrences": 2,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "INVESTIGATOR",
+      "value": "Hermeline Rivière",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{INVESTIGATOR_31}",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "EMAIL",
+      "value": "h.riviere@vieux-moulinet.example",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "SITE",
+      "value": "Institut de rhumatologie Valmorin",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{SITE_24}",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "ADDRESS",
+      "value": "93 boulevard des Hortillons",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "POSTCODE",
+      "value": "80090",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "LOCATION",
+      "value": "Amiens",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "INVESTIGATOR",
+      "value": "Rayan Oukhemanou",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{INVESTIGATOR_32}",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "EMAIL",
+      "value": "r.oukhemanou@irvalmorin.example",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "PHONE",
+      "value": "03 53 01 86 13",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "DATE",
+      "value": "27/09/2027",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "SITE",
+      "value": "Clinique universitaire Saint-Ghislebert",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{SITE_25}",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "ADDRESS",
+      "value": "38 rue des Bateliers-du-Nord",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "POSTCODE",
+      "value": "5004",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "LOCATION",
+      "value": "Namur",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "INVESTIGATOR",
+      "value": "Wivine Delforterie",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{INVESTIGATOR_33}",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "EMAIL",
+      "value": "w.delforterie@st-ghislebert.example",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "DATE",
+      "value": "18/10/2027",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "SITE",
+      "value": "Klinikum Wiesenbrück",
+      "occurrences": 2,
+      "method": "denylist",
+      "expected_code": "{SITE_26}",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "ADDRESS",
+      "value": "Lindenkamp 162",
+      "occurrences": 2,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "POSTCODE",
+      "value": "34117",
+      "occurrences": 2,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "LOCATION",
+      "value": "Kassel",
+      "occurrences": 2,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "INVESTIGATOR",
+      "value": "Reinhild Autenrieder",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{INVESTIGATOR_34}",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "EMAIL",
+      "value": "r.autenrieder@klinikum-wiesenbrueck.example",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "PHONE",
+      "value": "030 23125 748",
+      "occurrences": 2,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "DATE",
+      "value": "08/11/2027",
+      "occurrences": 2,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "INVESTIGATOR",
+      "value": "Matthias Sonnleitner-Voss",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{INVESTIGATOR_35}",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "EMAIL",
+      "value": "m.sonnleitner@klinikum-wiesenbrueck.example",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "SITE",
+      "value": "Hospital Virgen de la Almedilla",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{SITE_27}",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "ADDRESS",
+      "value": "Calle de los Alfareros 208",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "POSTCODE",
+      "value": "47003",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "LOCATION",
+      "value": "Valladolid",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "INVESTIGATOR",
+      "value": "Nuria Barrientos-Olmeda",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{INVESTIGATOR_36}",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "EMAIL",
+      "value": "n.barrientos@hvalmedilla.example",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "DATE",
+      "value": "22/11/2027",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "SITE",
+      "value": "Marrowfield General Hospital",
+      "occurrences": 4,
+      "method": "denylist",
+      "expected_code": "{SITE_28}",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "ADDRESS",
+      "value": "71 Larkspur Road",
+      "occurrences": 2,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "LOCATION",
+      "value": "Norwich",
+      "occurrences": 2,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "INVESTIGATOR",
+      "value": "Thelonia Baker",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{INVESTIGATOR_37}",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "EMAIL",
+      "value": "t.baker@marrowfield.example",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "PHONE",
+      "value": "07700 900 831",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "DATE",
+      "value": "25/10/2027",
+      "occurrences": 2,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "INVESTIGATOR",
+      "value": "Osbert May",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{INVESTIGATOR_38}",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "EMAIL",
+      "value": "o.may@marrowfield.example",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "PHONE",
+      "value": "01632 960 418",
+      "occurrences": 2,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "comments",
+      "category": "INVESTIGATOR",
+      "value": "Dr May",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{INVESTIGATOR_38}",
+      "release": "v1.0"
+    },
+    {
+      "part": "comments",
+      "category": "DATE",
+      "value": "1 February 2028",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "comment-author",
+      "category": "PERSON",
+      "value": "Rowena Thistlebury",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "comments",
+      "category": "DATE",
+      "value": "1 July 2028",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "comments",
+      "category": "DATE",
+      "value": "30 September 2028",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "comment-author",
+      "category": "PERSON",
+      "value": "Imogen Tarrowby",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "SITE",
+      "value": "CH Sainte-Aubierge",
+      "occurrences": 2,
+      "method": "denylist",
+      "expected_code": "{SITE_21}",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "PERSON",
+      "value": "Blandine Martinvast",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "PERSON",
+      "value": "Quentin Ravalet",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "PERSON",
+      "value": "Keziah Dunstaple",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "PERSON",
+      "value": "Alasdair Wrenfield",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "PHONE",
+      "value": "01632 960 437",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "sheet-name",
+      "category": "CRO",
+      "value": "Quillmere",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{CRO_0002}",
+      "release": "v1.0"
+    },
+    {
+      "part": "hidden-sheet",
+      "category": "PERSON",
+      "value": "Imogen Tarrowby",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "hidden-sheet",
+      "category": "EMAIL",
+      "value": "i.tarrowby@quillmere.example",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "hidden-sheet",
+      "category": "PHONE",
+      "value": "+44 20 7946 0127",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "hidden-sheet",
+      "category": "PERSON",
+      "value": "Rowena Thistlebury",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "hidden-sheet",
+      "category": "EMAIL",
+      "value": "r.thistlebury@quillmere.example",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "hidden-sheet",
+      "category": "PHONE",
+      "value": "+44 20 7946 0193",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "hidden-sheet",
+      "category": "PERSON",
+      "value": "Aurélien Vauquessac",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "hidden-sheet",
+      "category": "EMAIL",
+      "value": "a.vauquessac@quillmere.example",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "hidden-sheet",
+      "category": "PHONE",
+      "value": "06 39 98 75 12",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "hidden-sheet",
+      "category": "PERSON",
+      "value": "Ffion Llanwarne",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "hidden-sheet",
+      "category": "EMAIL",
+      "value": "safety-305@quillmere.example",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "hidden-sheet",
+      "category": "PHONE",
+      "value": "+44 20 7946 0644",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "properties",
+      "category": "PERSON",
+      "value": "Imogen Tarrowby",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "properties",
+      "category": "PERSON",
+      "value": "Nanna Skovgreen",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "properties",
+      "category": "STUDY",
+      "value": "MARJOLAINE",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{STUDY_0021}",
+      "release": "v1.0"
+    }
+  ],
+  "must_keep": [
+    {
+      "part": "cells",
+      "value": "France",
+      "occurrences": 6
+    },
+    {
+      "part": "cells",
+      "value": "Belgium",
+      "occurrences": 1
+    },
+    {
+      "part": "cells",
+      "value": "Germany",
+      "occurrences": 2
+    },
+    {
+      "part": "cells",
+      "value": "Spain",
+      "occurrences": 1
+    },
+    {
+      "part": "cells",
+      "value": "United Kingdom",
+      "occurrences": 2
+    },
+    {
+      "part": "hidden-sheet",
+      "value": "United Kingdom",
+      "occurrences": 1
+    },
+    {
+      "part": "hidden-sheet",
+      "value": "France",
+      "occurrences": 1
+    },
+    {
+      "part": "hidden-sheet",
+      "value": "Belgium",
+      "occurrences": 1
+    }
+  ],
+  "notes": [
+    "Dates alone in a cell are stored as Excel date serial numbers, shown as DD/MM/YYYY; the expected value is given in that display format.",
+    "Counts are exclusive: a value inside a longer listed value of the same part is not counted again."
+  ]
+}

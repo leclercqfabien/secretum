@@ -16,6 +16,25 @@ It was written on 30 December 2026 to measure the detection. Its author did not 
 
 Some values are in a header, a footer, footnotes, a comment, tracked changes, a hyperlink, a field, a text box, a picture description and the document properties. One value in four is split over two Word runs.
 
+## Companion documents
+
+`companion/` holds the other documents that the study produces, in English, written on 31 December 2026 without running the detection on them. They use the lists of the study; `text/` is their text in a light markup, `values.txt` the values added for them, `source/` and `expected/` the generated documents and their ground truth. Every value is invented.
+
+| File | Content |
+| --- | --- |
+| `protocol-synopsis.docx` | Synopsis of the protocol |
+| `investigator-list.xlsx` | List of investigators |
+| `DVH-417-305_monitoring-visit-report_site28.docx` | Monitoring visit report; the file name holds the study code |
+| `newsletter-02.docx` | Newsletter to the sites |
+| `progress-report.docx` | Progress report |
+| `participant-information-sheet.docx` | Participant information and consent form (United Kingdom), with the data protection section |
+| `site-initiation-slides.docx` | Support of a site initiation visit, one page per slide |
+| `training-and-delegation-log.xlsx` | Training and delegation log of a site |
+
+```
+uv run --with python-docx python tests/fixtures/companion.py tests/fixtures marjolaine
+```
+
 ## Regenerating
 
 ```
