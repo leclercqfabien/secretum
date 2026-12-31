@@ -53,6 +53,7 @@ final class Installer: ObservableObject {
     /// Where the installation is: the step given by the script, and what it has downloaded.
     @Published private(set) var progress = ""
     private var currentStep = ""
+    private var following: Task<Void, Never>?
 
     init() {
         refresh()
@@ -105,6 +106,7 @@ final class Installer: ObservableObject {
         stage = .working(message)
         progress = ""
         setBusy(true)
+        following?.cancel()
         if success == .installed { followProgress() }
         Task.detached {
             let result = run("/bin/bash", [engine] + arguments) { line in
@@ -134,22 +136,25 @@ extension Installer {
     }
 
     /// Every two seconds, what was downloaded since the start. The total is not known, so no
-    /// percentage: a figure that grows shows that the installation is not stuck. Nothing
-    /// after 15 seconds: a firewall is probably waiting for an answer (trial of 31/12/2026).
+    /// percentage: a figure that grows shows that the installation is not stuck. Nothing at
+    /// step 1 after 15 seconds: a firewall is probably waiting for an answer (trial of
+    /// 31/12/2026). An update downloads little, but always the build tool: more than 100 kB.
     private func followProgress() {
         currentStep = ""
         let started = Date()
-        Task {
+        following = Task {
             let before = await Task.detached { downloadedBytes() }.value
-            var megabytes = 0 // the highest value: the download folder is deleted at the end
+            var downloaded = 0 // the highest value: the download folder is deleted at the end
             while Installer.busy {
                 let bytes = await Task.detached { downloadedBytes() }.value
-                megabytes = max(megabytes, (bytes - before) / 1_000_000)
+                downloaded = max(downloaded, bytes - before)
+                if Task.isCancelled { return }
                 var lines = currentStep.isEmpty ? [] : [currentStep]
-                if megabytes > 0 {
-                    lines.append(tr("Downloaded and unpacked: \(megabytes) MB",
-                                    "Téléchargé et décompressé : \(megabytes) Mo"))
-                } else if Date().timeIntervalSince(started) > 15 {
+                if downloaded >= 1_000_000 {
+                    lines.append(tr("Downloaded and unpacked: \(downloaded / 1_000_000) MB",
+                                    "Téléchargé et décompressé : \(downloaded / 1_000_000) Mo"))
+                } else if downloaded < 100_000, currentStep.hasPrefix(tr("Step 1 ", "Étape 1 ")),
+                          Date().timeIntervalSince(started) > 15 {
                     lines.append(tr("Nothing downloaded yet. If a firewall asks about uv, the tool that downloads the components, allow it.",
                                     "Rien n'est encore téléchargé. Si un pare-feu vous interroge sur uv, l'outil qui télécharge les composants, autorisez-le."))
                 }
