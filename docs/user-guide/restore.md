@@ -8,6 +8,12 @@ secretum restore --run 2027-01-12_R0001 ~/Downloads/summary.txt
 
 The run must have applied its review decisions (`neutralise --run`), and must not have been purged. The command exits with status 0 if every code was restored, and with status 1 if anomalies were found: the restored file is written all the same, and the anomalies are listed in the restore report.
 
+## In the window of Secretum.app (FR-90)
+
+1. Open **Secretum** and drop the document that came back on **Restore a document**.
+2. If its name still holds the run ID, macOS asks for Touch ID at once. Otherwise choose the run: it is the number that was in the name of the document you sent, for example `2026-12-31_R0004`. With a wrong run, the values would be wrong.
+3. The Finder shows the restored file. The window gives the number of values put back and the codes to look at.
+
 ## What is restored (FR-23)
 
 Only a code written exactly as in the mapping table, for example `{SITE_01}`, is replaced by its original value. A denylist code is restored to the term of its denylist line.

@@ -59,7 +59,8 @@ struct TermRow: Identifiable {
 final class StudyModel: ObservableObject {
     static let shared = StudyModel()
 
-    enum Screen { case home, documents, terms, saved, chooseStudy, review, result }
+    enum Screen { case home, documents, terms, saved, chooseStudy, review, result, chooseRun, restored, checked }
+    enum Purpose { case neutralise, restore, check }
 
     @Published var installs = false
     @Published var screen = Screen.home
@@ -72,6 +73,12 @@ final class StudyModel: ObservableObject {
     /// The document to neutralise, while its study is chosen or created.
     @Published private(set) var toNeutralise: URL?
     let review = ReviewModel()
+
+    /// What is done with this document; a document to restore or to check, and the answer.
+    @Published private(set) var purpose = Purpose.neutralise
+    @Published private(set) var runs: [RestorableRun] = []
+    @Published private(set) var restored: RestoreAnswer?
+    @Published private(set) var checked: CheckAnswer?
 
     var documentName: String { toNeutralise?.lastPathComponent ?? "" }
     @Published private(set) var setAside = 0
@@ -127,14 +134,15 @@ final class StudyModel: ObservableObject {
     }
 
     /// A document opened with the application, or dropped on the home screen, is to be
-    /// neutralised (FR-87). Work in progress is not lost.
-    func open(_ files: [URL]) {
+    /// neutralised (FR-87), unless another *purpose* was chosen (FR-90). Work in progress
+    /// is not lost.
+    func open(_ files: [URL], to purpose: Purpose = .neutralise) {
         guard let file = files.first else { return }
         switch screen {
         case .documents, .terms, .review:
             problem = tr("Finish or leave what is shown first, then open the document again.",
                          "Terminez ou quittez d'abord ce qui est affiché, puis rouvrez le document.")
-        case .home, .saved, .chooseStudy, .result:
+        case .home, .saved, .chooseStudy, .result, .chooseRun, .restored, .checked:
             if files.count > 1 {
                 problem = tr("One document at a time.", "Un seul document à la fois.")
             } else if !Self.types.contains(file.pathExtension.lowercased()) {
@@ -142,15 +150,86 @@ final class StudyModel: ObservableObject {
             } else {
                 clear()
                 toNeutralise = file
-                screen = .chooseStudy
-                refresh()
+                self.purpose = purpose
+                if purpose == .neutralise {
+                    screen = .chooseStudy
+                    refresh()
+                } else {
+                    openOther(file)
+                }
             }
         }
     }
 
-    func chooseDocumentToNeutralise() {
-        let panel = documentPanel(several: false, prompt: tr("Neutralise", "Neutraliser"))
-        if panel.runModal() == .OK { open(panel.urls) }
+    func chooseDocument(to purpose: Purpose) {
+        let prompt: String
+        switch purpose {
+        case .neutralise: prompt = tr("Neutralise", "Neutraliser")
+        case .restore: prompt = tr("Restore", "Rétablir")
+        case .check: prompt = tr("Check", "Contrôler")
+        }
+        let panel = documentPanel(several: false, prompt: prompt)
+        if panel.runModal() == .OK { open(panel.urls, to: purpose) }
+    }
+
+    // MARK: A document to restore or to check (FR-90)
+
+    /// Asks only what the name of the document does not say: its run, or its study.
+    private func openOther(_ file: URL) {
+        let purpose = self.purpose
+        work(tr("Reading the document…", "Lecture du document…")) {
+            let origin = try await Engine.ask("document", ["file": file.path], as: DocumentOrigin.self)
+            if purpose == .restore {
+                if !origin.run.isEmpty {
+                    try await self.askToRestore(file, from: origin.run)
+                } else if origin.runs.isEmpty {
+                    self.problem = tr("No document can be restored: none was neutralised on this Mac, or their values were deleted.",
+                                      "Aucun document ne peut être rétabli : aucun n'a été neutralisé sur ce Mac, ou leurs valeurs ont été supprimées.")
+                } else {
+                    self.runs = origin.runs
+                    self.screen = .chooseRun
+                }
+            } else if origin.checked_as_run {
+                try await self.askToCheck(file, study: "")
+            } else {
+                self.studies = try await Engine.ask("studies", as: StudyList.self).studies
+                self.screen = .chooseStudy
+            }
+        }
+    }
+
+    func restore(from run: String) {
+        guard let file = toNeutralise else { return }
+        work(tr("Waiting for your confirmation…", "En attente de votre confirmation…")) {
+            try await self.askToRestore(file, from: run)
+        }
+    }
+
+    private func askToRestore(_ file: URL, from run: String) async throws {
+        busy = tr("Confirm with Touch ID to restore the document.", "Confirmez avec Touch ID pour rétablir le document.")
+        let answer = try await Engine.ask("restore", ["file": file.path, "run": run], as: RestoreAnswer.self)
+        restored = answer
+        screen = .restored
+        NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: answer.shown)])
+    }
+
+    func check(with study: String) {
+        guard let file = toNeutralise else { return }
+        work(" ") { try await self.askToCheck(file, study: study) }
+    }
+
+    private func askToCheck(_ file: URL, study: String) async throws {
+        busy = tr("Checking the document, on your Mac only. This can take a minute.",
+                  "Contrôle du document, sur votre Mac seulement. Cela peut prendre une minute.")
+        checked = try await Engine.ask("check", ["file": file.path, "study": study], as: CheckAnswer.self)
+        screen = .checked
+    }
+
+    /// Something was found in the document checked: it is neutralised with the same study.
+    func neutraliseChecked() {
+        guard let study = checked?.study else { return }
+        purpose = .neutralise
+        neutralise(in: study)
     }
 
     /// The study does not exist yet: it is created from this document, then used for it.
@@ -267,6 +346,10 @@ final class StudyModel: ObservableObject {
     private func clear() {
         name = ""
         toNeutralise = nil
+        purpose = .neutralise
+        runs = []
+        restored = nil
+        checked = nil
         documents = []
         sitesInFrance = true
         pattern = ""

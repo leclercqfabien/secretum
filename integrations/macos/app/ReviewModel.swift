@@ -502,6 +502,25 @@ final class ReviewModel: ObservableObject {
         }
     }
 
+    /// Where the check found something: a part of the text, with its number, or a member of
+    /// the Word or Excel file.
+    static func place(_ found: String) -> String {
+        let pieces = found.components(separatedBy: ", ")
+        let number = pieces.count > 1 ? pieces[1].filter(\.isNumber) : ""
+        let part = pieces[0]
+        let name: String
+        if part == "word/document.xml" || part.hasPrefix("xl/worksheets/") || part == "xl/sharedStrings.xml" {
+            name = self.name(ofPart: "body")
+        } else if part.hasPrefix("word/") || part.hasPrefix("xl/") || part.hasPrefix("docProps/") {
+            let known = ["header", "footer", "footnotes", "endnotes", "comments", "styles", "docProps"]
+            let kind = known.first { part.contains($0) } ?? part
+            name = self.name(ofPart: kind == "docProps" ? "properties" : kind)
+        } else {
+            name = self.name(ofPart: part == "file name" ? "file-name" : part)
+        }
+        return number.isEmpty ? name : name + tr(", no. \(number)", ", n° \(number)")
+    }
+
     static func name(ofPart part: String) -> String {
         switch part {
         case "body", "text", "cells", "formulas": return tr("Text of the document", "Texte du document")

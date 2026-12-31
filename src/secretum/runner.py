@@ -909,6 +909,39 @@ class RestoreOutcome:
     """The restored file, to show it in the Finder."""
 
 
+def run_in_name(name: str) -> str | None:
+    """The last run ID of a file name, where the export wrote it (FR-62); a string of the
+    same shape in the original name comes before it."""
+    found = [match.group(0) for match in RUN_ID.finditer(name)]
+    return found[-1] if found else None
+
+
+def exported_run(path: Path, config: Config, layout: DataRootLayout) -> str | None:
+    """The run of *path*, when it is a file of the outputs folder named with the run ID of
+    an existing run (FR-62): it is then checked as the file of this run (FR-45)."""
+    parts = path.name.split(".")
+    if len(parts) < 3 or not RUN_ID.fullmatch(parts[-2]):
+        return None
+    try:
+        if path.resolve().parent != config.outputs.resolve():
+            return None
+        find_run(layout, parts[-2])
+    except (OSError, EnvironmentRefused):
+        return None
+    return parts[-2]
+
+
+def restorable_runs(layout: DataRootLayout) -> list[tuple[str, str]]:
+    """(run ID, study) of the runs that have a mapping table, the latest first."""
+    tables = layout.root.glob("*/runs/*/mapping.json") if layout.root.is_dir() else ()
+    found = [
+        (run_dir.name, run_dir.parent.parent.name)
+        for run_dir in (table.parent for table in tables)
+        if RUN_ID.fullmatch(run_dir.name) and not run_dir.is_symlink()
+    ]
+    return sorted(found, reverse=True)
+
+
 def _applied_mapping(run_dir: Path, run_id: str, *, purged: str, review: str) -> MappingTable:
     """The mapping table of a run whose review was applied, verified (SR-01), or raise.
 
@@ -933,6 +966,35 @@ def _applied_mapping(run_dir: Path, run_id: str, *, purged: str, review: str) ->
     return mapping
 
 
+def _to_restore(
+    run_id: str, returned: Path, config: Config, layout: DataRootLayout
+) -> tuple[Path, MappingTable, Path]:
+    """The folder and mapping table of a run, and where *returned* is to be restored; or
+    the reason why it cannot be."""
+    _, run_dir = find_run(layout, run_id)
+    mapping = _applied_mapping(
+        run_dir,
+        run_id,
+        purged="this run was purged: its values can no longer be restored",
+        review="the review decisions of this run were not applied: there is nothing to restore",
+    )
+    if not returned.is_file():
+        raise EnvironmentRefused("the returned file does not exist or is not a regular file")
+    return run_dir, mapping, restored_path(config.sources, returned.name, run_id)
+
+
+ALREADY_RESTORED = (
+    "a restored file of the same name already exists in the restored folder; nothing was written"
+)
+
+
+def check_restorable(run_id: str, returned: Path, config: Config, layout: DataRootLayout) -> None:
+    """Refuse, before anyone is asked to confirm, what :func:`restore_run` would refuse."""
+    _, _, destination = _to_restore(run_id, returned, config, layout)
+    if destination.exists():
+        raise EnvironmentRefused(ALREADY_RESTORED)
+
+
 def restore_run(
     run_id: str,
     returned: Path,
@@ -950,16 +1012,7 @@ def restore_run(
     written into that file. The restore report, in the run folder, names codes
     only (FR-27).
     """
-    _, run_dir = find_run(layout, run_id)
-    mapping = _applied_mapping(
-        run_dir,
-        run_id,
-        purged="this run was purged: its values can no longer be restored",
-        review="the review decisions of this run were not applied: there is nothing to restore",
-    )
-    if not returned.is_file():
-        raise EnvironmentRefused("the returned file does not exist or is not a regular file")
-    destination = restored_path(config.sources, returned.name, run_id)
+    run_dir, mapping, destination = _to_restore(run_id, returned, config, layout)
     try:
         result = restore_text_file(
             returned, destination, mapping.codes, mapping.codes.keys(), config.outputs
@@ -968,10 +1021,7 @@ def restore_run(
     except UnsupportedFormat as error:
         raise EnvironmentRefused(str(error)) from None
     except FileExistsError:
-        raise EnvironmentRefused(
-            "a restored file of the same name already exists in the restored folder;"
-            " nothing was written"
-        ) from None
+        raise EnvironmentRefused(ALREADY_RESTORED) from None
     except ValueError as error:
         raise EnvironmentRefused(str(error)) from None
     except OSError:

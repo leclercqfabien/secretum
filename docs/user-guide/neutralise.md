@@ -55,3 +55,7 @@ After a document, Secretum proposes to keep your decisions for the next ones. Al
 - **Still empty in this study**: for example, no service provider is known yet. Leave **Not known yet**, or choose **Not applicable** if the study has none: the reminder then stops. To give the terms, click **Complete the study…**.
 
 **Add with Touch ID** writes them. A review of the same study that still waits must then be started again, because the lists have changed: finish it first.
+
+## Check a document (FR-90)
+
+Drop a document on **Check a document**, on the home screen, and choose its study. Secretum says what kind of value it finds and in which part of the document; it changes nothing, and asks for no confirmation. **Neutralise this document** goes on with the same study. A file that Secretum exported is checked as the file of its run: the values you kept in clear do not fail the check.

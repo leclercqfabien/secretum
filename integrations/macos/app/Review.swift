@@ -13,11 +13,13 @@ struct ChooseStudyView: View {
     @State private var chosen: String?
 
     private var readable: [StudyItem] { model.studies.filter(\.readable) }
+    private var checks: Bool { model.purpose == .check }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             VStack(alignment: .leading, spacing: 12) {
-                Text(tr("Neutralise \(model.documentName)", "Neutraliser \(model.documentName)"))
+                Text(checks ? tr("Check \(model.documentName)", "Contrôler \(model.documentName)")
+                            : tr("Neutralise \(model.documentName)", "Neutraliser \(model.documentName)"))
                     .font(.title.bold()).lineLimit(2).truncationMode(.middle)
                 Text(tr("Choose the study of this document. Its lists say what is always neutralised.",
                         "Choisissez l'étude de ce document. Ses listes disent ce qui est toujours neutralisé."))
@@ -30,13 +32,17 @@ struct ChooseStudyView: View {
                     }
                     .padding(.vertical, 4)
                 }
-                Button(tr("New study…", "Nouvelle étude…")) { model.newStudyForDocument() }
+                if !checks {
+                    Button(tr("New study…", "Nouvelle étude…")) { model.newStudyForDocument() }
+                }
             }
             .padding(24)
             Footer(note: tr("Nothing leaves your Mac.", "Rien ne quitte votre Mac.")) {
                 Button(tr("Cancel", "Annuler")) { model.cancel() }.keyboardShortcut(.cancelAction)
-                Button(tr("Find what to neutralise", "Chercher ce qu'il faut neutraliser")) {
-                    if let chosen { model.neutralise(in: chosen) }
+                Button(checks ? tr("Check the document", "Contrôler le document")
+                              : tr("Find what to neutralise", "Chercher ce qu'il faut neutraliser")) {
+                    guard let chosen else { return }
+                    if checks { model.check(with: chosen) } else { model.neutralise(in: chosen) }
                 }
                 .keyboardShortcut(.defaultAction)
                 .disabled(chosen == nil)
@@ -408,7 +414,7 @@ struct ReviewResultView: View {
                 "Un élément à neutraliser se trouve encore dans le fichier produit. Rien n'a été exporté."))
         VStack(alignment: .leading, spacing: 4) {
             ForEach(Array(Set(result.findings)).sorted { $0.part < $1.part }, id: \.self) { finding in
-                Text(Family.name(finding.category) + tr(", in: ", ", dans : ") + ReviewModel.name(ofPart: finding.part))
+                Text(Family.name(finding.category) + tr(", in: ", ", dans : ") + ReviewModel.place(finding.part))
             }
         }
         Text(tr("Neutralise the document again and add the missing terms, or read the report of the run.",

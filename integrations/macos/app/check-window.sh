@@ -60,7 +60,7 @@ readonly REVIEW='{"message": "", "data": {"run": "2026-12-30_R0001", "study": "S
  "additions": [{"term": "March", "category": "TERM", "places": [[11, 5]]}]}}'
 check "not-installed"
 check "older-version" 'echo "usage: secretum" >&2; exit 2'
-check "refused" 'cat >/dev/null; echo '"'"'{"message": "refused", "cancelled": false}'"'"'; exit 3'
+check "refused" 'cat >/dev/null; echo '"'"'{"message": "Automatic test of the window: nothing to do", "cancelled": false}'"'"'; exit 3'
 check "studies" "cat >/dev/null; cat <<'JSON'
 ${LISTED}
 JSON"
