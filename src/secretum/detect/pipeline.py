@@ -49,7 +49,9 @@ from secretum.detect.matching import (
     ADDED_METHOD,
     Detection,
     TermMatcher,
+    allowlist_matcher,
     apply_allowlist,
+    denylist_matcher,
     detect_denylist,
 )
 from secretum.detect.normalise import normalise, normalise_term
@@ -290,6 +292,8 @@ class Detector:
         """
         self.denylist = denylist
         self.allowlist = replace(allowlist, terms=(*allowlist.terms, *ALWAYS_KEPT))
+        self._denied = denylist_matcher(denylist)
+        self.allowed = allowlist_matcher(self.allowlist)
         self.participant: re.Pattern[str] | None = (
             participant_regex(participant_pattern) if participant_pattern else None
         )
@@ -341,6 +345,8 @@ class Detector:
         return other
 
     def _ner(self, ner: "NerBackend", text: str) -> list[Detection]:
+        if not any(char.isalpha() for char in text):
+            return []  # a cell of figures holds no name: the tables have many (TR-03)
         cached = self._ner_cache.get(text)
         if cached is None:
             found = [d for d in ner.detect(text) if not is_common_word(text, d.start, d.end)]
@@ -426,7 +432,7 @@ class Detector:
         Without *names*, the language model does not read the text: it is a name
         that Word gives to a built-in style (FR-74). Everything else still applies.
         """
-        found = detect_denylist(text, self.denylist)
+        found = detect_denylist(text, self.denylist, self._denied)
         found += detect_patterns(text, self.participant)
         found += detect_foreign_formats(text)
         if names and self.french_places:
@@ -440,7 +446,7 @@ class Detector:
         # A value accepted in the review file is replaced at every occurrence, not
         # only where it was detected; the allowlist still applies (FR-05, FR-40).
         found += self._detect_accepted(text)
-        allowed = apply_allowlist(text, self.reviewed(text, found), self.allowlist)
+        allowed = apply_allowlist(text, self.reviewed(text, found), self.allowlist, self.allowed)
         # Terms added in the review file are replaced like denylist terms: the
         # allowlist does not apply to them (FR-05, FR-40).
         candidates, aside = yield_to_denylist(text, [*allowed.kept, *self._detect_added(text)])

@@ -106,7 +106,7 @@ Request: `{"run"}`. Answer: the review as it was left.
 | `sections` | `{"start", "part"}`: where the body, headers, footers, comments and properties start |
 | `marks` | `{"start", "length", "code"}`: each value proposed, where it stands |
 | `inside` | Same form: values that stand only inside a longer one |
-| `items` | One per code, in the order of `review.xlsx` |
+| `items` | One per code, in the order in which they appear in the document. `id` is the ID column of `review.xlsx`, whose rows are sorted by category |
 | `additions` | `{"term", "category", "places"}`: terms added by the person; `places` is a list of `[start, length]` |
 
 | Key of an item | Content |

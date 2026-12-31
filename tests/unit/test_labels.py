@@ -204,6 +204,7 @@ def test_the_allowlist_applies_to_a_labelled_term() -> None:
         ("CHU de Rennes Adverse Events Reported", "CHU de Rennes", ["Adverse Events Reported"]),
         ("H\u00d4PITAL RENNES PATIENTS TRAIT\u00c9S PAR ASPIRINE", "H\u00d4PITAL RENNES", []),
         ("CHU de Rennes Montclair", "CHU de Rennes", ["Montclair"]),
+        ("Groupe hospitalier CHU de Rennes", "Groupe hospitalier CHU de Rennes", []),
     ],
 )
 def test_the_words_beside_a_listed_hospital_never_enter_its_code(
