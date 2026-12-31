@@ -15,7 +15,7 @@ from secretum.detect.countries import names_a_country
 from secretum.detect.matching import Detection
 from secretum.detect.patterns import detect_dates, detect_phones, detect_postcodes
 
-__all__ = ["POSTCODE_METHOD", "UNSURE_POSTCODE_METHOD", "detect_foreign_formats"]
+__all__ = ["NOT_LETTERS", "POSTCODE_METHOD", "UNSURE_POSTCODE_METHOD", "detect_foreign_formats"]
 
 PHONE_METHOD = "pattern:phone-national"
 POSTCODE_METHOD = "pattern:postcode-foreign"
@@ -66,7 +66,7 @@ _LINKS = (
 _TOWN = rf"[{_UPPER}][\w'’\-]+(?:{_S}(?:(?:{_LINKS}){_S})?[{_UPPER}][\w'’\-]*){{0,3}}"
 _UK = re.compile(rf"(?<![\w\-])[A-Z]{{1,2}}\d[A-Z\d]?{_S}\d[ABD-HJLNP-UW-Z]{{2}}(?![\w\-])")
 _DUTCH = re.compile(rf"(?<![\w.,/\-])[1-9]\d{{3}}{_S}?(?P<letters>[A-Z]{{2}}){_S}+{_TOWN}")
-_NOT_LETTERS = frozenset(
+NOT_LETTERS = frozenset(
     "IU UI IE MG ML MM CM KG KM DL UL MW HZ KJ NM CC GY EU US UK UN UE CE AD BC AM PM HR".split()
 )
 """Units and usual abbreviations, never read alone as the letters of a Dutch postcode."""
@@ -107,7 +107,7 @@ def _postcodes(text: str) -> list[Detection]:
     for match in _DUTCH.finditer(text):
         letters_after.add(match.start())
         confirmed = any(signs(match.start(), match.end()))
-        usual = match["letters"] in _NOT_LETTERS
+        usual = match["letters"] in NOT_LETTERS
         if usual and not confirmed:
             continue  # "5000 IU Heparin", "2016 EU Regulation"
         sure = confirmed and not usual and not _YEAR.match(match.group())
@@ -124,7 +124,7 @@ def _postcodes(text: str) -> list[Detection]:
         plain = not (
             _YEAR.fullmatch(match["n"])
             or _COUNTED.match(match["town"])
-            or match["town"] in _NOT_LETTERS
+            or match["town"] in NOT_LETTERS
         )
         if country and starts and plain:
             found[match.span("n")] = POSTCODE_METHOD

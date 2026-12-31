@@ -66,6 +66,27 @@ def test_dates(text: str, expected: str) -> None:
 
 @pytest.mark.req("FR-02")
 @pytest.mark.parametrize(
+    ("first", "joint", "last"),
+    [
+        ("12/01/2027", "-", "15/01/2027"),
+        ("12.01.2027", "-", "15.01.2027"),
+        ("12-01-2027", "-", "15-01-2027"),
+        ("12/01/27", "-", "15/01/27"),
+        ("2027-01-12", "/", "2027-01-15"),
+        ("2027-01-12", "-", "2027-01-15"),
+        ("12/01/2027", "-", "03/2027"),
+        ("01/2027", "-", "15/03/2027"),
+        ("01/2027", " - ", "12/2027"),
+    ],
+)
+def test_two_dates_joined(first: str, joint: str, last: str) -> None:
+    text = f"from {first}{joint}{last}."
+    found = sorted(detect_dates(text), key=lambda d: d.start)
+    assert values(found, text) == [first, last]
+
+
+@pytest.mark.req("FR-02")
+@pytest.mark.parametrize(
     "text",
     [
         "version 1.2.3",
@@ -77,6 +98,11 @@ def test_dates(text: str, expected: str) -> None:
         "planète mars",
         "you may 2027",
         "ratio 3/2027x",
+        "between 01/2027-12/2027",  # a range of months stays in clear text (FR-02)
+        "99/99/2027-15/01/2027",
+        "1.12/01/2027-15/01/2027",
+        "12/01/2027-15/01/2027-3",
+        "2027-13-45/2027-01-15",
     ],
 )
 def test_not_dates(text: str) -> None:

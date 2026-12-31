@@ -312,6 +312,17 @@ _DATE_MONTH_YEAR = re.compile(
     r"(?<![\d./-])(?P<m>0[1-9]|1[0-2])/(?P<y>(?:19|20)\d{2})(?![\d]|[./-]\d)"
 )
 
+_RANGE_END = (
+    r"(?:\d{1,2}([/.\-])\d{1,2}\%d\d{4}|\d{1,2}([/.])\d{1,2}\%d\d{2}"
+    r"|\d{4}([/\-])\d{2}\%d\d{2}|\d{2}/\d{4})"
+)
+_DATE_RANGE = re.compile(
+    rf"(?<![\d./-])(?P<from>{_RANGE_END % (2, 3, 4)})[-/](?P<to>{_RANGE_END % (6, 7, 8)})"
+    r"(?!\d|[./-]\d)"
+)
+"""Two numeric dates joined without a space: "12/01/2027-15/01/2027"."""
+_MONTH_YEAR = "pattern:date-month-year"
+
 
 def _valid_day_month(day: str, month: str) -> bool:
     return 1 <= int(day) <= 31 and 1 <= int(month) <= 12
@@ -320,6 +331,29 @@ def _valid_day_month(day: str, month: str) -> bool:
 def _valid_either_order(first: str, second: str) -> bool:
     """Day/month (French) or month/day (American): the date is replaced either way."""
     return _valid_day_month(first, second) or _valid_day_month(second, first)
+
+
+def _numeric_date(text: str) -> str | None:
+    """The method that reads *text*, whole, as a numeric date; ``None`` if none does."""
+    if (match := _DATE_NUMERIC.fullmatch(text)) and _valid_either_order(match["d"], match["m"]):
+        return "pattern:date-numeric"
+    if (match := _DATE_ISO.fullmatch(text)) and _valid_day_month(match["d"], match["m"]):
+        return "pattern:date-iso"
+    return _MONTH_YEAR if _DATE_MONTH_YEAR.fullmatch(text) else None
+
+
+def _date_ranges(text: str) -> list[Detection]:
+    """Both dates of a range written without a space, when one of them has a day.
+
+    A range of months ("01/2027-12/2027") stays in clear text (FR-02).
+    """
+    found: list[Detection] = []
+    for match in _DATE_RANGE.finditer(text):
+        first, last = _numeric_date(match["from"]), _numeric_date(match["to"])
+        if first and last and (first, last) != (_MONTH_YEAR, _MONTH_YEAR):
+            found.append(Detection(*match.span("from"), "DATE", first))
+            found.append(Detection(*match.span("to"), "DATE", last))
+    return found
 
 
 def detect_dates(text: str) -> list[Detection]:
@@ -334,6 +368,7 @@ def detect_dates(text: str) -> list[Detection]:
         if _valid_day_month(match["d"], match["m"]):
             found.append(Detection(match.start(), match.end(), "DATE", "pattern:date-iso"))
     found += _detections(_DATE_MONTH_YEAR.finditer(text), "DATE", "date-month-year")
+    found += _date_ranges(text)
     unique: dict[tuple[int, int], Detection] = {}
     for detection in found:
         unique.setdefault((detection.start, detection.end), detection)

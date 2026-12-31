@@ -8,13 +8,18 @@ Only a version with a signed tag and an approved validation summary report is a 
 
 ## [Unreleased]
 
+## [0.1.0b4] - 2026-12-31
+
+Second version for beta testers, corrected after the trial of 0.1.0b3. Not a validated version: use fictitious documents only.
+
 ### Added
 
 - National telephone numbers and postcodes of other countries (United Kingdom, Germany, Belgium, Denmark, Netherlands…) are detected. A number that may also be a year, a quantity or a code needs a decision (FR-89, FR-40, R-02).
+- Streets and towns of other countries are proposed, always with a decision ("17 Fennel Street, Leeds"; FR-89, FR-40, R-03).
 - In the review in the window, the values are grouped by family, to spot false positives (FR-87).
 - The home screen of `Secretum.app` links to the presentation of the author and of IRCAP, opened in the browser on a click only (FR-92, SR-08).
 - `docs/validation/window-interface.md`: the exchanges between `Secretum.app` and `secretum window` (SRS 6.5).
-- Planned for v1.1: a sample of a table, for an online AI to write a program that runs locally (FR-91); the types of files accepted, shown in the window (FR-93); the deletion of a study in the window (FR-94).
+- Planned for v1.1: a sample of a table, for an online AI to write a program that runs locally (FR-91); the types of files accepted, shown in the window (FR-93); the deletion of a study in the window (FR-94); dates neutralised according to the kind of document (FR-95), and as an option all the dates of a document shifted (FR-96).
 
 ### Changed
 
@@ -23,6 +28,7 @@ Only a version with a signed tag and an approved validation summary report is a 
 
 ### Fixed
 
+- Two complete dates joined without a space, "12/01/2027-15/01/2027", were left in clear text, also in 0.1.0b3 (FR-02, DEV-2026-010). A range of two months, "01/2027-12/2027", stays in clear text.
 - A listed hospital stays whole when the language model joins its town to the words that follow, "CHU de Rennes Montclair" (FR-83, anomaly #11).
 - The Finder window that shows the file produced is brought to the front, also after Touch ID (FR-87, FR-90; trial of 0.1.0b3).
 - A review that would be refused because the lists, the settings or Secretum changed is marked as out of date on the home screen, with "Neutralise again" instead of "Resume"; the review screen says that no file is made before it is applied (FR-87, FR-49; trial of 0.1.0b3).
@@ -30,6 +36,7 @@ Only a version with a signed tag and an approved validation summary report is a 
 
 ### Validation
 
+- Release of a beta by the lighter procedure (change control, section 6.1): release report `2026-12-31_beta-0.1.0b4.md`.
 - SRS 0.10, risk assessment 0.15, VMP 0.11, change control 0.9. The merge commit message is prepared in full, the `Reviewed:` line included, to be confirmed or corrected before the merge (DEV-2026-009). Report of the trials of the restore and check screens.
 - Independent acceptance tests for v1.0: detection rules (FR-74, FR-77, FR-82, FR-83), study settings and folders (FR-78, FR-80), layout at a terminal (FR-76), creation of a study at the terminal (FR-79), source headers (TR-07), and every action of `secretum window` from its specification (FR-14, FR-75, FR-84 to FR-88, FR-90), postcodes and telephone numbers of other countries (FR-89), anomaly #11. The emulated LocalAuthentication answers a cancel with LAErrorUserCancel, as macOS does.
 

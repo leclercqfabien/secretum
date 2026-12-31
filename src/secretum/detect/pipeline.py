@@ -29,6 +29,7 @@ from secretum.detect.common_words import (
     only_titles,
 )
 from secretum.detect.countries import without_countries
+from secretum.detect.foreign_addresses import detect_foreign_addresses
 from secretum.detect.foreign_formats import detect_foreign_formats
 from secretum.detect.french_places import HOSPITAL_METHOD, TOWN_METHOD, detect_french_places
 from secretum.detect.labels import (
@@ -434,7 +435,7 @@ class Detector:
         """
         found = detect_denylist(text, self.denylist, self._denied)
         found += detect_patterns(text, self.participant)
-        found += detect_foreign_formats(text)
+        found += detect_foreign_formats(text) + detect_foreign_addresses(text)
         if names and self.french_places:
             found += detect_french_places(text)
         if names and self.ner is not None:

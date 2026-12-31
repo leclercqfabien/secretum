@@ -127,6 +127,7 @@ def test_a_postcode_is_replaced_only_where_it_was_found() -> None:
     items = {
         text[d.start : d.end]: item
         for d in found
+        if d.category == "POSTCODE"  # the street and the towns: test_foreign_addresses.py
         for item in review_items([Occurrence(text, d.start, d.end, d.category, d.method, "{X}")])
     }
     assert {v: (i.to_decide, i.everywhere) for v, i in items.items()} == {

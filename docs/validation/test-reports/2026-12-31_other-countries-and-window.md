@@ -24,7 +24,7 @@
 
 No row is added to the review of ORTOLAN, CALANQUE and STUDY-99. MARJOLAINE has six more rows, the six values missed until now; one of them ("2018" before "Antwerpen", after a street) needs a decision. MARJOLAINE showed the need for these formats, so it no longer measures them fairly: the rules were written for the formats of these countries in general, and their limits are tested on other invented values (`test_foreign_formats.py`).
 
-Still missed in MARJOLAINE with empty lists: three foreign street addresses, and two towns (Aarhus, Namur) that the language model does not see.
+Still missed in MARJOLAINE with empty lists: three foreign street addresses, and two towns (Aarhus, Namur) that the language model does not see. A trial the same day led to a rule for streets and towns: later figures in [the report of 0.1.0b4](2026-12-31_beta-0.1.0b4.md).
 
 ## Rows of the review file
 
