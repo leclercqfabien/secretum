@@ -208,7 +208,7 @@ Summarised here; detailed in `change-control.md`.
 - Every change goes through a pull request that follows the template in `.github/pull_request_template.md`: requirements affected, risk impact, requalification needed.
 - **9.2 Human review record.** Fabien Leclercq records his review in the merge commit message: it starts with `Human review: approved`, gives the change class and states what was reviewed (`change-control.md`, section 3, step 6). The author prepares a draft that already reads `Human review: approved`, since only an approved pull request is merged; the decision is Fabien Leclercq's act of merging with it, and only he merges.
 - Behaviour changes update together the SRS, the tests, the traceability matrix and the user guide (`CLAUDE.md`).
-- Versions are numbered as described in `change-control.md`; every release is a signed, annotated git tag, with its test report and the SHA-256 of the built package.
+- Versions are numbered as described in `change-control.md`; every release is a signed, annotated git tag, with its test report and the SHA-256 of the built package. A beta, which is not a validated version, follows the lighter release of `change-control.md`, section 6.1.
 - Components and models are pinned (SR-09); a change of version triggers the test set replay (TR-11).
 
 ## 10. Deviations and periodic review
@@ -237,4 +237,4 @@ Summarised here; detailed in `change-control.md`.
 | 0.7 | 17 December 2026 | Section 3.3: a change of the ground truth is followed by a run of the acceptance tests; section 8.2: the acceptance cases that need the person's macOS authentication are run by hand in OQ (independent review of PR #43) |
 | 0.8 | 17 December 2026 | Section 5: change control is at draft 0.6 (automatic, advisory Gemini review); version 0.7 is taken by the acceptance tests pull request |
 | 0.9 | 28 December 2026 | Section 3.3: one folder per study in the test set; section 8.3: 0.1 beta tried by beta testers before v1.0 |
-| 0.10 | 30 December 2026 | Section 7.1: criterion on a new study, in French and in English, added after the trial of an English protocol (SRS TR-17); proposed by the author, to be confirmed by the review of the pull request; the same day, known formats limited to those of FR-01 (DEV-2026-008) |
+| 0.10 | 30 December 2026 | Section 7.1: criterion on a new study, in French and in English, added after the trial of an English protocol (SRS TR-17); proposed by the author, to be confirmed by the review of the pull request; the same day, known formats limited to those of FR-01 (DEV-2026-008); section 9: release of a beta (31 December 2026) |
