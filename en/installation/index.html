@@ -23,7 +23,7 @@
 </div></header>
 <main class="doc-page">
 <h1>Install the Secretum beta</h1>
-<p class="lead" style="margin-top:0">Beta version 0.1 (0.1.0b3). Allow about ten minutes. You do not need the Terminal. Secretum installs in your user account, but macOS asks once for the approval of an administrator of the Mac to open the application.</p>
+<p class="lead" style="margin-top:0">Beta version 0.1 (0.1.0b4). Allow about ten minutes. You do not need the Terminal. Secretum installs in your user account, but macOS asks once for the approval of an administrator of the Mac to open the application.</p>
 
 <div class="note"><b>Use only fictitious documents for your trials.</b> Secretum is a beta and is not validated. It does not replace your own review.</div>
 
@@ -31,20 +31,21 @@
 
 <h2>Before you start</h2>
 <ul>
-  <li>Your Mac has Apple silicon (M1 or later) and macOS 15 or later. To check: Apple menu &gt; About This Mac.</li>
+  <li>Your Mac has Apple silicon (M1 or later) and macOS 26 or later (macOS 15 is not supported). To check: Apple menu &gt; About This Mac.</li>
   <li>FileVault is turned on: System Settings &gt; Privacy &amp; Security &gt; FileVault. Without it, Secretum refuses to run.</li>
   <li>You are connected to the Internet. Secretum downloads its components during installation or an update, never while it processes your documents.</li>
 </ul>
 
 <h2>1. Download</h2>
-<div class="dl"><a class="btn solid" href="https://github.com/leclercqfabien/secretum/releases/download/v0.1.0b3/Secretum-0.1.0b3.zip">Download Secretum 0.1.0b3</a><span>.zip file for Macs with Apple silicon<small>SHA-256: 7e4197996e0e26f393639f547bc378ddfe1e91d26637bd7435d14954e82fc4ae</small></span></div>
-<p>Get Secretum only from this page or from the <a href="https://github.com/leclercqfabien/secretum/releases">releases page of the project</a>. If macOS does not open it, double-click the downloaded file: you get the application <b>Secretum</b>.</p>
-<p class="soft">To check the file, compare its hash with the one above: <code>shasum -a 256 ~/Downloads/Secretum-0.1.0b3.zip</code></p>
+<div class="dl"><a class="btn solid" href="https://github.com/leclercqfabien/secretum/releases/download/v0.1.0b4/Secretum-0.1.0b4.zip">Download Secretum 0.1.0b4</a><span>.zip file for Macs with Apple silicon<small>SHA-256: 616f60418fde432d616e28616646487ad0fe32122b2656ee9504661243cb178e</small></span></div>
+<p>Download Secretum only with the button above, which leads straight to the file of the current version. The list of releases on GitHub also holds older ones, which are easy to pick by mistake. If macOS does not open it, double-click the downloaded file: you get the application <b>Secretum</b>.</p>
+<p><b>Before you open it, drag Secretum into your Applications folder</b>, then always open it from Applications. If you open it from Downloads and move it afterwards, the installation fails.</p>
+<p class="soft">To check the file, compare its hash with the one above: <code>shasum -a 256 ~/Downloads/Secretum-0.1.0b4.zip</code></p>
 
 <h2>2. Allow it to open</h2>
 <p>The beta is not yet signed with Apple. macOS therefore blocks it the first time you open it.</p>
 <ol>
-  <li>Double-click <b>Secretum</b>. macOS shows “Secretum” Not Opened. Click <b>Done</b>, and above all not <b>Move to Trash</b> (<b>Move to Bin</b> in British English).
+  <li>In your <b>Applications</b> folder, double-click <b>Secretum</b>. macOS shows “Secretum” Not Opened. Click <b>Done</b>, and above all not <b>Move to Trash</b> (<b>Move to Bin</b> in British English).
     <figure class="narrow"><img src="../../img/install/1-non-ouvert.png" alt="macOS window (in French): Secretum not opened, with the Move to Trash and Done buttons" width="288" height="290" loading="lazy"></figure></li>
   <li>Open <b>System Settings &gt; Privacy &amp; Security</b> and scroll down to <b>Security</b>. Next to the message “Secretum” was blocked to protect your Mac, click <b>Open Anyway</b>. The button stays for about an hour after the previous step.
     <figure><img src="../../img/install/2-ouvrir-quand-meme.png" alt="System Settings (in French), Security section: Secretum was blocked to protect your Mac, Open Anyway button" width="548" height="170" loading="lazy"></figure></li>
@@ -60,7 +61,7 @@
   <li>In the Secretum window, keep the working folder proposed (<code>IA</code>, in your home folder) or choose another one. It must not be synchronised by iCloud Drive or by any other online service.</li>
   <li>Click <b>Install</b> and wait a few minutes. The window shows the step in progress and how much has been downloaded. Keep the lid of the Mac open: sleep cuts the download. If a firewall such as LuLu or Little Snitch asks about <code>uv</code>, the tool that downloads the components, allow it.
     <figure><img src="../../img/install/5-installation.png" alt="Secretum window during installation (in French): please wait, progress bar, step 1 of 3" width="903" height="380" loading="lazy"></figure></li>
-  <li>When the window says “Secretum is installed”, quit Secretum (Cmd+Q), then drag the application into your <b>Applications</b> folder. You need it for your studies and for updates.</li>
+  <li>When the window says “Secretum is installed”, the installation is complete. Leave the application in your <b>Applications</b> folder: you need it for your studies and for updates.</li>
 </ol>
 
 <h2>4. Check</h2>
@@ -69,12 +70,20 @@
 
 <h2>Update or uninstall</h2>
 <ul>
-  <li><b>Update:</b> download the new version, replace the old one in Applications and allow it as in step 2. In <b>My studies</b>, click <b>Update or uninstall…</b>, then <b>Update</b>. Leave ticked the box that keeps your folders.</li>
+  <li><b>Update:</b> download the new version, then, in this order: quit Secretum, replace the application in your Applications folder (allow it as in step 2 if macOS blocks it), open it and click <b>Update</b>. Without this click, the older version keeps reading your documents. Your studies are kept; a review that was waiting must be started again.</li>
   <li><b>Uninstall:</b> in <b>My studies</b>, click <b>Update or uninstall…</b>, then <b>Uninstall…</b>. Your documents, lists and mapping tables stay in your working folder.</li>
+</ul>
+
+<h2>Known limits</h2>
+<ul>
+  <li>Secretum can miss a value. Always read the document before you send it.</li>
+  <li><b>In a table, a postcode alone in its column, French or from another country, and a year alone in a “Year of birth” column often stay in clear.</b> Look at these columns in the review and add the values missed.</li>
+  <li>A street in another country without a number, or a town alone far from its address, may be missed.</li>
 </ul>
 
 <h2>If something goes wrong</h2>
 <p>The window gives the cause of the failure. Check your connection and the folder chosen, then click <b>Back</b> to start again.</p>
+<p>If the message contains <code>engine.sh: No such file or directory</code>, the application was moved while its window was open. Quit Secretum (Cmd+Q), check that it is in Applications, then open it again from Applications. Never move the application while its window is open.</p>
 <p>If the problem persists, write to <b>secretum.tool@gmail.com</b>, copying the message shown and your macOS version. Never send a study document, a list or a mapping table.</p>
 <p class="back"><a href="../index.html">Back to the Secretum presentation</a></p>
 </main>
