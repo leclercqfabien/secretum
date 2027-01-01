@@ -103,7 +103,8 @@ When two detections overlap, the longest wins; at equal length, the denylist win
 - A postcode of another country without a country, a prefix, a label or a street near it (`2018 Antwerpen`), and a national telephone number that does not start with a zero and has no label (`86 12 34 56`), are not detected: too many other numbers look like them. Add them in the review.
 - The names of the product and of the study have no form that can be recognised: only the denylist finds them. The sponsor, the service providers and the sites are found only where a label or a usual word names them.
 - Outside name columns, Presidio misses some names (names in capitals, first names alone) and finds some false names (medical eponyms, acronyms). The allowlist and the human review (batch 2) correct them.
-- A year alone ("en 2027") and ages are not detected in v1.0 (ages: FR-09, v1.1).
+- A postcode alone in its cell, under a header such as "Code postal" or "Postcode", with the town in another column: add it in the review (DEV-2026-012).
+- A year alone ("en 2027", or under a header such as "Year of birth") and ages are not detected in v1.0 (ages: FR-09, v1.1).
 - A 9-digit number with a valid Luhn key is reported as a SIREN number even when it is something else: Secretum prefers to replace too much.
 
 ## No network
