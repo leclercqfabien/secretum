@@ -10,7 +10,7 @@ Only a version with a signed tag and an approved validation summary report is a 
 
 ### Validation
 
-- Test set: 29 companion documents for the four fictitious studies (synopsis, list of investigators, monitoring visit report, newsletter, progress report, participant information with its data protection section, support of a site initiation visit, and others), with their ground truth, to be reviewed (TR-10).
+- Test set: 29 companion documents for the four fictitious studies (synopsis, list of investigators, monitoring visit report, newsletter, progress report, participant information with its data protection section, support of a site initiation visit, and others), with their ground truth, reviewed by Fabien Leclercq on 1 January 2027 (TR-10).
 
 ## [0.1.0b4] - 2026-12-31
 
