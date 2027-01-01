@@ -23,7 +23,7 @@ Second version for beta testers, corrected after the trial of 0.1.0b3. Not a val
 
 ### Changed
 
-- Tables are neutralised and checked about twice as fast, with the same results; the target is now 5,000 rows of 200 columns in less than 10 minutes (TR-03).
+- Tables are neutralised and checked about twice as fast, with the same results; the target is now 5,000 rows of 200 columns in less than 10 minutes (TR-03); 68 seconds on the reference Mac.
 - Terms proposed by a local model (`propose`, Ollama) and the AnythingLLM agent skills are postponed to v1.1 (FR-12, FR-13, FR-44, FR-64, TR-09, SR-12).
 
 ### Fixed
