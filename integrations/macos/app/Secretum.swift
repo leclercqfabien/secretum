@@ -42,7 +42,7 @@ private func downloadedBytes() -> Int {
 @MainActor
 final class Installer: ObservableObject {
     enum Stage: Equatable {
-        case ready, working(String), installed, removed, failed(String)
+        case ready, working(String), installed, removed, moved, failed(String)
     }
 
     /// True while the engine runs: the application then refuses to close.
@@ -111,6 +111,10 @@ final class Installer: ObservableObject {
     }
 
     private func start(_ arguments: [String], message: String, success: Stage) {
+        guard !Engine.wasMoved else {
+            stage = .moved
+            return
+        }
         guard let engine = Bundle.main.path(forResource: "engine", ofType: "sh") else {
             stage = .failed(tr("The application is incomplete. Download it again.",
                                "L'application est incomplète. Téléchargez-la de nouveau."))
@@ -136,7 +140,7 @@ final class Installer: ObservableObject {
                     .replacingOccurrences(of: "then run this script again", with: "then try again")
                     .replacingOccurrences(of: "puis relancez ce script", with: "puis réessayez")
                     .trimmingCharacters(in: .whitespacesAndNewlines)
-                self.stage = result.status == 0 ? success : .failed(details)
+                self.stage = result.status == 0 ? success : Engine.wasMoved ? .moved : .failed(details)
             }
         }
     }
@@ -205,6 +209,7 @@ struct InstallerView: View {
             case .working(let message): working(message)
             case .installed: installed
             case .removed: removed
+            case .moved: moved
             case .failed(let details): failed(details)
             }
         }
@@ -219,6 +224,11 @@ struct InstallerView: View {
                                 : tr("Install Secretum", "Installer Secretum"))
         Text(tr("Secretum is installed for your account only. It downloads its components once, now, and never connects to the Internet afterwards.",
                 "Secretum s'installe pour votre compte seulement. Il télécharge ses composants une seule fois, maintenant, et ne se connecte plus jamais à Internet ensuite."))
+        if !inApplications {
+            Label(tr("Quit Secretum, drag it into your Applications folder, then open it from there before you go on.",
+                     "Quittez Secretum, glissez-le dans votre dossier Applications, puis ouvrez-le depuis ce dossier avant de continuer."),
+                  systemImage: "arrow.right.square")
+        }
         if installer.present && installer.current == false {
             Label(tr("The Secretum installed on this Mac is not the one of this application. Update it before you work. If you have a more recent application, open that one instead.",
                      "Le Secretum installé sur ce Mac n'est pas celui de cette application. Mettez-le à jour avant de travailler. Si vous avez une application plus récente, ouvrez plutôt celle-là."),
@@ -309,6 +319,13 @@ struct InstallerView: View {
         title(tr("Secretum is uninstalled", "Secretum est désinstallé"))
         Text(tr("Your documents, lists and mapping tables are still in your working folder. You can put this application in the Bin.",
                 "Vos documents, vos listes et vos tables de correspondance sont toujours dans votre dossier de travail. Vous pouvez mettre cette application à la corbeille."))
+        Spacer()
+        quit
+    }
+
+    @ViewBuilder private var moved: some View {
+        title(tr("Open Secretum again", "Rouvrez Secretum"))
+        Text(Engine.movedMessage)
         Spacer()
         quit
     }
