@@ -55,6 +55,7 @@ struct ChooseStudyView: View {
 struct ReviewView: View {
     @ObservedObject var model: StudyModel
     @ObservedObject var review: ReviewModel
+    @Environment(\.isEnabled) private var enabled
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -116,15 +117,14 @@ struct ReviewView: View {
                 value: Double(review.toDecide - review.undecided), total: Double(max(review.toDecide, 1)))
             HStack {
                 Button(tr("Neutralise (N)", "Neutraliser (N)")) { review.decide(neutralise: true) }
-                    .keyboardShortcut("n", modifiers: [])
                     .disabled(!review.canDecide)
                 Button(tr("Keep in clear (K)", "Garder en clair (G)")) { review.decide(neutralise: false) }
-                    .keyboardShortcut(french ? "g" : "k", modifiers: [])
                     .disabled(!review.canDecide)
                 Button(tr("Undo", "Annuler")) { review.undo() }
                     .keyboardShortcut("z")
                     .disabled(!review.canUndo)
             }
+            .background(DecisionKeys(review: review, enabled: enabled))
             Menu(tr("Neutralise the selected text as…", "Neutraliser le texte sélectionné comme…")) {
                 ForEach(Family.all) { family in
                     Button(family.name) { review.add(family.id) }
@@ -209,6 +209,46 @@ private struct ReviewRow: View {
         }
         .padding(.vertical, 2)
         .accessibilityElement(children: .combine)
+    }
+}
+
+/// The keys N and K (G in French) of the two decisions. As a shortcut of the button, N
+/// did nothing on a value kept in clear text (trial of 31/12/2026); the cause is probably
+/// the list, which can take a letter to look for a line. The keys are read before it.
+private struct DecisionKeys: NSViewRepresentable {
+    let review: ReviewModel
+    let enabled: Bool
+
+    func makeNSView(context: Context) -> KeysView { KeysView() }
+
+    func updateNSView(_ view: KeysView, context: Context) {
+        view.review = enabled ? review : nil
+    }
+
+    final class KeysView: NSView {
+        weak var review: ReviewModel?
+        private var monitor: Any?
+
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            if let monitor { NSEvent.removeMonitor(monitor) }
+            monitor = nil
+            guard window != nil else { return }
+            monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+                self?.takes(event) == true ? nil : event
+            }
+        }
+
+        private func takes(_ event: NSEvent) -> Bool {
+            guard let review, let window, event.window === window, window.attachedSheet == nil,
+                  event.modifierFlags.isDisjoint(with: [.command, .control, .option, .shift]),
+                  let key = event.charactersIgnoringModifiers?.lowercased(),
+                  key == "n" || key == (french ? "g" : "k")
+            else { return false }
+            // A key held down decides once, not for each line that follows.
+            if !event.isARepeat { review.decide(neutralise: key == "n") }
+            return true
+        }
     }
 }
 

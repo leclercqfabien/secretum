@@ -149,7 +149,7 @@ struct EngineError: Error {
     let message: String
     /// The person closed the request of macOS: nothing to explain.
     var cancelled = false
-    /// The version installed is older than this window.
+    /// The Secretum installed is not the one of this application, or does not answer it.
     var outdated = false
 }
 
@@ -162,12 +162,28 @@ private struct Answer<Content: Decodable>: Decodable {
 enum Engine {
     static let command = home + "/.local/bin/secretum"
 
-    /// Asks `secretum window ACTION`, away from the main thread.
+    /// Whether the Secretum installed is the one of this application. In doubt, false. It
+    /// blocks: never on the main thread.
+    static func isCurrent() -> Bool {
+        guard let engine = Bundle.main.path(forResource: "engine", ofType: "sh") else { return false }
+        return run("/bin/bash", [engine, "current"]).status == 0
+    }
+
+    /// Asks `secretum window ACTION`, away from the main thread. Another Secretum than the
+    /// one of this application is never asked: with its older detection, values would be
+    /// missed without a word (trial of 0.1.0b4, 31/12/2026). Checked each time, since
+    /// Secretum can be installed again from the Terminal while the window is open.
     static func ask<Content: Decodable & Sendable>(
         _ action: String, _ request: [String: Any] = [:], as type: Content.Type
     ) async throws -> Content {
         let input = try JSONSerialization.data(withJSONObject: request)
         return try await Task.detached {
+            guard isCurrent() else {
+                throw EngineError(
+                    message: tr("The Secretum installed on this Mac is not the one of this application. Update it before you work.",
+                                "Le Secretum installé sur ce Mac n'est pas celui de cette application. Mettez-le à jour avant de travailler."),
+                    outdated: true)
+            }
             let finished = run(command, ["window", action], input: input)
             guard let answer = try? JSONDecoder().decode(Answer<Content>.self, from: finished.output)
             else {

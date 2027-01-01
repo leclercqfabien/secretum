@@ -36,7 +36,11 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from secretum.codes import CATEGORIES
-from secretum.detect.foreign_addresses import STREET_METHOD, TOWN_BY_ADDRESS_METHOD
+from secretum.detect.foreign_addresses import (
+    STREET_BY_FORM_METHOD,
+    STREET_METHOD,
+    TOWN_BY_ADDRESS_METHOD,
+)
 from secretum.detect.foreign_formats import POSTCODE_METHOD, UNSURE_POSTCODE_METHOD
 from secretum.detect.french_places import UNSURE_TOWN_METHOD
 from secretum.detect.labels import RULE_METHODS, SHORT_LABEL_METHOD
@@ -100,6 +104,7 @@ _UNCERTAIN = (
     UNSURE_TOWN_METHOD,
     UNSURE_POSTCODE_METHOD,
     STREET_METHOD,
+    STREET_BY_FORM_METHOD,
     TOWN_BY_ADDRESS_METHOD,
     RULE_METHODS,
 )

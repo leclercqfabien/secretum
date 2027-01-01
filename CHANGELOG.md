@@ -27,14 +27,16 @@ Second version for beta testers, corrected after the trial of 0.1.0b3. Not a val
 
 ### Changed
 
-- Tables are neutralised and checked about twice as fast, with the same results; the target is now 5,000 rows of 200 columns in less than 10 minutes (TR-03).
+- Tables are neutralised and checked about twice as fast, with the same results; the target is now 5,000 rows of 200 columns in less than 10 minutes (TR-03); 68 seconds on the reference Mac.
 - Terms proposed by a local model (`propose`, Ollama) and the AnythingLLM agent skills are postponed to v1.1 (FR-12, FR-13, FR-44, FR-64, TR-09, SR-12).
 
 ### Fixed
 
-- Two complete dates joined without a space, "12/01/2027-15/01/2027", were left in clear text, also in 0.1.0b3 (FR-02, DEV-2026-010). A range of two months, "01/2027-12/2027", stays in clear text.
+- When `Secretum.app` is replaced by a newer one, the window opens on the update and gives no access to the studies before it is done. In 0.1.0b3, the new window worked with the old detection, without a word (TR-02, R-25, DEV-2026-011).
+- Complete dates joined to another date or to a number, "12/01/2027-15/01/2027", "12/01-15/01/2027", "202-01-001-12/01/2027", were left in clear text, also in 0.1.0b3 (FR-02, DEV-2026-010). A range of two months, "01/2027-12/2027", stays in clear text.
 - A listed hospital stays whole when the language model joins its town to the words that follow, "CHU de Rennes Montclair" (FR-83, anomaly #11).
 - The Finder window that shows the file produced is brought to the front, also after Touch ID (FR-87, FR-90; trial of 0.1.0b3).
+- In the review in the window, the key N neutralises again a value that was kept in clear text; only the button did (FR-87; trial of 0.1.0b4). A key held down decides once.
 - A review that would be refused because the lists, the settings or Secretum changed is marked as out of date on the home screen, with "Neutralise again" instead of "Resume"; the review screen says that no file is made before it is applied (FR-87, FR-49; trial of 0.1.0b3).
 - User guide: macOS asks once for an administrator of the Mac to open the unsigned beta (TR-02).
 

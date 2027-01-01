@@ -312,15 +312,30 @@ _DATE_MONTH_YEAR = re.compile(
     r"(?<![\d./-])(?P<m>0[1-9]|1[0-2])/(?P<y>(?:19|20)\d{2})(?![\d]|[./-]\d)"
 )
 
-_RANGE_END = (
-    r"(?:\d{1,2}([/.\-])\d{1,2}\%d\d{4}|\d{1,2}([/.])\d{1,2}\%d\d{2}"
-    r"|\d{4}([/\-])\d{2}\%d\d{2}|\d{2}/\d{4})"
+_JOINT = r"[ \u00a0\u202f]?[-/–—][ \u00a0\u202f]?"
+_JOINED_DATE = (  # a complete date, or a month and a year
+    r"(?:\d{1,2}/\d{1,2}/\d{4}|\d{1,2}\.\d{1,2}\.\d{4}|\d{1,2}-\d{1,2}-\d{4}"
+    r"|\d{1,2}/\d{1,2}/\d{2}(?!\d)|\d{1,2}\.\d{1,2}\.\d{2}(?!\d)"
+    r"|\d{4}-\d{2}-\d{2}|\d{4}/\d{2}/\d{2}|\d{2}/\d{4})(?!\d)"
 )
-_DATE_RANGE = re.compile(
-    rf"(?<![\d./-])(?P<from>{_RANGE_END % (2, 3, 4)})[-/](?P<to>{_RANGE_END % (6, 7, 8)})"
-    r"(?!\d|[./-]\d)"
+_JOINED_DATES = re.compile(rf"(?<![\d./]){_JOINED_DATE}(?:{_JOINT}{_JOINED_DATE})+")
+"""Numeric dates that follow with one joint: "12/01/2027-15/01/2027"."""
+_ONE_DATE = re.compile(_JOINED_DATE)
+_AFTER_NUMBER = re.compile(
+    r"(?<=-)(?:\d{1,2}/\d{1,2}/\d{4}|\d{1,2}\.\d{1,2}\.\d{4}|(?:19|20)\d{2}-\d{2}-\d{2})(?!\d)"
+    r"|(?<![\d./-])(?:\d{1,2}/\d{1,2}/\d{4}|\d{1,2}\.\d{1,2}\.\d{4}|(?:19|20)\d{2}-\d{2}-\d{2})"
+    r"(?=-\d)"
 )
-"""Two numeric dates joined without a space: "12/01/2027-15/01/2027"."""
+"""A complete date joined to another number: "202-01-001-12/01/2027"."""
+_FULL = r"\d{1,2}(?P<s>[/.])\d{1,2}(?P=s)(?:\d{4}|\d{2})(?!\d|[./]\d)"
+_SHORT_START = re.compile(
+    rf"(?<![\d./-])(?P<short>\d{{1,2}}[/.]\d{{1,2}}\.?{_JOINT}|\d{{1,2}}\.?[-–—])(?P<full>{_FULL})"
+)
+"""A range whose first date is shortened: "12/01-15/01/2027", "12-15/01/2027"."""
+_SHORT_END = re.compile(
+    rf"(?<![\d./-])(?P<full>{_FULL}){_JOINT}(?P<short>\d{{1,2}}[/.]\d{{1,2}})(?!\d|[./]\d)"
+)
+"""A range whose last date is shortened: "12/01/2027-15/01"."""
 _MONTH_YEAR = "pattern:date-month-year"
 
 
@@ -342,17 +357,29 @@ def _numeric_date(text: str) -> str | None:
     return _MONTH_YEAR if _DATE_MONTH_YEAR.fullmatch(text) else None
 
 
-def _date_ranges(text: str) -> list[Detection]:
-    """Both dates of a range written without a space, when one of them has a day.
+def _joined_dates(text: str) -> list[Detection]:
+    """Dates that touch another date or number, which hides them from the other rules.
 
-    A range of months ("01/2027-12/2027") stays in clear text (FR-02).
+    Months joined without a space ("01/2027-12/2027") stay in clear text (FR-02).
     """
     found: list[Detection] = []
-    for match in _DATE_RANGE.finditer(text):
-        first, last = _numeric_date(match["from"]), _numeric_date(match["to"])
-        if first and last and (first, last) != (_MONTH_YEAR, _MONTH_YEAR):
-            found.append(Detection(*match.span("from"), "DATE", first))
-            found.append(Detection(*match.span("to"), "DATE", last))
+    for chain in _JOINED_DATES.finditer(text):
+        dates = [
+            Detection(chain.start() + m.start(), chain.start() + m.end(), "DATE", method)
+            for m in _ONE_DATE.finditer(chain.group())
+            if (method := _numeric_date(m.group())) is not None
+        ]
+        if re.search(r"\s", chain.group()) or any(d.method != _MONTH_YEAR for d in dates):
+            found += dates
+    for match in _AFTER_NUMBER.finditer(text):
+        if (method := _numeric_date(match.group())) is not None:
+            found.append(Detection(match.start(), match.end(), "DATE", method))
+    for pattern in (_SHORT_START, _SHORT_END):
+        for match in pattern.finditer(text):
+            parts = [int(n) for n in re.findall(r"\d+", match["short"])]
+            possible = 1 <= min(parts) and max(parts) <= 31 and (len(parts) < 2 or min(parts) <= 12)
+            if possible and _numeric_date(match["full"]):
+                found.append(Detection(match.start(), match.end(), "DATE", "pattern:date-range"))
     return found
 
 
@@ -368,7 +395,7 @@ def detect_dates(text: str) -> list[Detection]:
         if _valid_day_month(match["d"], match["m"]):
             found.append(Detection(match.start(), match.end(), "DATE", "pattern:date-iso"))
     found += _detections(_DATE_MONTH_YEAR.finditer(text), "DATE", "date-month-year")
-    found += _date_ranges(text)
+    found += _joined_dates(text)
     unique: dict[tuple[int, int], Detection] = {}
     for detection in found:
         unique.setdefault((detection.start, detection.end), detection)
