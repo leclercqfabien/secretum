@@ -308,6 +308,8 @@ def _studies(_request: Request, needs: Needs) -> Request:
                 "document": r.name,
                 "undecided": r.undecided,
                 "to_export": r.to_export,
+                "outdated": r.copy is not None,
+                "copy": "" if r.copy is None else str(r.copy),
             }
             for r in pending_reviews(needs.layout)
         ],

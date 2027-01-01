@@ -15,6 +15,7 @@ column header of the cells below it. Two kinds of columns are recognised in v1.0
 
 import re
 import unicodedata
+from functools import lru_cache
 
 __all__ = ["is_initials_header", "is_name_header"]
 
@@ -49,6 +50,7 @@ def is_initials_header(header: str | None) -> bool:
     return header is not None and _INITIALS.search(header) is not None
 
 
+@lru_cache(maxsize=4096)  # the same header for every cell of a column (TR-03)
 def is_name_header(header: str | None) -> bool:
     """A column of person names, surnames or first names (FR-71)."""
     if header is None:

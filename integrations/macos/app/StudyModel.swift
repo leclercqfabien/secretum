@@ -7,6 +7,23 @@
 import AppKit
 import UniformTypeIdentifiers
 
+/// A Finder window with the file at *path* selected, in front of the others. After the request
+/// of macOS (Touch ID), Secretum may no longer be the active application: macOS then leaves
+/// the Finder behind. Secretum takes the front again, then gives it to the Finder.
+@MainActor
+func showInFinder(_ path: String) {
+    NSApp.activate()
+    Task { @MainActor in
+        try? await Task.sleep(nanoseconds: 300_000_000)
+        NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: path)])
+        guard let finder = NSRunningApplication.runningApplications(
+            withBundleIdentifier: "com.apple.finder").first
+        else { return }
+        NSApp.yieldActivation(to: finder)
+        _ = finder.activate(from: .current, options: [])
+    }
+}
+
 /// One family of the denylist, as in FR-84.
 struct Family: Identifiable, Hashable {
     let id: String
@@ -35,6 +52,13 @@ struct Family: Identifiable, Hashable {
     ]
 
     static func name(_ id: String) -> String { all.first { $0.id == id }?.name ?? others[id] ?? id }
+
+    /// The order of the families in the review: those of the lists, then the formats by name.
+    static func comesBefore(_ first: String, _ second: String) -> Bool {
+        let ranks = [first, second].map { id in all.firstIndex { $0.id == id } ?? all.count }
+        if ranks[0] != ranks[1] { return ranks[0] < ranks[1] }
+        return ranks[0] == all.count && name(first).localizedCompare(name(second)) == .orderedAscending
+    }
 }
 
 /// One line: a term with its other spellings.
@@ -210,7 +234,7 @@ final class StudyModel: ObservableObject {
         let answer = try await Engine.ask("restore", ["file": file.path, "run": run], as: RestoreAnswer.self)
         restored = answer
         screen = .restored
-        NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: answer.shown)])
+        showInFinder(answer.shown)
     }
 
     func check(with study: String) {
@@ -261,6 +285,15 @@ final class StudyModel: ObservableObject {
         screen = .review
     }
 
+    /// A review out of date: a new one starts, from the copy of its document.
+    func neutraliseAgain(_ waiting: WaitingReview) {
+        guard let copy = waiting.copy, !copy.isEmpty else { return }
+        clear()
+        toNeutralise = URL(fileURLWithPath: copy)
+        purpose = .neutralise
+        neutralise(in: waiting.study)
+    }
+
     func giveUp(_ waiting: WaitingReview) {
         work(tr("Waiting for your confirmation…", "En attente de votre confirmation…")) {
             _ = try await Engine.ask("discard", ["run": waiting.run], as: GivenUp.self)
@@ -300,7 +333,7 @@ final class StudyModel: ObservableObject {
         review.show(result)
         screen = .result
         if result.exported {
-            NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: result.shown)])
+            showInFinder(result.shown)
         }
     }
 

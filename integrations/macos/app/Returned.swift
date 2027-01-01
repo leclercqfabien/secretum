@@ -212,7 +212,7 @@ struct RestoredView: View {
     }
 
     private func show(_ path: String) {
-        NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: path)])
+        showInFinder(path)
     }
 }
 

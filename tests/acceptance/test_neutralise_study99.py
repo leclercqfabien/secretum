@@ -360,6 +360,7 @@ def test_default_decisions_pass_the_check_and_export(runs: Runs, name: str) -> N
 SYNOPSIS = "protocol-synopsis.docx"
 
 
+@pytest.mark.req("FR-74")
 @pytest.mark.req("FR-01")
 @pytest.mark.req("FR-07")
 @pytest.mark.parametrize("name", [SYNOPSIS, "ae-narrative.md"])
@@ -376,6 +377,7 @@ def test_values_to_keep_are_not_proposed_for_review(runs: Runs, name: str) -> No
     assert not proposed, f"values to keep proposed, as: {sorted(proposed)}"
 
 
+@pytest.mark.req("FR-74")
 @pytest.mark.req("FR-01")
 @pytest.mark.req("FR-07")
 def test_style_names_are_not_proposed_for_review(runs: Runs) -> None:

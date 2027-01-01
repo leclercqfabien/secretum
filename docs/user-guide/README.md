@@ -2,7 +2,7 @@
 
 This guide is versioned with the code. It describes the version of Secretum in the same commit.
 
-> **Status: 0.1 beta, not a validated version.** `new-study`, `neutralise`, `check`, `restore` and `purge` are available; `propose` is not available yet and exits with status 5.
+> **Status: 0.1 beta, not a validated version.** `new-study`, `neutralise`, `check`, `restore` and `purge` are available; `propose` is planned for v1.1 and exits with status 5.
 
 ## Notice of use
 
@@ -18,7 +18,7 @@ Secretum shows this notice at every launch, on the standard error, in French whe
 | --- | --- | --- |
 | [Command line](command-line.md) | Commands, options, exit statuses, JSON summary | Available |
 | [Folders and security checks](configuration.md) | The three folders, configuration, FileVault, permissions, iCloud Drive, network block | Available |
-| [Installation](installation.md) | `Secretum.app`, or `scripts/install.sh` in the Terminal, without administrator rights (TR-02), update and uninstall | Available |
+| [Installation](installation.md) | `Secretum.app`, or `scripts/install.sh` in the Terminal, without administrator rights (TR-02; during the beta, macOS asks once for an administrator to allow the application), update and uninstall | Available |
 | [Create a study](new-study.md) | Folder, first denylist, participant numbers; a study missing from the list | Available |
 | [Neutralise a document](neutralise.md) | In the window of `Secretum.app`: review, Touch ID, result, terms to add to the study | Available |
 | [Finder Quick Actions](quick-actions.md) | Right click on a file in the Finder, dialogs and Touch ID | Available |

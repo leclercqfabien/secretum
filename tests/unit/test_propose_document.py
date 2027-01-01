@@ -70,6 +70,30 @@ def test_each_family_is_found_with_its_spellings() -> None:
 
 
 @pytest.mark.req("FR-84")
+@pytest.mark.req("FR-89")
+@pytest.mark.parametrize(
+    ("first", "second", "pattern"),
+    [
+        ("01-003-0045", "01-004-0007", "01-NNN-NNNN"),
+        ("01-0034-005", "01-0041-007", "01-NNNN-NNN"),
+        ("0301-14-001", "0301-02-007", "0301-NN-NNN"),
+    ],
+)
+def test_a_participant_number_that_starts_with_a_zero(
+    first: str, second: str, pattern: str
+) -> None:
+    proposal = _propose(f"Participant {first} was seen.\nParticipant {second} was not.\n")
+    assert (proposal.participant_pattern, proposal.participant_example) == (pattern, first)
+
+
+@pytest.mark.req("FR-84")
+@pytest.mark.req("FR-89")
+def test_a_telephone_number_is_not_a_participant_number() -> None:
+    proposal = _propose("Reception 030-231-2573.\nPharmacy 030-231-2574.\n")
+    assert proposal.participant_pattern is None
+
+
+@pytest.mark.req("FR-84")
 def test_a_surname_alone_is_not_a_spelling() -> None:
     text = "Investigator: Dr Anne Tessier\nTessier decides.\nInvestigator: Dr Tessier\n"
     (line,) = [c for c in _propose(text).candidates if c.category == "INVESTIGATOR"]

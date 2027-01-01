@@ -312,6 +312,32 @@ _DATE_MONTH_YEAR = re.compile(
     r"(?<![\d./-])(?P<m>0[1-9]|1[0-2])/(?P<y>(?:19|20)\d{2})(?![\d]|[./-]\d)"
 )
 
+_JOINT = r"[ \u00a0\u202f]?[-/–—][ \u00a0\u202f]?"
+_JOINED_DATE = (  # a complete date, or a month and a year
+    r"(?:\d{1,2}/\d{1,2}/\d{4}|\d{1,2}\.\d{1,2}\.\d{4}|\d{1,2}-\d{1,2}-\d{4}"
+    r"|\d{1,2}/\d{1,2}/\d{2}(?!\d)|\d{1,2}\.\d{1,2}\.\d{2}(?!\d)"
+    r"|\d{4}-\d{2}-\d{2}|\d{4}/\d{2}/\d{2}|\d{2}/\d{4})(?!\d)"
+)
+_JOINED_DATES = re.compile(rf"(?<![\d./]){_JOINED_DATE}(?:{_JOINT}{_JOINED_DATE})+")
+"""Numeric dates that follow with one joint: "12/01/2027-15/01/2027"."""
+_ONE_DATE = re.compile(_JOINED_DATE)
+_AFTER_NUMBER = re.compile(
+    r"(?<=-)(?:\d{1,2}/\d{1,2}/\d{4}|\d{1,2}\.\d{1,2}\.\d{4}|(?:19|20)\d{2}-\d{2}-\d{2})(?!\d)"
+    r"|(?<![\d./-])(?:\d{1,2}/\d{1,2}/\d{4}|\d{1,2}\.\d{1,2}\.\d{4}|(?:19|20)\d{2}-\d{2}-\d{2})"
+    r"(?=-\d)"
+)
+"""A complete date joined to another number: "202-01-001-12/01/2027"."""
+_FULL = r"\d{1,2}(?P<s>[/.])\d{1,2}(?P=s)(?:\d{4}|\d{2})(?!\d|[./]\d)"
+_SHORT_START = re.compile(
+    rf"(?<![\d./-])(?P<short>\d{{1,2}}[/.]\d{{1,2}}\.?{_JOINT}|\d{{1,2}}\.?[-–—])(?P<full>{_FULL})"
+)
+"""A range whose first date is shortened: "12/01-15/01/2027", "12-15/01/2027"."""
+_SHORT_END = re.compile(
+    rf"(?<![\d./-])(?P<full>{_FULL}){_JOINT}(?P<short>\d{{1,2}}[/.]\d{{1,2}})(?!\d|[./]\d)"
+)
+"""A range whose last date is shortened: "12/01/2027-15/01"."""
+_MONTH_YEAR = "pattern:date-month-year"
+
 
 def _valid_day_month(day: str, month: str) -> bool:
     return 1 <= int(day) <= 31 and 1 <= int(month) <= 12
@@ -320,6 +346,41 @@ def _valid_day_month(day: str, month: str) -> bool:
 def _valid_either_order(first: str, second: str) -> bool:
     """Day/month (French) or month/day (American): the date is replaced either way."""
     return _valid_day_month(first, second) or _valid_day_month(second, first)
+
+
+def _numeric_date(text: str) -> str | None:
+    """The method that reads *text*, whole, as a numeric date; ``None`` if none does."""
+    if (match := _DATE_NUMERIC.fullmatch(text)) and _valid_either_order(match["d"], match["m"]):
+        return "pattern:date-numeric"
+    if (match := _DATE_ISO.fullmatch(text)) and _valid_day_month(match["d"], match["m"]):
+        return "pattern:date-iso"
+    return _MONTH_YEAR if _DATE_MONTH_YEAR.fullmatch(text) else None
+
+
+def _joined_dates(text: str) -> list[Detection]:
+    """Dates that touch another date or number, which hides them from the other rules.
+
+    Months joined without a space ("01/2027-12/2027") stay in clear text (FR-02).
+    """
+    found: list[Detection] = []
+    for chain in _JOINED_DATES.finditer(text):
+        dates = [
+            Detection(chain.start() + m.start(), chain.start() + m.end(), "DATE", method)
+            for m in _ONE_DATE.finditer(chain.group())
+            if (method := _numeric_date(m.group())) is not None
+        ]
+        if re.search(r"\s", chain.group()) or any(d.method != _MONTH_YEAR for d in dates):
+            found += dates
+    for match in _AFTER_NUMBER.finditer(text):
+        if (method := _numeric_date(match.group())) is not None:
+            found.append(Detection(match.start(), match.end(), "DATE", method))
+    for pattern in (_SHORT_START, _SHORT_END):
+        for match in pattern.finditer(text):
+            parts = [int(n) for n in re.findall(r"\d+", match["short"])]
+            possible = 1 <= min(parts) and max(parts) <= 31 and (len(parts) < 2 or min(parts) <= 12)
+            if possible and _numeric_date(match["full"]):
+                found.append(Detection(match.start(), match.end(), "DATE", "pattern:date-range"))
+    return found
 
 
 def detect_dates(text: str) -> list[Detection]:
@@ -334,6 +395,7 @@ def detect_dates(text: str) -> list[Detection]:
         if _valid_day_month(match["d"], match["m"]):
             found.append(Detection(match.start(), match.end(), "DATE", "pattern:date-iso"))
     found += _detections(_DATE_MONTH_YEAR.finditer(text), "DATE", "date-month-year")
+    found += _joined_dates(text)
     unique: dict[tuple[int, int], Detection] = {}
     for detection in found:
         unique.setdefault((detection.start, detection.end), detection)

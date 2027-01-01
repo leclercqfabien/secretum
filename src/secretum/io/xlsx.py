@@ -393,14 +393,21 @@ class ExcelPackage:
         units: list[Unit] = []
         root = part.root
         headers: dict[str, str] = {}
+        value_tag, formula_tag = f"{{{S}}}v", f"{{{S}}}f"
         for cell in root.iter(f"{{{S}}}c"):
             reference = cell.get("r", "")
-            column = re.sub(r"\d", "", reference)
-            row = re.sub(r"\D", "", reference)
+            column = reference.rstrip("0123456789")
+            row = reference[len(column) :]
+            if not column.isalpha():  # not a plain reference
+                column, row = re.sub(r"\d", "", reference), re.sub(r"\D", "", reference)
             header = headers.get(column) if row != "1" else None
             cell_type = cell.get("t", "n")
-            value = cell.find(f"{{{S}}}v")
-            formula = cell.find(f"{{{S}}}f")
+            value = formula = None
+            for child in cell:  # one pass: a table has millions of cells (TR-03)
+                if child.tag == value_tag and value is None:
+                    value = child
+                elif child.tag == formula_tag and formula is None:
+                    formula = child
             if row == "1":
                 headers[column] = _cell_text(cell, shared_texts)
             if cell_type == "inlineStr":

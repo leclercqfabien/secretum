@@ -13,7 +13,7 @@ import re
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 
-from secretum.detect.lists import Allowlist, Denylist, DenylistEntry
+from secretum.detect.lists import Allowlist, Denylist
 from secretum.detect.normalise import NormalisedText, normalise, normalise_term
 
 __all__ = [
@@ -23,7 +23,9 @@ __all__ = [
     "AllowlistResult",
     "Detection",
     "TermMatcher",
+    "allowlist_matcher",
     "apply_allowlist",
+    "denylist_matcher",
     "detect_denylist",
     "searched_everywhere",
 ]
@@ -94,14 +96,24 @@ class TermMatcher:
         return found
 
 
-def _denylist_matcher(entries: Sequence[DenylistEntry]) -> TermMatcher:
-    return TermMatcher((form, index) for index, entry in enumerate(entries) for form in entry.forms)
+def denylist_matcher(denylist: Denylist) -> TermMatcher:
+    """The matcher of every form of *denylist*, to build once for many texts."""
+    return TermMatcher(
+        (form, index) for index, entry in enumerate(denylist.entries) for form in entry.forms
+    )
 
 
-def detect_denylist(text: str, denylist: Denylist) -> list[Detection]:
+def allowlist_matcher(allowlist: Allowlist) -> TermMatcher:
+    """The matcher of every term of *allowlist*, to build once for many texts."""
+    return TermMatcher((term, 0) for term in allowlist.terms)
+
+
+def detect_denylist(
+    text: str, denylist: Denylist, matcher: TermMatcher | None = None
+) -> list[Detection]:
     """Every occurrence of every denylist form in *text* (FR-03, FR-06)."""
     entries = denylist.entries
-    matches = _denylist_matcher(entries).find(normalise(text))
+    matches = (matcher or denylist_matcher(denylist)).find(normalise(text))
     return [
         Detection(start, end, entries[key].category, DENYLIST_METHOD, entries[key].code)
         for start, end, key in matches
@@ -148,7 +160,10 @@ def _allowlist_cut(
 
 
 def apply_allowlist(
-    text: str, detections: Sequence[Detection], allowlist: Allowlist
+    text: str,
+    detections: Sequence[Detection],
+    allowlist: Allowlist,
+    matcher: TermMatcher | None = None,
 ) -> AllowlistResult:
     """Apply the allowlist after detection (FR-05).
 
@@ -160,7 +175,7 @@ def apply_allowlist(
     is kept whole. A denylist detection is always kept; if it lies inside an
     allowlisted term, it is also reported as a conflict.
     """
-    matcher = TermMatcher((term, 0) for term in allowlist.terms)
+    matcher = matcher or allowlist_matcher(allowlist)
     allowed = [(start, end) for start, end, _ in matcher.find(normalise(text))]
 
     def inside(detection: Detection) -> bool:

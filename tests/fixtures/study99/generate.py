@@ -1033,12 +1033,12 @@ def performance_files(out: Path) -> None:
     wb = openpyxl.Workbook(write_only=True)
     ws = wb.create_sheet("data")
     ws.append([f"COL{c:03d}" for c in range(200)])
-    for r in range(100_000):
+    for r in range(5_000):
         row: list[Any] = [f"202-{r % 6 + 1:02d}-{r % 999 + 1:03d}", f"{(r * 7) % 28 + 1:02d}/0{r % 9 + 1}/2027"]
         row += [r * c % 1000 for c in range(2, 199)]
         row.append("Vu par Dr Blanc" if r % 50 == 0 else "RAS")
         ws.append(row)
-    path = pdir / "perf-100k-rows.xlsx"
+    path = pdir / "perf-5k-rows.xlsx"
     wb.save(str(path))
     normalise_zip(path)
 

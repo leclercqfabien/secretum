@@ -20,6 +20,8 @@ _APOSTROPHES = {"\u2018", "\u2019", "\u02bc", "\u00b4", "`", "\u2032"}
 def fold(text: str) -> str:
     """Fold case, accents, dashes, apostrophes and spacing."""
     text = re.sub(r"[-\u00ad\u2010\u2011]\s*[\r\n]+\s*", "", text)  # hyphenation at line end
+    if text.isascii():  # no accent to fold: the same result, much faster
+        return re.sub(r"\s+", " ", text.replace("`", "'")).casefold()
     pieces: list[str] = []
     for char in unicodedata.normalize("NFKD", text):
         category = unicodedata.category(char)
@@ -53,19 +55,48 @@ def _occurs(term: str, text: str, allowed: Sequence[tuple[int, int]] = ()) -> bo
     return False
 
 
+def _runs(folded: str) -> list[str]:
+    """The runs of letters and digits of a folded text (what ``str.isalnum`` accepts)."""
+    return re.findall(r"[^\W_]+", folded)
+
+
+class _Terms:
+    """Terms by their first runs of letters and digits (TR-03).
+
+    An occurrence lies between characters that are neither letters nor digits, so the
+    runs of the term are whole runs of the text, in the same order. Only the terms whose
+    first runs are in a text need to be searched there. Nothing is decided here:
+    :func:`_occurs` still says whether the term is found.
+    """
+
+    _DEPTH = 3
+
+    def __init__(self, terms: Iterable[tuple[str, str]]) -> None:
+        self._always: list[tuple[str, str]] = []  # no letter and no digit
+        self._by_runs: dict[tuple[str, ...], list[tuple[str, str]]] = {}
+        for term, category in dict.fromkeys((fold(term).strip(), cat) for term, cat in terms):
+            key = tuple(_runs(term)[: self._DEPTH])
+            (self._by_runs.setdefault(key, []) if key else self._always).append((term, category))
+
+    def possible(self, folded: str) -> list[tuple[str, str]]:
+        """The terms to search in *folded*."""
+        runs = _runs(folded)
+        keys = {
+            tuple(runs[start : start + size])
+            for size in range(1, self._DEPTH + 1)
+            for start in range(len(runs) - size + 1)
+        }
+        return self._always + [
+            term for key in keys if key in self._by_runs for term in self._by_runs[key]
+        ]
+
+
 def find_terms(
     places: Iterable[tuple[str, str]], terms: Iterable[tuple[str, str]]
 ) -> set[tuple[str, str]]:
     """(place, category) of every term found; *places* are (place, text), *terms* are
     (term, category). Nothing returned holds a term or a text."""
-    folded_terms = [(fold(term).strip(), category) for term, category in terms]
-    found: set[tuple[str, str]] = set()
-    for place, text in places:
-        folded = fold(text)
-        for term, category in folded_terms:
-            if _occurs(term, folded):
-                found.add((place, category))
-    return found
+    return find_terms_outside(places, terms, ())
 
 
 def find_terms_outside(
@@ -75,12 +106,21 @@ def find_terms_outside(
 ) -> set[tuple[str, str]]:
     """Like :func:`find_terms`, but an occurrence wholly inside an allowlisted term does
     not count (FR-05). One that only overlaps an allowlisted term does."""
-    folded_terms = [(fold(term).strip(), category) for term, category in terms]
+    searched = _Terms(terms)
     listed = sorted({fold(term).strip() for term in allowlist} - {""}, key=len, reverse=True)
     pattern = re.compile(rf"(?<!\w)(?:{'|'.join(map(re.escape, listed))})(?!\w)")
+    seen: dict[str, frozenset[str]] = {}  # a table repeats the same texts
     found: set[tuple[str, str]] = set()
     for place, text in places:
-        folded = fold(text)
-        allowed = [match.span() for match in pattern.finditer(folded)] if listed else []
-        found |= {(place, cat) for term, cat in folded_terms if _occurs(term, folded, allowed)}
+        categories = seen.get(text)
+        if categories is None:
+            folded = fold(text)
+            possible = searched.possible(folded)
+            allowed = (
+                [match.span() for match in pattern.finditer(folded)] if listed and possible else []
+            )
+            categories = seen[text] = frozenset(
+                category for term, category in possible if _occurs(term, folded, allowed)
+            )
+        found |= {(place, category) for category in categories}
     return found

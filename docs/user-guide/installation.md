@@ -1,6 +1,6 @@
 # Installation
 
-Secretum installs for your user account only, without administrator rights (SRS TR-02). It needs a Mac with Apple silicon and macOS 15 or later.
+Secretum installs for your user account only, without administrator rights (SRS TR-02). During the beta, macOS asks once for an administrator of the Mac, to allow the application to open (step 3). It needs a Mac with Apple silicon and macOS 15 or later.
 
 There are two ways to install it, with the same result: the application `Secretum.app`, without the Terminal, or the script `scripts/install.sh`, for users of the Terminal.
 
@@ -12,7 +12,7 @@ In both cases, turn on FileVault first (System Settings > Privacy & Security > F
 
 1. Download `Secretum-<version>.zip` from the [releases page of the project](https://github.com/leclercqfabien/secretum/releases), and from nowhere else. If macOS did not open it, double-click it: you get the application **Secretum**.
 2. Double-click **Secretum**. macOS refuses to open it, because the beta is not signed with an Apple certificate. Click **Done**, not **Move to Bin**.
-3. Open **System Settings > Privacy & Security** and scroll down to **Security**. Next to the message about Secretum, click **Open Anyway**, then confirm with your Mac password or Touch ID. The button stays for about an hour after step 2.
+3. Open **System Settings > Privacy & Security** and scroll down to **Security**. Next to the message about Secretum, click **Open Anyway**. Click **Open Anyway** again in the window that opens, then confirm with Touch ID or the password of an administrator of the Mac. The button stays for about an hour after step 2.
 4. In the window of Secretum, choose the working folder, or keep the one proposed (`IA`, in your home folder), then click **Install**. Secretum downloads its components: allow a few minutes, and keep the lid of the Mac open, since sleep cuts the network. The window shows the step in progress and how much is downloaded; on a first installation, a bar fills. If a firewall such as LuLu or Little Snitch asks about `uv`, the tool that downloads the components, allow it: without an answer, the installation fails after about two minutes.
 5. Click **Open my studies**, then **New study…** ([Create a study](new-study.md)). When you have quit Secretum, drag the application into your **Applications** folder: you need it again for your studies and for updates.
 6. In the Finder, right click on a document, then **Quick Actions > Secretum – Neutralise** ([Quick Actions](quick-actions.md)).
@@ -21,9 +21,13 @@ On a Mac managed by your employer, **Open Anyway** may be missing or refused. Do
 
 To check the file downloaded, compare its SHA-256 with the one of the releases page: `shasum -a 256 ~/Downloads/Secretum-*.zip`.
 
+### The author and IRCAP
+
+On the home screen, **The author and IRCAP** opens the public page of Secretum in your browser. It opens only when you click, and nothing about your documents or studies is sent. Secretum itself does not connect to the Internet.
+
 ### Update or uninstall
 
-Download the new version and open it in the same way. In **My studies**, click **Update or uninstall…**, then **Update**: it keeps your folders if you leave the box ticked. **Uninstall…** removes the program and the Quick Actions; your documents, lists, runs and mapping tables are kept.
+Download the new version and quit Secretum. Drag the new application into **Applications**, choose **Replace**, then open it from there, in the same way as the first time. The window opens on the update: click **Update**. Replacing the application is not enough, because the part that reads your documents is installed apart; the window gives no access to your studies before the update is done. The Quick Actions **Apply review**, **Check** and **Restore** of the Finder do not make this check: until you update, they use the older version. Your folders are kept if you leave the box ticked. A review that was waiting must be started again. To see this screen again, click **Update or uninstall…** at the bottom of **My studies**. **Uninstall…** removes the program and the Quick Actions; your documents, lists, runs and mapping tables are kept.
 
 The application cannot be closed while it works. If the installation fails, the window gives the cause. If the folder is refused, click **Back** and choose another one, outside iCloud Drive.
 

@@ -204,6 +204,7 @@ def test_the_allowlist_applies_to_a_labelled_term() -> None:
         ("CHU de Rennes Adverse Events Reported", "CHU de Rennes", ["Adverse Events Reported"]),
         ("H\u00d4PITAL RENNES PATIENTS TRAIT\u00c9S PAR ASPIRINE", "H\u00d4PITAL RENNES", []),
         ("CHU de Rennes Montclair", "CHU de Rennes", ["Montclair"]),
+        ("Groupe hospitalier CHU de Rennes", "Groupe hospitalier CHU de Rennes", []),
     ],
 )
 def test_the_words_beside_a_listed_hospital_never_enter_its_code(
@@ -230,6 +231,65 @@ def test_the_hospital_is_replaced_even_if_the_words_beside_it_are_rejected() -> 
     )
     (found,) = detector.detect(text).detections
     assert found == Detection(0, 13, "SITE", "list:french-hospital")
+
+
+class _Model:
+    """A language model that finds the given values."""
+
+    model_version = ""
+
+    def __init__(self, *values: tuple[str, str]) -> None:
+        self.values = values
+
+    def for_language(self, language: str) -> "_Model":
+        return self
+
+    def detect(self, text: str) -> list[Detection]:
+        return [
+            Detection(text.index(v), text.index(v) + len(v), category, f"presidio:{category}")
+            for v, category in self.values
+        ]
+
+
+@pytest.mark.req("FR-82")
+@pytest.mark.req("FR-83")
+@pytest.mark.parametrize(
+    ("text", "model", "expected"),
+    [
+        (  # anomaly #11: the town of the hospital joined to the word that follows
+            "vu au CHU de Rennes Montclair.",
+            ("Rennes Montclair", "LOCATION"),
+            [("CHU de Rennes", "SITE", False), ("Montclair", "SITE", True)],
+        ),
+        (
+            "CHU Rennes Jean Dupont",
+            ("Jean Dupont", "PERSON"),
+            [("CHU Rennes", "SITE", False), ("Jean Dupont", "PERSON", True)],
+        ),
+        (
+            "Hôpital Pontchaillou Rennes Montclair",
+            ("Rennes Montclair", "LOCATION"),
+            [
+                ("Hôpital Pontchaillou", "SITE", False),
+                ("Rennes", "LOCATION", False),
+                ("Montclair", "SITE", True),
+            ],
+        ),
+        (  # after a comma, another item starts: a person is not cut
+            "CHU de Nantes, Lorient Martin",
+            ("Lorient Martin", "PERSON"),
+            [("CHU de Nantes", "SITE", False), ("Lorient Martin", "PERSON", True)],
+        ),
+    ],
+)
+def test_a_listed_hospital_and_town_stay_certain_whatever_the_model_joins(
+    text: str, model: tuple[str, str], expected: list[tuple[str, str, bool]]
+) -> None:
+    detector = Detector(Denylist(()), Allowlist(()), french_places=True, ner=_Model(model))
+    assert [
+        (text[d.start : d.end], d.category, not d.method.startswith("list:"))
+        for d in detector.detect(text).detections
+    ] == expected
 
 
 @pytest.mark.req("FR-83")

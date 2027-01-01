@@ -18,6 +18,7 @@ import re
 import unicodedata
 from collections.abc import Iterable
 from dataclasses import dataclass, replace
+from functools import lru_cache
 
 from secretum.detect.common_words import TITLE_WORDS, is_job, only_titles
 from secretum.detect.countries import names_a_country
@@ -334,6 +335,7 @@ class _Label:
     role: str
 
 
+@lru_cache(maxsize=4096)  # the same header for every cell of a column (TR-03)
 def _label(label: str | None) -> _Label | None:
     """What the values beside *label* are, or None.
 

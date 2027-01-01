@@ -41,7 +41,7 @@ In this build:
 - `secretum new-study` is human-only (FR-79). It asks for the name of the study, the format of its participant numbers and the first terms of its denylist, then creates its folder. See [Create a study](new-study.md).
 - `secretum restore --run RUN_ID FILE` is human-only (FR-23). It restores the original values of the run into a returned text, Markdown, CSV, Word or Excel file, writes the restored file to the `restored` folder of the confidential folder and a restore report to the run folder, and exits with status 1 if codes were altered, unknown or missing. See [Restore](restore.md).
 - `secretum check --run RUN_ID` checks the file of a run again, without changing anything and without Touch ID (agents may run it): the exported file in the outputs folder, or the transformed file left in the run folder after a failed check. The study's denylist terms and the values of the run's mapping table left in the readable text fail the check (status 1), by the same rule as before the export: an occurrence wholly inside an allowlisted term does not count, the terms you added in the review are searched for like denylist terms, and a value replaced only where it was detected (fewer than 4 letters or digits, or found after the review) is only counted for you to look at; new detections are listed for information only, because you reviewed the values of the run. It is refused for a run whose decisions were not applied, or that was purged (use `check --study` then). A passing `check --run` covers the denylist and the run's values only: look at the detections it lists (also in the `--json` summary) before sending the file. A value that is also a common word (a surname that is an ordinary word, for example) fails the check wherever it remains in the file, except wholly inside an allowlisted term; the finding names the part of the file, never the value, so open that part and decide whether the occurrence is the person or the ordinary word.
-- `propose` exits with status 5 in this build.
+- `propose` is planned for v1.1; it exits with status 5 until then.
 
 With Presidio, the new detection of the check may find words that the model takes for names or places. Reject them in the review file before the second step: a value rejected there does not fail the check. If the check still fails on a word that is not data, override it with a justification.
 
@@ -70,7 +70,7 @@ With `--dialog`, as the [Finder Quick Actions](quick-actions.md) run it, a human
 With `--json`, a command prints one line of JSON on the standard output, for the agent skills. The notice and the error messages stay on the standard error.
 
 ```json
-{"secretum_version": "0.1.0b3", "command": "check", "exit_status": 3, "status": "refused",
+{"secretum_version": "0.1.0b4", "command": "check", "exit_status": 3, "status": "refused",
  "description": "configuration or environment refused",
  "message": "FileVault is not enabled, or its state cannot be confirmed; Secretum refuses to run without disk encryption (SR-02)"}
 ```
