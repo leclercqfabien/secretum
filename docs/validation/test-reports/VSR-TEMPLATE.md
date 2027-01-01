@@ -13,7 +13,7 @@
 
 ## 1. Scope and statement
 
-This report covers Secretum <version> on Apple silicon, as specified in the SRS, with the requirements of release v1.0. The validation qualifies Secretum **on the fictitious test set, in the reference environment**. Each user organisation qualifies the tool in its own environment (FR-66).
+This report covers Secretum <version> on macOS 27 and Apple silicon, as specified in the SRS, with the requirements of release v1.0. The validation qualifies Secretum **on the fictitious test set, in the reference environment**. Each user organisation qualifies the tool in its own environment (FR-66).
 
 Requirements of v1.0 left out, with the decision: <list, or none>.
 

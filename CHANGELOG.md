@@ -12,6 +12,10 @@ Only a version with a signed tag and an approved validation summary report is a 
 
 - User guide pages "Review the lists when a source document changes" (FR-15) and "Known limitations" (FR-64).
 
+### Changed
+
+- Versions of macOS: v1.0 is to be qualified on macOS 27; macOS 26 was tested during the beta; macOS 15 is not supported (TR-01, SRS 0.11, decision of Fabien Leclercq, 01/01/2027). The installer does not refuse macOS 15 yet.
+
 ### Validation
 
 - Drafts of the installation and operation protocols, `IQ-001.md` and `OQ-001.md`, and model of the validation summary report.

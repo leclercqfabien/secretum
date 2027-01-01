@@ -105,7 +105,7 @@ Only the fictitious test set is used in the repository (TR-06, TR-10), with one 
 | Deliverable | File | Status on 01/01/2027 |
 | --- | --- | --- |
 | User requirements | Requirements specification v0.4 (French), outside the repository | Draft |
-| Software requirements specification | `SRS.md` | Draft v0.10 |
+| Software requirements specification | `SRS.md` | Draft v0.11 |
 | Validation master plan | `VMP.md` (this document) | Draft v0.12 |
 | Risk assessment | `risk-assessment.md` | Draft v0.16 |
 | Traceability matrix | `traceability.csv`, checked by `tests/unit/test_traceability.py` | In use |
@@ -189,7 +189,7 @@ Secretum v1.0 may be released when all criteria of 7.1 and 7.2 are met or each e
 
 ### 8.1 Installation qualification (IQ)
 
-On the reference workstation (TR-01), following `test-protocols/IQ-001.md`: macOS version and Apple silicon; FileVault enabled; installation without administrator rights (TR-02); hashes of the lock file and of the spaCy model verified (SR-09); `secretum --version`; data root mode 0700 (SR-02); Quick Actions present; automatic updates off. Repeated after each major macOS update and each Secretum release.
+On the reference workstation (TR-01), following `test-protocols/IQ-001.md`: macOS 27 and Apple silicon; FileVault enabled; installation without administrator rights (TR-02); hashes of the lock file and of the spaCy model verified (SR-09); `secretum --version`; data root mode 0700 (SR-02); Quick Actions present; automatic updates off. v1.0 is qualified on macOS 27 only; the trials of the beta on macOS 26 are not a qualification (TR-01). Repeated after each major macOS update and each Secretum release.
 
 ### 8.2 Operational qualification (OQ)
 
@@ -239,4 +239,4 @@ Summarised here; detailed in `change-control.md`.
 | 0.9 | 28 December 2026 | Section 3.3: one folder per study in the test set; section 8.3: 0.1 beta tried by beta testers before v1.0 |
 | 0.10 | 30 December 2026 | Section 7.1: criterion on a new study, in French and in English, added after the trial of an English protocol (SRS TR-17); proposed by the author, to be confirmed by the review of the pull request; the same day, known formats limited to those of FR-01 (DEV-2026-008); section 9: release of a beta (31 December 2026) |
 | 0.11 | 31 December 2026 | Section 7.1: the formats of FR-89 enter the criterion on a new study; section 9.2: the whole merge commit message is prepared, the `Reviewed:` line included (DEV-2026-009) |
-| 0.12 | 1 January 2027 | Section 7.2: the macOS run of the full suite is made on the reference workstation (decision of Fabien Leclercq, 31 December 2026, DEV-2026-004); section 5 statuses brought up to date |
+| 0.12 | 1 January 2027 | Section 7.2: the macOS run of the full suite is made on the reference workstation (decision of Fabien Leclercq, 31 December 2026, DEV-2026-004); section 5 statuses brought up to date; section 8.1: qualification on macOS 27 (TR-01, decision of Fabien Leclercq, 1 January 2027) |
