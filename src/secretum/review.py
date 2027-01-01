@@ -46,6 +46,7 @@ from secretum.detect.french_places import UNSURE_TOWN_METHOD
 from secretum.detect.labels import RULE_METHODS, SHORT_LABEL_METHOD
 from secretum.detect.matching import searched_everywhere
 from secretum.detect.normalise import normalise_term
+from secretum.detect.patterns import POSTCODE_COLUMN_METHOD, YEAR_COLUMN_METHOD
 from secretum.storage import InsideForbiddenFolder, atomic_write_bytes, write_new_bytes
 
 if TYPE_CHECKING:
@@ -114,6 +115,8 @@ _ONLY_WHERE_FOUND = (
     SHORT_LABEL_METHOD,
     POSTCODE_METHOD,
     UNSURE_POSTCODE_METHOD,
+    POSTCODE_COLUMN_METHOD,
+    YEAR_COLUMN_METHOD,
 )
 """Methods whose value is another word or number elsewhere in the document."""
 _TO_DECIDE_COLOUR = "FFF2AB"
@@ -169,8 +172,8 @@ class ReviewItem:
 
         A town whose name is also a common word is replaced only where it was found,
         that is where it has a capital letter: "Tours" and not "tours". So is a company
-        name of a single word (FR-83), and the postcode of another country: "2018" in
-        an address, not the year 2018 (FR-89).
+        name of a single word (FR-83), the postcode of another country: "2018" in an
+        address, not the year 2018 (FR-89), and the postcode or year of a column.
         """
         return searched_everywhere(self.value) and not any(
             method.startswith(_ONLY_WHERE_FOUND) for method in self.methods

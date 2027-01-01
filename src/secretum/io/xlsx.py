@@ -26,7 +26,7 @@ from dataclasses import dataclass, field
 
 from lxml import etree
 
-from secretum.detect.columns import is_initials_header, is_name_header
+from secretum.detect.columns import has_known_header
 from secretum.io.ooxml import (
     PR,
     Package,
@@ -415,7 +415,7 @@ class ExcelPackage:
                 if inline is not None:
                     units.extend(_rich_units(part, inline, "cells", header))
             elif cell_type == "s":
-                if is_initials_header(header) or is_name_header(header):
+                if has_known_header(header):
                     text = _cell_text(cell, shared_texts)
                     if text.strip():
                         units.append(

@@ -8,6 +8,10 @@ Only a version with a signed tag and an approved validation summary report is a 
 
 ## [Unreleased]
 
+### Fixed
+
+- In tables (CSV, Excel, Word), a postcode alone in a column "Code postal" or "Postcode", and a year alone in a column such as "Year of birth", stayed in clear text. The header of the column is now read, as for names and initials (FR-01, FR-02, FR-89).
+
 ## [0.1.0b4] - 2026-12-31
 
 Second version for beta testers, corrected after the trial of 0.1.0b3. Not a validated version: use fictitious documents only.

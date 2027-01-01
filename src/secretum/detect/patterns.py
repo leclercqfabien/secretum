@@ -15,6 +15,8 @@ from secretum.detect.matching import Detection
 __all__ = [
     "CLINICAL_ACRONYMS",
     "PATTERN_DETECTORS",
+    "POSTCODE_COLUMN_METHOD",
+    "YEAR_COLUMN_METHOD",
     "detect_addresses",
     "detect_dates",
     "detect_emails",
@@ -27,7 +29,9 @@ __all__ = [
     "detect_patterns",
     "detect_phones",
     "detect_possible_rpps",
+    "detect_postcode_cell",
     "detect_postcodes",
+    "detect_year_cell",
     "iban_is_valid",
     "luhn_is_valid",
     "nir_is_valid",
@@ -473,6 +477,34 @@ def detect_initials_cell(value: str) -> list[Detection]:
     if match is None:
         return []
     return [Detection(match.start("i"), match.end("i"), "INITIALS", "pattern:initials-column")]
+
+
+POSTCODE_COLUMN_METHOD = "pattern:column-postcode"
+YEAR_COLUMN_METHOD = "pattern:column-year"
+_POSTCODE_CELL = re.compile(r"\s*(?P<v>(?=[^\d]*\d[^\d]*\d)[A-Z\d](?:[ \u00a0\-]?[A-Z\d]){3,9})\s*")
+_YEAR_CELL = re.compile(r"\s*(?P<v>(?:19|20)\d\d)\s*")
+
+
+def detect_postcode_cell(value: str) -> list[Detection]:
+    """The whole value of a cell whose column holds postcodes, of any country (FR-01, FR-89).
+
+    Four to ten capitals and digits, with two digits at least: ``35200``, ``5004``,
+    ``NR9 9ZZ``, ``D-34117``. A cell with other words is left to the other detectors.
+    """
+    return [
+        Detection(m.start("v"), m.end("v"), "POSTCODE", POSTCODE_COLUMN_METHOD)
+        for m in [_POSTCODE_CELL.fullmatch(value)]
+        if m is not None
+    ]
+
+
+def detect_year_cell(value: str) -> list[Detection]:
+    """A year alone in a cell whose column holds dates or years (FR-02)."""
+    return [
+        Detection(m.start("v"), m.end("v"), "DATE", YEAR_COLUMN_METHOD)
+        for m in [_YEAR_CELL.fullmatch(value)]
+        if m is not None
+    ]
 
 
 NULL_MARKERS = frozenset(
