@@ -8,6 +8,17 @@ Only a version with a signed tag and an approved validation summary report is a 
 
 ## [Unreleased]
 
+### Added
+
+- User guide pages "Review the lists when a source document changes" (FR-15) and "Known limitations" (FR-64).
+
+### Validation
+
+- Drafts of the installation and operation protocols, `IQ-001.md` and `OQ-001.md`, and model of the validation summary report.
+- The full suite on macOS is run on the reference Mac on the release commit; the CI job on macOS becomes an addition (change control 0.10, VMP 0.12, risk assessment 0.16, R-37, DEV-2026-004).
+- Inspections of FR-15, FR-64, FR-66 and TR-04, and list of what remains before v1.0: `2026-12-31_v1.0-readiness.md`.
+- DEV-2026-003, 005, 006, 007, 009, 010 and 011 closed by Fabien Leclercq. DEV-2026-004 stays open until the run on the release candidate.
+
 ## [0.1.0b4] - 2026-12-31
 
 Second version for beta testers, corrected after the trial of 0.1.0b3. Not a validated version: use fictitious documents only.

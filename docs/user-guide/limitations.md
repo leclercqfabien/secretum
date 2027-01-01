@@ -15,7 +15,9 @@ Secretum helps you to find confidential content and personal data. It does not g
 | The sponsor, the service providers and the sites are found only beside a label ("Sponsor", "Site") or with a usual word ("Hospital") | Put them in the denylist |
 | Some names of persons: in capitals, a first name alone, a foreign name far from any sentence | Read the text; add the name in the review |
 | A name that is also a common word, or a country | Read the text; put it in the denylist |
-| Addresses that are not in the French form, telephone numbers in the national format of another country, foreign postcodes | Add them in the review |
+| In the addresses of other countries: a street without a number, a postcode with no country, label or street near it, a town that stands alone | Add them in the review |
+| A national telephone number of another country that does not start with a zero and has no label | Add it in the review |
+| A range of two months without a space ("01/2027-12/2027") | Add it in the review, above all in a patient document |
 | A year alone, and ages | Add them in the review if they matter |
 | A document in a language other than French or English | Names are less well found: read the whole result |
 | Pictures: logo, scanned page, signature, text inside a picture | Pictures are kept as they are and are not read. Look at each one, and take it out of the document if needed |
@@ -30,7 +32,7 @@ A common word, a medical eponym or a heading can be taken for a name. Keep it in
 
 - Word (`.docx`), Excel (`.xlsx`), CSV, text and Markdown files only. PDF files, `.doc`, `.xls`, `.pages` and `.numbers` files are refused.
 - A file that holds a part that cannot be processed (an embedded object, for example) is refused, not processed in part ([Supported files](formats.md)).
-- Very large tables take a long time: count several minutes from a few thousand rows of 200 columns. Split them if you can.
+- Very large tables take a long time: on the reference Mac, 5,000 rows of 200 columns take about one minute and 3.4 GB of memory. Split them if you can.
 
 ## Restore
 

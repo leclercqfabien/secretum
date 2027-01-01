@@ -3,7 +3,7 @@
 | Item | Value |
 | --- | --- |
 | Document | `docs/validation/change-control.md` |
-| Version | 0.9, draft for review |
+| Version | 0.10, draft for review |
 | Date | 31 December 2026 |
 | Status | Not approved. Part of the validation package (VMP section 9) |
 
@@ -68,7 +68,7 @@ The signed tag is created by Fabien Leclercq with his own key; the AI developmen
 
 1. Freeze: no other change is merged on the release branch.
 2. Update `CHANGELOG.md` (move the "Unreleased" lines to a dated section for the version, keep an empty "Unreleased" heading), update the version in `pyproject.toml`, and run `uv sync` so that the installed package metadata, which `secretum.__version__` reads, carries the new version (`tests/unit/test_version.py` checks both).
-3. Run the full automated suite on Linux and macOS, and the test set replay; store the dated report in `test-reports/`. The macOS run is the `macos` job of the CI workflow, started on demand (`workflow_dispatch`) on the release commit; it shall pass, and the report gives its run number. A CI run triggered by the tag (step 8) comes after the tag and does not replace it.
+3. Run the full automated suite on Linux and macOS, and the test set replay; store the dated report in `test-reports/`. The macOS run is made on the reference workstation, on the release commit, with the version of Python that `Secretum.app` installs (`test-protocols/OQ-001.md`, part A); every test passes, and the report gives the commit, the versions of macOS and Python, the result, and each test skipped with its reason. The tests skipped because they need a person are done by hand (OQ-001, parts B to H). The `macos` job of the CI workflow is started too, on demand (`workflow_dispatch`): if GitHub assigns a runner, it shall pass, and the report gives its run number; if none is assigned, the report says so and the release is not stopped (DEV-2026-004).
 4. Execute IQ and OQ on the reference workstation (major and minor releases).
 5. Build the package (`uv build`) and, on a Mac, `Secretum.app` from the release commit (`integrations/macos/app/build.sh`), and record the SHA-256 of each file in the test report.
 6. Write the validation summary report `test-reports/VSR-<version>.md`: results against VMP section 7, deviations, conclusion.
@@ -110,3 +110,4 @@ A beta (`bN`) is not a validated version (section 5). It is published for trials
 | 0.7 | 28 December 2026 | Section 5: beta versions (`bN`), roadmap kept in 1.x |
 | 0.8 | 29 December 2026 | Section 6: `Secretum.app` built, hashed and published with the release (TR-02); section 4 and section 6.1: release of a beta (31 December 2026) |
 | 0.9 | 31 December 2026 | Section 3, step 6: the `Reviewed:` line of the draft is filled in beforehand, and confirmed or corrected by the reviewer (decision of the system owner, 31 December 2026, DEV-2026-009) |
+| 0.10 | 1 January 2027 | Section 6, step 3: the macOS run of the full suite is made on the reference workstation, the CI job is an addition (decision of the system owner, 31 December 2026, DEV-2026-004) |
