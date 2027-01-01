@@ -107,7 +107,9 @@ jobs:
       - name: Open the window
         run: |
           app="${RUNNER_TEMP}/Secretum.app"
-          mkdir -p "${app}/Contents/MacOS"
+          mkdir -p "${app}/Contents/MacOS" "${app}/Contents/Resources/secretum"
+          cp integrations/macos/app/engine.sh "${app}/Contents/Resources/"
+          cp -R src "${app}/Contents/Resources/secretum/src"
           sed -e "s/@VERSION@/0/" -e "s/@BUILD@/0/" integrations/macos/app/Info.plist \
             >"${app}/Contents/Info.plist"
           swiftc -swift-version 5 -parse-as-library -target "$(uname -m)-apple-macos15.0" \

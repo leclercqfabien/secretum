@@ -36,6 +36,12 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from secretum.codes import CATEGORIES
+from secretum.detect.foreign_addresses import (
+    STREET_BY_FORM_METHOD,
+    STREET_METHOD,
+    TOWN_BY_ADDRESS_METHOD,
+)
+from secretum.detect.foreign_formats import POSTCODE_METHOD, UNSURE_POSTCODE_METHOD
 from secretum.detect.french_places import UNSURE_TOWN_METHOD
 from secretum.detect.labels import RULE_METHODS, SHORT_LABEL_METHOD
 from secretum.detect.matching import searched_everywhere
@@ -93,8 +99,23 @@ HOW_TO = (
 )
 CONTEXT_CHARS = 40
 MAX_TERM = 200
-_UNCERTAIN = ("presidio:", UNSURE_TOWN_METHOD, RULE_METHODS)
+_UNCERTAIN = (
+    "presidio:",
+    UNSURE_TOWN_METHOD,
+    UNSURE_POSTCODE_METHOD,
+    STREET_METHOD,
+    STREET_BY_FORM_METHOD,
+    TOWN_BY_ADDRESS_METHOD,
+    RULE_METHODS,
+)
 """Methods that do not suffice to replace a value without a decision."""
+_ONLY_WHERE_FOUND = (
+    UNSURE_TOWN_METHOD,
+    SHORT_LABEL_METHOD,
+    POSTCODE_METHOD,
+    UNSURE_POSTCODE_METHOD,
+)
+"""Methods whose value is another word or number elsewhere in the document."""
 _TO_DECIDE_COLOUR = "FFF2AB"
 _DECISIONS = {"": False, "accept": False, "reject": True}
 
@@ -148,10 +169,11 @@ class ReviewItem:
 
         A town whose name is also a common word is replaced only where it was found,
         that is where it has a capital letter: "Tours" and not "tours". So is a company
-        name of a single word (FR-83).
+        name of a single word (FR-83), and the postcode of another country: "2018" in
+        an address, not the year 2018 (FR-89).
         """
         return searched_everywhere(self.value) and not any(
-            method.startswith((UNSURE_TOWN_METHOD, SHORT_LABEL_METHOD)) for method in self.methods
+            method.startswith(_ONLY_WHERE_FOUND) for method in self.methods
         )
 
     @property

@@ -123,7 +123,7 @@ def test_a_review_can_be_left_and_opened_again(names: Path) -> None:
     assert answer["data"] == {"undecided": 1} and host.reasons == []
     status, answer, _ = ask(names, "studies")
     waiting = {"run": data["run"], "study": "STUDY-99", "document": "letter.md", "undecided": 1}
-    waiting["to_export"] = False
+    waiting |= {"to_export": False, "outdated": False, "copy": ""}
     assert answer["data"]["reviews"] == [waiting]
     status, answer, _ = ask(names, "review", {"run": data["run"]})
     again = answer["data"]
@@ -355,6 +355,28 @@ def test_an_export_that_failed_is_tried_again(names: Path, monkeypatch: pytest.M
     status, answer, _ = ask(names, "apply", request, host=host)
     assert status == ExitStatus.OK and answer["data"]["exported"]
     assert "export the neutralised document" in host.reasons[0] and len(outputs(names)) == 1
+
+
+@pytest.mark.req("FR-87")
+@pytest.mark.req("FR-49")
+def test_a_review_out_of_date_is_shown_and_can_start_again(names: Path) -> None:
+    data = start(names)
+    denylist = names / ROOT / "STUDY-99/denylist.txt"
+    before = denylist.read_bytes()
+    denylist.write_bytes(b"a line that cannot be read\n")
+    # The study cannot be read: the reason is given when the review is opened.
+    (waiting,) = ask(names, "studies")[1]["data"]["reviews"]
+    assert not waiting["outdated"]
+    denylist.write_bytes(before + b"Brivane ; VENDOR ; {VENDOR_0044}\n")
+    (waiting,) = ask(names, "studies")[1]["data"]["reviews"]
+    assert waiting["outdated"] and waiting["run"] == data["run"]
+    status, answer, _ = ask(
+        names, "neutralise", {"file": waiting["copy"], "study": waiting["study"]}
+    )
+    assert status == ExitStatus.OK, answer
+    assert answer["data"]["run"] != data["run"] and answer["data"]["document"] == "letter.md"
+    reviews = ask(names, "studies")[1]["data"]["reviews"]
+    assert [r["outdated"] for r in reviews] == [False, True]  # the old one can be deleted
 
 
 @pytest.mark.req("FR-87")

@@ -29,8 +29,11 @@ from secretum.detect.common_words import (
     only_titles,
 )
 from secretum.detect.countries import without_countries
+from secretum.detect.foreign_addresses import detect_foreign_addresses, without_known_values
+from secretum.detect.foreign_formats import detect_foreign_formats
 from secretum.detect.french_places import HOSPITAL_METHOD, TOWN_METHOD, detect_french_places
 from secretum.detect.labels import (
+    EXTENSION_METHOD,
     LABEL_METHOD,
     SHORT_LABEL_METHOD,
     DocumentText,
@@ -47,7 +50,9 @@ from secretum.detect.matching import (
     ADDED_METHOD,
     Detection,
     TermMatcher,
+    allowlist_matcher,
     apply_allowlist,
+    denylist_matcher,
     detect_denylist,
 )
 from secretum.detect.normalise import normalise, normalise_term
@@ -202,6 +207,24 @@ def resolve_overlaps(
     )
 
 
+def _words_beside(text: str, beside: Detection, found: Sequence[Detection]) -> list[Detection]:
+    """The words beside a hospital, without the listed towns, which are certain, and
+    without a person of two words or more that the model names ("CHU Rennes Jean Roe")."""
+    if beside.method != EXTENSION_METHOD:
+        return [beside]
+    towns = [d for d in found if d.method == TOWN_METHOD]
+    persons = {
+        (d.start, d.end)
+        for d in found
+        if d.category == "PERSON" and " " in text[d.start : d.end].strip()
+    }
+    return [
+        replace(piece, method=EXTENSION_METHOD)
+        for piece in _remainders(beside, towns, text)
+        if (piece.start, piece.end) not in persons
+    ]
+
+
 def named_places(
     text: str, found: Sequence[Detection], usual: frozenset[str] = frozenset()
 ) -> list[Detection]:
@@ -213,10 +236,34 @@ def named_places(
         held = [h for h in hospitals if place.start <= h[0] and h[1] <= place.end]
         if held:
             start, end = max(held, key=lambda h: h[1] - h[0])
-            places += beside_hospital(text, place, start, end, usual)
+            for beside in beside_hospital(text, place, start, end, usual):
+                places += _words_beside(text, beside, found)
         else:
             places.append(place)
     return places
+
+
+def beside_hospitals(text: str, found: Sequence[Detection]) -> list[Detection]:
+    """*found*, with the names of the model cut around the hospitals of the French list:
+    in "CHU de Rennes Montclair", the model may join "Rennes Montclair", which is longer
+    than the hospital. The hospital stays whole, and "Montclair" is proposed apart (FR-83).
+    The same goes for a listed town that follows a hospital.
+    """
+    hospitals = [d for d in found if d.method == HOSPITAL_METHOD]
+    hospitals += [  # "Hôpital Pontchaillou Rennes Montclair"
+        d
+        for d in found
+        if d.method == TOWN_METHOD
+        and any(h.end < d.start and not text[h.end : d.start].strip() for h in hospitals)
+    ]
+    kept: list[Detection] = []
+    for d in found:
+        near = [h for h in hospitals if d.start < h.end and h.start < d.end]
+        if near and d.method.startswith("presidio:"):
+            kept += [replace(r, method=d.method) for r in _remainders(d, near, text)]
+        else:
+            kept.append(d)
+    return kept
 
 
 class Detector:
@@ -246,6 +293,8 @@ class Detector:
         """
         self.denylist = denylist
         self.allowlist = replace(allowlist, terms=(*allowlist.terms, *ALWAYS_KEPT))
+        self._denied = denylist_matcher(denylist)
+        self.allowed = allowlist_matcher(self.allowlist)
         self.participant: re.Pattern[str] | None = (
             participant_regex(participant_pattern) if participant_pattern else None
         )
@@ -297,6 +346,8 @@ class Detector:
         return other
 
     def _ner(self, ner: "NerBackend", text: str) -> list[Detection]:
+        if not any(char.isalpha() for char in text):
+            return []  # a cell of figures holds no name: the tables have many (TR-03)
         cached = self._ner_cache.get(text)
         if cached is None:
             found = [d for d in ner.detect(text) if not is_common_word(text, d.start, d.end)]
@@ -382,20 +433,23 @@ class Detector:
         Without *names*, the language model does not read the text: it is a name
         that Word gives to a built-in style (FR-74). Everything else still applies.
         """
-        found = detect_denylist(text, self.denylist)
+        found = detect_denylist(text, self.denylist, self._denied)
         found += detect_patterns(text, self.participant)
+        formats = detect_foreign_formats(text)
+        found += formats
         if names and self.french_places:
             found += detect_french_places(text)
         if names and self.ner is not None:
             read = [self._without_heading(text, d) for d in self._ner(self.ner, text)]
-            found += [d for d in read if d is not None]
+            found = beside_hospitals(text, [*found, *(d for d in read if d is not None)])
         if names:
             found += named_places(text, found, self._usual)
             found += self._detect_labelled(text)
+        found += without_known_values(detect_foreign_addresses(text, formats), found)
         # A value accepted in the review file is replaced at every occurrence, not
         # only where it was detected; the allowlist still applies (FR-05, FR-40).
         found += self._detect_accepted(text)
-        allowed = apply_allowlist(text, self.reviewed(text, found), self.allowlist)
+        allowed = apply_allowlist(text, self.reviewed(text, found), self.allowlist, self.allowed)
         # Terms added in the review file are replaced like denylist terms: the
         # allowlist does not apply to them (FR-05, FR-40).
         candidates, aside = yield_to_denylist(text, [*allowed.kept, *self._detect_added(text)])

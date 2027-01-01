@@ -67,6 +67,10 @@ struct Footer<Buttons: View>: View {
     }
 }
 
+private let aboutAuthor = URL(
+    string: french ? "https://leclercqfabien.github.io/secretum/#auteur"
+                   : "https://leclercqfabien.github.io/secretum/en/#author")!
+
 struct HomeView: View {
     @ObservedObject var model: StudyModel
     @State private var targeted = false
@@ -111,7 +115,11 @@ struct HomeView: View {
                     } else {
                         Button(tr("Delete…", "Supprimer…")) { model.giveUp(review) }
                             .help(tr("Deletes the review, not the document", "Supprime la relecture, pas le document"))
-                        Button(tr("Resume", "Reprendre")) { model.resume(review) }
+                        if review.outdated == true {
+                            Button(tr("Neutralise again", "Neutraliser de nouveau")) { model.neutraliseAgain(review) }
+                        } else {
+                            Button(tr("Resume", "Reprendre")) { model.resume(review) }
+                        }
                     }
                 }
             }
@@ -125,6 +133,10 @@ struct HomeView: View {
     private func details(_ review: WaitingReview) -> String {
         if review.to_export {
             return review.study + ", " + tr("checked, not exported yet", "contrôlé, pas encore exporté")
+        }
+        if review.outdated == true {
+            return review.study + ", " + tr("out of date: the lists, the settings or Secretum changed",
+                                            "périmée : les listes, les réglages ou Secretum ont changé")
         }
         let left = review.undecided == 0
             ? tr("ready to apply", "prête à appliquer")
@@ -175,6 +187,10 @@ struct HomeView: View {
             }
             .padding(24)
             Footer(note: tr("Nothing leaves your Mac.", "Rien ne quitte votre Mac.")) {
+                // The browser opens a fixed page, only on a click; nothing is added to its address (FR-92).
+                Link(tr("The author and IRCAP", "L'auteur et l'IRCAP"), destination: aboutAuthor)
+                    .help(tr("Opens the page of Secretum in your browser: the author, Fabien Leclercq, and the Institut de la Recherche Clinique Appliquée",
+                             "Ouvre la page de Secretum dans votre navigateur : l'auteur, Fabien Leclercq, et l'Institut de la Recherche Clinique Appliquée"))
                 Button(tr("Update or uninstall…", "Mettre à jour ou désinstaller…")) { model.installs = true }
             }
         }

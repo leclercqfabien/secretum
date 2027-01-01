@@ -7,6 +7,8 @@
 #   engine.sh install                  keep the folders already recorded, or use the defaults
 #   engine.sh install WORKING_FOLDER   record the three folders inside WORKING_FOLDER
 #   engine.sh uninstall                remove the program and its Quick Actions
+#   engine.sh current                  succeed only if the Secretum installed is the one of
+#                                      this application, compared file by file
 #
 # It only prepares the environment of scripts/install.sh, which does the work: the uv
 # of the application is used, never one of the user, and Python and the uv cache stay
@@ -52,8 +54,17 @@ case "${1:-}" in
     uninstall)
         /bin/bash "${INSTALLER}" --uninstall
         ;;
+    current)
+        # In doubt, fail: the window then asks for the update. The version number is not
+        # enough: two builds can share it.
+        [ "$(readlink "${HOME}/.local/bin/secretum")" = "${PREFIX}/venv/bin/secretum" ] || exit 1
+        [ -f "${RESOURCES}/secretum/src/secretum/cli.py" ] || exit 1
+        # Same comparison as install.sh. More than one Python folder: refused by diff.
+        diff -rq -x __pycache__ -x .DS_Store "${RESOURCES}/secretum/src/secretum" \
+            "${PREFIX}"/venv/lib/python*/site-packages/secretum >/dev/null 2>&1 || exit 1
+        ;;
     *)
-        echo "usage: engine.sh install [WORKING_FOLDER] | uninstall" >&2
+        echo "usage: engine.sh install [WORKING_FOLDER] | uninstall | current" >&2
         exit 2
         ;;
 esac

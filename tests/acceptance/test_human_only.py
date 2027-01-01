@@ -72,7 +72,7 @@ def _snapshot(host: Host) -> dict[str, bytes]:
 
 
 PROPOSE_NOT_AVAILABLE = pytest.mark.xfail(
-    strict=True, reason="issue #40: the propose command is not available (status 5)"
+    strict=True, reason="v1.1 (issue #40): the propose command is not available yet (status 5)"
 )
 
 

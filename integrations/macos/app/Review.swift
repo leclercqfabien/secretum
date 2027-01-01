@@ -55,6 +55,7 @@ struct ChooseStudyView: View {
 struct ReviewView: View {
     @ObservedObject var model: StudyModel
     @ObservedObject var review: ReviewModel
+    @Environment(\.isEnabled) private var enabled
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -66,7 +67,8 @@ struct ReviewView: View {
                 decisions
                     .frame(minWidth: 320, idealWidth: 380, maxWidth: 520, maxHeight: .infinity)
             }
-            Footer(note: tr("What is certain is already neutralised.", "Ce qui est certain est déjà neutralisé.")) {
+            Footer(note: tr("No file is made before Apply with Touch ID.",
+                                     "Aucun fichier n'est produit avant « Appliquer avec Touch ID ».")) {
                 Button(tr("Finish later", "Terminer plus tard")) { model.leaveReview() }
                 Button(tr("Apply with Touch ID", "Appliquer avec Touch ID")) { model.applyReview() }
                     .buttonStyle(.borderedProminent)
@@ -115,15 +117,14 @@ struct ReviewView: View {
                 value: Double(review.toDecide - review.undecided), total: Double(max(review.toDecide, 1)))
             HStack {
                 Button(tr("Neutralise (N)", "Neutraliser (N)")) { review.decide(neutralise: true) }
-                    .keyboardShortcut("n", modifiers: [])
                     .disabled(!review.canDecide)
                 Button(tr("Keep in clear (K)", "Garder en clair (G)")) { review.decide(neutralise: false) }
-                    .keyboardShortcut(french ? "g" : "k", modifiers: [])
                     .disabled(!review.canDecide)
                 Button(tr("Undo", "Annuler")) { review.undo() }
                     .keyboardShortcut("z")
                     .disabled(!review.canUndo)
             }
+            .background(DecisionKeys(review: review, enabled: enabled))
             Menu(tr("Neutralise the selected text as…", "Neutraliser le texte sélectionné comme…")) {
                 ForEach(Family.all) { family in
                     Button(family.name) { review.add(family.id) }
@@ -140,10 +141,10 @@ struct ReviewView: View {
                     "Un terme manque ? Sélectionnez-le dans le texte, puis utilisez ce menu."))
                 .font(.callout).foregroundStyle(.secondary)
             List(selection: $review.selection) {
-                section(tr("To decide", "À décider"), review.listed.filter(\.toDecide))
+                families(tr("To decide", "À décider"), review.listed.filter(\.toDecide))
                 section(tr("Added", "Ajoutés"), review.lines.filter(\.isAdded))
-                section(tr("Certain", "Certains"),
-                        review.listed.filter { !$0.toDecide && !$0.isAdded && !$0.locked })
+                families(tr("Certain", "Certains"),
+                         review.listed.filter { !$0.toDecide && !$0.isAdded && !$0.locked })
                 section(tr("Denylist, always neutralised", "Liste noire, toujours neutralisés"),
                         review.lines.filter(\.locked))
             }
@@ -155,10 +156,24 @@ struct ReviewView: View {
 
     private var progress: String {
         guard review.undecided > 0 else {
-            return tr("Every decision is taken", "Toutes les décisions sont prises")
+            return tr("Every decision is taken: apply to make the file",
+                      "Toutes les décisions sont prises : appliquez pour produire le fichier")
         }
         return tr("\(review.undecided) decision(s) left out of \(review.toDecide)",
                   "\(review.undecided) décision(s) à prendre sur \(review.toDecide)")
+    }
+
+    /// One section for each family, so that a value that does not belong there stands out.
+    private func families(_ title: String, _ lines: [ReviewLine]) -> some View {
+        let names = lines.reduce(into: [String]()) { if $0.last != $1.category { $0.append($1.category) } }
+        return ForEach(names, id: \.self) { family in
+            let members = lines.filter { $0.category == family }
+            Section {
+                ForEach(members) { ReviewRow(line: $0, showsFamily: false).tag($0.id) }
+            } header: {
+                Text(title + tr(": ", " : ") + Family.name(family) + " (\(members.count))")
+            }
+        }
     }
 
     @ViewBuilder
@@ -173,12 +188,13 @@ struct ReviewView: View {
 
 private struct ReviewRow: View {
     let line: ReviewLine
+    var showsFamily = true
 
     var body: some View {
         HStack(alignment: .firstTextBaseline) {
             VStack(alignment: .leading, spacing: 1) {
                 Text(line.value).lineLimit(2)
-                Text(Family.name(line.category) + ", " + tr("\(line.occurrences) time(s)", "\(line.occurrences) fois"))
+                Text((showsFamily ? Family.name(line.category) + ", " : "") + tr("\(line.occurrences) time(s)", "\(line.occurrences) fois"))
                     .font(.callout).foregroundStyle(.secondary)
             }
             Spacer()
@@ -193,6 +209,46 @@ private struct ReviewRow: View {
         }
         .padding(.vertical, 2)
         .accessibilityElement(children: .combine)
+    }
+}
+
+/// The keys N and K (G in French) of the two decisions. As a shortcut of the button, N
+/// did nothing on a value kept in clear text (trial of 31/12/2026); the cause is probably
+/// the list, which can take a letter to look for a line. The keys are read before it.
+private struct DecisionKeys: NSViewRepresentable {
+    let review: ReviewModel
+    let enabled: Bool
+
+    func makeNSView(context: Context) -> KeysView { KeysView() }
+
+    func updateNSView(_ view: KeysView, context: Context) {
+        view.review = enabled ? review : nil
+    }
+
+    final class KeysView: NSView {
+        weak var review: ReviewModel?
+        private var monitor: Any?
+
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            if let monitor { NSEvent.removeMonitor(monitor) }
+            monitor = nil
+            guard window != nil else { return }
+            monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+                self?.takes(event) == true ? nil : event
+            }
+        }
+
+        private func takes(_ event: NSEvent) -> Bool {
+            guard let review, let window, event.window === window, window.attachedSheet == nil,
+                  event.modifierFlags.isDisjoint(with: [.command, .control, .option, .shift]),
+                  let key = event.charactersIgnoringModifiers?.lowercased(),
+                  key == "n" || key == (french ? "g" : "k")
+            else { return false }
+            // A key held down decides once, not for each line that follows.
+            if !event.isARepeat { review.decide(neutralise: key == "n") }
+            return true
+        }
     }
 }
 
@@ -426,7 +482,7 @@ struct ReviewResultView: View {
         if let result = review.result {
             Button(result.exported ? tr("Show in the Finder", "Afficher dans le Finder")
                                    : tr("Show the report", "Afficher le rapport")) {
-                NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: result.shown)])
+                showInFinder(result.shown)
             }
             if result.exported && !review.listsCompleted && review.completesLists {
                 Button(tr("Done without adding", "Terminer sans ajouter")) { model.cancel() }

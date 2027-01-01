@@ -257,12 +257,14 @@ def _run_value_hits(
     where it was detected is counted (second result) without failing.
     """
     blocking = [(v.value, v.category) for v in values if v.everywhere]
-    counted = [(v.value, v.category) for v in values if not v.everywhere]
+    counted = [v.value for v in values if not v.everywhere]
     hits = {
         Finding("run value", category, where, "run value")
         for where, category in find_terms_outside(places, blocking, allowlist.terms)
     }
-    left = sum(bool(find_terms_outside(places, [value], allowlist.terms)) for value in counted)
+    # The number of each value stands for its category, to count the values in one pass.
+    numbered = [(value, str(number)) for number, value in enumerate(counted)]
+    left = len({number for _, number in find_terms_outside(places, numbered, allowlist.terms)})
     return sorted(hits, key=lambda f: (f.where, f.category)), left
 
 

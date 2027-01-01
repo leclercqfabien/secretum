@@ -121,7 +121,9 @@ def _detections(unit: TextUnit, cache: _Cache) -> tuple[Detection, ...]:
     # Column detections follow the same rules as the others: the allowlist applies
     # (FR-05), and a denylist term with only courtesy titles around it keeps its
     # denylist code (FR-70).
-    found = list(apply_allowlist(unit.text, found, cache.detector.allowlist).kept)
+    found = list(
+        apply_allowlist(unit.text, found, cache.detector.allowlist, cache.detector.allowed).kept
+    )
     found = cache.detector.reviewed(unit.text, found)  # rejected in the review file (FR-40)
     terms = [d for d in detections if d.from_denylist]
     found = [d for d in found if not yields_to_term(unit.text, d.start, d.end, terms)]

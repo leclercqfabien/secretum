@@ -21,6 +21,8 @@ The list is on the right:
 | Certain | Dates, telephone numbers, French towns and hospitals… already neutralised | Read them; keep one in clear if it is a mistake |
 | Denylist, always neutralised | The terms of the lists of the study | Nothing: they cannot be kept in clear |
 
+The values to decide and the certain values are grouped by family: sponsor, sites, persons, towns, dates… A value that does not belong to its family is often a false positive. Decide value by value: a real name can stand among the false positives.
+
 - **Neutralise** (key N) and **Keep in clear** (key K; G on a Mac in French) apply to the lines selected. Cmd-click selects several lines. Secretum then goes to the next decision; **Undo** (Cmd-Z) takes back the last one.
 - Click a value in the text to select its line. Click a line to go to its first place. A value that stands only inside a longer one ("Valcourt" in "Laurent Valcourt") is shown there when you select its line; it matters if you keep the longer one in clear.
 - **A term is missing?** Select it in the text, then choose its family in **Neutralise the selected text as…**. It is neutralised everywhere in the document, whatever the capital letters and accents.
@@ -35,13 +37,13 @@ Secretum can miss a name. Read the text, not only the list.
 
 **Finish later** keeps your decisions. The review waits on the home screen, under **Reviews to finish**: click **Resume**. Decisions are kept in `review.xlsx`, in the folder of the run, so you can also finish in Numbers or Excel.
 
-- If the lists or settings of the study changed since, or if Secretum was updated, the review cannot be resumed: neutralise the document again.
+- If the lists or settings of the study changed since, or if Secretum was updated, the review cannot be resumed: it is marked **out of date**. Click **Neutralise again**: a new review starts from the copy of the document, without the decisions already taken. Then delete the old one.
 - A document marked **checked, not exported yet** passed the check, but the outputs folder could not be written: click **Export…**.
 - **Delete…** deletes a review that you do not want to finish, with its copy of the document, after Touch ID. Your document is not touched.
 
 ## Apply
 
-**Apply with Touch ID** is available once every decision is taken. The request of macOS gives the run, the study, and how many values are replaced and kept in clear. Secretum neutralises the document, checks the result, and exports it to the outputs folder.
+**No file is made before you click Apply with Touch ID**, even for the values that are certain. The button is available once every decision is taken. The request of macOS gives the run, the study, and how many values are replaced and kept in clear. Secretum neutralises the document, checks the result, and exports it to the outputs folder.
 
 - **The document is ready**: the Finder opens with the file selected; **Show in the Finder** opens it again. Go back to the window of Secretum to complete the study. Keep the run ID (`2026-12-30_R0001`) in the name of the file: Restore needs it. If Secretum says that places beside codes deserve a look, read the [run report](report-and-log.md) before you send the file.
 - **The check stopped the export**: a term to neutralise is still in the file. Nothing was exported. Neutralise the document again and add what is missing.

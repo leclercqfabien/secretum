@@ -39,12 +39,12 @@
 
 ## Merge commit message
 
-<!-- Draft for the human reviewer. The author fills in the class and the independent review link, and leaves "Reviewed:" empty; withdraw the draft while a review has an open blocking finding. The reviewer checks it and pastes it into the merge dialog; to refuse, do not merge and comment "Human review: changes requested" instead. -->
+<!-- Draft for the human reviewer. The author fills in every line, "Reviewed:" included (change-control.md, section 3, step 6); withdraw the draft while a review has an open blocking finding. The reviewer checks it, corrects "Reviewed:" if it does not say what was actually read, and pastes it into the merge dialog; to refuse, do not merge and comment "Human review: changes requested" instead. -->
 
 ```
 Human review: approved
 Change class: <major | minor | editorial>
 Independent review: <link>
-Reviewed: 
+Reviewed: <what the reviewer is expected to have read, for example: complete diff + independent session review>
 Remarks: none
 ```

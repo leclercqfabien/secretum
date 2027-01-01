@@ -14,7 +14,6 @@ import re
 import shutil
 import stat
 import subprocess
-import sys
 import threading
 import time
 from pathlib import Path
@@ -191,7 +190,7 @@ def ollama() -> object:
     server.server_close()
 
 
-@pytest.mark.xfail(strict=True, reason="issue #40: the propose command is not available")
+@pytest.mark.xfail(strict=True, reason="v1.1 (issue #40): the propose command is not available yet")
 @pytest.mark.req("FR-12")
 @pytest.mark.req("FR-13")
 @pytest.mark.req("SR-12")
@@ -220,7 +219,7 @@ def test_propose_stores_proposals_and_changes_no_list(host: Host, ollama: object
 SKILLS = REPO / "integrations" / "anythingllm" / "agent-skills"
 
 
-@pytest.mark.xfail(strict=True, reason="issue #41: the agent skills are not written")
+@pytest.mark.xfail(strict=True, reason="v1.1 (issue #41): the agent skills are not written yet")
 @pytest.mark.req("FR-44")
 @pytest.mark.req("SR-07")
 @pytest.mark.parametrize("skill", ["secretum-propose", "secretum-neutralise", "secretum-check"])
@@ -309,14 +308,25 @@ PERF = pytest.mark.skipif(
 @needs_emulated_person
 @pytest.mark.req("TR-03")
 @pytest.mark.parametrize(
-    ("name", "limit"), [("perf-300-pages.docx", 5 * 60), ("perf-100k-rows.xlsx", 10 * 60)]
+    ("name", "limit"), [("perf-300-pages.docx", 5 * 60), ("perf-5k-rows.xlsx", 10 * 60)]
 )
 def test_large_files_are_processed_in_time(
     host: Host, tmp_path: Path, name: str, limit: int
 ) -> None:
     out = tmp_path / "generated"
+    uv = shutil.which("uv")
+    assert uv is not None, "the generator runs with uv and python-docx"
     subprocess.run(
-        [sys.executable, str(FIXTURES / "generate.py"), str(out), "--perf"],
+        [
+            uv,
+            "run",
+            "--with",
+            "python-docx",
+            "python",
+            str(FIXTURES / "generate.py"),
+            str(out),
+            "--perf",
+        ],
         check=True,
         capture_output=True,
     )

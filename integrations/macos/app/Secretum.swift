@@ -54,6 +54,8 @@ final class Installer: ObservableObject {
     @Published private(set) var configured = false
     @Published private(set) var present = false
     @Published private(set) var fileVaultOff = false
+    /// Whether the Secretum installed is the one of this application; nil until it is known.
+    @Published private(set) var current: Bool?
     /// Where the installation is: the step given by the script, and what it has downloaded.
     @Published private(set) var progress = ""
     /// How much of a first installation is done, from 0 to 1. Unknown (nil) for an update,
@@ -77,7 +79,11 @@ final class Installer: ObservableObject {
         Task.detached {
             let status = String(
                 decoding: run("/usr/bin/fdesetup", ["status"]).output, as: UTF8.self)
-            await MainActor.run { self.fileVaultOff = status.contains("FileVault is Off") }
+            let current = Engine.isCurrent()
+            await MainActor.run {
+                self.fileVaultOff = status.contains("FileVault is Off")
+                self.current = current
+            }
         }
     }
 
@@ -213,6 +219,11 @@ struct InstallerView: View {
                                 : tr("Install Secretum", "Installer Secretum"))
         Text(tr("Secretum is installed for your account only. It downloads its components once, now, and never connects to the Internet afterwards.",
                 "Secretum s'installe pour votre compte seulement. Il télécharge ses composants une seule fois, maintenant, et ne se connecte plus jamais à Internet ensuite."))
+        if installer.present && installer.current == false {
+            Label(tr("The Secretum installed on this Mac is not the one of this application. Update it before you work. If you have a more recent application, open that one instead.",
+                     "Le Secretum installé sur ce Mac n'est pas celui de cette application. Mettez-le à jour avant de travailler. Si vous avez une application plus récente, ouvrez plutôt celle-là."),
+                  systemImage: "exclamationmark.triangle")
+        }
         if installer.configured {
             Toggle(tr("Keep the folders already chosen", "Garder les dossiers déjà choisis"),
                    isOn: $installer.keepFolders)
@@ -246,7 +257,7 @@ struct InstallerView: View {
                 Button(tr("Uninstall…", "Désinstaller…")) { confirmsRemoval = true }
             }
             Spacer()
-            if installer.present {
+            if installer.present && installer.current == true {
                 Button(tr("My studies", "Mes études")) { close() }.keyboardShortcut(.cancelAction)
             }
             Button(installer.present ? tr("Update", "Mettre à jour") : tr("Install", "Installer")) {
