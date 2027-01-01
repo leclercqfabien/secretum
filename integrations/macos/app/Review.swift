@@ -485,11 +485,14 @@ struct ReviewResultView: View {
                 showInFinder(result.shown)
             }
             if result.exported && !review.listsCompleted && review.completesLists {
-                Button(tr("Done without adding", "Terminer sans ajouter")) { model.cancel() }
+                Button(tr("Done without adding", "Terminer sans ajouter")) { model.finish(showing: result.shown) }
                 Button(tr("Add with Touch ID", "Ajouter avec Touch ID")) { model.completeLists() }
                     .buttonStyle(.borderedProminent)
             } else {
-                Button(tr("Done", "Terminer")) { model.cancel() }.keyboardShortcut(.defaultAction)
+                Button(tr("Done", "Terminer")) {
+                    if result.exported { model.finish(showing: result.shown) } else { model.cancel() }
+                }
+                .keyboardShortcut(.defaultAction)
             }
         }
     }

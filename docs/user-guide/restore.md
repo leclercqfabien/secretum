@@ -12,7 +12,7 @@ The run must have applied its review decisions (`neutralise --run`), and must no
 
 1. Open **Secretum** and drop the document that came back on **Restore a document**.
 2. If its name still holds the run ID, macOS asks for Touch ID at once. Otherwise choose the run: it is the number that was in the name of the document you sent, for example `2026-12-31_R0004`. With a wrong run, the values would be wrong.
-3. The Finder shows the restored file. The window gives the number of values put back and the codes to look at.
+3. The Finder shows the restored file, and again when you click **Done**. The window gives the number of values put back and the codes to look at.
 
 ## What is restored (FR-23)
 

@@ -11,6 +11,7 @@ Only a version with a signed tag and an approved validation summary report is a 
 ### Fixed
 
 - In tables (CSV, Excel, Word), a postcode alone in a column "Code postal" or "Postcode", and a year alone in a column such as "Year of birth", stayed in clear text. The header of the column is now read, as for names and initials (FR-01, FR-02, FR-89).
+- **Done** shows the file produced in the Finder again, after a review or a restore in the window (FR-87, FR-90; request of Fabien Leclercq after the trial of 0.1.0b4).
 
 ## [0.1.0b4] - 2026-12-31
 

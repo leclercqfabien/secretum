@@ -174,7 +174,10 @@ struct RestoredView: View {
                     Button(tr("Show the report", "Afficher le rapport")) { show(answer.report) }
                     Button(tr("Show in the Finder", "Afficher dans le Finder")) { show(answer.shown) }
                 }
-                Button(tr("Done", "Terminer")) { model.cancel() }.keyboardShortcut(.defaultAction)
+                Button(tr("Done", "Terminer")) {
+                    if let answer = model.restored { model.finish(showing: answer.shown) } else { model.cancel() }
+                }
+                .keyboardShortcut(.defaultAction)
             }
         }
     }
