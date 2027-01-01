@@ -114,7 +114,7 @@ Only the fictitious test set is used in the repository (TR-06, TR-10), with one 
 | Test protocols | `test-protocols/` | `IQ-001.md` and `OQ-001.md`, drafts v0.1 |
 | Test reports and test set replays | `test-reports/` | Development and beta reports; `2026-12-31_v1.0-readiness.md` lists what remains before v1.0 |
 | Deviations | `deviations/` | DEV-2026-004 open; 001 to 003 and 005 to 011 closed |
-| Review records | `reviews/` (ground truth); merge commit messages on `main` (pull requests) | Ground truth: not yet reviewed; pull requests: from #3 |
+| Review records | `reviews/` (ground truth); merge commit messages on `main` (pull requests) | Ground truth: approvals recorded since 16/12/2026, each change reviewed again; pull requests: every merge, with the gaps of DEV-2026-003 and 009 |
 | Validation summary report | `test-reports/VSR-<version>.md` | At release; model in `VSR-TEMPLATE.md` |
 | User guide | `docs/user-guide/` | In progress |
 
@@ -170,7 +170,7 @@ The 90 % threshold for v1.0 was confirmed by Fabien Leclercq on 16 December 2026
 
 | Criterion | Threshold |
 | --- | --- |
-| Automated tests | All pass, on Python 3.12 and 3.13, on Linux (CI, every pull request and every push to `main`) and on macOS (on the reference workstation, on the release commit, with the version of Python that `Secretum.app` installs: OQ, and `change-control.md` section 6, step 3; the CI job on macOS is an addition when GitHub assigns a runner) |
+| Automated tests | All pass. On Linux: Python 3.12 and 3.13 (CI, every pull request and every push to `main`). On macOS: only the version of Python that `Secretum.app` installs (3.13), on the reference workstation, on the tested commit (OQ, and `change-control.md` section 6, step 3); the CI job on macOS is an addition when GitHub assigns a runner. Failures expected for functions of a later release are named in the report |
 | Static checks | `ruff check`, `ruff format --check` and `mypy --strict` pass |
 | Branch coverage, whole package | ≥ 90 % |
 | Branch coverage, high-priority modules (`risk-assessment.md`, section 4.1) | 100 %, or each uncovered branch justified in the test report |

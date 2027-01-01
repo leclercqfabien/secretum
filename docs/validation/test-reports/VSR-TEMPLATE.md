@@ -4,7 +4,8 @@
 
 | Item | Value |
 | --- | --- |
-| Version and commit | |
+| Version, commit tested and built | |
+| Commit that receives the tag, differing only by documents | |
 | Date | |
 | Author | <name>, with Claude (AI development tool, VMP section 6) |
 | Status | Draft / Approved |
@@ -21,7 +22,7 @@ Requirements of v1.0 left out, with the decision: <list, or none>.
 | Activity | Protocol | Report | Executed by, on | Result |
 | --- | --- | --- | --- | --- |
 | Automated suite, Linux | VMP 7.2 | <CI run> | | |
-| Automated suite, macOS | `change-control.md`, section 6, step 3 | <CI run> | | |
+| Automated suite, macOS | `change-control.md`, section 6, step 3; `OQ-001.md`, part A | <report of the reference workstation, with the versions of macOS and Python> | | |
 | Test set replay | TR-11, TR-17 | | | |
 | Installation qualification | `IQ-001.md` <version> | | | |
 | Operational qualification | `OQ-001.md` <version> | | | |
@@ -50,7 +51,7 @@ Requirements of v1.0 left out, with the decision: <list, or none>.
 
 | Criterion | Threshold | Result | Met | Evidence |
 | --- | --- | --- | --- | --- |
-| Automated tests, Python 3.12 and 3.13, Linux and macOS | All pass | | | |
+| Automated tests: Linux, Python 3.12 and 3.13; macOS, Python 3.13 | All pass | | | |
 | Static checks | Pass | | | |
 | Branch coverage, whole package | ≥ 90 % | | | |
 | Branch coverage, each high-priority module | 100 %, or each branch justified | | | |

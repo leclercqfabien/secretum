@@ -18,7 +18,8 @@ Secretum helps you to find confidential content and personal data. It does not g
 | In the addresses of other countries: a street without a number, a postcode with no country, label or street near it, a town that stands alone | Add them in the review |
 | A national telephone number of another country that does not start with a zero and has no label | Add it in the review |
 | A range of two months without a space ("01/2027-12/2027") | Add it in the review, above all in a patient document |
-| A year alone, and ages | Add them in the review if they matter |
+| In a table, a postcode alone in its column, **also a French one** (list of investigators or of sites) | Look at the whole column; add each value in the review |
+| A year alone, in particular a **year of birth** alone in its column, and ages | Add them in the review: in a list of participants, they help to recognise a person |
 | A document in a language other than French or English | Names are less well found: read the whole result |
 | Pictures: logo, scanned page, signature, text inside a picture | Pictures are kept as they are and are not read. Look at each one, and take it out of the document if needed |
 
