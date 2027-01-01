@@ -8,6 +8,10 @@ Only a version with a signed tag and an approved validation summary report is a 
 
 ## [Unreleased]
 
+### Fixed
+
+- `Secretum.app` moved or replaced while it was open asks to be opened again, instead of blaming the Internet connection. Opened outside the Applications folder, it first asks to be dragged there, and the guide says the same (TR-02; trial of 0.1.0b4).
+
 ## [0.1.0b4] - 2026-12-31
 
 Second version for beta testers, corrected after the trial of 0.1.0b3. Not a validated version: use fictitious documents only.
