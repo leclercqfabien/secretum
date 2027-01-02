@@ -46,7 +46,7 @@ from secretum.detect.french_places import UNSURE_TOWN_METHOD
 from secretum.detect.labels import RULE_METHODS, SHORT_LABEL_METHOD
 from secretum.detect.matching import searched_everywhere
 from secretum.detect.normalise import normalise_term
-from secretum.detect.patterns import POSTCODE_COLUMN_METHOD, YEAR_COLUMN_METHOD
+from secretum.detect.patterns import BIRTH_YEAR_METHOD, POSTCODE_COLUMN_METHOD, YEAR_COLUMN_METHOD
 from secretum.storage import InsideForbiddenFolder, atomic_write_bytes, write_new_bytes
 
 if TYPE_CHECKING:
@@ -117,6 +117,7 @@ _ONLY_WHERE_FOUND = (
     UNSURE_POSTCODE_METHOD,
     POSTCODE_COLUMN_METHOD,
     YEAR_COLUMN_METHOD,
+    BIRTH_YEAR_METHOD,
 )
 """Methods whose value is another word or number elsewhere in the document."""
 _TO_DECIDE_COLOUR = "FFF2AB"

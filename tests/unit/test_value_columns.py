@@ -9,7 +9,7 @@ import pytest
 
 from secretum.detect.columns import is_postcode_header, is_year_header
 from secretum.detect.lists import combine
-from secretum.detect.patterns import detect_postcode_cell, detect_year_cell
+from secretum.detect.patterns import detect_dates, detect_postcode_cell, detect_year_cell
 from secretum.detect.pipeline import Detector
 from secretum.io.docx import WordPackage
 from secretum.io.xlsx import ExcelPackage
@@ -245,3 +245,30 @@ def _neutralised_sheet(header: str, values: tuple[str, str]) -> list[str]:
     book.save(stream)
     result = neutralise("t.xlsx", stream.getvalue(), *_detector())
     return [unit.text for unit in ExcelPackage(result.data).units()]
+
+
+@pytest.mark.req("FR-02")
+@pytest.mark.parametrize(
+    ("text", "found"),
+    [
+        ("Patiente née en 1950, suivie", ["1950"]),
+        ("né(e) en 1950", ["1950"]),
+        ("Année de naissance : 1950", ["1950"]),
+        ("The participant was born in 1950.", ["1950"]),
+        ("Year of birth: 1950", ["1950"]),
+        ("YOB 1950", ["1950"]),
+        ("born around 1950", ["1950"]),
+        ("née le 12/03/1950", ["12/03/1950"]),
+        ("née en mars 1950", ["mars 1950"]),
+        ("hypertendue depuis 2019", []),
+        ("en 2027", []),
+        ("born before 2010", []),
+        ("né en France en 2019", []),
+        ("naissance de 1950 enfants", []),
+        ("born in 1950-2020 cohorts", ["1950"]),
+        ("année 2019", []),
+    ],
+)
+def test_a_year_of_birth_in_a_sentence(text: str, found: list[str]) -> None:
+    """DEV-2026-012: the other years alone stay in clear text."""
+    assert [text[d.start : d.end] for d in detect_dates(text)] == found

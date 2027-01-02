@@ -13,6 +13,7 @@ from collections.abc import Callable, Iterable
 from secretum.detect.matching import Detection
 
 __all__ = [
+    "BIRTH_YEAR_METHOD",
     "CLINICAL_ACRONYMS",
     "PATTERN_DETECTORS",
     "POSTCODE_COLUMN_METHOD",
@@ -387,6 +388,14 @@ def _joined_dates(text: str) -> list[Detection]:
     return found
 
 
+BIRTH_YEAR_METHOD = "pattern:date-birth-year"
+_BIRTH_YEAR = re.compile(
+    r"(?<!\w)(?i:née?s?(?:\(e\))?|naissance|born|birth|yob|dob|ddn)(?!\w)"
+    r"(?:[ \u00a0\u202f\t:=,(–-]|(?<!\w)(?i:en|in|vers|around|about|circa|year|année)(?!\w)){1,8}"
+    r"(?P<y>(?:19|20)\d\d)(?![\w/]|[.,]\d)"
+)
+
+
 def detect_dates(text: str) -> list[Detection]:
     """Numeric dates, partial dates and dates in words, in French and English (FR-02)."""
     found = _detections(_DATE_WORDS_FR.finditer(text), "DATE", "date-words-fr")
@@ -400,6 +409,10 @@ def detect_dates(text: str) -> list[Detection]:
             found.append(Detection(match.start(), match.end(), "DATE", "pattern:date-iso"))
     found += _detections(_DATE_MONTH_YEAR.finditer(text), "DATE", "date-month-year")
     found += _joined_dates(text)
+    found += [  # "née en 1950": another year alone stays in clear text
+        Detection(m.start("y"), m.end("y"), "DATE", BIRTH_YEAR_METHOD)
+        for m in _BIRTH_YEAR.finditer(text)
+    ]
     unique: dict[tuple[int, int], Detection] = {}
     for detection in found:
         unique.setdefault((detection.start, detection.end), detection)
