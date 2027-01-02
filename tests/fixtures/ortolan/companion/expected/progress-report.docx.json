@@ -1,0 +1,588 @@
+{
+  "file": "progress-report.docx",
+  "study": "STUDY-99",
+  "fictitious": true,
+  "entities": [
+    {
+      "part": "properties",
+      "category": "STUDY",
+      "value": "ORTOLAN",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{STUDY_0010}",
+      "release": "v1.0"
+    },
+    {
+      "part": "properties",
+      "category": "PERSON",
+      "value": "Théo Lambrecht",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "properties",
+      "category": "PERSON",
+      "value": "Kévin Trébuchet",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "properties",
+      "category": "TERM",
+      "value": "Castelrive Clinical Research",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{TERM_0002}",
+      "release": "v1.0"
+    },
+    {
+      "part": "header",
+      "category": "STUDY",
+      "value": "PLV-TS4-301",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{STUDY_0009}",
+      "release": "v1.0"
+    },
+    {
+      "part": "header",
+      "category": "DATE",
+      "value": "30/11/2027",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "footer",
+      "category": "TERM",
+      "value": "Castelrive",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{TERM_0002}",
+      "release": "v1.0"
+    },
+    {
+      "part": "footer",
+      "category": "SPONSOR",
+      "value": "Pellavane Medical",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{SPONSOR_0003}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "STUDY",
+      "value": "ORTOLAN",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{STUDY_0010}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "STUDY",
+      "value": "PLV-TS4-301",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{STUDY_0009}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "STUDY",
+      "value": "2027-A00418-52",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{STUDY_0011}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "PRODUCT",
+      "value": "TIBRAVIA",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{PRODUCT_0005}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "PRODUCT",
+      "value": "PLV-TS4",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{PRODUCT_0006}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "PRODUCT",
+      "value": "SURALINK",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{PRODUCT_0007}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "PRODUCT",
+      "value": "MICTEO",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{PRODUCT_0008}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "SPONSOR",
+      "value": "Pellavane Medical SAS",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{SPONSOR_0003}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "DATE",
+      "value": "1er septembre 2027",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "DATE",
+      "value": "30 novembre 2027",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "PERSON",
+      "value": "Théo Lambrecht",
+      "occurrences": 2,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "TERM",
+      "value": "Castelrive Clinical Research",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{TERM_0002}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "PERSON",
+      "value": "Kévin Trébuchet",
+      "occurrences": 2,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "PERSON",
+      "value": "Ophélie Danjou-Marceau",
+      "occurrences": 2,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "PERSON",
+      "value": "Gaspard Molinié-Roche",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "DATE",
+      "value": "mai 2028",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "LOCATION",
+      "value": "Montpellier",
+      "occurrences": 2,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "LOCATION",
+      "value": "Limoges",
+      "occurrences": 2,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "SITE",
+      "value": "Centre hospitalier Sainte-Ombeline",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{SITE_10}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "INVESTIGATOR",
+      "value": "Armelle Quintaval",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{INVESTIGATOR_13}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "SITE",
+      "value": "Clinique urologique des Hauts-Prés",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{SITE_11}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "INVESTIGATOR",
+      "value": "Noémie Kerjean-Duprat",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{INVESTIGATOR_15}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "SITE",
+      "value": "Hôpital privé du Grand-Ormeau",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{SITE_12}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "INVESTIGATOR",
+      "value": "Raphaël Sauvignac",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{INVESTIGATOR_16}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "SITE",
+      "value": "Institut pelvien de Valcourt",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{SITE_13}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "INVESTIGATOR",
+      "value": "Hortense Lavaudieu",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{INVESTIGATOR_18}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "SITE",
+      "value": "Groupe hospitalier Sainte-Isaure",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{SITE_14}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "INVESTIGATOR",
+      "value": "Yanis Bekhoucha",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{INVESTIGATOR_19}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "SITE",
+      "value": "Polyclinique de la Croix-Verdière",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{SITE_15}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "INVESTIGATOR",
+      "value": "Lucas Ferrabouc",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{INVESTIGATOR_21}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "PATIENT",
+      "value": "301-10-009",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0",
+      "note": "Participant number, study-specific pattern (FR-67)."
+    },
+    {
+      "part": "body",
+      "category": "DATE",
+      "value": "14 septembre 2027",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "PATIENT",
+      "value": "301-14-011",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0",
+      "note": "Participant number, study-specific pattern (FR-67)."
+    },
+    {
+      "part": "body",
+      "category": "DATE",
+      "value": "2 novembre 2027",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "PATIENT",
+      "value": "301-12-007",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0",
+      "note": "Participant number, study-specific pattern (FR-67)."
+    },
+    {
+      "part": "body",
+      "category": "DATE",
+      "value": "03/06/2027",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "PATIENT",
+      "value": "301-11-003",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0",
+      "note": "Participant number, study-specific pattern (FR-67)."
+    },
+    {
+      "part": "body",
+      "category": "DATE",
+      "value": "21/09/2027",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "PATIENT",
+      "value": "301-15-004",
+      "occurrences": 2,
+      "method": "detection",
+      "release": "v1.0",
+      "note": "Participant number, study-specific pattern (FR-67)."
+    },
+    {
+      "part": "body",
+      "category": "DATE",
+      "value": "12/10/2027",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "PATIENT",
+      "value": "301-10-016",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0",
+      "note": "Participant number, study-specific pattern (FR-67)."
+    },
+    {
+      "part": "body",
+      "category": "DATE",
+      "value": "05/11/2027",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "PERSON",
+      "value": "Lorraine Abiven",
+      "occurrences": 2,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "DATE",
+      "value": "15 octobre 2027",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "PERSON",
+      "value": "Tiphaine Courmelles",
+      "occurrences": 2,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "PERSON",
+      "value": "Gwendal Astruquier",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "LOCATION",
+      "value": "Dijon",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "PERSON",
+      "value": "Jordan Mabboux",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "PERSON",
+      "value": "Bérénice Aufrère",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "PERSON",
+      "value": "Corentin Halbwachs",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "PERSON",
+      "value": "Joachim Siberchicot",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "DATE",
+      "value": "5 octobre 2027",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "PERSON",
+      "value": "Inès Varoquier",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "TERM",
+      "value": "LORIOT",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{TERM_0003}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "DATE",
+      "value": "17 décembre 2027",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "DATE",
+      "value": "21 janvier 2028",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "DATE",
+      "value": "10 décembre 2027",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "DATE",
+      "value": "janvier 2028",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "LOCATION",
+      "value": "Bordeaux",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "DATE",
+      "value": "9 décembre 2027",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    }
+  ],
+  "must_keep": [],
+  "notes": [
+    "Counts are exclusive: a value inside a longer listed value of the same part is not counted again."
+  ]
+}

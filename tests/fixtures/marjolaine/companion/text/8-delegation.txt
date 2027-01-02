@@ -1,0 +1,22 @@
+%file: training-and-delegation-log.xlsx
+%title: Training and delegation log, site 21
+%author: Blandine Martinvast
+%editor: Aurélien Vauquessac
+%header: MARJOLAINE – DVH-417-305 – site 21
+%footer: Centre hospitalier Sainte-Aubierge, Rouen
+=== Delegation
+| Name | Initials | Role | Tasks | From | To | Approved by | Date of approval |
+| Apolline Versepuech | {INITIALS:AVE} | Principal investigator | All | <13/09/2027> | | Apolline Versepuech | <13/09/2027> |
+| Corentin Malaterne | {INITIALS:CMA} | Sub-investigator | Consent, eligibility, assessment of flares | <13/09/2027> | | Apolline Versepuech | <13/09/2027> |
+| Blandine Martinvast | {INITIALS:BMA} | Research nurse | Samples, training with the pen, data entry | <13/09/2027> | | Apolline Versepuech | <13/09/2027> |
+| Quentin Ravalet | {INITIALS:QRA} | Pharmacist | Receipt, storage and dispensing of pens | <16/09/2027> | | Apolline Versepuech | <16/09/2027> |
+| {PERSON:Fantine Delabrousse} | {INITIALS:FDE} | Research nurse | Samples, data entry | <03/01/2028> | <30/06/2028> | Corentin Malaterne | <03/01/2028> |
+!note F6 | Aurélien Vauquessac | Replaces Blandine Martinvast during her leave. Approval by Prof. Versepuech is missing.
+=== Training
+| Name | Topic | Trainer | Date | Certificate |
+| Apolline Versepuech | Protocol version 2.0 | Nanna Skovgreen | <25/05/2027> | Yes |
+| Corentin Malaterne | Protocol version 2.0 | Nanna Skovgreen | <25/05/2027> | Yes |
+| Blandine Martinvast | OLVIPEN pen | Solveig Aumont | <09/09/2027> | Yes |
+| Quentin Ravalet | Storage and temperature alarms | Aurélien Vauquessac | <16/09/2027> | Yes |
+| {PERSON:Fantine Delabrousse} | Good Clinical Practice | Online course | <20/12/2027> | No |
+| {PERSON:Fantine Delabrousse} | Diary of Rondelvane | Blandine Martinvast | <05/01/2028> | Yes |

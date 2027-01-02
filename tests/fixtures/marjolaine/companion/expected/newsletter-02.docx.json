@@ -1,0 +1,481 @@
+{
+  "file": "newsletter-02.docx",
+  "study": "STUDY-99",
+  "fictitious": true,
+  "entities": [
+    {
+      "part": "properties",
+      "category": "STUDY",
+      "value": "MARJOLAINE",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{STUDY_0021}",
+      "release": "v1.0"
+    },
+    {
+      "part": "properties",
+      "category": "PERSON",
+      "value": "Nanna Skovgreen",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "properties",
+      "category": "PERSON",
+      "value": "Imogen Tarrowby",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "properties",
+      "category": "SPONSOR",
+      "value": "Dravenholt Biopharma A/S",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{SPONSOR_0005}",
+      "release": "v1.0"
+    },
+    {
+      "part": "header",
+      "category": "STUDY",
+      "value": "MARJOLAINE",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{STUDY_0021}",
+      "release": "v1.0"
+    },
+    {
+      "part": "header",
+      "category": "DATE",
+      "value": "March 2028",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "footer",
+      "category": "SPONSOR",
+      "value": "Dravenholt Biopharma",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{SPONSOR_0005}",
+      "release": "v1.0"
+    },
+    {
+      "part": "footer",
+      "category": "STUDY",
+      "value": "DVH-417-305",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{STUDY_0020}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "STUDY",
+      "value": "MARJOLAINE",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{STUDY_0021}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "LOCATION",
+      "value": "Kassel",
+      "occurrences": 3,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "PERSON",
+      "value": "Yvonne Tadcaster",
+      "occurrences": 2,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "PERSON",
+      "value": "Nanna Skovgreen",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "INVESTIGATOR",
+      "value": "Apolline Versepuech",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{INVESTIGATOR_27}",
+      "release": "v1.0"
+    },
+    {
+      "part": "textbox",
+      "category": "DATE",
+      "value": "24 February 2028",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "textbox",
+      "category": "SITE",
+      "value": "Hôpital de la Combe-aux-Moines",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{SITE_22}",
+      "release": "v1.0"
+    },
+    {
+      "part": "textbox",
+      "category": "LOCATION",
+      "value": "Besançon",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "textbox",
+      "category": "INVESTIGATOR",
+      "value": "Dr Torchebeuf",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{INVESTIGATOR_29}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "DATE",
+      "value": "10 March 2028",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "SITE",
+      "value": "CH Sainte-Aubierge",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{SITE_21}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "LOCATION",
+      "value": "Rouen",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "SITE",
+      "value": "Institut de rhumatologie Valmorin",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{SITE_24}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "LOCATION",
+      "value": "Amiens",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "SITE",
+      "value": "Hôpital de la Combe-aux-Moines",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{SITE_22}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "LOCATION",
+      "value": "Besançon",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "SITE",
+      "value": "Marrowfield General Hospital",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{SITE_28}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "LOCATION",
+      "value": "Norwich",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "SITE",
+      "value": "Clinique rhumatologique du Vieux-Moulinet",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{SITE_23}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "LOCATION",
+      "value": "Pau",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "SITE",
+      "value": "Clinique universitaire Saint-Ghislebert",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{SITE_25}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "LOCATION",
+      "value": "Namur",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "SITE",
+      "value": "Klinikum Wiesenbrück",
+      "occurrences": 2,
+      "method": "denylist",
+      "expected_code": "{SITE_26}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "SITE",
+      "value": "Hospital Virgen de la Almedilla",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{SITE_27}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "LOCATION",
+      "value": "Valladolid",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "INVESTIGATOR",
+      "value": "Reinhild Autenrieder",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{INVESTIGATOR_34}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "INVESTIGATOR",
+      "value": "Matthias Sonnleitner-Voss",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{INVESTIGATOR_35}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "INVESTIGATOR",
+      "value": "Prof. Autenrieder",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{INVESTIGATOR_34}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "PRODUCT",
+      "value": "OLVIPEN",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{PRODUCT_0013}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "PERSON",
+      "value": "Klinkhöver",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "VENDOR",
+      "value": "Hartsmoor Logistics",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{VENDOR_0005}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "ADDRESS",
+      "value": "Kaaiweg 57",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "POSTCODE",
+      "value": "2018",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "LOCATION",
+      "value": "Antwerp",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "CRO",
+      "value": "Quillmere",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{CRO_0002}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "DATE",
+      "value": "6 April 2028",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "PERSON",
+      "value": "Oriane Pastourelle",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "DATE",
+      "value": "11 May 2028",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "DATE",
+      "value": "15 June 2028",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "LOCATION",
+      "value": "Lisbon",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "hyperlink",
+      "category": "PERSON",
+      "value": "Imogen Tarrowby",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "hyperlink-target",
+      "category": "EMAIL",
+      "value": "i.tarrowby@quillmere.example",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "PHONE",
+      "value": "+44 20 7946 0127",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "EMAIL",
+      "value": "safety-305@quillmere.example",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "PHONE",
+      "value": "+44 20 7946 0644",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "VENDOR",
+      "value": "Rondelvane",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{VENDOR_0004}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "PHONE",
+      "value": "+49 40 66969 418",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    }
+  ],
+  "must_keep": [
+    {
+      "part": "body",
+      "value": "Baker's cyst",
+      "occurrences": 1
+    }
+  ],
+  "notes": [
+    "Counts are exclusive: a value inside a longer listed value of the same part is not counted again."
+  ]
+}

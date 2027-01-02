@@ -1,0 +1,53 @@
+%file: protocol-synopsis.docx
+%title: MARJOLAINE protocol synopsis
+%author: Nanna Skovgreen
+%editor: Imogen Tarrowby
+%company: Dravenholt Biopharma A/S
+%header: DVH-417-305 – Protocol synopsis – version 3.0 of <11 June 2027>
+%footer: Dravenholt Biopharma – Confidential
+# Protocol synopsis
+| Item | Content |
+| Full title | A randomised, double-blind, placebo-controlled phase III trial of two doses of talorsetide given once a week to prevent gout flares in adults who take a urate-lowering treatment |
+| Acronym and number | MARJOLAINE, DVH-417-305 |
+| Registration | EU CT number 2027-511862-40-00; NCT99041327 |
+| Sponsor | Dravenholt Biopharma A/S, Skovlyst Allé 141, 8210 Aarhus, Denmark |
+| Contract research organisation | Quillmere Clinical Research Ltd, 6 Tallow Wharf, Bristol, United Kingdom |
+| Coordinating investigator | Prof. Apolline Versepuech, Centre hospitalier Sainte-Aubierge, Rouen, France |
+| Medical expert | Dr Joakim Rendtorff-Hale |
+| Version | 3.0 of <11 June 2027>, which includes Amendment 2 |
+## 1. Rationale
+Flares often become more frequent in the first months of a urate-lowering treatment. Many people cannot take colchicine or an anti-inflammatory drug to prevent them. Talorsetide (DVH-417) blocks a receptor that guides neutrophils towards the joint. In the phase II trial DVH-417-201 (ROMARIN), the flare rate at Week 24 was 40 % lower than with placebo at 30 mg and 45 % lower at 60 mg.
+## 2. Objectives and endpoints
+| Objective | Endpoint |
+| Primary 1: 60 mg against placebo | Number of adjudicated gout flares from Day 1 to Week 36 |
+| Primary 2: 30 mg against placebo | Number of adjudicated gout flares from Day 1 to Week 36 |
+| Secondary: people without any flare | No adjudicated flare up to Week 36 |
+| Secondary: burden of flares | Days with a flare; days with rescue treatment |
+| Secondary: safety | Adverse events, laboratory values, anti-drug antibodies up to Week 42 |
+The estimands follow a treatment policy strategy: flares are counted whether or not the injections continue.
+## 3. Design
+Three parallel arms of 160 participants: talorsetide 60 mg, talorsetide 30 mg or placebo, one injection a week for 36 weeks with the OLVIPEN pen. Randomisation is central, stratified by region, number of flares in the past 12 months and visible tophus. A follow-up of 6 weeks without treatment comes next.
+| Period | Time | Main content |
+| Screening | Week -4 to Day -1 | Consent, eligibility, diary training |
+| Treatment | Day 1 to Week 36 | Weekly injections, eight visits, assessment of each flare within 72 hours |
+| Follow-up | Week 36 to Week 42 | Safety visit |
+## 4. Population
+Main inclusion criteria:
+- 18 to 80 years, gout confirmed by crystals or imaging
+- At least two flares in the past 12 months
+- Allopurinol or febuxostat at an unchanged dose for at least 4 weeks
+- Serum urate from 300 to 540 µmol/L
+Main exclusion criteria:
+- Active infection, or joint infection in the past 12 months
+- Neutrophil count below 2.0 × 10⁹/L
+- Creatinine clearance below 30 mL/min (Cockcroft-Gault)
+- Painful Baker's cyst that would make a flare hard to recognise
+- Pregnancy, breast-feeding or previous treatment with talorsetide
+## 5. Safety
+Events of special interest are infections, falls in neutrophil count and allergic reactions. Cases that may meet Hy's law are reported within 24 hours. The data monitoring committee, chaired by Prof. Leopold Strandquist, reviews the data every 4 months. Dr Dorothea Klinkhöver chairs the committee that confirms the flares.
+## 6. Statistics
+480 participants. One futility analysis is planned in <November 2028>, prepared by Gethin Prysmore. Priyanka Wolstencroft is the trial statistician.
+## 7. Conduct and calendar
+About 70 sites in France, Belgium, Germany, Spain and the United Kingdom. First participant on <20 September 2027>, last participant randomised in <December 2028>, end of the trial in <October 2029>. The trial follows Good Clinical Practice and the Declaration of Helsinki.
+Ostervliet Bioanalysis B.V. is the central laboratory, Rondelvane provides the randomisation system and the diary, and Hartsmoor Logistics ships the pens. People who complete Week 36 may enter the extension trial SARRIETTE (DVH-417-306).
+Questions: [[Imogen Tarrowby -> i.tarrowby@quillmere.example]], +44 20 7946 0127.

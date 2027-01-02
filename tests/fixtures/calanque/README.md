@@ -13,6 +13,24 @@ It was written on 30 December 2026, after the detection rules of the same change
 | `source/protocol-synopsis-en.docx` | Protocol synopsis |
 | `expected/protocol-synopsis-en.docx.json` | Ground truth |
 
+## Companion documents
+
+`companion/` holds the other documents that the study produces, in English, written on 31 December 2026 without running the detection on them. They use the lists of the study; `text/` is their text in a light markup, `values.txt` the values added for them, `source/` and `expected/` the generated documents and their ground truth. Every value is invented.
+
+| File | Content |
+| --- | --- |
+| `investigator-list.xlsx` | List of investigators |
+| `monitoring-visit-report_site15.docx` | Monitoring visit report |
+| `follow-up-letter_site15.docx` | Follow-up letter to the investigator |
+| `newsletter-01.docx` | Newsletter to the sites |
+| `progress-report.docx` | Progress report |
+| `participant-information-sheet.docx` | Participant information and consent form (United Kingdom), with the data protection section |
+| `site-initiation-slides.docx` | Support of a site initiation visit, one page per slide |
+
+```
+uv run --with python-docx python tests/fixtures/companion.py tests/fixtures calanque
+```
+
 ## Regenerating
 
 ```

@@ -1,0 +1,42 @@
+%file: newsletter-01.docx
+%title: CALANQUE newsletter, issue 1
+%author: Loïc Gwernig
+%editor: Océane Marzelière
+%company: Orvandel Biosciences Ltd
+%header: CALANQUE news – issue 1 – <January 2028>
+%footer: Orvandel Biosciences – For the sites of ORV-5120-304 only
+# CALANQUE news
+Dear colleagues,
+Welcome to the first newsletter of the CALANQUE trial. The first participant was randomised in Grenoble on <4 October 2027>. Three months later, 41 people with chronic cough have joined, in five hospitals. This issue introduces two of the teams and answers the questions that you ask us most often.
+Philippa Dunmarrow, Orvandel, and Prof. Solène Archambeault, coordinating investigator
+!box Well done, Leeds! Thornwick Infirmary opened last, on <11 October 2027>, and is already in second place.
+## Enrolment so far
+| Site | City | Randomised by <7 January 2028> |
+| CH des Trois-Balmes | Grenoble | 12 |
+| Thornwick Infirmary | Leeds | 9 |
+| Institut thoracique de Merlevent | Clermont-Ferrand | 8 |
+| Hôpital du Haut-Lieuvray | Nancy | 7 |
+| Clinique des Embruns-Gris | Brest | 5 |
+We need 420 participants. Twenty more sites will open before the summer.
+## Meet the team: Brest
+Clinique des Embruns-Gris looks out over the harbour. Mireille Cazaubiel sees people with chronic cough on Mondays, and Maëlys Kerdraon calls each of them the evening before the visit. "The recorder worries people," says {PERSON:Maëlys}. "I tell them that nobody listens to their conversations: the device counts coughs, not words."
+## Meet the team: Clermont-Ferrand
+Dr Benkerrou checks the list of new referrals every morning. "Most patients have already seen three specialists. They are relieved that somebody takes the cough seriously."
+## Your questions
+### Can a former smoker take part?
+Yes, if the last cigarette was at least 12 months before screening.
+### What if a participant loses the sense of taste?
+Taste disturbance is an event of special interest. Record it, grade it, and offer a call after one week. Participants may stop the tablets and remain in the trial.
+### May I use the Leicester Cough Questionnaire on paper?
+Yes. Enter the answers in Tessellis within five days and keep the paper copy.
+## Good habits
+- Charge the recorder the day before the visit.
+- Ship blood samples to Lumiquay on the day they are taken.
+- Good Clinical Practice certificates are valid for three years: check yours.
+## Dates for your diary
+| Date | Event |
+| <3 February 2028> | Webinar with Beatriz Quintanar on sample shipments |
+| <9 March 2028> | First meeting of the data monitoring committee, chaired by Cornelius Aldebrink |
+| <April 2028> | Issue 2 |
+## People
+Data questions now go to Océane Marzelière, +33 1 99 00 63 18. For everything else, write to [[Loïc Gwernig -> l.gwernig@brennmoor.example]].

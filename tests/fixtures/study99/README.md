@@ -87,6 +87,23 @@ The test set revealed four gaps in SRS v0.4. They were added to SRS v0.5 on 16 D
 - FR-69: participant initials in a column headed "Initiales";
 - FR-70: overlapping detections, for example an e-mail address that contains a denylist term (`e.strasser@velmorance.example`): one `EMAIL` code for the whole address.
 
+## Companion documents
+
+`companion/` holds the other documents that the study produces, in French, written on 31 December 2026 without running the detection on them. They use the lists of the study; `text/` is their text in a light markup, `values.txt` the values added for them, `source/` and `expected/` the generated documents and their ground truth. Every value is invented.
+
+| File | Content |
+| --- | --- |
+| `investigator-list.xlsx` | List of investigators |
+| `newsletter-02.docx` | Newsletter to the sites |
+| `progress-report.docx` | Trial progress report |
+| `steering-committee-minutes.docx` | Minutes of the steering committee |
+| `participant-information-notice.docx` | Participant information and consent form, with the data protection section |
+| `site-initiation-slides.docx` | Support of a site initiation visit, one page per slide |
+
+```
+uv run --with python-docx python tests/fixtures/companion.py tests/fixtures study99
+```
+
 ## Regenerating
 
 ```

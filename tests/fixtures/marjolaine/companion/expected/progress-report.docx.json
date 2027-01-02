@@ -1,0 +1,813 @@
+{
+  "file": "progress-report.docx",
+  "study": "STUDY-99",
+  "fictitious": true,
+  "entities": [
+    {
+      "part": "properties",
+      "category": "STUDY",
+      "value": "MARJOLAINE",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{STUDY_0021}",
+      "release": "v1.0"
+    },
+    {
+      "part": "properties",
+      "category": "DATE",
+      "value": "first quarter of 2028",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "properties",
+      "category": "PERSON",
+      "value": "Imogen Tarrowby",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "properties",
+      "category": "PERSON",
+      "value": "Stellan Oakhampton",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "properties",
+      "category": "CRO",
+      "value": "Quillmere Clinical Research Ltd",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{CRO_0002}",
+      "release": "v1.0"
+    },
+    {
+      "part": "header",
+      "category": "STUDY",
+      "value": "DVH-417-305",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{STUDY_0020}",
+      "release": "v1.0"
+    },
+    {
+      "part": "header",
+      "category": "DATE",
+      "value": "31-Mar-2028",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "footer",
+      "category": "CRO",
+      "value": "Quillmere",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{CRO_0002}",
+      "release": "v1.0"
+    },
+    {
+      "part": "footer",
+      "category": "SPONSOR",
+      "value": "Dravenholt Biopharma",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{SPONSOR_0005}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "STUDY",
+      "value": "MARJOLAINE",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{STUDY_0021}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "STUDY",
+      "value": "DVH-417-305",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{STUDY_0020}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "STUDY",
+      "value": "NCT99041327",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{STUDY_0023}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "PRODUCT",
+      "value": "talorsetide",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{PRODUCT_0012}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "PRODUCT",
+      "value": "DVH-417",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{PRODUCT_0011}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "PRODUCT",
+      "value": "OLVIPEN",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{PRODUCT_0013}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "DATE",
+      "value": "1 January 2028",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "DATE",
+      "value": "31 March 2028",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "PERSON",
+      "value": "Imogen Tarrowby",
+      "occurrences": 2,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "CRO",
+      "value": "Quillmere Clinical Research",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{CRO_0002}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "PERSON",
+      "value": "Nanna Skovgreen",
+      "occurrences": 2,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "PERSON",
+      "value": "Joakim Rendtorff-Hale",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "PERSON",
+      "value": "Priyanka Wolstencroft",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "DATE",
+      "value": "12 April 2028",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "DATE",
+      "value": "May 2028",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "SPONSOR",
+      "value": "Dravenholt",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{SPONSOR_0005}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "DATE",
+      "value": "28 April 2028",
+      "occurrences": 2,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "SITE",
+      "value": "Centre hospitalier Sainte-Aubierge",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{SITE_21}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "LOCATION",
+      "value": "Rouen",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "INVESTIGATOR",
+      "value": "Apolline Versepuech",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{INVESTIGATOR_27}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "DATE",
+      "value": "13-Sep-2027",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "SITE",
+      "value": "Hôpital de la Combe-aux-Moines",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{SITE_22}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "LOCATION",
+      "value": "Besançon",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "INVESTIGATOR",
+      "value": "Ghislain Torchebeuf",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{INVESTIGATOR_29}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "DATE",
+      "value": "04-Oct-2027",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "SITE",
+      "value": "Clinique rhumatologique du Vieux-Moulinet",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{SITE_23}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "LOCATION",
+      "value": "Pau",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "INVESTIGATOR",
+      "value": "Maialen Etcheverrigaray",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{INVESTIGATOR_30}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "DATE",
+      "value": "11-Oct-2027",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "SITE",
+      "value": "Institut de rhumatologie Valmorin",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{SITE_24}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "LOCATION",
+      "value": "Amiens",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "INVESTIGATOR",
+      "value": "Rayan Oukhemanou",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{INVESTIGATOR_32}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "DATE",
+      "value": "27-Sep-2027",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "SITE",
+      "value": "Clinique universitaire Saint-Ghislebert",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{SITE_25}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "LOCATION",
+      "value": "Namur",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "INVESTIGATOR",
+      "value": "Wivine Delforterie",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{INVESTIGATOR_33}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "DATE",
+      "value": "18-Oct-2027",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "SITE",
+      "value": "Klinikum Wiesenbrück",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{SITE_26}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "LOCATION",
+      "value": "Kassel",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "INVESTIGATOR",
+      "value": "Reinhild Autenrieder",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{INVESTIGATOR_34}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "DATE",
+      "value": "08-Nov-2027",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "SITE",
+      "value": "Hospital Virgen de la Almedilla",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{SITE_27}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "LOCATION",
+      "value": "Valladolid",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "INVESTIGATOR",
+      "value": "Nuria Barrientos-Olmeda",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{INVESTIGATOR_36}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "DATE",
+      "value": "22-Nov-2027",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "SITE",
+      "value": "Marrowfield General Hospital",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{SITE_28}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "LOCATION",
+      "value": "Norwich",
+      "occurrences": 3,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "INVESTIGATOR",
+      "value": "Thelonia Baker",
+      "occurrences": 2,
+      "method": "denylist",
+      "expected_code": "{INVESTIGATOR_37}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "DATE",
+      "value": "25-Oct-2027",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "PATIENT",
+      "value": "305-24-009",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0",
+      "note": "Participant number, study-specific pattern (FR-67)."
+    },
+    {
+      "part": "body",
+      "category": "DATE",
+      "value": "02-Feb-2028",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "DATE",
+      "value": "11-Feb-2028",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "PATIENT",
+      "value": "305-21-012",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0",
+      "note": "Participant number, study-specific pattern (FR-67)."
+    },
+    {
+      "part": "body",
+      "category": "DATE",
+      "value": "17-Mar-2028",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "DATE",
+      "value": "19-Mar-2028",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "AGE",
+      "value": "69-year-old",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.1",
+      "note": "Age: detection planned in v1.1 (FR-09)."
+    },
+    {
+      "part": "body",
+      "category": "INVESTIGATOR",
+      "value": "Dr Oukhemanou",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{INVESTIGATOR_32}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "PERSON",
+      "value": "Ffion Llanwarne",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "DATE",
+      "value": "9 February 2028",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "PATIENT",
+      "value": "305-28-004",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0",
+      "note": "Participant number, study-specific pattern (FR-67)."
+    },
+    {
+      "part": "body",
+      "category": "PERSON",
+      "value": "Declan Moorhurst",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "PERSON",
+      "value": "Dorothea Klinkhöver",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "PERSON",
+      "value": "Benedikt Rosenhagel",
+      "occurrences": 2,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "PERSON",
+      "value": "Oriane Pastourelle",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "PERSON",
+      "value": "Stellan Oakhampton",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "PERSON",
+      "value": "Aurélien Vauquessac",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "PERSON",
+      "value": "Rowena Thistlebury",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "PATIENT",
+      "value": "305-28-005",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0",
+      "note": "Participant number, study-specific pattern (FR-67)."
+    },
+    {
+      "part": "body",
+      "category": "DATE",
+      "value": "16 February 2028",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "PERSON",
+      "value": "Benoît Castagnoux",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "VENDOR",
+      "value": "Hartsmoor Logistics",
+      "occurrences": 2,
+      "method": "denylist",
+      "expected_code": "{VENDOR_0005}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "LOCATION",
+      "value": "Antwerp",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "VENDOR",
+      "value": "Ostervliet Bioanalysis",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{VENDOR_0003}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "LOCATION",
+      "value": "Leiden",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "DATE",
+      "value": "31 May 2028",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "DATE",
+      "value": "14 April 2028",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "DATE",
+      "value": "30 June 2028",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "INVESTIGATOR",
+      "value": "Dr May",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{INVESTIGATOR_38}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "LOCATION",
+      "value": "Lisbon",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "DATE",
+      "value": "15 June 2028",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "comments",
+      "category": "PERSON",
+      "value": "Astrid Vintersborg",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "comment-author",
+      "category": "PERSON",
+      "value": "Nanna Skovgreen",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    }
+  ],
+  "must_keep": [
+    {
+      "part": "body",
+      "value": "Spain",
+      "occurrences": 1
+    },
+    {
+      "part": "body",
+      "value": "Germany",
+      "occurrences": 2
+    },
+    {
+      "part": "body",
+      "value": "Hy's law",
+      "occurrences": 1
+    },
+    {
+      "part": "body",
+      "value": "France",
+      "occurrences": 1
+    },
+    {
+      "part": "body",
+      "value": "Belgium",
+      "occurrences": 1
+    },
+    {
+      "part": "body",
+      "value": "United Kingdom",
+      "occurrences": 1
+    },
+    {
+      "part": "comments",
+      "value": "Spain",
+      "occurrences": 1
+    }
+  ],
+  "notes": [
+    "Counts are exclusive: a value inside a longer listed value of the same part is not counted again."
+  ]
+}

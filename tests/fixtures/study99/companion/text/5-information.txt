@@ -1,0 +1,64 @@
+%file: participant-information-notice.docx
+%title: Note d'information et consentement PERSÉE
+%author: Élodie Strasser
+%editor: Sabine Orlhac
+%company: Velmorance Pharma
+%header: VLM-2817-202 – Note d'information du participant – version 2.0 du <4 octobre 2027>
+%footer: Velmorance Pharma – Centre 04, Polyclinique de la Brède
+# Note d'information du participant
+| Rubrique | Information |
+| Titre de la recherche | Étude PERSÉE : effet du tirvoplatide sur la capacité d'effort des personnes atteintes d'insuffisance cardiaque à fraction d'éjection préservée |
+| Promoteur | Velmorance Pharma SAS, 18 rue des Ateliers, 92130 Issy-les-Moulineaux |
+| Médecin investigateur | Dr Thibault Arnaudet, Polyclinique de la Brède, 25 cours du Médoc, 33000 Bordeaux |
+| Téléphone | 05 36 49 12 77 |
+| Numéro de l'essai dans l'UE | 2026-512345-21-00 |
+Madame, Monsieur,
+Votre médecin vous propose de participer à une recherche sur un médicament à l'étude. Vous êtes libre d'accepter ou de refuser. Prenez le temps de lire cette note, d'en parler à vos proches et de poser toutes vos questions. Votre décision ne changera rien à la qualité de vos soins.
+## 1. Pourquoi cette recherche ?
+Dans votre maladie, le cœur se contracte bien mais se remplit mal. L'essoufflement limite les efforts de tous les jours. Peu de traitements améliorent cette gêne. Le tirvoplatide pourrait aider le cœur à mieux se remplir. Cette recherche compare ce médicament à un placebo, c'est-à-dire un comprimé identique sans produit actif, chez 120 personnes suivies dans six hôpitaux et cliniques en France.
+## 2. Comment se déroule la recherche ?
+Un tirage au sort décide du traitement que vous recevrez. Vous avez une chance sur deux de recevoir le médicament. Ni vous ni votre médecin ne saurez lequel vous prenez ; en cas d'urgence, votre médecin peut le savoir immédiatement.
+| Visite | Moment | Durée | Examens |
+| J1 | Premier jour | 3 heures | Examen, prise de sang, échographie, test de marche |
+| S4 | Quatrième semaine | 1 heure | Examen, prise de sang |
+| S12 | Douzième semaine | 2 heures | Examen, prise de sang, test de marche |
+| S24 | Vingt-quatrième semaine | 3 heures | Examen, prise de sang, échographie, test de marche |
+Vous prenez un comprimé chaque matin pendant 24 semaines. Rapportez les boîtes à chaque visite, même vides.
+## 3. Quels sont les bénéfices et les risques ?
+Vous ne tirerez peut-être aucun bénéfice personnel de cette recherche. Elle peut aider d'autres malades à l'avenir. Les effets indésirables les plus fréquents du tirvoplatide sont des vertiges et une baisse de la tension au moment de se lever. La prise de sang peut laisser un hématome. Les femmes enceintes ne peuvent pas participer.
+Si votre état s'aggrave ou si un effet vous inquiète, appelez votre médecin investigateur. En cas d'urgence, appelez le 15 et montrez votre carte de participant.
+## 4. Quels sont vos droits ?
+Vous pouvez arrêter votre participation à tout moment, sans donner de raison. Votre médecin vous proposera alors le suivi habituel. Vous serez informé de toute nouvelle information qui pourrait changer votre décision. À la fin de la recherche, vous pourrez demander les résultats globaux.
+Le promoteur a souscrit une assurance qui couvre les dommages liés à la recherche. Vos frais de transport sont remboursés sur justificatif. Vous devez être affilié à un régime de sécurité sociale. Pendant la recherche, vous ne pouvez pas participer à une autre étude de médicament.
+Cette recherche a reçu un avis favorable du comité de protection des personnes le <12 novembre 2026> et l'autorisation de l'ANSM. La présente version de la note a été approuvée le <22 octobre 2027>.
+## 5. Que deviennent vos données personnelles ?
+### Qui est responsable de vos données ?
+Velmorance Pharma SAS est responsable du traitement de vos données. Son délégué à la protection des données répond à vos questions à l'adresse dpo@velmorance.example ou par courrier au 18 rue des Ateliers, 92130 Issy-les-Moulineaux.
+### Pourquoi et sur quelle base ?
+Vos données servent à répondre à la question de la recherche, à surveiller la sécurité du médicament et à demander son autorisation. Le traitement repose sur l'intérêt légitime du promoteur à mener une recherche scientifique (articles 6.1.f et 9.2.j du règlement général sur la protection des données) et, pour la sécurité du médicament, sur ses obligations légales (articles 6.1.c et 9.2.i). Votre consentement à participer à la recherche est distinct de cette base juridique. Le traitement est conforme à la méthodologie de référence MR-001 de la CNIL.
+### Quelles données ?
+Le médecin transmet votre mois et votre année de naissance, votre sexe, vos antécédents, vos traitements, les résultats de vos examens et les effets indésirables. Ces données viennent de vous et de votre dossier médical. Votre nom, votre adresse et votre numéro de sécurité sociale ne sont jamais transmis au promoteur : ils sont remplacés par un numéro de participant. Seule l'équipe de votre médecin garde la liste qui relie ce numéro à votre nom.
+### Qui y a accès ?
+Les données codées sont lues par les personnes habilitées du promoteur, ses prestataires tenus par contrat et les autorités de santé. Les attachés de recherche clinique, les auditeurs et les inspecteurs peuvent consulter votre dossier médical sur place ; ils sont soumis au secret professionnel.
+### Vos données quittent-elles l'Union européenne ?
+Elles sont hébergées en France, chez un hébergeur certifié pour les données de santé. Si une autorité d'un pays situé hors de l'Union européenne les demande pour examiner le médicament, seules des données codées lui sont envoyées, avec les clauses contractuelles types de la Commission européenne ou une garantie équivalente. Vous pouvez en demander une copie au délégué à la protection des données.
+### Combien de temps sont-elles gardées ?
+Elles sont utilisées jusqu'à deux ans après la dernière publication des résultats, puis archivées pendant 25 ans après la fin de la recherche, comme la réglementation l'exige. Elles sont ensuite supprimées.
+### Quels sont vos droits ?
+Vous pouvez demander à voir vos données, à les corriger, à limiter leur utilisation ou à vous y opposer. Vous pouvez demander leur effacement ; les données déjà recueillies peuvent toutefois être conservées si leur suppression compromettait gravement la recherche ou si la loi l'impose. Adressez-vous d'abord à votre médecin investigateur, qui connaît votre identité, ou au délégué à la protection des données, par son intermédiaire.
+Si vous estimez que vos droits ne sont pas respectés, vous pouvez adresser une réclamation à la CNIL (Commission nationale de l'informatique et des libertés). Aucune décision vous concernant n'est prise de façon entièrement automatique.
+### Vos données peuvent-elles servir à d'autres recherches ?
+Seulement si vous l'acceptez dans le formulaire ci-dessous, et uniquement pour des recherches sur les maladies du cœur. Vous serez informé de chaque nouvelle recherche et pourrez vous y opposer.
+## 6. À qui s'adresser ?
+Le Dr Thibault Arnaudet et le Dr Inès Fourcadel répondent à vos questions au 05 36 49 12 77 et à l'adresse t.arnaudet@labrede.example.
+!pagebreak
+## Formulaire de consentement
+J'ai lu la note d'information, version 2.0 du <4 octobre 2027>. J'ai pu poser mes questions et j'ai eu un temps de réflexion suffisant. J'accepte de participer à l'étude PERSÉE.
+| Question facultative | Oui | Non |
+| J'accepte que mes données codées servent à d'autres recherches sur les maladies du cœur | ☐ | ☐ |
+| J'accepte que mon médecin traitant soit informé de ma participation | ☐ | ☐ |
+| | Participant | Médecin investigateur |
+| Nom et prénom | | |
+| Date | | |
+| Signature | | |
+Un exemplaire signé est remis au participant ; l'autre est gardé par le médecin pendant 25 ans.

@@ -88,7 +88,7 @@ The depth of verification follows the priority of each risk in `risk-assessment.
 
 ### 3.3 Test data
 
-Only the fictitious test set is used in the repository (TR-06, TR-10), with one folder per study: STUDY-99, ORTOLAN, CALANQUE and MARJOLAINE. Its ground truth (`tests/fixtures/*/expected/`) is the reference for detection and replacement. Because the generator and the ground truth were written with the AI development tool, the ground truth shall be **reviewed and approved by a person** before OQ, using `reviews/study99-ground-truth-review.md`. Every later change to the ground truth requires the same review, and a run of the independent acceptance tests (`tests/acceptance/`), which use it as their oracle.
+Only the fictitious test set is used in the repository (TR-06, TR-10), with one folder per study: STUDY-99, ORTOLAN, CALANQUE and MARJOLAINE. Its ground truth (`tests/fixtures/*/expected/` and `tests/fixtures/*/companion/expected/`) is the reference for detection and replacement. Because the generator and the ground truth were written with the AI development tool, the ground truth shall be **reviewed and approved by a person** before OQ, using `reviews/study99-ground-truth-review.md`. Every later change to the ground truth requires the same review, and a run of the independent acceptance tests (`tests/acceptance/`), which use it as their oracle.
 
 ## 4. Roles and responsibilities
 
@@ -113,7 +113,7 @@ Only the fictitious test set is used in the repository (TR-06, TR-10), with one 
 | Change control and release procedure | `change-control.md` | Draft v0.10 |
 | Test protocols | `test-protocols/` | `IQ-001.md` and `OQ-001.md`, drafts v0.1 |
 | Test reports and test set replays | `test-reports/` | Development and beta reports; `2026-12-31_v1.0-readiness.md` lists what remains before v1.0 |
-| Deviations | `deviations/` | DEV-2026-004 open; 001 to 003 and 005 to 011 closed |
+| Deviations | `deviations/` | DEV-2026-004 and 012 open; 001 to 003 and 005 to 011 closed |
 | Review records | `reviews/` (ground truth); merge commit messages on `main` (pull requests) | Ground truth: approvals recorded since 16/12/2026, each change reviewed again; pull requests: every merge, with the gaps of DEV-2026-003 and 009 |
 | Validation summary report | `test-reports/VSR-<version>.md` | At release; model in `VSR-TEMPLATE.md` |
 | User guide | `docs/user-guide/` | In progress |
@@ -239,4 +239,4 @@ Summarised here; detailed in `change-control.md`.
 | 0.9 | 28 December 2026 | Section 3.3: one folder per study in the test set; section 8.3: 0.1 beta tried by beta testers before v1.0 |
 | 0.10 | 30 December 2026 | Section 7.1: criterion on a new study, in French and in English, added after the trial of an English protocol (SRS TR-17); proposed by the author, to be confirmed by the review of the pull request; the same day, known formats limited to those of FR-01 (DEV-2026-008); section 9: release of a beta (31 December 2026) |
 | 0.11 | 31 December 2026 | Section 7.1: the formats of FR-89 enter the criterion on a new study; section 9.2: the whole merge commit message is prepared, the `Reviewed:` line included (DEV-2026-009) |
-| 0.12 | 1 January 2027 | Section 7.2: the macOS run of the full suite is made on the reference workstation (decision of Fabien Leclercq, 31 December 2026, DEV-2026-004); section 5 statuses brought up to date; section 8.1: qualification on macOS 27 (TR-01, decision of Fabien Leclercq, 1 January 2027) |
+| 0.12 | 1 January 2027 | Section 7.2: the macOS run of the full suite is made on the reference workstation (decision of Fabien Leclercq, 31 December 2026, DEV-2026-004); section 5 statuses brought up to date; section 8.1: qualification on macOS 27 (TR-01, decision of Fabien Leclercq, 1 January 2027); section 3.3: the ground truth of the companion documents is under the same human review (2 January 2027, DEV-2026-012) |

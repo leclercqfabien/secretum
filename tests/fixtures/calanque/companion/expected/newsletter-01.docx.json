@@ -1,0 +1,376 @@
+{
+  "file": "newsletter-01.docx",
+  "study": "STUDY-99",
+  "fictitious": true,
+  "entities": [
+    {
+      "part": "properties",
+      "category": "STUDY",
+      "value": "CALANQUE",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{STUDY_0016}",
+      "release": "v1.0"
+    },
+    {
+      "part": "properties",
+      "category": "PERSON",
+      "value": "Loïc Gwernig",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "properties",
+      "category": "PERSON",
+      "value": "Océane Marzelière",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "properties",
+      "category": "SPONSOR",
+      "value": "Orvandel Biosciences Ltd",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{SPONSOR_0004}",
+      "release": "v1.0"
+    },
+    {
+      "part": "header",
+      "category": "STUDY",
+      "value": "CALANQUE",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{STUDY_0016}",
+      "release": "v1.0"
+    },
+    {
+      "part": "header",
+      "category": "DATE",
+      "value": "January 2028",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "footer",
+      "category": "SPONSOR",
+      "value": "Orvandel Biosciences",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{SPONSOR_0004}",
+      "release": "v1.0"
+    },
+    {
+      "part": "footer",
+      "category": "STUDY",
+      "value": "ORV-5120-304",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{STUDY_0015}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "STUDY",
+      "value": "CALANQUE",
+      "occurrences": 2,
+      "method": "denylist",
+      "expected_code": "{STUDY_0016}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "LOCATION",
+      "value": "Grenoble",
+      "occurrences": 2,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "DATE",
+      "value": "4 October 2027",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "PERSON",
+      "value": "Philippa Dunmarrow",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "SPONSOR",
+      "value": "Orvandel",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{SPONSOR_0004}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "INVESTIGATOR",
+      "value": "Solène Archambeault",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{INVESTIGATOR_22}",
+      "release": "v1.0"
+    },
+    {
+      "part": "textbox",
+      "category": "LOCATION",
+      "value": "Leeds",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "textbox",
+      "category": "SITE",
+      "value": "Thornwick Infirmary",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{SITE_20}",
+      "release": "v1.0"
+    },
+    {
+      "part": "textbox",
+      "category": "DATE",
+      "value": "11 October 2027",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "DATE",
+      "value": "7 January 2028",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "SITE",
+      "value": "CH des Trois-Balmes",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{SITE_16}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "SITE",
+      "value": "Thornwick Infirmary",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{SITE_20}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "LOCATION",
+      "value": "Leeds",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "SITE",
+      "value": "Institut thoracique de Merlevent",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{SITE_19}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "LOCATION",
+      "value": "Clermont-Ferrand",
+      "occurrences": 2,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "SITE",
+      "value": "Hôpital du Haut-Lieuvray",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{SITE_17}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "LOCATION",
+      "value": "Nancy",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "SITE",
+      "value": "Clinique des Embruns-Gris",
+      "occurrences": 2,
+      "method": "denylist",
+      "expected_code": "{SITE_18}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "LOCATION",
+      "value": "Brest",
+      "occurrences": 2,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "INVESTIGATOR",
+      "value": "Mireille Cazaubiel",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{INVESTIGATOR_24}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "PERSON",
+      "value": "Maëlys Kerdraon",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "PERSON",
+      "value": "Maëlys",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "INVESTIGATOR",
+      "value": "Dr Benkerrou",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{INVESTIGATOR_25}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "VENDOR",
+      "value": "Tessellis",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{VENDOR_0002}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "VENDOR",
+      "value": "Lumiquay",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{VENDOR_0001}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "DATE",
+      "value": "3 February 2028",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "PERSON",
+      "value": "Beatriz Quintanar",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "DATE",
+      "value": "9 March 2028",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "PERSON",
+      "value": "Cornelius Aldebrink",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "DATE",
+      "value": "April 2028",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "PERSON",
+      "value": "Océane Marzelière",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "PHONE",
+      "value": "+33 1 99 00 63 18",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "hyperlink",
+      "category": "PERSON",
+      "value": "Loïc Gwernig",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "hyperlink-target",
+      "category": "EMAIL",
+      "value": "l.gwernig@brennmoor.example",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    }
+  ],
+  "must_keep": [
+    {
+      "part": "body",
+      "value": "Leicester Cough Questionnaire",
+      "occurrences": 1
+    },
+    {
+      "part": "body",
+      "value": "Good Clinical Practice",
+      "occurrences": 1
+    }
+  ],
+  "notes": [
+    "Counts are exclusive: a value inside a longer listed value of the same part is not counted again."
+  ]
+}

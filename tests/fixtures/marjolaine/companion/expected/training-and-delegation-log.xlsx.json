@@ -1,0 +1,287 @@
+{
+  "file": "training-and-delegation-log.xlsx",
+  "study": "STUDY-99",
+  "fictitious": true,
+  "entities": [
+    {
+      "part": "header",
+      "category": "STUDY",
+      "value": "MARJOLAINE",
+      "occurrences": 2,
+      "method": "denylist",
+      "expected_code": "{STUDY_0021}",
+      "release": "v1.0"
+    },
+    {
+      "part": "header",
+      "category": "STUDY",
+      "value": "DVH-417-305",
+      "occurrences": 2,
+      "method": "denylist",
+      "expected_code": "{STUDY_0020}",
+      "release": "v1.0"
+    },
+    {
+      "part": "footer",
+      "category": "SITE",
+      "value": "Centre hospitalier Sainte-Aubierge",
+      "occurrences": 2,
+      "method": "denylist",
+      "expected_code": "{SITE_21}",
+      "release": "v1.0"
+    },
+    {
+      "part": "footer",
+      "category": "LOCATION",
+      "value": "Rouen",
+      "occurrences": 2,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "INVESTIGATOR",
+      "value": "Apolline Versepuech",
+      "occurrences": 6,
+      "method": "denylist",
+      "expected_code": "{INVESTIGATOR_27}",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "INITIALS",
+      "value": "AVE",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0",
+      "note": "Participant initials in a column headed 'Initiales' (FR-69)."
+    },
+    {
+      "part": "cells",
+      "category": "DATE",
+      "value": "13/09/2027",
+      "occurrences": 6,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "INVESTIGATOR",
+      "value": "Corentin Malaterne",
+      "occurrences": 3,
+      "method": "denylist",
+      "expected_code": "{INVESTIGATOR_28}",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "INITIALS",
+      "value": "CMA",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0",
+      "note": "Participant initials in a column headed 'Initiales' (FR-69)."
+    },
+    {
+      "part": "cells",
+      "category": "PERSON",
+      "value": "Blandine Martinvast",
+      "occurrences": 3,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "INITIALS",
+      "value": "BMA",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0",
+      "note": "Participant initials in a column headed 'Initiales' (FR-69)."
+    },
+    {
+      "part": "cells",
+      "category": "PERSON",
+      "value": "Quentin Ravalet",
+      "occurrences": 2,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "INITIALS",
+      "value": "QRA",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0",
+      "note": "Participant initials in a column headed 'Initiales' (FR-69)."
+    },
+    {
+      "part": "cells",
+      "category": "DATE",
+      "value": "16/09/2027",
+      "occurrences": 3,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "PERSON",
+      "value": "Fantine Delabrousse",
+      "occurrences": 3,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "INITIALS",
+      "value": "FDE",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0",
+      "note": "Participant initials in a column headed 'Initiales' (FR-69)."
+    },
+    {
+      "part": "cells",
+      "category": "DATE",
+      "value": "03/01/2028",
+      "occurrences": 2,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "DATE",
+      "value": "30/06/2028",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "comments",
+      "category": "PERSON",
+      "value": "Blandine Martinvast",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "comments",
+      "category": "INVESTIGATOR",
+      "value": "Prof. Versepuech",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{INVESTIGATOR_27}",
+      "release": "v1.0"
+    },
+    {
+      "part": "comment-author",
+      "category": "PERSON",
+      "value": "Aurélien Vauquessac",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "PERSON",
+      "value": "Nanna Skovgreen",
+      "occurrences": 2,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "DATE",
+      "value": "25/05/2027",
+      "occurrences": 2,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "PRODUCT",
+      "value": "OLVIPEN",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{PRODUCT_0013}",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "PERSON",
+      "value": "Solveig Aumont",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "DATE",
+      "value": "09/09/2027",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "PERSON",
+      "value": "Aurélien Vauquessac",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "DATE",
+      "value": "20/12/2027",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "VENDOR",
+      "value": "Rondelvane",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{VENDOR_0004}",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "DATE",
+      "value": "05/01/2028",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "properties",
+      "category": "PERSON",
+      "value": "Blandine Martinvast",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "properties",
+      "category": "PERSON",
+      "value": "Aurélien Vauquessac",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    }
+  ],
+  "must_keep": [
+    {
+      "part": "cells",
+      "value": "Good Clinical Practice",
+      "occurrences": 1
+    }
+  ],
+  "notes": [
+    "Dates alone in a cell are stored as Excel date serial numbers, shown as DD/MM/YYYY; the expected value is given in that display format.",
+    "Counts are exclusive: a value inside a longer listed value of the same part is not counted again."
+  ]
+}

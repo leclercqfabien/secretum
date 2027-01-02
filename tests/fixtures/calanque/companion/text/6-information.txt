@@ -1,0 +1,62 @@
+%file: participant-information-sheet.docx
+%title: CALANQUE participant information sheet
+%author: Philippa Dunmarrow
+%editor: Ottilie Brankworth
+%company: Orvandel Biosciences Ltd
+%header: ORV-5120-304 – Participant information sheet – version 2.1 of <3 August 2027>
+%footer: Orvandel Biosciences – Site 15, Thornwick Infirmary
+# Participant information sheet
+| Item | Information |
+| Trial | CALANQUE: a new tablet for chronic cough |
+| Sponsor | Orvandel Biosciences Ltd, 17 Fennel Street, Leeds, United Kingdom |
+| Your trial doctor | Dr Harriet Olverson, Thornwick Infirmary, 2 Harrowgarth Lane, Leeds |
+| Telephone | +44 113 496 0142 |
+| Trial number | ORV-5120-304, EU CT number 2027-509876-14-00 |
+You are invited to take part in a research study. Please read this sheet, talk about it with others if you wish, and ask us anything that is not clear. You decide whether to take part. If you say no, your usual care will not change.
+## 1. Why are we doing this study?
+Some people cough for years even though the usual causes have been treated. Nerulafant blocks a nerve signal that triggers the cough. In an earlier study, people who took it coughed less. We now need to know how well it works, and how safe it is, in 420 people in France and in the United Kingdom.
+## 2. What will happen?
+You will be in the study for up to 30 weeks and come to the hospital seven times. For the first two weeks everyone takes placebo tablets. After that, a computer decides by chance whether you receive nerulafant or a placebo, a tablet without active substance. You have an equal chance of receiving either. Neither you nor your doctor will know which one you take, but this can be found out at once in an emergency.
+| When | What |
+| Weeks -4 and -2 | Consent, examination, blood test, heart tracing, first cough recording |
+| Day 1 | Questionnaire, blood test, first tablets |
+| Weeks 4, 12 and 24 | Cough recording, questionnaire, examination, blood test |
+| Week 26 | Last examination and blood test |
+The cough recorder is worn for 24 hours. A computer program counts the coughs. Nobody listens to your conversations, and speech is removed from the recording.
+## 3. What are the possible benefits and risks?
+Your cough may improve, but we cannot promise it. The most common side effect is a change in taste: food may taste metallic, or of nothing. It has always gone away after the tablets were stopped. Blood tests may leave a bruise. You must not take part if you are pregnant or breast-feeding; if you could become pregnant, you need effective contraception until 4 weeks after the last tablet.
+## 4. What are your rights?
+You can stop at any time without giving a reason. The sponsor has insurance that covers harm caused by the study. We refund your travel costs against receipts. If you agree, we will tell your family doctor that you are taking part. The study was approved by a research ethics committee on <19 August 2027>.
+## 5. How will we use information about you?
+### Who is responsible?
+Orvandel Biosciences Ltd is the controller of your information: it decides how it is used and must keep it safe. You can write to its data protection officer at dpo@orvandel.example or at 17 Fennel Street, Leeds.
+### What do we use, and where does it come from?
+We use your month and year of birth, sex, medical history, medicines, test results, questionnaires, cough counts and side effects. They come from you, from your hospital record and from your family doctor. The hospital keeps your name and contact details. The sponsor receives a participant number instead of your name.
+### Why are we allowed to use it?
+The law allows it because the research is a legitimate interest of the sponsor and serves scientific research (Articles 6(1)(f) and 9(2)(j) of the UK General Data Protection Regulation). Safety reports are required by law (Articles 6(1)(c) and 9(2)(i)). Your consent to join the study is a separate matter: it is an ethical and legal requirement for the study, not the basis for using your information.
+### Who sees it?
+- The trial team of Dr Olverson at the hospital
+- Brennmoor Clinical Services, which runs the study for the sponsor
+- Lumiquay Laboratories, which tests the blood samples, and Tessellis, which hosts the study database
+- Ethics committees, regulators and auditors, who may check your hospital record on site and must keep it confidential
+### Does it leave the United Kingdom?
+Coded information is sent to Belgium and to France, where the law gives equivalent protection. If it has to be sent elsewhere, the sponsor will sign a contract approved for this purpose with the recipient. You can ask for a copy.
+### How long is it kept?
+The hospital and the sponsor keep the study records for 25 years after the end of the study. They are then destroyed safely.
+### What are your choices?
+You can ask to see your information, to correct it, to limit its use, to object to its use or to have it deleted. Some requests may be refused if they would make the results unreliable or if the law requires the records to be kept; we will explain why. If you leave the study, we keep the information already collected. No decision about you is made by a computer alone. Please ask Dr Olverson first, because the sponsor does not know who you are. You will have an answer within one month.
+If you are not satisfied, you can complain to the Information Commissioner's Office.
+### Could it be used for other research?
+Only if you tick the box on the consent form. It would be used without your name, for research on cough and lung disease.
+## 6. Who can you contact?
+Nerys Calderbrook, research nurse, answers from Monday to Friday on +44 113 496 0158. In an emergency, call 999 and show your participant card.
+!pagebreak
+## Consent form
+I have read the information sheet, version 2.1 of <3 August 2027>. I have had time to think and my questions were answered. I agree to take part in the CALANQUE trial.
+| Optional | Yes | No |
+| My coded information may be used for other research on cough and lung disease | ☐ | ☐ |
+| My family doctor may be told that I am taking part | ☐ | ☐ |
+| | Participant | Trial doctor |
+| Name | | |
+| Date | | |
+| Signature | | |

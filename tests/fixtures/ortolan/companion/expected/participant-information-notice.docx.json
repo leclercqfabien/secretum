@@ -1,0 +1,300 @@
+{
+  "file": "participant-information-notice.docx",
+  "study": "STUDY-99",
+  "fictitious": true,
+  "entities": [
+    {
+      "part": "properties",
+      "category": "STUDY",
+      "value": "ORTOLAN",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{STUDY_0010}",
+      "release": "v1.0"
+    },
+    {
+      "part": "properties",
+      "category": "PERSON",
+      "value": "Ophélie Danjou-Marceau",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "properties",
+      "category": "PERSON",
+      "value": "Kévin Trébuchet",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "properties",
+      "category": "SPONSOR",
+      "value": "Pellavane Medical SAS",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{SPONSOR_0003}",
+      "release": "v1.0"
+    },
+    {
+      "part": "header",
+      "category": "STUDY",
+      "value": "PLV-TS4-301",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{STUDY_0009}",
+      "release": "v1.0"
+    },
+    {
+      "part": "header",
+      "category": "DATE",
+      "value": "16 septembre 2027",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "footer",
+      "category": "SPONSOR",
+      "value": "Pellavane Medical",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{SPONSOR_0003}",
+      "release": "v1.0"
+    },
+    {
+      "part": "footer",
+      "category": "SITE",
+      "value": "Groupe hospitalier Sainte-Isaure",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{SITE_14}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "STUDY",
+      "value": "ORTOLAN",
+      "occurrences": 2,
+      "method": "denylist",
+      "expected_code": "{STUDY_0010}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "SPONSOR",
+      "value": "Pellavane Medical SAS",
+      "occurrences": 2,
+      "method": "denylist",
+      "expected_code": "{SPONSOR_0003}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "ADDRESS",
+      "value": "8 rue des Cerisiers-Gris",
+      "occurrences": 2,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "POSTCODE",
+      "value": "69007",
+      "occurrences": 2,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "LOCATION",
+      "value": "Lyon",
+      "occurrences": 2,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "INVESTIGATOR",
+      "value": "Yanis Bekhoucha",
+      "occurrences": 2,
+      "method": "denylist",
+      "expected_code": "{INVESTIGATOR_19}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "SITE",
+      "value": "Groupe hospitalier Sainte-Isaure",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{SITE_14}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "ADDRESS",
+      "value": "27 quai des Mésanges",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "POSTCODE",
+      "value": "37100",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "LOCATION",
+      "value": "Tours",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "PHONE",
+      "value": "02 61 91 74 06",
+      "occurrences": 2,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "STUDY",
+      "value": "2027-A00418-52",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{STUDY_0011}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "PRODUCT",
+      "value": "TIBRAVIA",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{PRODUCT_0005}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "DATE",
+      "value": "24 février 2027",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "DATE",
+      "value": "3 mars 2027",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "DATE",
+      "value": "6 octobre 2027",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "EMAIL",
+      "value": "dpo@pellavane.example",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "INVESTIGATOR",
+      "value": "Dr Bekhoucha",
+      "occurrences": 2,
+      "method": "denylist",
+      "expected_code": "{INVESTIGATOR_19}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "TERM",
+      "value": "Castelrive Clinical Research",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{TERM_0002}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "PRODUCT",
+      "value": "MICTEO",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{PRODUCT_0008}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "INVESTIGATOR",
+      "value": "Mathilde Kegel",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{INVESTIGATOR_20}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "PERSON",
+      "value": "Albane Frémicourt",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "DATE",
+      "value": "16 septembre 2027",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    }
+  ],
+  "must_keep": [
+    {
+      "part": "body",
+      "value": "France",
+      "occurrences": 2
+    },
+    {
+      "part": "body",
+      "value": "exercices de Kegel",
+      "occurrences": 1
+    },
+    {
+      "part": "body",
+      "value": "CNIL",
+      "occurrences": 1
+    },
+    {
+      "part": "body",
+      "value": "Commission nationale de l'informatique et des libertés",
+      "occurrences": 1
+    },
+    {
+      "part": "body",
+      "value": "MR-001",
+      "occurrences": 1
+    }
+  ],
+  "notes": [
+    "Counts are exclusive: a value inside a longer listed value of the same part is not counted again."
+  ]
+}

@@ -1,0 +1,63 @@
+%file: site-initiation-slides.docx
+%layout: slides
+%title: CALANQUE site initiation, site 12
+%author: Evrard Quilliennec
+%editor: Loïc Gwernig
+%company: Brennmoor Clinical Services
+%header: ORV-5120-304 – Site initiation visit – Hôpital du Haut-Lieuvray
+%footer: Orvandel Biosciences and Brennmoor – Confidential – <20 September 2027>
+# CALANQUE site initiation visit
+Hôpital du Haut-Lieuvray, Nancy, France
+<20 September 2027>
+Evrard Quilliennec, Brennmoor Clinical Services, with Dr Rosalind Peverhurst by video
+## Agenda
+| Time | Topic | Speaker |
+| 9:00 | The trial and the product | Rosalind Peverhurst |
+| 9:45 | Eligibility and visits | Evrard Quilliennec |
+| 10:30 | Hands-on: the cough recorder | Edmée Vaucorbeil, from Grenoble |
+| 11:30 | Safety, pharmacy, documents | Evrard Quilliennec |
+## Why nerulafant?
+- Chronic cough lasts for years and resists the usual treatments.
+- ORV-5120 blocks a receptor of the airway nerves.
+- In GOELAND (ORV-5120-202), cough frequency fell by a third at the highest dose.
+- Main side effect: taste disturbance, reversible
+## Trial design
+- Phase III, double-blind, 45 mg twice daily or placebo for 24 weeks
+- 420 participants in France and in the United Kingdom
+- Primary endpoint: 24-hour cough frequency at Week 24
+- Secondary endpoints: Leicester Cough Questionnaire, cough severity, safety
+## Who can take part?
+| Yes | No |
+| 18 to 80 years | Smoker, or stopped less than 12 months ago |
+| Cough for more than one year | Respiratory infection in the past 4 weeks |
+| Severity of 40 mm or more | Angiotensin-converting enzyme inhibitor in the past 3 months |
+| Written consent | Creatinine clearance below 30 mL/min (Cockcroft-Gault) |
+## Participant numbers
+The first person who signs the consent form at this site is 304-12-001.
+Write the number on every tube, form and e-mail. Never write a name.
+## The cough recorder
+- Charge it the day before.
+- Fit the microphone to the collar, not under the clothes.
+- Start it at the hospital and give the return envelope.
+- Send the file to Tessellis on the day it comes back.
+## Safety reporting
+| Event | Deadline | To |
+| Serious adverse event | 24 hours | safety@orvandel.example |
+| Severe taste loss | 24 hours | safety@orvandel.example |
+| Pregnancy | 24 hours | Fergus Allanby |
+| Other adverse event | 5 working days | Tessellis |
+## Samples
+Blood goes to Lumiquay Laboratories within 48 hours. Contact: Beatriz Quintanar, +44 20 7946 0377.
+No shipment on Fridays after noon.
+## Before the first participant
+| Item | Status |
+| Contract with the hospital | Signed on <6 September 2027> |
+| Tablets | Delivery on <28 September 2027> |
+| Training of Dr Le Floc'hlay | Done on <5 July 2027> |
+| Database access | Océane Marzelière, by <24 September 2027> |
+## Your contacts
+| Role | Name | Telephone |
+| Monitor | Evrard Quilliennec | 06 39 98 64 21 |
+| Data manager | Océane Marzelière | +33 1 99 00 63 18 |
+| Coordinating investigator | Prof. Solène Archambeault | 04 65 71 52 18 |
+Next meeting with all sites: <3 February 2028>, online.

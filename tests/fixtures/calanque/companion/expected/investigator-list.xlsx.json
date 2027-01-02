@@ -1,0 +1,532 @@
+{
+  "file": "investigator-list.xlsx",
+  "study": "STUDY-99",
+  "fictitious": true,
+  "entities": [
+    {
+      "part": "header",
+      "category": "SPONSOR",
+      "value": "Orvandel Biosciences",
+      "occurrences": 3,
+      "method": "denylist",
+      "expected_code": "{SPONSOR_0004}",
+      "release": "v1.0"
+    },
+    {
+      "part": "footer",
+      "category": "STUDY",
+      "value": "CALANQUE",
+      "occurrences": 3,
+      "method": "denylist",
+      "expected_code": "{STUDY_0016}",
+      "release": "v1.0"
+    },
+    {
+      "part": "footer",
+      "category": "DATE",
+      "value": "29 February 2028",
+      "occurrences": 3,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "SITE",
+      "value": "Centre hospitalier des Trois-Balmes",
+      "occurrences": 3,
+      "method": "denylist",
+      "expected_code": "{SITE_16}",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "LOCATION",
+      "value": "Grenoble",
+      "occurrences": 3,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "INVESTIGATOR",
+      "value": "Solène Archambeault",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{INVESTIGATOR_22}",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "EMAIL",
+      "value": "s.archambeault@trois-balmes.example",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "PHONE",
+      "value": "04 65 71 52 18",
+      "occurrences": 3,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "DATE",
+      "value": "06/09/2027",
+      "occurrences": 3,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "DATE",
+      "value": "14/06/2027",
+      "occurrences": 2,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "PERSON",
+      "value": "Edmée Vaucorbeil",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "EMAIL",
+      "value": "e.vaucorbeil@trois-balmes.example",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "PERSON",
+      "value": "Piotr Zalewicki",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "EMAIL",
+      "value": "p.zalewicki@trois-balmes.example",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "DATE",
+      "value": "31/01/2028",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "DATE",
+      "value": "21/06/2027",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "SITE",
+      "value": "Hôpital du Haut-Lieuvray",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{SITE_17}",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "LOCATION",
+      "value": "Nancy",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "INVESTIGATOR",
+      "value": "Tanguy Le Floc'hlay",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{INVESTIGATOR_23}",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "EMAIL",
+      "value": "t.leflochlay@haut-lieuvray.example",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "PHONE",
+      "value": "03 53 01 77 40",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "DATE",
+      "value": "20/09/2027",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "DATE",
+      "value": "05/07/2027",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "SITE",
+      "value": "Clinique des Embruns-Gris",
+      "occurrences": 2,
+      "method": "denylist",
+      "expected_code": "{SITE_18}",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "LOCATION",
+      "value": "Brest",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "INVESTIGATOR",
+      "value": "Mireille Cazaubiel",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{INVESTIGATOR_24}",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "EMAIL",
+      "value": "m.cazaubiel@embruns-gris.example",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "PHONE",
+      "value": "02 61 91 45 60",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "DATE",
+      "value": "04/10/2027",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "DATE",
+      "value": "12/07/2027",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "SITE",
+      "value": "Institut thoracique de Merlevent",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{SITE_19}",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "LOCATION",
+      "value": "Clermont-Ferrand",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "INVESTIGATOR",
+      "value": "Idriss Benkerrou",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{INVESTIGATOR_25}",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "EMAIL",
+      "value": "i.benkerrou@merlevent.example",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "PHONE",
+      "value": "04 65 71 83 05",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "DATE",
+      "value": "27/09/2027",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "DATE",
+      "value": "28/06/2027",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "SITE",
+      "value": "Thornwick Infirmary",
+      "occurrences": 3,
+      "method": "denylist",
+      "expected_code": "{SITE_20}",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "LOCATION",
+      "value": "Leeds",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "INVESTIGATOR",
+      "value": "Harriet Olverson",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{INVESTIGATOR_26}",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "EMAIL",
+      "value": "h.olverson@thornwick.example",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "PHONE",
+      "value": "+44 113 496 0142",
+      "occurrences": 2,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "DATE",
+      "value": "11/10/2027",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "DATE",
+      "value": "19/07/2027",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "DATE",
+      "value": "10 March 2028",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "comments",
+      "category": "PERSON",
+      "value": "Piotr Zalewicki",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "comments",
+      "category": "DATE",
+      "value": "31/01/2028",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "comment-author",
+      "category": "PERSON",
+      "value": "Ottilie Brankworth",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "PERSON",
+      "value": "Maëlys Kerdraon",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "PHONE",
+      "value": "02 61 91 45 72",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "PERSON",
+      "value": "Nerys Calderbrook",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "PHONE",
+      "value": "+44 113 496 0158",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "PERSON",
+      "value": "Desmond Achterby",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "hidden-sheet",
+      "category": "PERSON",
+      "value": "Evrard Quilliennec",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "hidden-sheet",
+      "category": "PHONE",
+      "value": "06 39 98 64 21",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "hidden-sheet",
+      "category": "EMAIL",
+      "value": "e.quilliennec@brennmoor.example",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "hidden-sheet",
+      "category": "PERSON",
+      "value": "Ottilie Brankworth",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "hidden-sheet",
+      "category": "PHONE",
+      "value": "+44 20 7946 0348",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "hidden-sheet",
+      "category": "EMAIL",
+      "value": "o.brankworth@brennmoor.example",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "properties",
+      "category": "PERSON",
+      "value": "Ottilie Brankworth",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "properties",
+      "category": "PERSON",
+      "value": "Loïc Gwernig",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "properties",
+      "category": "STUDY",
+      "value": "ORV-5120-304",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{STUDY_0015}",
+      "release": "v1.0"
+    }
+  ],
+  "must_keep": [
+    {
+      "part": "cells",
+      "value": "France",
+      "occurrences": 6
+    },
+    {
+      "part": "cells",
+      "value": "United Kingdom",
+      "occurrences": 1
+    }
+  ],
+  "notes": [
+    "Dates alone in a cell are stored as Excel date serial numbers, shown as DD/MM/YYYY; the expected value is given in that display format.",
+    "Counts are exclusive: a value inside a longer listed value of the same part is not counted again."
+  ]
+}

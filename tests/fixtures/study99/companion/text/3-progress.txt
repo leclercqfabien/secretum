@@ -1,0 +1,48 @@
+%file: progress-report.docx
+%title: Rapport d'avancement VLM-2817-202
+%author: Julien Maréchaux
+%editor: Élodie Strasser
+%company: Velmorance Pharma
+%header: VLM-2817-202 – Rapport d'avancement n° 2 – situation au <31/08/2027>
+%footer: Velmorance Pharma – Confidentiel
+# Rapport d'avancement de l'étude PERSÉE
+| Rubrique | Information |
+| Étude | VLM-2817-202, numéro de l'essai dans l'UE 2026-512345-21-00 |
+| Produit | tirvoplatide (VLM-2817), comprimé de 40 mg, contre placebo |
+| Période couverte | du <1er juillet 2027> au <31 août 2027> |
+| Rédacteur | Julien Maréchaux |
+| Vérificateur | Élodie Strasser |
+| Date du rapport | <10 septembre 2027> |
+## 1. Résumé pour la direction
+Les six centres sont ouverts. 57 participants sur 120 sont inclus, soit 48 % de l'objectif, alors que 87 % de la période d'inclusion prévue est écoulée. Au rythme actuel de huit inclusions par mois, l'objectif ne sera pas atteint le <30 septembre 2027>. Nous proposons de prolonger les inclusions jusqu'au <31 janvier 2028> et d'ouvrir une consultation avancée à Lille.
+La sécurité ne soulève pas d'alerte. La qualité des données est bonne, sauf à Lille où la saisie a pris du retard.
+## 2. Recrutement
+| Centre | Investigateur principal | Ouverture | Présélectionnés | Inclus | Sortis de l'étude |
+| 01 – Clinique des Tilleuls | Dr Marie Blanc | <18/01/2027> | 19 | 12 | 1 |
+| 02 – Hôpital Saint-Aurèle | Pr Jean-Baptiste Petit | <27/01/2027> | 20 | 11 | 0 |
+| 03 – Centre cardiologique du Val-Fleuri | Dr Claire Vasseur-Morin | <05/02/2027> | 13 | 8 | 0 |
+| 04 – Polyclinique de la Brède | Dr Thibault Arnaudet | <14/02/2027> | 16 | 11 | 1 |
+| 05 – Institut cardiovasculaire Belle-Rive | Pr Olivier Delahaye-Kervran | <23/02/2027> | 12 | 6 | 1 |
+| 06 – Hôpital privé des Quatre-Vents | Dr Agathe Ronsard | <04/03/2027> | 15 | 9 | 0 |
+| Total | | | 95 | 57 | 3 |
+Motifs de non-inclusion : FEVG inférieure à 50 % (17 patients), refus (9), insuffisance rénale (7), furosémide à plus de 80 mg par jour (5).
+Les trois sorties d'étude sont un retrait de consentement (202-01-004, le <12 juillet 2027>), un déménagement (202-04-002, le <2 août 2027>) et une décision médicale (202-05-003, le <19 août 2027>).
+## 3. Sécurité
+| Participant | Événement | Début | Évolution | Lien avec le traitement |
+| 202-03-001 | Dyspnée de repos, hospitalisation | <09/04/2027> | Guérison le <16/04/2027> | Non lié |
+| 202-01-005 | Chute avec fracture du poignet | <08/07/2027> | Guérison avec séquelles | Non lié |
+| 202-06-002 | Hypotension orthostatique, hospitalisation de deux jours | <17/08/2027> | Guérison le <19/08/2027> | Possible |
+Le cas de 202-06-002, femme de {AGE:84 ans}, a été discuté entre le Dr Grandval et Élodie Strasser le <18 août 2027>. Le traitement a été repris à la même dose. Le signe de Babinski était absent et aucune maladie de Parkinson n'a été évoquée.
+## 4. Qualité des données et monitoring
+Le taux de requêtes ouvertes est de 3,6 %, contre 4,2 % au <30 juin 2027>. Le retard de saisie de l'ICV Belle-Rive a été ramené de trois semaines à neuf jours après l'intervention de Julien Maréchaux, sur place, les <6 et 7 juillet 2027>.
+Sept visites de monitoring ont eu lieu pendant la période. Deux déviations majeures ont été relevées, toutes deux à Bordeaux : une visite S12 faite douze jours trop tard et un NT-proBNP prélevé après le test de marche de six minutes.
+## 5. Produit à l'essai
+Le stock couvre les besoins jusqu'en <février 2028>. Le lot suivant sera libéré avant le <15 novembre 2027>. L'écart de température signalé par Kevin Rastoul au printemps est clos : le fabricant a confirmé la stabilité du produit.
+## 6. Risques et actions
+| Risque | Action | Responsable | Échéance |
+| Objectif d'inclusion non atteint | Modification du protocole pour prolonger les inclusions | Élodie Strasser | <15 octobre 2027> |
+| Un seul médecin à Lille | Trouver un co-investigateur avec le Pr Delahaye-Kervran | Julien Maréchaux | <30 septembre 2027> |
+| Coût de la prolongation | Avenant aux conventions des centres | Sabine Orlhac | <30 novembre 2027> |
+## 7. Diffusion
+Laurent Ferrand-Valcourt, Élodie Strasser, Sabine Orlhac, Gaétan Loubressac ; copie au Pr Jean-Baptiste Petit pour le comité de pilotage du <21 septembre 2027>.
+!comment Élodie Strasser | Ajouter Yann Kerbrat à la diffusion à partir du prochain rapport.

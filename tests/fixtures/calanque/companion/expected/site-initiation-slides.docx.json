@@ -1,0 +1,370 @@
+{
+  "file": "site-initiation-slides.docx",
+  "study": "STUDY-99",
+  "fictitious": true,
+  "entities": [
+    {
+      "part": "properties",
+      "category": "STUDY",
+      "value": "CALANQUE",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{STUDY_0016}",
+      "release": "v1.0"
+    },
+    {
+      "part": "properties",
+      "category": "PERSON",
+      "value": "Evrard Quilliennec",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "properties",
+      "category": "PERSON",
+      "value": "Loïc Gwernig",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "properties",
+      "category": "CRO",
+      "value": "Brennmoor Clinical Services",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{CRO_0001}",
+      "release": "v1.0"
+    },
+    {
+      "part": "header",
+      "category": "STUDY",
+      "value": "ORV-5120-304",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{STUDY_0015}",
+      "release": "v1.0"
+    },
+    {
+      "part": "header",
+      "category": "SITE",
+      "value": "Hôpital du Haut-Lieuvray",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{SITE_17}",
+      "release": "v1.0"
+    },
+    {
+      "part": "footer",
+      "category": "SPONSOR",
+      "value": "Orvandel Biosciences",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{SPONSOR_0004}",
+      "release": "v1.0"
+    },
+    {
+      "part": "footer",
+      "category": "CRO",
+      "value": "Brennmoor",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{CRO_0001}",
+      "release": "v1.0"
+    },
+    {
+      "part": "footer",
+      "category": "DATE",
+      "value": "20 September 2027",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "STUDY",
+      "value": "CALANQUE",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{STUDY_0016}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "SITE",
+      "value": "Hôpital du Haut-Lieuvray",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{SITE_17}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "LOCATION",
+      "value": "Nancy",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "DATE",
+      "value": "20 September 2027",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "PERSON",
+      "value": "Evrard Quilliennec",
+      "occurrences": 4,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "CRO",
+      "value": "Brennmoor Clinical Services",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{CRO_0001}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "PERSON",
+      "value": "Rosalind Peverhurst",
+      "occurrences": 2,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "PERSON",
+      "value": "Edmée Vaucorbeil",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "LOCATION",
+      "value": "Grenoble",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "PRODUCT",
+      "value": "nerulafant",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{PRODUCT_0010}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "PRODUCT",
+      "value": "ORV-5120",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{PRODUCT_0009}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "STUDY",
+      "value": "GOELAND",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{STUDY_0019}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "STUDY",
+      "value": "ORV-5120-202",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{STUDY_0018}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "PATIENT",
+      "value": "304-12-001",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0",
+      "note": "Participant number, study-specific pattern (FR-67)."
+    },
+    {
+      "part": "body",
+      "category": "VENDOR",
+      "value": "Tessellis",
+      "occurrences": 2,
+      "method": "denylist",
+      "expected_code": "{VENDOR_0002}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "EMAIL",
+      "value": "safety@orvandel.example",
+      "occurrences": 2,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "PERSON",
+      "value": "Fergus Allanby",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "VENDOR",
+      "value": "Lumiquay Laboratories",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{VENDOR_0001}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "PERSON",
+      "value": "Beatriz Quintanar",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "PHONE",
+      "value": "+44 20 7946 0377",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "DATE",
+      "value": "6 September 2027",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "DATE",
+      "value": "28 September 2027",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "INVESTIGATOR",
+      "value": "Dr Le Floc'hlay",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{INVESTIGATOR_23}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "DATE",
+      "value": "5 July 2027",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "PERSON",
+      "value": "Océane Marzelière",
+      "occurrences": 2,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "DATE",
+      "value": "24 September 2027",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "PHONE",
+      "value": "06 39 98 64 21",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "PHONE",
+      "value": "+33 1 99 00 63 18",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "INVESTIGATOR",
+      "value": "Solène Archambeault",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{INVESTIGATOR_22}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "PHONE",
+      "value": "04 65 71 52 18",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "DATE",
+      "value": "3 February 2028",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    }
+  ],
+  "must_keep": [
+    {
+      "part": "body",
+      "value": "France",
+      "occurrences": 2
+    },
+    {
+      "part": "body",
+      "value": "United Kingdom",
+      "occurrences": 1
+    },
+    {
+      "part": "body",
+      "value": "Leicester Cough Questionnaire",
+      "occurrences": 1
+    },
+    {
+      "part": "body",
+      "value": "Cockcroft-Gault",
+      "occurrences": 1
+    }
+  ],
+  "notes": [
+    "Counts are exclusive: a value inside a longer listed value of the same part is not counted again."
+  ]
+}

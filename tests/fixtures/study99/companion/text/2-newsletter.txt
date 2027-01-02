@@ -1,0 +1,49 @@
+%file: newsletter-02.docx
+%title: Lettre d'information PERSÉE n° 2
+%author: Élodie Strasser
+%editor: Julien Maréchaux
+%company: Velmorance Pharma
+%header: PERSÉE – La lettre des centres – n° 2, <septembre 2027>
+%footer: Velmorance Pharma – Diffusion réservée aux centres de l'étude VLM-2817-202
+# La lettre de PERSÉE
+Chers investigateurs, chères équipes,
+Sept mois après l'ouverture du premier centre, l'étude PERSÉE compte 57 participants. Ce résultat est le vôtre. Il reste pourtant du chemin : nous attendons 120 participants, et l'été a ralenti les consultations. Ce numéro fait le point sur le recrutement, répond à vos questions les plus fréquentes et vous présente l'équipe de Toulouse.
+Bonne lecture à tous.
+Élodie Strasser, responsable médicale, et Jean-Baptiste Petit, coordonnateur
+!box Le chiffre du mois : 57 participants inclus au <31 août 2027>, dont 12 à la Clinique des Tilleuls. Bravo à Marie Blanc et à toute son équipe !
+## Le recrutement, centre par centre
+| Centre | Ville | Inclus | Objectif |
+| Clinique des Tilleuls | Nantes | 12 | 20 |
+| Hôpital Saint-Aurèle | Lyon | 11 | 25 |
+| CC Val-Fleuri | Toulouse | 8 | 20 |
+| Polyclinique de la Brède | Bordeaux | 11 | 20 |
+| ICV Belle-Rive | Lille | 6 | 15 |
+| HP des Quatre-Vents | Strasbourg | 9 | 20 |
+Le centre de Bordeaux a doublé ses inclusions depuis juillet. Son secret : le Dr Arnaudet relit chaque lundi la liste des échographies de la semaine et repère les patients dont la FEVG est supérieure ou égale à 50 %.
+## Portrait d'équipe : Toulouse
+Au Centre cardiologique du Val-Fleuri, tout commence par un café. Claire Vasseur-Morin, Nadia Ouellou et Kevin Rastoul se retrouvent dix minutes chaque matin pour passer en revue les visites du jour. « Avec peu de participants par semaine, l'oubli est le premier risque », explique Nadia Ouellou, infirmière de recherche. Elle prépare les kits la veille et appelle chaque participant deux jours avant sa visite.
+Le pharmacien a aussi mis au point une fiche de suivi des températures, que nous joignons à cette lettre. Merci à lui.
+## Vos questions
+### Un participant prend du furosémide à 60 mg par jour. Peut-il être inclus ?
+Oui. La limite du protocole est de 80 mg par jour. Notez la dose et la date de début dans le cahier d'observation.
+### La visite S12 tombe un jour férié. Que faire ?
+La fenêtre est de plus ou moins trois jours. Au-delà, faites la visite et déclarez la déviation.
+### Le test de marche de six minutes doit-il être fait par la même personne ?
+Ce n'est pas obligatoire, mais c'est préférable. Le couloir, lui, doit rester le même.
+### Qui prévenir en cas d'événement indésirable grave ?
+Déclarez l'événement dans les 24 heures dans le cahier d'observation, puis appelez le 01 99 00 41 27.
+## Rappels de monitoring
+- Trois requêtes sur dix portent sur l'échelle de Borg : la valeur avant l'effort est obligatoire.
+- Le NT-proBNP se prélève avant le test de marche, jamais après.
+- Les boîtes de VLM-2817 vides sont gardées jusqu'au passage de l'attaché de recherche clinique.
+## Mouvements
+Bienvenue au Dr Yann Kerbrat, qui a rejoint l'équipe du Pr Petit à Lyon le <1er juin 2027>. Il prend la suite du Dr Belkadi, que nous remercions.
+## Agenda
+| Date | Événement |
+| <7 septembre 2027> | Audit de l'Hôpital privé des Quatre-Vents, à Strasbourg |
+| <21 septembre 2027> | Comité de pilotage, à Lyon |
+| <14 octobre 2027> | Webinaire : bien remplir la page de tolérance |
+| <novembre 2027> | Lettre n° 3 |
+## Contacts
+Une question sur l'étude ? Écrivez à [[Julien Maréchaux -> j.marechaux@velmorance.example]] ou appelez le 06 39 98 55 03. Pour une question médicale : Élodie Strasser, e.strasser@velmorance.example.
+Cette lettre ne contient aucune donnée de santé individuelle. Elle ne remplace pas le protocole.

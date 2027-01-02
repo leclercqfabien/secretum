@@ -1,0 +1,48 @@
+%file: progress-report.docx
+%title: Rapport d'avancement ORTOLAN
+%author: Théo Lambrecht
+%editor: Kévin Trébuchet
+%company: Castelrive Clinical Research
+%header: PLV-TS4-301 – Rapport d'avancement – situation au <30/11/2027>
+%footer: Castelrive pour Pellavane Medical – Confidentiel
+# Rapport d'avancement de l'investigation clinique
+| Rubrique | Information |
+| Investigation | ORTOLAN, PLV-TS4-301, ID-RCB 2027-A00418-52 |
+| Dispositif | Système TIBRAVIA : stimulateur PLV-TS4, électrodes SURALINK, application MICTEO |
+| Promoteur | Pellavane Medical SAS |
+| Période | Du <1er septembre 2027> au <30 novembre 2027> |
+| Auteur | Théo Lambrecht, Castelrive Clinical Research |
+| Destinataires | Kévin Trébuchet, Ophélie Danjou-Marceau, Gaspard Molinié-Roche |
+## 1. L'essentiel
+87 participants sont randomisés sur 198, soit 44 % de l'objectif. Pour finir les inclusions en <mai 2028>, il faut passer de 13 à 18 randomisations par mois. Deux centres, Montpellier et Limoges, sont en dessous de leur engagement. Nous recommandons d'ouvrir un septième centre et de renforcer l'aide à ces deux équipes.
+## 2. Inclusions
+| Centre | Investigateur principal | Sélectionnés | Randomisés | Arrêts | Semaine 12 atteinte |
+| 10 – Centre hospitalier Sainte-Ombeline | Pr Armelle Quintaval | 31 | 22 | 1 | 13 |
+| 11 – Clinique urologique des Hauts-Prés | Dr Noémie Kerjean-Duprat | 18 | 12 | 1 | 7 |
+| 12 – Hôpital privé du Grand-Ormeau | Dr Raphaël Sauvignac | 29 | 21 | 2 | 14 |
+| 13 – Institut pelvien de Valcourt | Dr Hortense Lavaudieu | 14 | 9 | 0 | 5 |
+| 14 – Groupe hospitalier Sainte-Isaure | Dr Yanis Bekhoucha | 24 | 16 | 1 | 9 |
+| 15 – Polyclinique de la Croix-Verdière | Dr Lucas Ferrabouc | 11 | 7 | 1 | 3 |
+| Total | | 127 | 87 | 6 | 51 |
+Sur les 40 personnes non randomisées, 6 sont en cours de sélection. Les 34 échecs viennent surtout d'un résidu supérieur à 150 ml (12), d'un nombre d'urgences trop faible (11) et d'un retrait du consentement (7).
+## 3. Sécurité et défectuosités
+Aucun effet indésirable grave lié au dispositif. Deux événements graves sans lien : une appendicite (301-10-009, opérée le <14 septembre 2027>) et une fracture de la cheville (301-14-011, le <2 novembre 2027>). Ce dernier participant a arrêté les séances.
+| Participant | Défectuosité | Date | Suite |
+| 301-12-007 | Arrêt de la séance après quatre minutes | <03/06/2027> | Électrodes remplacées |
+| 301-11-003 | Écran figé de la tablette | <21/09/2027> | Tablette échangée |
+| 301-15-004 | Boîtier chaud pendant la charge | <12/10/2027> | Stimulateur et chargeur repris, analyse en cours |
+| 301-10-016 | Boucle de la sangle cassée | <05/11/2027> | Sangle remplacée |
+Le cas de 301-15-004 est suivi par Lorraine Abiven. Un arrêt des stimulateurs du même lot n'est pas nécessaire à ce stade, d'après l'avis d'Ophélie Danjou-Marceau du <15 octobre 2027>.
+## 4. Données et monitoring
+Tiphaine Courmelles a fait quatorze visites pendant la période. Le délai moyen de saisie est de six jours. Gwendal Astruquier signale 63 requêtes ouvertes, dont 28 à Dijon après l'absence de Jordan Mabboux. Quatre déviations majeures ont été déclarées, toutes liées au calendrier mictionnel.
+## 5. Comités
+Le comité de surveillance (Pr Bérénice Aufrère, Dr Corentin Halbwachs, M. Joachim Siberchicot) s'est réuni le <5 octobre 2027> et recommande de poursuivre. Inès Varoquier a préparé les tableaux de la séance fermée.
+## 6. Micrologiciel
+La version 2.4, nom interne LORIOT, reste la seule autorisée. Aucun changement n'est prévu avant la fin des inclusions.
+## 7. Plan d'action
+| Action | Responsable | Échéance |
+| Proposer un septième centre au promoteur | Théo Lambrecht | <17 décembre 2027> |
+| Visite de soutien à Limoges et à Montpellier | Tiphaine Courmelles | <21 janvier 2028> |
+| Rapport d'analyse du chargeur | Lorraine Abiven | <10 décembre 2027> |
+| Mise à jour du budget | Kévin Trébuchet | <janvier 2028> |
+Rapport signé à Bordeaux le <9 décembre 2027>.

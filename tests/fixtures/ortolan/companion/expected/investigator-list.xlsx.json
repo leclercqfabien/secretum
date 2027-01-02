@@ -1,0 +1,796 @@
+{
+  "file": "investigator-list.xlsx",
+  "study": "STUDY-99",
+  "fictitious": true,
+  "entities": [
+    {
+      "part": "header",
+      "category": "SPONSOR",
+      "value": "Pellavane Medical",
+      "occurrences": 3,
+      "method": "denylist",
+      "expected_code": "{SPONSOR_0003}",
+      "release": "v1.0"
+    },
+    {
+      "part": "header",
+      "category": "STUDY",
+      "value": "PLV-TS4-301",
+      "occurrences": 3,
+      "method": "denylist",
+      "expected_code": "{STUDY_0009}",
+      "release": "v1.0"
+    },
+    {
+      "part": "footer",
+      "category": "DATE",
+      "value": "30 novembre 2027",
+      "occurrences": 3,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "SITE",
+      "value": "Centre hospitalier Sainte-Ombeline",
+      "occurrences": 2,
+      "method": "denylist",
+      "expected_code": "{SITE_10}",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "ADDRESS",
+      "value": "14 allée des Guimauves",
+      "occurrences": 2,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "POSTCODE",
+      "value": "35200",
+      "occurrences": 2,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "LOCATION",
+      "value": "Rennes",
+      "occurrences": 2,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "INVESTIGATOR",
+      "value": "Armelle Quintaval",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{INVESTIGATOR_13}",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "EMAIL",
+      "value": "a.quintaval@ste-ombeline.example",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "PHONE",
+      "value": "02 61 91 37 40",
+      "occurrences": 2,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "DATE",
+      "value": "24/03/2027",
+      "occurrences": 4,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "INVESTIGATOR",
+      "value": "Bastien Morvillers",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{INVESTIGATOR_14}",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "EMAIL",
+      "value": "b.morvillers@ste-ombeline.example",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "SITE",
+      "value": "Clinique urologique des Hauts-Prés",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{SITE_11}",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "ADDRESS",
+      "value": "3 rue du Docteur-Fargemont",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "POSTCODE",
+      "value": "21000",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "LOCATION",
+      "value": "Dijon",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "INVESTIGATOR",
+      "value": "Noémie Kerjean-Duprat",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{INVESTIGATOR_15}",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "EMAIL",
+      "value": "n.kerjean@hauts-pres.example",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "PHONE",
+      "value": "03 53 01 22 81",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "DATE",
+      "value": "13/04/2027",
+      "occurrences": 2,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "SITE",
+      "value": "Hôpital privé du Grand-Ormeau",
+      "occurrences": 2,
+      "method": "denylist",
+      "expected_code": "{SITE_12}",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "ADDRESS",
+      "value": "52 boulevard des Ondines",
+      "occurrences": 2,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "POSTCODE",
+      "value": "49100",
+      "occurrences": 2,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "LOCATION",
+      "value": "Angers",
+      "occurrences": 2,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "INVESTIGATOR",
+      "value": "Raphaël Sauvignac",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{INVESTIGATOR_16}",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "EMAIL",
+      "value": "r.sauvignac@grand-ormeau.example",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "PHONE",
+      "value": "02 61 91 58 12",
+      "occurrences": 2,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "DATE",
+      "value": "30/03/2027",
+      "occurrences": 3,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "INVESTIGATOR",
+      "value": "Clémence Page",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{INVESTIGATOR_17}",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "EMAIL",
+      "value": "c.page@grand-ormeau.example",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "DATE",
+      "value": "11/05/2027",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "SITE",
+      "value": "Institut pelvien de Valcourt",
+      "occurrences": 2,
+      "method": "denylist",
+      "expected_code": "{SITE_13}",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "ADDRESS",
+      "value": "9 impasse des Tisserands-Bleus",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "POSTCODE",
+      "value": "34000",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "LOCATION",
+      "value": "Montpellier",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "INVESTIGATOR",
+      "value": "Hortense Lavaudieu",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{INVESTIGATOR_18}",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "EMAIL",
+      "value": "h.lavaudieu@ipvalcourt.example",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "PHONE",
+      "value": "04 65 71 09 33",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "DATE",
+      "value": "20/04/2027",
+      "occurrences": 2,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "SITE",
+      "value": "Groupe hospitalier Sainte-Isaure",
+      "occurrences": 2,
+      "method": "denylist",
+      "expected_code": "{SITE_14}",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "ADDRESS",
+      "value": "27 quai des Mésanges",
+      "occurrences": 2,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "POSTCODE",
+      "value": "37100",
+      "occurrences": 2,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "LOCATION",
+      "value": "Tours",
+      "occurrences": 2,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "INVESTIGATOR",
+      "value": "Yanis Bekhoucha",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{INVESTIGATOR_19}",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "EMAIL",
+      "value": "y.bekhoucha@gh-isaure.example",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "PHONE",
+      "value": "02 61 91 74 06",
+      "occurrences": 2,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "DATE",
+      "value": "06/04/2027",
+      "occurrences": 4,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "INVESTIGATOR",
+      "value": "Mathilde Kegel",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{INVESTIGATOR_20}",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "EMAIL",
+      "value": "m.kegel@gh-isaure.example",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "SITE",
+      "value": "Polyclinique de la Croix-Verdière",
+      "occurrences": 2,
+      "method": "denylist",
+      "expected_code": "{SITE_15}",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "ADDRESS",
+      "value": "61 avenue des Glycines-Hautes",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "POSTCODE",
+      "value": "87000",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "LOCATION",
+      "value": "Limoges",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "INVESTIGATOR",
+      "value": "Lucas Ferrabouc",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{INVESTIGATOR_21}",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "EMAIL",
+      "value": "l.ferrabouc@croix-verdiere.example",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "PHONE",
+      "value": "05 36 49 81 15",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "DATE",
+      "value": "27/04/2027",
+      "occurrences": 2,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "comments",
+      "category": "INVESTIGATOR",
+      "value": "Dr Page",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{INVESTIGATOR_17}",
+      "release": "v1.0"
+    },
+    {
+      "part": "comments",
+      "category": "DATE",
+      "value": "11/05/2027",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "comment-author",
+      "category": "PERSON",
+      "value": "Tiphaine Courmelles",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "SITE",
+      "value": "CH Sainte-Ombeline",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{SITE_10}",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "PERSON",
+      "value": "Solveig Marchetti-Ruiz",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "PHONE",
+      "value": "02 61 91 37 52",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "PERSON",
+      "value": "Capucine Lévêque-Tardy",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "SITE",
+      "value": "Clinique des Hauts-Prés",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{SITE_11}",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "PERSON",
+      "value": "Anatole Brévignon",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "PHONE",
+      "value": "03 53 01 22 90",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "PERSON",
+      "value": "Jordan Mabboux",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "SITE",
+      "value": "HP du Grand-Ormeau",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{SITE_12}",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "PERSON",
+      "value": "Perrine Gaudrillet",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "PHONE",
+      "value": "02 61 91 58 27",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "PERSON",
+      "value": "Sixtine Haudebourg",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "PERSON",
+      "value": "Maël Coatanéa",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "PHONE",
+      "value": "04 65 71 09 48",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "PERSON",
+      "value": "Rodrigue Vallentin",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "SITE",
+      "value": "GH Sainte-Isaure",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{SITE_14}",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "PERSON",
+      "value": "Ludivine Ostermeyer",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "PHONE",
+      "value": "02 61 91 74 19",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "PERSON",
+      "value": "Albane Frémicourt",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "PERSON",
+      "value": "Félicien Arbogast",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "PHONE",
+      "value": "05 36 49 81 30",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "cells",
+      "category": "PERSON",
+      "value": "Wassim Djeradi",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "sheet-name",
+      "category": "TERM",
+      "value": "Castelrive",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{TERM_0002}",
+      "release": "v1.0"
+    },
+    {
+      "part": "hidden-sheet",
+      "category": "PERSON",
+      "value": "Théo Lambrecht",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "hidden-sheet",
+      "category": "EMAIL",
+      "value": "t.lambrecht@castelrive.example",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "hidden-sheet",
+      "category": "PHONE",
+      "value": "05 36 49 20 71",
+      "occurrences": 2,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "hidden-sheet",
+      "category": "PERSON",
+      "value": "Tiphaine Courmelles",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "hidden-sheet",
+      "category": "EMAIL",
+      "value": "t.courmelles@castelrive.example",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "hidden-sheet",
+      "category": "PHONE",
+      "value": "06 39 98 31 64",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "hidden-sheet",
+      "category": "PERSON",
+      "value": "Gwendal Astruquier",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "hidden-sheet",
+      "category": "EMAIL",
+      "value": "g.astruquier@castelrive.example",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "properties",
+      "category": "PERSON",
+      "value": "Tiphaine Courmelles",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "properties",
+      "category": "PERSON",
+      "value": "Kévin Trébuchet",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "properties",
+      "category": "STUDY",
+      "value": "ORTOLAN",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{STUDY_0010}",
+      "release": "v1.0"
+    }
+  ],
+  "must_keep": [],
+  "notes": [
+    "Dates alone in a cell are stored as Excel date serial numbers, shown as DD/MM/YYYY; the expected value is given in that display format.",
+    "Counts are exclusive: a value inside a longer listed value of the same part is not counted again."
+  ]
+}

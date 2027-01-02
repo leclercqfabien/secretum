@@ -1,0 +1,55 @@
+%file: investigation-synopsis-fr.docx
+%title: Synopsis du plan d'investigation clinique PLV-TS4-301
+%author: Kévin Trébuchet
+%editor: Ophélie Danjou-Marceau
+%company: Pellavane Medical SAS
+%header: ORTOLAN – Synopsis en français – version 3.0 du <9 mars 2027>
+%footer: Pellavane Medical – Confidentiel
+# Synopsis de l'investigation clinique ORTOLAN
+| Rubrique | Contenu |
+| Titre | Investigation clinique pivot, prospective, multicentrique, randomisée et contrôlée par un dispositif factice, du stimulateur portable TIBRAVIA chez l'adulte atteint de vessie hyperactive réfractaire |
+| Numéro du plan | PLV-TS4-301, version 3.0 du <9 mars 2027> |
+| Numéros d'enregistrement | ID-RCB 2027-A00418-52 ; CIV-27-03-048211 |
+| Promoteur | Pellavane Medical SAS, 8 rue des Cerisiers-Gris, 69007 Lyon |
+| Investigateur coordonnateur | Pr Armelle Quintaval, Centre hospitalier Sainte-Ombeline, Rennes |
+| Société de recherche sous contrat | Castelrive Clinical Research, 40 cours des Tanneurs-Neufs, 33300 Bordeaux |
+| Centres | Six centres en France |
+## 1. Justification
+Beaucoup de personnes atteintes de vessie hyperactive arrêtent leur traitement oral dans l'année. La stimulation du nerf tibial à l'hôpital, avec une aiguille, est une autre option, mais elle impose un déplacement par semaine. Le système TIBRAVIA permet de la pratiquer chez soi, sans aiguille.
+Dans l'étude de faisabilité PLV-TS3-101 (PINSON), menée chez 24 participants, le nombre médian d'urgences par jour est passé de 6,5 à 3,5 en huit semaines.
+## 2. Dispositif étudié
+Le système comprend le stimulateur PLV-TS4, les électrodes SURALINK à usage unique et l'application MICTEO, installée sur une tablette prêtée au participant. La séance dure trente minutes par jour, sur une cheville. Le dispositif factice est identique, mais il ne délivre qu'une brève stimulation au début de la séance.
+## 3. Objectifs et critères de jugement
+| Objectif | Critère de jugement |
+| Principal : montrer que le stimulateur actif réduit davantage les urgences que le dispositif factice | Proportion de répondeurs à la semaine 12 : au moins 50 % d'urgences en moins par jour, sur un calendrier mictionnel de trois jours |
+| Secondaire : fuites et réveils nocturnes | Variation du nombre d'épisodes à la semaine 12 |
+| Secondaire : impression globale | Proportion de participants qui jugent leur vessie « beaucoup mieux » |
+| Secondaire : observance | Part des séances prévues réellement terminées |
+| Secondaire : sécurité | Effets indésirables et défectuosités du dispositif jusqu'à la semaine 24 |
+## 4. Schéma
+Investigation randomisée (2 pour 1), en aveugle pour le participant et pour l'évaluateur. Le tirage au sort est stratifié sur le centre et sur la présence de fuites. Après douze semaines, tous les participants reçoivent un stimulateur actif pendant douze semaines.
+## 5. Population
+Principaux critères d'inclusion :
+- Âge de 18 ans ou plus
+- Vessie hyperactive depuis au moins six mois, avec au moins trois urgences par jour
+- Échec, intolérance ou refus d'un traitement oral
+- Affiliation à un régime de sécurité sociale et consentement écrit
+Principaux critères de non-inclusion :
+- Incontinence à l'effort prédominante, recherchée par un test à la toux et une manœuvre de Valsalva
+- Résidu après miction supérieur à 150 ml
+- Dispositif électronique implanté
+- Neuropathie des membres inférieurs ou lésion de la peau des chevilles
+- Grossesse ou projet de grossesse
+## 6. Visites
+| Visite | Moment | Contenu principal |
+| V0 | Sélection | Consentement, examen, bandelette urinaire, calendrier mictionnel |
+| V1 | Jour 1 | Tirage au sort, réglage de l'intensité, première séance |
+| V2 | Semaine 6 | Calendrier, peau, lecture de la tablette |
+| V3 | Semaine 12 | Critère principal, question sur l'aveugle, début de l'extension |
+| V4 | Semaine 24 | Fin de participation, retour du dispositif |
+Les exercices de Kegel sont autorisés s'ils restent inchangés jusqu'à la semaine 12.
+## 7. Statistiques
+198 participants, dont 132 dans le groupe actif et 66 dans le groupe factice. Le test est bilatéral, au seuil de 5 %. Inès Varoquier, biostatisticienne chez Castelrive, prépare le plan d'analyse et la liste de randomisation.
+## 8. Calendrier et organisation
+Premier participant attendu en <mai 2027>, dernière visite du dernier participant en <novembre 2028>. L'investigation a reçu un avis favorable du comité d'éthique le <24 février 2027> et l'autorisation de l'autorité compétente le <3 mars 2027>. Elle suit la norme ISO 14155.
+Le comité de surveillance est présidé par le Pr Bérénice Aufrère. Contact : [[Kévin Trébuchet -> k.trebuchet@pellavane.example]], 06 39 98 47 03.

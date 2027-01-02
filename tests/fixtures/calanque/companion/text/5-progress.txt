@@ -1,0 +1,48 @@
+%file: progress-report.docx
+%title: CALANQUE progress report 2
+%author: Loïc Gwernig
+%editor: Philippa Dunmarrow
+%company: Brennmoor Clinical Services
+%header: ORV-5120-304 – Progress report 2 – data as of <29 February 2028>
+%footer: Brennmoor for Orvandel Biosciences – Confidential
+# Trial progress report
+| Item | Information |
+| Trial | CALANQUE (ORV-5120-304), phase III |
+| Product | nerulafant (ORV-5120) 45 mg twice daily, or placebo |
+| Reporting period | <1 December 2027> to <29 February 2028> |
+| Prepared by | Loïc Gwernig, Brennmoor Clinical Services |
+| Sent to | Philippa Dunmarrow, Rosalind Peverhurst, Fergus Allanby |
+| Date of report | <10 March 2028> |
+## 1. Summary
+58 of 420 participants have been randomised (14 %). The five sites recruit as planned, but the next twenty sites open on average seven weeks late. If nothing changes, the last participant will be randomised in <December 2028> instead of <September 2028>. We ask Orvandel to approve five additional sites in the United Kingdom.
+No new safety concern was found. Taste disturbance remains the most frequent adverse event.
+## 2. Enrolment
+| Site | Principal investigator | Opened | Screened | Randomised | Stopped treatment |
+| 11 – Centre hospitalier des Trois-Balmes, Grenoble | Prof. Solène Archambeault | <06/09/2027> | 22 | 14 | 1 |
+| 12 – Hôpital du Haut-Lieuvray, Nancy | Dr Tanguy Le Floc'hlay | <20/09/2027> | 17 | 10 | 0 |
+| 13 – Clinique des Embruns-Gris, Brest | Dr Mireille Cazaubiel | <04/10/2027> | 12 | 7 | 1 |
+| 14 – Institut thoracique de Merlevent, Clermont-Ferrand | Dr Idriss Benkerrou | <27/09/2027> | 19 | 12 | 1 |
+| 15 – Thornwick Infirmary, Leeds | Dr Harriet Olverson | <11/10/2027> | 24 | 15 | 2 |
+| Total | | | 94 | 58 | 5 |
+Main reasons for screening failure: cough severity below 40 mm (14 people), recent respiratory infection (9) and withdrawal of consent (6). Seven people are still in screening or in the run-in period.
+## 3. Safety
+| Participant | Serious adverse event | Onset | Outcome | Related |
+| 304-15-006 | Pneumonia | <27/12/2027> | Recovered on <2 January 2028> | No |
+| 304-11-008 | Atrial fibrillation | <19/01/2028> | Recovered | No |
+| 304-14-003 | Suspected allergic oedema | <11/02/2028> | Recovered on <12 February 2028> | Possible |
+Participant 304-14-003 stopped the tablets. Dr Benkerrou and Fergus Allanby reviewed the case on <14 February 2028>. The blind was not broken. Taste disturbance was reported by 11 participants; it was severe in one, 304-13-005.
+## 4. Data quality
+The median time from visit to data entry is four days. There are 87 open queries in Tessellis, of which 31 are older than 30 days. Océane Marzelière contacts the sites every Monday. Lumiquay Laboratories rejected 6 of 412 samples, all received after more than 48 hours.
+## 5. Monitoring
+Evrard Quilliennec made nine visits in France and Ottilie Brankworth three in the United Kingdom. Two important deviations were found: a prohibited medicine at site 15 and a randomisation error at site 12, where Tanguy Le Floc'hlay chose the wrong stratum for 304-12-007.
+## 6. Staff changes
+Piotr Zalewicki left Grenoble on <31 January 2028>. Edmée Vaucorbeil now covers all visits when Prof. Archambeault is away.
+## 7. Statistics
+Wen-Hui Tsakiris confirmed that no change in the sample size is needed. The pooled standard deviation is 0.83 on the logarithmic scale, close to the planned value. No Bonferroni correction applies.
+## 8. Risks and actions
+| Risk | Action | Owner | Due |
+| Late opening of the next sites | Five more sites in the United Kingdom | Philippa Dunmarrow | <31 March 2028> |
+| Late samples | Collection on Friday mornings | Beatriz Quintanar | <17 March 2028> |
+| Old queries | Call each site, then visit | Evrard Quilliennec | <28 April 2028> |
+Next report: <June 2028>.
+!comment Philippa Dunmarrow | Add the forecast by country before this goes to the steering committee.

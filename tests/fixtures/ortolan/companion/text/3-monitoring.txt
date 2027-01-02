@@ -1,0 +1,50 @@
+%file: PLV-TS4-301_monitoring-visit-report_site12.docx
+%title: Rapport de visite de monitoring – HP du Grand-Ormeau
+%author: Tiphaine Courmelles
+%editor: Théo Lambrecht
+%company: Castelrive Clinical Research
+%header: PLV-TS4-301 – Visite de monitoring n° 1 – centre 12
+%footer: Castelrive pour Pellavane Medical – Confidentiel
+# Rapport de visite de monitoring
+| Rubrique | Information |
+| Investigation | ORTOLAN, PLV-TS4-301, version 3.0 du plan |
+| Centre | 12 – Hôpital privé du Grand-Ormeau, Angers |
+| Date de la visite | <jeudi 17 juin 2027>, de 9 h à 17 h |
+| Attachée de recherche clinique | Tiphaine Courmelles, 06 39 98 31 64 |
+| Personnes rencontrées | Dr Raphaël Sauvignac, Dr Clémence Page, Sixtine Haudebourg (infirmière de recherche), Perrine Gaudrillet (pharmacienne) |
+| Visite précédente | Mise en place du <30 mars 2027> |
+## 1. Résumé
+Le centre inclut vite et bien : neuf personnes sélectionnées et six randomisées en cinq semaines. Les consentements sont conformes. Une déviation majeure est à déclarer. La défectuosité du <3 juin 2027> a été déclarée dans les délais.
+## 2. État des participants
+| N° de participant | Initiales | Sélection | Randomisation | Situation |
+| 301-12-001 | {INITIALS:MLD} | <10/05/2027> | <24/05/2027> | En cours |
+| 301-12-002 | {INITIALS:PGR} | <10/05/2027> | <26/05/2027> | En cours |
+| 301-12-003 | {INITIALS:AVB} | <12/05/2027> | | Échec de sélection : résidu de 210 ml |
+| 301-12-004 | {INITIALS:HTC} | <13/05/2027> | <27/05/2027> | En cours |
+| 301-12-005 | {INITIALS:JNL} | <14/05/2027> | <31/05/2027> | En cours |
+| 301-12-006 | {INITIALS:SBK} | <17/05/2027> | | Retrait avant randomisation |
+| 301-12-007 | {INITIALS:RDF} | <18/05/2027> | <01/06/2027> | En cours |
+| 301-12-008 | {INITIALS:CLM} | <27/05/2027> | <10/06/2027> | En cours |
+| 301-12-009 | {INITIALS:EPV} | <14/06/2027> | | En sélection |
+## 3. Consentements
+Les neuf formulaires ont été vérifiés. Celui de 301-12-005 portait une date illisible ; le participant, monsieur {AGE:58 ans}, l'a confirmée au Dr Sauvignac par téléphone le <17 juin 2027>, et une note a été versée au dossier.
+## 4. Vérification des données sources
+- 301-12-001 : la date de début d'un alpha-bloquant est le <12 janvier 2027> dans le dossier et le <12 février 2027> dans le cahier d'observation. À corriger.
+- 301-12-004 : calendrier mictionnel rempli sur deux jours au lieu de trois avant la visite V1. Le participant a été randomisé malgré tout. Déviation majeure.
+- 301-12-008 : le courrier du médecin traitant, le Dr {PERSON:Aurèle Bastidon}, mentionne une allergie au latex, absente du cahier.
+La manœuvre de Valsalva et la mesure du résidu sont notées pour chaque participant. Aucune sonde de Foley n'a été utilisée.
+## 5. Dispositif
+Perrine Gaudrillet tient le registre à jour. Huit stimulateurs reçus le <4 mai 2027>, six remis, deux en stock. Une boîte d'électrodes SURALINK manque : elle a été retrouvée dans la salle de consultation.
+Le Dr Page a déclaré la défectuosité de 301-12-007 : arrêt d'une séance après quatre minutes. Les électrodes ont été remplacées et le stimulateur PLV-TS4 fonctionne. Lorraine Abiven, à la vigilance, a classé le cas sans gravité le <8 juin 2027>.
+## 6. Aveugle
+Sixtine Haudebourg règle l'intensité ; le Dr Page recueille les calendriers. La séparation des tâches est respectée. Rappel fait à l'équipe : ne pas parler du dispositif dans le couloir de consultation.
+## 7. Actions
+| N° | Action | Responsable | Échéance |
+| 1 | Déclarer la déviation de 301-12-004 au promoteur | Dr Raphaël Sauvignac | <21/06/2027> |
+| 2 | Corriger la date du traitement de 301-12-001 | Sixtine Haudebourg | <25/06/2027> |
+| 3 | Ajouter l'allergie de 301-12-008 | Dr Clémence Page | <25/06/2027> |
+| 4 | Envoyer quatre stimulateurs au centre | Tiphaine Courmelles | <30 juin 2027> |
+Prochaine visite : <22 juillet 2027>.
+!comment Théo Lambrecht | Prévenir Kévin Trébuchet de la déviation avant l'envoi du rapport.
+Rapport rédigé le <24 juin 2027> et relu par Théo Lambrecht le
+!tracked Théo Lambrecht | <28 juin 2027> | <29 juin 2027>

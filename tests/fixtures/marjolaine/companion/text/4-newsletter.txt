@@ -1,0 +1,46 @@
+%file: newsletter-02.docx
+%title: MARJOLAINE newsletter, issue 2
+%author: Nanna Skovgreen
+%editor: Imogen Tarrowby
+%company: Dravenholt Biopharma A/S
+%header: The MARJOLAINE post – issue 2 – <March 2028>
+%footer: Dravenholt Biopharma – For the sites of DVH-417-305
+# The MARJOLAINE post
+Dear site teams,
+Spring is here and so is our second newsletter. Sixty-one people have now been randomised in five countries. Thank you for every call answered in the evening, and for every flare seen within three days. In this issue: a visit to Kassel, tips for the pen, and a word from Yvonne Tadcaster, who represents people living with gout on our steering committee.
+Nanna Skovgreen, global trial leader, and Prof. Apolline Versepuech, coordinating investigator
+!box Milestone: on <24 February 2028>, Hôpital de la Combe-aux-Moines in Besançon randomised the fiftieth participant. Congratulations to Dr Torchebeuf!
+## Enrolment on <10 March 2028>
+| Site | City | Randomised |
+| CH Sainte-Aubierge | Rouen | 13 |
+| Institut de rhumatologie Valmorin | Amiens | 10 |
+| Hôpital de la Combe-aux-Moines | Besançon | 9 |
+| Marrowfield General Hospital | Norwich | 9 |
+| Clinique rhumatologique du Vieux-Moulinet | Pau | 7 |
+| Clinique universitaire Saint-Ghislebert | Namur | 6 |
+| Klinikum Wiesenbrück | Kassel | 4 |
+| Hospital Virgen de la Almedilla | Valladolid | 3 |
+## A day in Kassel
+Reinhild Autenrieder and Matthias Sonnleitner-Voss see people with gout in a bright room above the old chapel of Klinikum Wiesenbrück. Their secret is a map of the region, with a pin for each general practitioner who refers patients. "Eleven pins so far," says Prof. Autenrieder, "and every one of them received a letter and a visit."
+## The pen in five steps
+- Take OLVIPEN out of the refrigerator 30 minutes before the injection.
+- Choose the belly or the thigh, and change side every week.
+- Press until you hear the second click.
+- Count to ten before you lift the pen.
+- Record the injection in the diary at once.
+## A word from Yvonne Tadcaster
+"I have lived with gout for almost twenty years. When a flare starts at ten in the evening, what I need most is a voice on the telephone. Please keep that line open."
+## Your questions
+### Can a participant take ibuprofen bought without a prescription?
+Not as prevention. For a flare, follow the rescue treatment given by the site, and record it.
+### A Baker's cyst ruptured. Is it a flare?
+Send the file to the adjudication committee. Dr {PERSON:Klinkhöver} and her colleagues decide without knowing the treatment.
+### Where do I send returned pens?
+To Hartsmoor Logistics, Kaaiweg 57, 2018 Antwerp, after written agreement from Quillmere.
+## Diary
+| Date | Event |
+| <6 April 2028> | Webinar: how to assess a flare, with Oriane Pastourelle |
+| <11 May 2028> | Meeting of the data monitoring committee |
+| <15 June 2028> | Investigator meeting in Lisbon |
+## Contacts
+Project: [[Imogen Tarrowby -> i.tarrowby@quillmere.example]], +44 20 7946 0127. Safety desk, day and night: safety-305@quillmere.example, +44 20 7946 0644. Diary and randomisation: Rondelvane, +49 40 66969 418.
