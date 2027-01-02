@@ -19,6 +19,7 @@ __all__ = [
     "POSTCODE_COLUMN_METHOD",
     "YEAR_COLUMN_METHOD",
     "detect_addresses",
+    "detect_birth_years",
     "detect_dates",
     "detect_emails",
     "detect_ids",
@@ -389,11 +390,39 @@ def _joined_dates(text: str) -> list[Detection]:
 
 
 BIRTH_YEAR_METHOD = "pattern:date-birth-year"
+_YEAR_END = r"(?P<y>(?:19|20)\d\d)(?![\w/]|[.,]\d)"
+# A word of birth, then only a few words that say whose birth it is or that the year is
+# near: "née en 1950", "Année de naissance du patient (année) : 1950".
 _BIRTH_YEAR = re.compile(
     r"(?<!\w)(?i:née?s?(?:\(e\))?|naissance|born|birth|yob|dob|ddn)(?!\w)"
-    r"(?:[ \u00a0\u202f\t:=,(–-]|(?<!\w)(?i:en|in|vers|around|about|circa|year|année)(?!\w)){1,8}"
-    r"(?P<y>(?:19|20)\d\d)(?![\w/]|[.,]\d)"
+    r"(?:[ \u00a0\u202f\t:=,()–-]|(?<!\w)(?i:en|in|vers|around|about|circa|year|année"
+    r"|approximative|approximate|estimée|estimated|du|de|la|of|the|patiente?|participante?"
+    r"|sujet|subject|enfant|child|mère|mother|père|father)(?!\w)|(?<!\w)[lL]['’]){1,20}"
+    r"(?<!de[ \u00a0\u202f])" + _YEAR_END  # "naissance de 1950 enfants" is a number
 )
+# A name or a place between the two: "née Martin en 1950", "né à La Rochelle (17) en
+# 1950", "born in Lyon in 1950". No other word, so that "née à Brest, suivie depuis 2019"
+# keeps its year.
+_GAP = r"[ \u00a0\u202f\t]"
+_PROPER = (
+    rf"(?:(?:de|du|des|la|le|les|sur|sous|of|upon){_GAP}|[dlDL]['’]){{0,3}}"
+    r"[A-ZÀ-ÖØ-ÞŒ][\w'’.\-]{0,40}(?<!\.)"  # not the end of a sentence
+)
+_PROPERS = rf"{_PROPER}(?:{_GAP}{_PROPER}){{0,4}}"
+_BIRTH_PLACE_YEAR = re.compile(
+    rf"(?<!\w)(?i:née?(?:\(e\))?|born){_GAP}"
+    rf"(?:{_PROPERS}|(?:{_PROPERS}{_GAP})?(?i:à|au|aux|en|in|at){_GAP}{_PROPERS})"
+    rf"(?:{_GAP}?\([\w ]{{2,30}}\))?"
+    rf"(?:{_GAP}(?i:en|in|vers|around|about|circa){_GAP}|,{_GAP}|{_GAP}\()" + _YEAR_END
+)
+
+
+def detect_birth_years(text: str) -> list[Detection]:
+    """A year of birth alone in a sentence; any other year alone stays in clear text."""
+    found = {
+        m.span("y") for regex in (_BIRTH_YEAR, _BIRTH_PLACE_YEAR) for m in regex.finditer(text)
+    }
+    return [Detection(start, end, "DATE", BIRTH_YEAR_METHOD) for start, end in sorted(found)]
 
 
 def detect_dates(text: str) -> list[Detection]:
@@ -409,10 +438,7 @@ def detect_dates(text: str) -> list[Detection]:
             found.append(Detection(match.start(), match.end(), "DATE", "pattern:date-iso"))
     found += _detections(_DATE_MONTH_YEAR.finditer(text), "DATE", "date-month-year")
     found += _joined_dates(text)
-    found += [  # "née en 1950": another year alone stays in clear text
-        Detection(m.start("y"), m.end("y"), "DATE", BIRTH_YEAR_METHOD)
-        for m in _BIRTH_YEAR.finditer(text)
-    ]
+    found += detect_birth_years(text)
     unique: dict[tuple[int, int], Detection] = {}
     for detection in found:
         unique.setdefault((detection.start, detection.end), detection)

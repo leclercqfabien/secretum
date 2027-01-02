@@ -21,8 +21,13 @@ from collections.abc import Iterator
 
 from lxml import etree
 
-from secretum.detect.columns import has_known_header, is_initials_header, is_name_header
-from secretum.detect.patterns import CLINICAL_ACRONYMS, detect_initials_cell
+from secretum.detect.columns import (
+    has_known_header,
+    is_initials_header,
+    is_name_header,
+    is_only_a_header,
+)
+from secretum.detect.patterns import CLINICAL_ACRONYMS, detect_birth_years, detect_initials_cell
 from secretum.io.ooxml import (
     STRICT,
     Package,
@@ -345,13 +350,17 @@ def _heads_a_list(first: str, second: str) -> bool:
 
     ``Initiales | Sexe`` heads a list of initials; ``Initiales | MB`` is a label and its
     value. Postcodes and years are recognised by their digits, so a label can never be
-    taken for one. Names are not: both cells must then be known headers
+    taken for one. Names are not: the second cell must then be a header and nothing else
     (``Nom | Date de naissance``), else the label ``Adresse`` would become a person.
     """
     if is_initials_header(first):
-        return not detect_initials_cell(second) or second in CLINICAL_ACRONYMS
+        if second in CLINICAL_ACRONYMS:
+            return True
+        # "MB" and "MB née 1950" are values
+        start = second.split(maxsplit=1)[0] if detect_birth_years(second) else second
+        return not detect_initials_cell(start)
     if is_name_header(first):
-        return has_known_header(second)
+        return is_only_a_header(second)
     return has_known_header(first)
 
 
@@ -361,7 +370,8 @@ def cell_label(paragraph: etree._Element) -> str | None:
     Such a table may be a key/value table (``Initiales | MB``): the text of the
     first cell of the row is then the label of the second (FR-69). The first row
     counts too, since nothing marks it as a header, unless the second cell is itself a
-    known header. None in any other table, and for a cell of the first column.
+    header and nothing else (:func:`is_only_a_header`). None in any other table, and for
+    a cell of the first column.
     """
     cell = next(paragraph.iterancestors(f"{{{W}}}tc"), None)
     row = next(cell.iterancestors(f"{{{W}}}tr"), None) if cell is not None else None
@@ -371,7 +381,7 @@ def cell_label(paragraph: etree._Element) -> str | None:
     rows = _table_rows(table)
     if any(r.find(f"{{{W}}}trPr/{{{W}}}tblHeader") is not None for r in rows):
         return None
-    if row is rows[0] and has_known_header(_cell_text(cell)):
+    if row is rows[0] and is_only_a_header(_cell_text(cell)):
         return None  # two headers side by side: "Nom | Date de naissance"
     return first_cell(paragraph)
 

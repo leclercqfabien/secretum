@@ -25,6 +25,7 @@ __all__ = [
     "has_known_header",
     "is_initials_header",
     "is_name_header",
+    "is_only_a_header",
     "is_postcode_header",
     "is_year_header",
 ]
@@ -53,6 +54,24 @@ _YEAR_WORDS = frozenset(
     "year years annee annees birth naissance born ne nee yob dob ddn date dates".split()
 )
 _BY_YEAR = frozenset("per par by number nombre nb total n".split())
+# A cell that is a header and nothing else. "Née" or "born" is not enough: it also
+# stands between two names ("DUPONT née MARTIN"), and "BORN" is a surname.
+_HEADER_NOUNS = _NAME_WORDS | frozenset(
+    "initiales initials cp postcode postcodes zip zipcode plz postal postale postaux"
+    " year years annee annees naissance yob dob ddn date dates".split()
+)
+_HEADER_WORDS = (
+    _HEADER_NOUNS
+    | _QUALIFIERS
+    | _CONNECTORS
+    | frozenset(
+        "code codes post birth ne nee e au a en in at ou or jj mm aaaa dd yyyy"
+        " inclusion diagnosis diagnostic visite visit consentement consent signature"
+        " randomisation randomization enrolment enrollment entree entry sortie exit deces death"
+        " debut start fin end derniere dernier last premiere premier contact".split()
+    )
+)
+_BORN_ON = re.compile(r"(?i:née?(?:\(e\))?|born) (?:le|on)")
 _SPLIT = re.compile(r"[\s'/&,+\-()]+")
 
 
@@ -92,6 +111,19 @@ def is_year_header(header: str | None) -> bool:
         return False
     words = {w for w in _SPLIT.split(_fold(header)) if w}
     return not words.isdisjoint(_YEAR_WORDS) and words.isdisjoint(_BY_YEAR)
+
+
+@lru_cache(maxsize=4096)
+def is_only_a_header(text: str) -> bool:
+    """A cell made only of header words: "Date de naissance", and not "MARTIN née DUPONT".
+
+    Asked of a cell that may also be a value, where a word of birth or a date inside a
+    longer text says nothing: a name taken for a header would stay in clear text.
+    """
+    words = [w for w in _SPLIT.split(_fold(text)) if w]
+    if _BORN_ON.fullmatch(text.strip()):  # "Né(e) le"
+        return True
+    return not _HEADER_NOUNS.isdisjoint(words) and all(w in _HEADER_WORDS for w in words)
 
 
 def has_known_header(header: str | None) -> bool:

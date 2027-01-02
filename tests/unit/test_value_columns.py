@@ -7,7 +7,7 @@ import io
 import openpyxl
 import pytest
 
-from secretum.detect.columns import is_postcode_header, is_year_header
+from secretum.detect.columns import is_only_a_header, is_postcode_header, is_year_header
 from secretum.detect.lists import combine
 from secretum.detect.patterns import detect_dates, detect_postcode_cell, detect_year_cell
 from secretum.detect.pipeline import Detector
@@ -222,6 +222,49 @@ def test_labels_below_a_name_label_are_not_names() -> None:
 
 
 @pytest.mark.req("FR-69")
+@pytest.mark.req("FR-71")
+@pytest.mark.parametrize(
+    ("first", "label"),
+    [
+        (("Nom", "LE GOFF Maëlle née BRÉVANNES"), "Adresse"),
+        (("Nom", "DUPONT née MARTIN"), "Sexe"),
+        (("Nom du patient", "BORN"), "Adresse"),
+        (("Nom", "Martin, date inconnue"), "Adresse"),
+        (("Initiales", "MB née 1950"), "TAS"),
+    ],
+)
+def test_a_value_that_speaks_of_a_birth_is_not_a_header(first: tuple[str, str], label: str) -> None:
+    """Review of pull request 16: the name stayed in clear text, and the label was replaced."""
+    texts = _neutralised_word(table(row(*map(cell, first)), row(cell(label), cell("7"))))
+    assert label in texts and first[1] not in texts
+    assert not any(word in " ".join(texts) for word in ("GOFF", "DUPONT", "BORN", "Martin", "1950"))
+
+
+@pytest.mark.req("FR-71")
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("Date de naissance", True),
+        ("DATE DE NAISSANCE", True),
+        ("Né(e) le", True),
+        ("Date d'inclusion", True),
+        ("Year of birth", True),
+        ("Code postal", True),
+        ("Initiales du patient", True),
+        ("Prénom", True),
+        ("MARTIN née DUPONT", False),
+        ("Née", False),
+        ("BORN", False),
+        ("12/03/1950", False),
+        ("Date de naissance 12/03/1950", False),
+        ("", False),
+    ],
+)
+def test_a_cell_that_is_only_a_header(text: str, expected: bool) -> None:
+    assert is_only_a_header(text) is expected
+
+
+@pytest.mark.req("FR-69")
 def test_initials_below_a_merged_header_in_excel() -> None:
     assert not {"MB", "CD"} & set(_neutralised_sheet("Initiales", ("MB", "CD")))
 
@@ -263,7 +306,22 @@ def _neutralised_sheet(header: str, values: tuple[str, str]) -> list[str]:
         ("hypertendue depuis 2019", []),
         ("en 2027", []),
         ("born before 2010", []),
-        ("né en France en 2019", []),
+        ("né en France en 2019", ["2019"]),
+        ("né à Rennes en 1950", ["1950"]),
+        ("born in Lyon in 1950", ["1950"]),
+        ("née Martin en 1950", ["1950"]),
+        ("NÉE MARTIN EN 1950", ["1950"]),
+        ("née Le Goff à Châlons-en-Champagne en 1950", ["1950"]),
+        ("née à La Rochelle (17) en 1950", ["1950"]),
+        ("né à l'Haÿ-les-Roses, 1950", ["1950"]),
+        ("Année de naissance du patient : 1950", ["1950"]),
+        ("Date de naissance (année) : 1950", ["1950"]),
+        ("Year of birth of the participant (approximate): 1950", ["1950"]),
+        ("née à Brest, suivie depuis 2019", []),
+        ("né à Rennes et inclus en 2019", []),
+        ("née à Brest. En 2019, elle", []),
+        ("né à Rennes depuis 2019", []),
+        ("born in Lyon and enrolled in 2021", []),
         ("naissance de 1950 enfants", []),
         ("born in 1950-2020 cohorts", ["1950"]),
         ("année 2019", []),
