@@ -22,13 +22,13 @@ Secretum shows this notice at every launch, on the standard error, in French whe
 | [Create a study](new-study.md) | Folder, first denylist, participant numbers; a study missing from the list | Available |
 | [Neutralise a document](neutralise.md) | In the window of `Secretum.app`: review, Touch ID, result, terms to add to the study | Available |
 | [Finder Quick Actions](quick-actions.md) | Right click on a file in the Finder, dialogs and Touch ID | Available |
-| Use by an agent | AnythingLLM agent skills | To be written |
+| Use by an agent | AnythingLLM agent skills | Postponed to v1.1, with the skills |
 | [Denylists and allowlists](lists.md) | Format, matching, validation, versions and history | Available |
 | [Supported files](formats.md) | Formats, encodings, CSV handling, file names | Available |
 | [Detection](detection.md) | What is detected and how, participant pattern, overlaps, limitations | Available |
 | [Codes, mapping tables and runs](codes-and-runs.md) | Code syntax and numbering, run IDs, mapping tables | Available |
-| [Restore](restore.md) | What is restored, anomalies, report, formats | Available (text, Markdown, CSV) |
+| [Restore](restore.md) | What is restored, anomalies, report, formats | Available |
 | [Run report and log](report-and-log.md) | Run report contents, operations log format | Available |
 | [Review file](review-file.md) | Layout of `review.xlsx`, decisions, terms to add, what stops a run | Available |
-| List review procedure | Reviewing the study denylist when a source document changes (FR-15) | To be written |
-| Known limitations | What Secretum does not detect or guarantee | To be written |
+| [Review the lists](list-review.md) | Reviewing the study denylist when a source document changes (FR-15) | Available |
+| [Known limitations](limitations.md) | What Secretum does not detect or guarantee | Available |

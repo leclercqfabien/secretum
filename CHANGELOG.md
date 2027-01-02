@@ -8,8 +8,20 @@ Only a version with a signed tag and an approved validation summary report is a 
 
 ## [Unreleased]
 
+### Added
+
+- User guide pages "Review the lists when a source document changes" (FR-15) and "Known limitations" (FR-64).
+
+### Changed
+
+- Versions of macOS: v1.0 is to be qualified on macOS 27; macOS 26 was tested during the beta; macOS 15 is not supported (TR-01, SRS 0.11, decision of Fabien Leclercq, 01/01/2027). The installer does not refuse macOS 15 yet.
+
 ### Validation
 
+- Drafts of the installation and operation protocols, `IQ-001.md` and `OQ-001.md`, and model of the validation summary report.
+- The full suite on macOS is run on the reference Mac on the commit that is then built and qualified; the CI job on macOS becomes an addition (change control 0.10, VMP 0.12, risk assessment 0.16, R-37, DEV-2026-004). The files are built before IQ and OQ, and the commit tagged differs from the commit tested only by documents.
+- Inspections of FR-15, FR-64, FR-66 and TR-04, and list of what remains before v1.0: `2026-12-31_v1.0-readiness.md`.
+- DEV-2026-003, 005, 006, 007, 009, 010 and 011 closed by Fabien Leclercq. DEV-2026-004 stays open until the run on the release candidate.
 - Test set: 29 companion documents for the four fictitious studies (synopsis, list of investigators, monitoring visit report, newsletter, progress report, participant information with its data protection section, support of a site initiation visit, and others), with their ground truth, reviewed by Fabien Leclercq on 1 January 2027 (TR-10). A later change to it needs the same review.
 - DEV-2026-012 opened: postcodes and years of birth alone in a column are left in clear text (FR-01, FR-02).
 
