@@ -45,7 +45,7 @@ Secretum can miss a name. Read the text, not only the list.
 
 **No file is made before you click Apply with Touch ID**, even for the values that are certain. The button is available once every decision is taken. The request of macOS gives the run, the study, and how many values are replaced and kept in clear. Secretum neutralises the document, checks the result, and exports it to the outputs folder.
 
-- **The document is ready**: the Finder opens with the file selected; **Show in the Finder** opens it again. Go back to the window of Secretum to complete the study. Keep the run ID (`2026-12-30_R0001`) in the name of the file: Restore needs it. If Secretum says that places beside codes deserve a look, read the [run report](report-and-log.md) before you send the file.
+- **The document is ready**: the Finder opens with the file selected; **Show in the Finder** opens it again, and so does **Done**. Go back to the window of Secretum to complete the study. Keep the run ID (`2026-12-30_R0001`) in the name of the file: Restore needs it. If Secretum says that places beside codes deserve a look, read the [run report](report-and-log.md) before you send the file.
 - **The check stopped the export**: a term to neutralise is still in the file. Nothing was exported. Neutralise the document again and add what is missing.
 
 ## Complete the study

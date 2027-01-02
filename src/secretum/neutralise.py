@@ -14,9 +14,20 @@ from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass
 from pathlib import PurePath
 
-from secretum.detect.columns import is_initials_header, is_name_header
+from secretum.detect.columns import (
+    is_initials_header,
+    is_name_header,
+    is_postcode_header,
+    is_year_header,
+)
 from secretum.detect.matching import Detection, apply_allowlist
-from secretum.detect.patterns import CLINICAL_ACRONYMS, detect_initials_cell, detect_name_cell
+from secretum.detect.patterns import (
+    CLINICAL_ACRONYMS,
+    detect_initials_cell,
+    detect_name_cell,
+    detect_postcode_cell,
+    detect_year_cell,
+)
 from secretum.detect.pipeline import DetectionResult, Detector, resolve_overlaps, yields_to_term
 from secretum.io.csvfile import CsvTable, parse_csv
 from secretum.io.docx import WordPackage
@@ -116,6 +127,10 @@ def _detections(unit: TextUnit, cache: _Cache) -> tuple[Detection, ...]:
         unit.text
     ):  # a label cell is not a value
         found = detect_name_cell(unit.text)
+    if is_postcode_header(unit.column) or is_postcode_header(unit.label):
+        found += detect_postcode_cell(unit.text)
+    if is_year_header(unit.column) or is_year_header(unit.label):
+        found += detect_year_cell(unit.text)
     if not found:
         return detections
     # Column detections follow the same rules as the others: the allowlist applies

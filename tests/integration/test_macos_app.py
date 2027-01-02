@@ -151,6 +151,8 @@ def test_the_window_asks_nothing_to_other_code() -> None:
     source = (ENGINE.parent / "Engine.swift").read_text()
     asking = source[source.index("static func ask<") :]
     assert asking.index("guard isCurrent()") < asking.index("run(command")
+    # Moved while it was open, the application cannot tell: it says so, and asks nothing.
+    assert asking.index("guard !wasMoved") < asking.index("guard isCurrent()")
     others = [path for path in ENGINE.parent.glob("*.swift") if path.name != "Engine.swift"]
     assert not any("run(Engine.command" in path.read_text() for path in others)
 
@@ -161,6 +163,14 @@ def test_an_unknown_action_is_refused(engine: Path, args: tuple[str, ...]) -> No
     status, home = _run(engine, *args)
     assert status == 2
     assert not (home / "arguments").exists()
+
+
+@pytest.mark.req("TR-02")
+def test_a_moved_application_starts_nothing() -> None:
+    """Moved while it was open, it blamed the Internet connection (trial of 01/01/2027)."""
+    source = (ENGINE.parent / "Secretum.swift").read_text(encoding="utf-8")
+    starting = source[source.index("private func start(") :]
+    assert starting.index("guard !Engine.wasMoved") < starting.index('run("/bin/bash"')
 
 
 @pytest.mark.req("TR-02")

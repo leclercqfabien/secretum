@@ -22,7 +22,7 @@ set -euo pipefail
 # code installed here (found on the reference Mac, 28/12/2026): ignored (SR-16).
 unset ${!PYTHON*}
 
-readonly MIN_MACOS=15
+readonly MIN_MACOS=26
 readonly PREFIX="${HOME}/.local/share/secretum"
 readonly BIN="${HOME}/.local/bin"
 readonly VENV="${PREFIX}/venv"

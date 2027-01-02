@@ -376,6 +376,13 @@ final class StudyModel: ObservableObject {
         refresh()
     }
 
+    /// The last click on a file produced: the Finder shows it, also when it was already shown
+    /// after Touch ID. The person may have gone back to the window since then.
+    func finish(showing path: String) {
+        cancel()
+        showInFinder(path)
+    }
+
     private func clear() {
         name = ""
         toNeutralise = nil

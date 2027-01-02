@@ -1,6 +1,6 @@
 # Installation
 
-Secretum installs for your user account only, without administrator rights (SRS TR-02). During the beta, macOS asks once for an administrator of the Mac, to allow the application to open (step 3). It needs a Mac with Apple silicon. Version 1.0 is to be qualified on macOS 27; the beta was tested on macOS 26. macOS 15 is not supported: Secretum was never tried on it, although the installer does not refuse it yet (SRS TR-01).
+Secretum installs for your user account only, without administrator rights (SRS TR-02). During the beta, macOS asks once for an administrator of the Mac, to allow the application to open (step 3). It needs a Mac with Apple silicon. Version 1.0 is to be qualified on macOS 27. It also installs on macOS 26, on which the beta was tested, but is not qualified there. Earlier versions are refused (SRS TR-01).
 
 There are two ways to install it, with the same result: the application `Secretum.app`, without the Terminal, or the script `scripts/install.sh`, for users of the Terminal.
 
@@ -10,11 +10,11 @@ In both cases, turn on FileVault first (System Settings > Privacy & Security > F
 
 ### Install
 
-1. Download `Secretum-<version>.zip` from the [releases page of the project](https://github.com/leclercqfabien/secretum/releases), and from nowhere else. If macOS did not open it, double-click it: you get the application **Secretum**.
-2. Double-click **Secretum**. macOS refuses to open it, because the beta is not signed with an Apple certificate. Click **Done**, not **Move to Bin**.
+1. Download `Secretum-<version>.zip` from the [releases page of the project](https://github.com/leclercqfabien/secretum/releases), and from nowhere else. If macOS did not open it, double-click it: you get the application **Secretum**. Drag it into your **Applications** folder before you open it: if it is moved while it is open, it no longer finds its files.
+2. In **Applications**, double-click **Secretum**. macOS refuses to open it, because the beta is not signed with an Apple certificate. Click **Done**, not **Move to Bin**.
 3. Open **System Settings > Privacy & Security** and scroll down to **Security**. Next to the message about Secretum, click **Open Anyway**. Click **Open Anyway** again in the window that opens, then confirm with Touch ID or the password of an administrator of the Mac. The button stays for about an hour after step 2.
 4. In the window of Secretum, choose the working folder, or keep the one proposed (`IA`, in your home folder), then click **Install**. Secretum downloads its components: allow a few minutes, and keep the lid of the Mac open, since sleep cuts the network. The window shows the step in progress and how much is downloaded; on a first installation, a bar fills. If a firewall such as LuLu or Little Snitch asks about `uv`, the tool that downloads the components, allow it: without an answer, the installation fails after about two minutes.
-5. Click **Open my studies**, then **New study…** ([Create a study](new-study.md)). When you have quit Secretum, drag the application into your **Applications** folder: you need it again for your studies and for updates.
+5. Click **Open my studies**, then **New study…** ([Create a study](new-study.md)).
 6. In the Finder, right click on a document, then **Quick Actions > Secretum – Neutralise** ([Quick Actions](quick-actions.md)).
 
 On a Mac managed by your employer, **Open Anyway** may be missing or refused. Do not try to get round it: ask your IT department.

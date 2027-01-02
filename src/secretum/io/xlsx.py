@@ -25,8 +25,9 @@ from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass, field
 
 from lxml import etree
+from openpyxl.utils import column_index_from_string, get_column_letter
 
-from secretum.detect.columns import is_initials_header, is_name_header
+from secretum.detect.columns import has_known_header
 from secretum.io.ooxml import (
     PR,
     Package,
@@ -393,6 +394,7 @@ class ExcelPackage:
         units: list[Unit] = []
         root = part.root
         headers: dict[str, str] = {}
+        merged = _merged_headers(root)
         value_tag, formula_tag = f"{{{S}}}v", f"{{{S}}}f"
         for cell in root.iter(f"{{{S}}}c"):
             reference = cell.get("r", "")
@@ -409,13 +411,16 @@ class ExcelPackage:
                 elif child.tag == formula_tag and formula is None:
                     formula = child
             if row == "1":
-                headers[column] = _cell_text(cell, shared_texts)
+                text = _cell_text(cell, shared_texts)
+                headers[column] = headers.get(column, "") if not text.strip() else text
+                if column in merged and has_known_header(text):  # it covers them all
+                    headers |= dict.fromkeys(merged[column], text)
             if cell_type == "inlineStr":
                 inline = cell.find(f"{{{S}}}is")
                 if inline is not None:
                     units.extend(_rich_units(part, inline, "cells", header))
             elif cell_type == "s":
-                if is_initials_header(header) or is_name_header(header):
+                if has_known_header(header):
                     text = _cell_text(cell, shared_texts)
                     if text.strip():
                         units.append(
@@ -570,6 +575,20 @@ class ExcelPackage:
 
 
 # ---------------------------------------------------------------- helpers
+
+
+_MERGED_HEADER = re.compile(r"([A-Z]+)1:([A-Z]+)\d+")
+
+
+def _merged_headers(root: etree._Element) -> dict[str, list[str]]:
+    """The other columns covered by each merged cell of the first row, by its first column."""
+    merged: dict[str, list[str]] = {}
+    for element in root.iterfind(f"{{{S}}}mergeCells/{{{S}}}mergeCell"):
+        match = _MERGED_HEADER.fullmatch(element.get("ref", "").replace("$", ""))
+        if match is not None:
+            first, last = (column_index_from_string(name) for name in match.groups())
+            merged[match[1]] = [get_column_letter(n) for n in range(first + 1, last + 1)]
+    return merged
 
 
 def _unit_with_column(units: list[Unit], column: str | None) -> list[Unit]:

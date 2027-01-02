@@ -113,7 +113,7 @@ Only the fictitious test set is used in the repository (TR-06, TR-10), with one 
 | Change control and release procedure | `change-control.md` | Draft v0.10 |
 | Test protocols | `test-protocols/` | `IQ-001.md` and `OQ-001.md`, drafts v0.1 |
 | Test reports and test set replays | `test-reports/` | Development and beta reports; `2026-12-31_v1.0-readiness.md` lists what remains before v1.0 |
-| Deviations | `deviations/` | DEV-2026-004 and 012 open; 001 to 003 and 005 to 011 closed |
+| Deviations | `deviations/` | DEV-2026-004, 012 and 013 open; 001 to 003 and 005 to 011 closed |
 | Review records | `reviews/` (ground truth); merge commit messages on `main` (pull requests) | Ground truth: approvals recorded since 16/12/2026, each change reviewed again; pull requests: every merge, with the gaps of DEV-2026-003 and 009 |
 | Validation summary report | `test-reports/VSR-<version>.md` | At release; model in `VSR-TEMPLATE.md` |
 | User guide | `docs/user-guide/` | In progress |

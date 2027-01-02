@@ -53,12 +53,12 @@ def _tool(folder: Path, name: str, body: str) -> None:
 
 @pytest.fixture
 def host(tmp_path: Path) -> dict[str, str]:
-    """A macOS 15 user account, uv installed."""
+    """A macOS 26 user account, uv installed."""
     tools, log, home = tmp_path / "tools", tmp_path / "log", tmp_path / "home"
     for folder in (tools, log, home):
         folder.mkdir()
     _tool(tools, "uname", "#!/bin/sh\necho Darwin\n")
-    _tool(tools, "sw_vers", '#!/bin/sh\necho "${FAKE_MACOS:-15.2}"\n')
+    _tool(tools, "sw_vers", '#!/bin/sh\necho "${FAKE_MACOS:-26.7}"\n')
     _tool(tools, "id", '#!/bin/sh\necho "${FAKE_UID:-501}"\n')
     _tool(tools, "chflags", '#!/bin/sh\necho "$@" >> "$FAKE_LOG/chflags"\n')
     _tool(tools, "uv", FAKE_UV)
@@ -154,7 +154,7 @@ def test_a_refused_update_leaves_no_command(host: dict[str, str]) -> None:
     ("change", "message"),
     [
         ({"FAKE_UID": "0"}, "not with sudo or as root"),
-        ({"FAKE_MACOS": "14.7"}, "macOS 15 or later is required"),
+        ({"FAKE_MACOS": "15.7"}, "macOS 26 or later is required"),
         ({"FAKE_MACOS": "unknown"}, "cannot read the macOS version"),
         ({"UV_FAIL": "1"}, "uv could not build the environment"),
     ],

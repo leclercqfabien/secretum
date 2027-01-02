@@ -162,6 +162,18 @@ private struct Answer<Content: Decodable>: Decodable {
 enum Engine {
     static let command = home + "/.local/bin/secretum"
 
+    /// Whether this application was moved, replaced or put in the Bin since it was opened: its
+    /// files are then no longer where it looks for them, or are those of another version
+    /// (trial of 0.1.0b4, 01/01/2027).
+    static var wasMoved: Bool {
+        let information = NSDictionary(contentsOfFile: Bundle.main.bundlePath + "/Contents/Info.plist")
+        return information?["SecretumBuild"] as? String != build
+    }
+
+    static let movedMessage = tr(
+        "Secretum was moved or replaced while it was open. Quit it, then open it again from your Applications folder.",
+        "Secretum a été déplacé ou remplacé pendant qu'il était ouvert. Quittez-le, puis rouvrez-le depuis votre dossier Applications.")
+
     /// Whether the Secretum installed is the one of this application. In doubt, false. It
     /// blocks: never on the main thread.
     static func isCurrent() -> Bool {
@@ -178,6 +190,7 @@ enum Engine {
     ) async throws -> Content {
         let input = try JSONSerialization.data(withJSONObject: request)
         return try await Task.detached {
+            guard !wasMoved else { throw EngineError(message: movedMessage) }
             guard isCurrent() else {
                 throw EngineError(
                     message: tr("The Secretum installed on this Mac is not the one of this application. Update it before you work.",

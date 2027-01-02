@@ -49,7 +49,7 @@ def _is_within(path: Path, folder: Path) -> bool:
 
 
 class MacOSHost:
-    """Host checks on macOS 15 and macOS 26."""
+    """Host checks on macOS 26 and macOS 27."""
 
     def __init__(self, home: Path, runner: Runner = run_fdesetup_status) -> None:
         self._home = home
