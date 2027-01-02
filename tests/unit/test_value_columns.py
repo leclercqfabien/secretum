@@ -11,6 +11,8 @@ from secretum.detect.columns import is_postcode_header, is_year_header
 from secretum.detect.lists import combine
 from secretum.detect.patterns import detect_postcode_cell, detect_year_cell
 from secretum.detect.pipeline import Detector
+from secretum.io.docx import WordPackage
+from secretum.io.xlsx import ExcelPackage
 from secretum.replace.mapping import CodeBook
 from secretum.review import ReviewItem
 from tests.support.measure import neutralise, output_texts
@@ -128,3 +130,118 @@ def test_a_value_of_a_column_is_certain_and_replaced_only_there(method: str) -> 
     item = ReviewItem(1, "DATE", (method,), "{DATE_0001}", "1959", 1, "1959")
     assert not item.to_decide
     assert not item.everywhere
+
+
+def _wide(text: str, span: int = 2) -> str:
+    grid = f'<w:tc><w:tcPr><w:gridSpan w:val="{span}"/></w:tcPr>'
+    return cell(text).replace("<w:tc>", grid)
+
+
+@pytest.mark.req("FR-69")
+@pytest.mark.parametrize("marked", [False, True])
+@pytest.mark.parametrize("first", [[], ["Centre"]])
+def test_initials_below_a_header_merged_over_two_columns(marked: bool, first: list[str]) -> None:
+    """DEV-2026-013: one or both columns stayed in clear text, and the check passed."""
+    head = row(*map(cell, first), _wide("Initiales"), cell("Sexe"), header=marked)
+    line = row(*(cell("01") for _ in first), cell("MB"), cell("CD"), cell("F"))
+    texts = _neutralised_word(table(head, line, line))
+    assert not {"MB", "CD"} & set(texts) and texts.count("F") == 2
+
+
+@pytest.mark.req("FR-01")
+@pytest.mark.req("FR-02")
+@pytest.mark.req("FR-71")
+@pytest.mark.parametrize(
+    ("header", "values"),
+    [
+        ("Code postal", ("35200", "5004")),
+        ("Year of birth", ("1959", "1971")),
+        ("Nom et prénom", ("BRÉVANNES", "Maëlle")),
+    ],
+)
+def test_other_known_headers_merged_over_two_columns(header: str, values: tuple[str, str]) -> None:
+    body = table(row(_wide(header), cell("Dose")), row(cell(values[0]), cell(values[1]), cell("7")))
+    texts = _neutralised_word(body)
+    assert not set(values) & set(texts) and "7" in texts
+    assert not set(values) & set(_neutralised_sheet(header, values))
+
+
+@pytest.mark.req("FR-69")
+def test_initials_below_two_marked_header_rows() -> None:
+    """The header that names the initials may be in either of the two rows."""
+    values = row(cell("202-01-001"), cell("7"), cell("MB"))
+    below = row(cell("N°"), cell("Dose"), cell("Initiales"), header=True)
+    above = row(_wide("Inclusion"), cell("Participant"), header=True)
+    assert "MB" not in _neutralised_word(table(above, below, values))
+    above = row(cell("N°"), _wide("Initiales"), header=True)
+    below = row(cell(""), cell("Patient"), cell("Conjoint"), header=True)
+    values = row(cell("1"), cell("CD"), cell("MB"))
+    assert not {"MB", "CD"} & set(_neutralised_word(table(above, below, values)))
+
+
+@pytest.mark.req("FR-69")
+def test_a_key_value_table_keeps_its_labels() -> None:
+    texts = _neutralised_word(
+        table(row(cell("Initiales"), cell("MB")), row(cell("TAS"), cell("120")))
+    )
+    assert "TAS" in texts and "MB" not in texts
+
+
+@pytest.mark.req("FR-01")
+@pytest.mark.req("FR-02")
+@pytest.mark.req("FR-69")
+@pytest.mark.req("FR-71")
+@pytest.mark.parametrize(
+    ("headers", "value"),
+    [
+        (("Initiales", "Sexe"), "MB"),
+        (("Initials", "Date of birth"), "CD"),
+        (("Code postal", "Centre"), "35200"),
+        (("Year of birth", "Dose"), "1959"),
+        (("Nom", "Date de naissance"), "BRÉVANNES"),
+    ],
+)
+def test_first_column_of_a_list_of_two_columns(headers: tuple[str, str], value: str) -> None:
+    """Nothing marks the header row, but it cannot be a label and its value."""
+    texts = _neutralised_word(table(row(*map(cell, headers)), row(cell(value), cell("7"))))
+    assert value not in texts and {"7", *headers} <= set(texts)
+
+
+@pytest.mark.req("FR-69")
+def test_initials_below_a_header_beside_an_acronym() -> None:
+    """ "ECG" may be a header or initials: both readings are kept, the safe side."""
+    texts = _neutralised_word(table(row(cell("Initials"), cell("ECG")), row(cell("CD"), cell("7"))))
+    assert not {"CD", "ECG"} & set(texts)
+
+
+@pytest.mark.req("FR-71")
+def test_labels_below_a_name_label_are_not_names() -> None:
+    body = table(row(cell("Nom"), cell("BRÉVANNES")), row(cell("Dose"), cell("7")))
+    texts = _neutralised_word(body)
+    assert "Dose" in texts and "BRÉVANNES" not in texts
+
+
+@pytest.mark.req("FR-69")
+def test_initials_below_a_merged_header_in_excel() -> None:
+    assert not {"MB", "CD"} & set(_neutralised_sheet("Initiales", ("MB", "CD")))
+
+
+def _detector() -> tuple[Detector, CodeBook]:
+    denylist, allowlist, _ = combine([], [])
+    return Detector(denylist, allowlist), CodeBook(denylist)
+
+
+def _neutralised_word(body: str) -> list[str]:
+    result = neutralise("t.docx", package(body), *_detector())
+    return [unit.text for unit in WordPackage(result.data).units()]
+
+
+def _neutralised_sheet(header: str, values: tuple[str, str]) -> list[str]:
+    book = openpyxl.Workbook()
+    book.active.append(["Centre", header, None, "Dose"])
+    book.active.append([1, *values, 7])
+    book.active.merge_cells("B1:C1")
+    stream = io.BytesIO()
+    book.save(stream)
+    result = neutralise("t.xlsx", stream.getvalue(), *_detector())
+    return [unit.text for unit in ExcelPackage(result.data).units()]

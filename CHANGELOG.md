@@ -19,6 +19,7 @@ Only a version with a signed tag and an approved validation summary report is a 
 ### Fixed
 
 - In tables (CSV, Excel, Word), a postcode alone in a column "Code postal" or "Postcode", and a year alone in a column such as "Year of birth", stayed in clear text. The header of the column is now read, as for names and initials (FR-01, FR-02, FR-89).
+- In Word and Excel tables, initials, names, postcodes and years below a header merged over several columns stayed in clear text, in one column or in all, and the check did not see it. So did the first column of a Word list of two columns without a marked header row, except when it holds names beside another header (FR-69, FR-71, DEV-2026-013).
 - **Done** shows the file produced in the Finder again, after a review or a restore in the window (FR-87, FR-90; request of Fabien Leclercq after the trial of 0.1.0b4).
 - `Secretum.app` moved or replaced while it was open asks to be opened again, instead of blaming the Internet connection. Opened outside the Applications folder, it first asks to be dragged there, and the guide says the same (TR-02; trial of 0.1.0b4).
 
