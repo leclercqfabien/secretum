@@ -1,0 +1,25 @@
+%file: investigator-list.xlsx
+%title: List of investigators ORV-5120-304
+%author: Ottilie Brankworth
+%editor: Loïc Gwernig
+%header: Orvandel Biosciences – confidential
+%footer: CALANQUE investigators, status on <29 February 2028>
+=== Investigators
+| Site | Hospital | City | Country | Name | Role | E-mail | Telephone | Start | End | GCP training | Remarks |
+| 11 | Centre hospitalier des Trois-Balmes | Grenoble | France | Prof. Solène Archambeault | Coordinating investigator | s.archambeault@trois-balmes.example | 04 65 71 52 18 | <06/09/2027> | | <14/06/2027> | |
+| 11 | Centre hospitalier des Trois-Balmes | Grenoble | France | Dr Edmée Vaucorbeil | Sub-investigator | e.vaucorbeil@trois-balmes.example | 04 65 71 52 18 | <06/09/2027> | | <14/06/2027> | |
+| 11 | Centre hospitalier des Trois-Balmes | Grenoble | France | Dr Piotr Zalewicki | Sub-investigator | p.zalewicki@trois-balmes.example | 04 65 71 52 18 | <06/09/2027> | <31/01/2028> | <21/06/2027> | Left the hospital |
+| 12 | Hôpital du Haut-Lieuvray | Nancy | France | Dr Tanguy Le Floc'hlay | Principal investigator | t.leflochlay@haut-lieuvray.example | 03 53 01 77 40 | <20/09/2027> | | <05/07/2027> | |
+| 13 | Clinique des Embruns-Gris | Brest | France | Dr Mireille Cazaubiel | Principal investigator | m.cazaubiel@embruns-gris.example | 02 61 91 45 60 | <04/10/2027> | | <12/07/2027> | Prefers calls before 10 a.m. |
+| 14 | Institut thoracique de Merlevent | Clermont-Ferrand | France | Dr Idriss Benkerrou | Principal investigator | i.benkerrou@merlevent.example | 04 65 71 83 05 | <27/09/2027> | | <28/06/2027> | |
+| 15 | Thornwick Infirmary | Leeds | United Kingdom | Dr Harriet Olverson | Principal investigator | h.olverson@thornwick.example | +44 113 496 0142 | <11/10/2027> | | <19/07/2027> | Annual leave until <10 March 2028> |
+!note J4 | Ottilie Brankworth | Access of Piotr Zalewicki closed on <31/01/2028>.
+=== Site staff
+| Site | Hospital | Name | Role | Telephone |
+| 13 | Clinique des Embruns-Gris | Maëlys Kerdraon | Research nurse | 02 61 91 45 72 |
+| 15 | Thornwick Infirmary | Nerys Calderbrook | Research nurse | +44 113 496 0158 |
+| 15 | Thornwick Infirmary | Desmond Achterby | Pharmacist | +44 113 496 0142 |
+=== Monitors | hidden
+| Name | Sites | Telephone | E-mail |
+| Evrard Quilliennec | 11 to 14 | 06 39 98 64 21 | e.quilliennec@brennmoor.example |
+| Ottilie Brankworth | 15 | +44 20 7946 0348 | o.brankworth@brennmoor.example |

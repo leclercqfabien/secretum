@@ -1,0 +1,353 @@
+{
+  "file": "steering-committee-minutes.docx",
+  "study": "STUDY-99",
+  "fictitious": true,
+  "entities": [
+    {
+      "part": "properties",
+      "category": "STUDY",
+      "value": "PERSÉE",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{STUDY_0002}",
+      "release": "v1.0"
+    },
+    {
+      "part": "properties",
+      "category": "PERSON",
+      "value": "Julien Maréchaux",
+      "occurrences": 2,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "properties",
+      "category": "SPONSOR",
+      "value": "Velmorance Pharma",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{SPONSOR}",
+      "release": "v1.0"
+    },
+    {
+      "part": "header",
+      "category": "STUDY",
+      "value": "VLM-2817-202",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{STUDY_0001}",
+      "release": "v1.0"
+    },
+    {
+      "part": "header",
+      "category": "DATE",
+      "value": "21 septembre 2027",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "footer",
+      "category": "SPONSOR",
+      "value": "Velmorance Pharma",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{SPONSOR}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "SITE",
+      "value": "Hôpital Saint-Aurèle",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{SITE_02}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "LOCATION",
+      "value": "Lyon",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "DATE",
+      "value": "mardi 21 septembre 2027",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "INVESTIGATOR",
+      "value": "Jean-Baptiste Petit",
+      "occurrences": 2,
+      "method": "denylist",
+      "expected_code": "{INVESTIGATOR_03}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "INVESTIGATOR",
+      "value": "Marie Blanc",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{INVESTIGATOR_01}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "INVESTIGATOR",
+      "value": "Agathe Ronsard",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{INVESTIGATOR_09}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "PERSON",
+      "value": "Élodie Strasser",
+      "occurrences": 3,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "PERSON",
+      "value": "Gaétan Loubressac",
+      "occurrences": 2,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "PERSON",
+      "value": "Julien Maréchaux",
+      "occurrences": 3,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "INVESTIGATOR",
+      "value": "Olivier Delahaye-Kervran",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{INVESTIGATOR_08}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "PERSON",
+      "value": "Laurent Ferrand-Valcourt",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "DATE",
+      "value": "15 juin 2027",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "DATE",
+      "value": "31 août 2027",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "LOCATION",
+      "value": "Strasbourg",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "INVESTIGATOR",
+      "value": "Dr Blanc",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{INVESTIGATOR_01}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "INVESTIGATOR",
+      "value": "Pr Petit",
+      "occurrences": 2,
+      "method": "denylist",
+      "expected_code": "{INVESTIGATOR_03}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "PATIENT",
+      "value": "202-06-002",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0",
+      "note": "Participant number, study-specific pattern (FR-67)."
+    },
+    {
+      "part": "body",
+      "category": "INVESTIGATOR",
+      "value": "Dr Ronsard",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{INVESTIGATOR_09}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "DATE",
+      "value": "12 août 2027",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "DATE",
+      "value": "7 septembre 2027",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "INVESTIGATOR",
+      "value": "Mathieu Grandval",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{INVESTIGATOR_10}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "DATE",
+      "value": "8 octobre 2027",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "DATE",
+      "value": "31 janvier 2028",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "DATE",
+      "value": "juillet 2028",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "DATE",
+      "value": "15 octobre 2027",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "PERSON",
+      "value": "Sabine Orlhac",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "DATE",
+      "value": "29 octobre 2027",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "LOCATION",
+      "value": "Lille",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "DATE",
+      "value": "mars 2028",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "PERSON",
+      "value": "Yann Kerbrat",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "DATE",
+      "value": "30 septembre 2027",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "tracked-deletion",
+      "category": "DATE",
+      "value": "7 décembre 2027",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "revision-author",
+      "category": "PERSON",
+      "value": "Élodie Strasser",
+      "occurrences": 2,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "tracked-insertion",
+      "category": "DATE",
+      "value": "14 décembre 2027",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "DATE",
+      "value": "24 septembre 2027",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    }
+  ],
+  "must_keep": [],
+  "notes": [
+    "Counts are exclusive: a value inside a longer listed value of the same part is not counted again."
+  ]
+}

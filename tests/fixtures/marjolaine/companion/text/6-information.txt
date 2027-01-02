@@ -1,0 +1,60 @@
+%file: participant-information-sheet.docx
+%title: MARJOLAINE participant information sheet
+%author: Imogen Tarrowby
+%editor: Rowena Thistlebury
+%company: Dravenholt Biopharma A/S
+%header: DVH-417-305 – Information sheet, United Kingdom – version 3.0 of <21 June 2027>
+%footer: Dravenholt Biopharma – Site 28, Marrowfield General Hospital
+# Information for participants
+| Item | Information |
+| Trial | MARJOLAINE: a weekly injection to prevent gout flares |
+| Sponsor | Dravenholt Biopharma A/S, Skovlyst Allé 141, 8210 Aarhus, Denmark |
+| Representative in the United Kingdom | Quillmere Clinical Research Ltd, 6 Tallow Wharf, Bristol |
+| Your trial doctor | Dr Thelonia Baker, Marrowfield General Hospital, 71 Larkspur Road, Norwich |
+| Telephone | 01632 960 418 |
+| Trial numbers | DVH-417-305, NCT99041327 |
+We would like to invite you to take part in a clinical trial. Before you decide, please read this sheet at your own pace. Your doctor or nurse will go through it with you. You are free to say no, now or later, and this will not affect the care you receive.
+## 1. What is the trial about?
+Gout flares are painful, and some people keep having them although their uric acid is treated. Talorsetide is a new medicine, injected under the skin once a week. It may stop white blood cells from inflaming the joint. We want to know whether it prevents flares, and which dose is better. 480 people in five countries will take part.
+## 2. What will I have to do?
+The trial lasts up to 46 weeks. You come to the hospital eight times and receive one telephone call. A computer assigns you by chance to one of three groups of equal size: talorsetide 60 mg, talorsetide 30 mg or placebo, an injection without medicine. Nobody in the hospital team knows your group.
+You inject yourself with a pre-filled pen. A nurse shows you how, and the first two injections take place at the hospital. You fill in a short diary on your telephone. If a flare starts, call us: we will see you within 72 hours.
+Keep taking your allopurinol or febuxostat as usual. Please ask before taking colchicine or any anti-inflammatory medicine.
+## 3. What are the possible benefits and risks?
+You may have fewer flares, but we cannot be sure. The most common side effect is redness or itching where you inject, for one to three days. The number of white blood cells may fall for a while, so we check your blood at each visit. One person among 160 had a general rash in an earlier trial. If you could become pregnant, you need effective contraception until 6 weeks after the last injection.
+Call us at once if you have a fever, a swollen face or trouble breathing. In an emergency, call 999 and show your trial card.
+## 4. What are my rights?
+You can leave at any time without giving a reason. Travel and meals are refunded. The sponsor has insurance for injury caused by the trial, valid until <31 December 2030>. We will tell you if we learn something that could change your mind, and you will receive a summary of the results in plain language.
+A research ethics committee approved this sheet on <8 July 2027>.
+## 5. How is my personal information protected?
+### Who decides how it is used?
+Dravenholt Biopharma A/S is the controller. Quillmere Clinical Research Ltd represents it in the United Kingdom. The data protection officer can be reached at privacy@dravenholt.example.
+### What information, and why?
+We use your year of birth, sex, ethnic origin if you wish to give it, medical history, medicines, test results, diary and side effects. We need them to find out whether the medicine works and is safe, and to ask for its approval. They come from you, your hospital record and your family doctor.
+### What does the law say?
+The sponsor relies on its legitimate interest in scientific research (Articles 6(1)(f) and 9(2)(j) of the General Data Protection Regulation of the European Union and of the United Kingdom) and, for safety reports, on legal obligations (Articles 6(1)(c) and 9(2)(i)). The consent form that you sign is for taking part in the trial. It is not the legal basis for using your information.
+### Who receives it?
+| Who | What | Under which name |
+| The team of Dr Baker | Your full record | Your name |
+| Quillmere Clinical Research | Trial data | Your participant number |
+| Ostervliet Bioanalysis, in Leiden | Blood samples and results | Your participant number |
+| Rondelvane | Diary and randomisation | Your participant number |
+| Monitors, auditors and inspectors | Your hospital record, on site only | They must keep it confidential |
+### Where is it kept, and for how long?
+Trial data are stored in Germany and in Ireland. The law of the United Kingdom recognises that these countries protect personal information properly. If data are sent to an authority in another country, only the participant number is used and an approved contract protects them; you can ask for a copy. Records are kept for 25 years after the end of the trial, then destroyed. Samples are kept for up to 15 years in Leiden.
+### What can I ask for?
+You can ask to see your information, correct it, restrict or object to its use, or have it deleted. We may have to refuse if the law requires us to keep it or if the results would no longer be reliable; we would tell you why. If you leave the trial, the information collected so far is kept, but you can ask for your remaining samples to be destroyed. No decision is made about you by automatic means only.
+Ask Dr Baker or Keziah Dunstaple first: the sponsor does not know your name. We answer within one month. You can also complain to the Information Commissioner's Office.
+## 6. Who can answer my questions?
+Keziah Dunstaple, research nurse, on 01632 960 418, or Dr Osbert May on Thursdays.
+!pagebreak
+## Consent form
+I have read version 3.0 of <21 June 2027> of this sheet. My questions were answered. I agree to take part in the MARJOLAINE trial and to the examination of my hospital record by authorised people.
+| Optional parts | Yes | No |
+| A blood sample may be used for genetic research on gout | ☐ | ☐ |
+| My remaining samples may be used for research on gout | ☐ | ☐ |
+| You may tell my family doctor | ☐ | ☐ |
+| | Participant | Trial doctor |
+| Name | | |
+| Date | | |
+| Signature | | |

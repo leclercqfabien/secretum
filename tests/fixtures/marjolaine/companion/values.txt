@@ -1,0 +1,5 @@
+# Values of the companion documents that are neither in the lists nor in the ground truth of the study.
+# Format: CATEGORY: value ; value. All are invented.
+PERSON: Rowena Thistlebury ; Aurélien Vauquessac ; Keziah Dunstaple ; Alasdair Wrenfield ; Blandine Martinvast ; Quentin Ravalet
+PHONE: 01632 960 418 ; 01632 960 437 ; +44 20 7946 0193 ; 06 39 98 75 12 ; 02 61 91 64 35 ; 030 23125 748
+KEEP: Information Commissioner's Office ; Hy's law ; Baker's cyst

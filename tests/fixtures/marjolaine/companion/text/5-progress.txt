@@ -1,0 +1,53 @@
+%file: progress-report.docx
+%title: MARJOLAINE progress report, <first quarter of 2028>
+%author: Imogen Tarrowby
+%editor: Stellan Oakhampton
+%company: Quillmere Clinical Research Ltd
+%header: DVH-417-305 – Progress report 3 – data as of <31-Mar-2028>
+%footer: Quillmere for Dravenholt Biopharma – Confidential
+# Trial progress report
+| Item | Information |
+| Trial | MARJOLAINE, DVH-417-305, NCT99041327 |
+| Product | talorsetide (DVH-417) 30 mg or 60 mg, or placebo, in the OLVIPEN pen |
+| Period | <1 January 2028> to <31 March 2028> |
+| Author | Imogen Tarrowby, Quillmere Clinical Research |
+| Recipients | Nanna Skovgreen, Joakim Rendtorff-Hale, Priyanka Wolstencroft |
+| Issued on | <12 April 2028> |
+## 1. Key messages
+- 72 of 480 participants are randomised (15 %). The plan for this date was 95.
+- The eight sites of the first wave are open. The second wave, 22 sites, starts in <May 2028>.
+- Two serious adverse events were reported in the quarter. Neither changes the benefit-risk balance.
+- Decision needed from Dravenholt before <28 April 2028>: the budget for eight more sites in Spain and Germany.
+## 2. Enrolment
+| Site | Principal investigator | Opened | Screened | Randomised | Left the trial |
+| 21 – Centre hospitalier Sainte-Aubierge, Rouen | Prof. Apolline Versepuech | <13-Sep-2027> | 24 | 15 | 1 |
+| 22 – Hôpital de la Combe-aux-Moines, Besançon | Dr Ghislain Torchebeuf | <04-Oct-2027> | 16 | 11 | 0 |
+| 23 – Clinique rhumatologique du Vieux-Moulinet, Pau | Dr Maialen Etcheverrigaray | <11-Oct-2027> | 13 | 8 | 0 |
+| 24 – Institut de rhumatologie Valmorin, Amiens | Dr Rayan Oukhemanou | <27-Sep-2027> | 18 | 12 | 1 |
+| 25 – Clinique universitaire Saint-Ghislebert, Namur | Dr Wivine Delforterie | <18-Oct-2027> | 11 | 7 | 0 |
+| 26 – Klinikum Wiesenbrück, Kassel | Prof. Reinhild Autenrieder | <08-Nov-2027> | 9 | 5 | 0 |
+| 27 – Hospital Virgen de la Almedilla, Valladolid | Dr Nuria Barrientos-Olmeda | <22-Nov-2027> | 7 | 4 | 0 |
+| 28 – Marrowfield General Hospital, Norwich | Dr Thelonia Baker | <25-Oct-2027> | 14 | 10 | 1 |
+| Total | | | 112 | 72 | 3 |
+Of the 40 people not randomised, 8 are still in screening. The 32 failures are due to serum urate outside the limits (15), a flare during screening (9), low creatinine clearance (5) and withdrawal (3).
+Women make up 17 % of the participants, above the target of 15 %.
+## 3. Safety
+| Participant | Serious adverse event | Onset | Outcome | Related |
+| 305-24-009 | Cellulitis of the leg, hospital stay | <02-Feb-2028> | Recovered on <11-Feb-2028> | Possible |
+| 305-21-012 | Kidney stone | <17-Mar-2028> | Recovered on <19-Mar-2028> | No |
+The cellulitis occurred in a {AGE:69-year-old} man at site 24. Dr Oukhemanou stopped the injections for 10 days. Ffion Llanwarne sent the report to the authorities on <9 February 2028>. The neutrophil count was normal.
+Falls in neutrophil count below 1.0 × 10⁹/L were seen in 3 participants, among them 305-28-004. Declan Moorhurst asked for an interruption each time. No case meets the criteria of Hy's law.
+## 4. Flares
+94 suspected flares were sent to the adjudication committee. Dorothea Klinkhöver, Benedikt Rosenhagel and Oriane Pastourelle confirmed 78, rejected 9 and have not yet reviewed 7. The median time to a decision is 19 days, for a target of 30.
+## 5. Data and monitoring
+Stellan Oakhampton reports a median time to data entry of 4 working days. Diary completion is 91 %. Aurélien Vauquessac made ten visits in France and Belgium, and Rowena Thistlebury three in Norwich. Four important deviations were found, two of them at site 28. The eligibility of 305-28-005 was discussed on <16 February 2028> with Benoît Castagnoux: the participant stays in the trial and the deviation is reported.
+## 6. Supplies and laboratory
+Hartsmoor Logistics delivered 46 shipments from Antwerp, two of them with a temperature alarm. Ostervliet Bioanalysis received 611 samples in Leiden; 14 could not be analysed.
+## 7. Risks and actions
+| Risk | Action | Owner | Due |
+| Enrolment 24 % below plan | Open eight more sites | Nanna Skovgreen | <28 April 2028> |
+| Slow start in Germany | Visit of the national centres with Benedikt Rosenhagel | Imogen Tarrowby | <31 May 2028> |
+| Weekend calls not answered | Shared duty line for the sites in the United Kingdom | Thelonia Baker | <14 April 2028> |
+| Deliveries with an alarm | New cool boxes | Hartsmoor Logistics | <30 June 2028> |
+Dr May will present the duty line of Norwich at the meeting in Lisbon on <15 June 2028>.
+!comment Nanna Skovgreen | The budget for Spain is agreed. Please update before sending to Astrid Vintersborg.

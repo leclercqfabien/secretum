@@ -1,0 +1,355 @@
+{
+  "file": "participant-information-sheet.docx",
+  "study": "STUDY-99",
+  "fictitious": true,
+  "entities": [
+    {
+      "part": "properties",
+      "category": "STUDY",
+      "value": "MARJOLAINE",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{STUDY_0021}",
+      "release": "v1.0"
+    },
+    {
+      "part": "properties",
+      "category": "PERSON",
+      "value": "Imogen Tarrowby",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "properties",
+      "category": "PERSON",
+      "value": "Rowena Thistlebury",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "properties",
+      "category": "SPONSOR",
+      "value": "Dravenholt Biopharma A/S",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{SPONSOR_0005}",
+      "release": "v1.0"
+    },
+    {
+      "part": "header",
+      "category": "STUDY",
+      "value": "DVH-417-305",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{STUDY_0020}",
+      "release": "v1.0"
+    },
+    {
+      "part": "header",
+      "category": "DATE",
+      "value": "21 June 2027",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "footer",
+      "category": "SPONSOR",
+      "value": "Dravenholt Biopharma",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{SPONSOR_0005}",
+      "release": "v1.0"
+    },
+    {
+      "part": "footer",
+      "category": "SITE",
+      "value": "Marrowfield General Hospital",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{SITE_28}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "STUDY",
+      "value": "MARJOLAINE",
+      "occurrences": 2,
+      "method": "denylist",
+      "expected_code": "{STUDY_0021}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "SPONSOR",
+      "value": "Dravenholt Biopharma A/S",
+      "occurrences": 2,
+      "method": "denylist",
+      "expected_code": "{SPONSOR_0005}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "ADDRESS",
+      "value": "Skovlyst Allé 141",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "POSTCODE",
+      "value": "8210",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "LOCATION",
+      "value": "Aarhus",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "CRO",
+      "value": "Quillmere Clinical Research Ltd",
+      "occurrences": 2,
+      "method": "denylist",
+      "expected_code": "{CRO_0002}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "ADDRESS",
+      "value": "6 Tallow Wharf",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "LOCATION",
+      "value": "Bristol",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "INVESTIGATOR",
+      "value": "Thelonia Baker",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{INVESTIGATOR_37}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "SITE",
+      "value": "Marrowfield General Hospital",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{SITE_28}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "ADDRESS",
+      "value": "71 Larkspur Road",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "LOCATION",
+      "value": "Norwich",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "PHONE",
+      "value": "01632 960 418",
+      "occurrences": 2,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "STUDY",
+      "value": "DVH-417-305",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{STUDY_0020}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "STUDY",
+      "value": "NCT99041327",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{STUDY_0023}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "PRODUCT",
+      "value": "talorsetide",
+      "occurrences": 2,
+      "method": "denylist",
+      "expected_code": "{PRODUCT_0012}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "DATE",
+      "value": "31 December 2030",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "DATE",
+      "value": "8 July 2027",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "EMAIL",
+      "value": "privacy@dravenholt.example",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "INVESTIGATOR",
+      "value": "Dr Baker",
+      "occurrences": 2,
+      "method": "denylist",
+      "expected_code": "{INVESTIGATOR_37}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "CRO",
+      "value": "Quillmere Clinical Research",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{CRO_0002}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "VENDOR",
+      "value": "Ostervliet Bioanalysis",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{VENDOR_0003}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "LOCATION",
+      "value": "Leiden",
+      "occurrences": 2,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "VENDOR",
+      "value": "Rondelvane",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{VENDOR_0004}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "PERSON",
+      "value": "Keziah Dunstaple",
+      "occurrences": 2,
+      "method": "detection",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "INVESTIGATOR",
+      "value": "Osbert May",
+      "occurrences": 1,
+      "method": "denylist",
+      "expected_code": "{INVESTIGATOR_38}",
+      "release": "v1.0"
+    },
+    {
+      "part": "body",
+      "category": "DATE",
+      "value": "21 June 2027",
+      "occurrences": 1,
+      "method": "detection",
+      "release": "v1.0"
+    }
+  ],
+  "must_keep": [
+    {
+      "part": "header",
+      "value": "United Kingdom",
+      "occurrences": 1
+    },
+    {
+      "part": "body",
+      "value": "Denmark",
+      "occurrences": 1
+    },
+    {
+      "part": "body",
+      "value": "United Kingdom",
+      "occurrences": 4
+    },
+    {
+      "part": "body",
+      "value": "allopurinol",
+      "occurrences": 1
+    },
+    {
+      "part": "body",
+      "value": "febuxostat",
+      "occurrences": 1
+    },
+    {
+      "part": "body",
+      "value": "colchicine",
+      "occurrences": 1
+    },
+    {
+      "part": "body",
+      "value": "Germany",
+      "occurrences": 1
+    },
+    {
+      "part": "body",
+      "value": "Ireland",
+      "occurrences": 1
+    },
+    {
+      "part": "body",
+      "value": "Information Commissioner's Office",
+      "occurrences": 1
+    }
+  ],
+  "notes": [
+    "Counts are exclusive: a value inside a longer listed value of the same part is not counted again."
+  ]
+}

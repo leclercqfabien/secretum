@@ -19,6 +19,7 @@ Only a version with a signed tag and an approved validation summary report is a 
 ### Fixed
 
 - In tables (CSV, Excel, Word), a postcode alone in a column "Code postal" or "Postcode", and a year alone in a column such as "Year of birth", stayed in clear text. The header of the column is now read, as for names and initials (FR-01, FR-02, FR-89).
+- A year of birth alone in a sentence ("née en 1950", "born in 1950") stayed in clear text. Any other year alone still does, by decision (FR-02, DEV-2026-012).
 - In Word and Excel tables, initials, names, postcodes and years below a header merged over several columns stayed in clear text, in one column or in all, and the check did not see it. So did the first column of a Word list of two columns without a marked header row, except when it holds names beside another header (FR-69, FR-71, DEV-2026-013).
 - **Done** shows the file produced in the Finder again, after a review or a restore in the window (FR-87, FR-90; request of Fabien Leclercq after the trial of 0.1.0b4).
 - `Secretum.app` moved or replaced while it was open asks to be opened again, instead of blaming the Internet connection. Opened outside the Applications folder, it first asks to be dragged there, and the guide says the same (TR-02; trial of 0.1.0b4).
@@ -29,6 +30,8 @@ Only a version with a signed tag and an approved validation summary report is a 
 - The full suite on macOS is run on the reference Mac on the commit that is then built and qualified; the CI job on macOS becomes an addition (change control 0.10, VMP 0.12, risk assessment 0.16, R-37, DEV-2026-004). The files are built before IQ and OQ, and the commit tagged differs from the commit tested only by documents.
 - Inspections of FR-15, FR-64, FR-66 and TR-04, and list of what remains before v1.0: `2026-12-31_v1.0-readiness.md`.
 - DEV-2026-003, 005, 006, 007, 009, 010 and 011 closed by Fabien Leclercq. DEV-2026-004 stays open until the run on the release candidate.
+- Test set: 29 companion documents for the four fictitious studies (synopsis, list of investigators, monitoring visit report, newsletter, progress report, participant information with its data protection section, support of a site initiation visit, and others), with their ground truth, reviewed by Fabien Leclercq on 1 January 2027 (TR-10). A later change to it needs the same review.
+- DEV-2026-012 opened: postcodes and years of birth alone in a column are left in clear text (FR-01, FR-02).
 
 ## [0.1.0b4] - 2026-12-31
 

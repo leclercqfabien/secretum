@@ -1,0 +1,60 @@
+%file: site-initiation-slides.docx
+%layout: slides
+%title: MARJOLAINE site initiation, Kassel
+%author: Imogen Tarrowby
+%editor: Rowena Thistlebury
+%company: Quillmere Clinical Research Ltd
+%header: DVH-417-305 – Site initiation visit – Klinikum Wiesenbrück
+%footer: Dravenholt Biopharma and Quillmere – Confidential – <8 November 2027>
+# MARJOLAINE: opening of site 26
+Klinikum Wiesenbrück, Kassel, Germany
+<8 November 2027>
+Imogen Tarrowby, Quillmere, and Dr Joakim Rendtorff-Hale, Dravenholt Biopharma
+## Today
+| Time | Topic | Speaker |
+| 10:00 | Gout flares and talorsetide | Joakim Rendtorff-Hale |
+| 10:45 | Who can take part, and what happens at each visit | Imogen Tarrowby |
+| 13:00 | Training with the pen | Solveig Aumont |
+| 14:00 | Safety, pharmacy, documents | Imogen Tarrowby |
+## The question
+- Does a weekly injection of talorsetide prevent gout flares?
+- Two doses, 30 mg and 60 mg, against placebo
+- 480 participants, about 70 sites, five countries
+- ROMARIN, in phase II: 40 to 45 % fewer flares than with placebo
+## Who can take part?
+| Yes | No |
+| 18 to 80 years, confirmed gout | Creatinine clearance below 30 mL/min |
+| Two flares or more in the past 12 months | Infection that needs treatment |
+| Stable dose of allopurinol or febuxostat | Colchicine every day |
+| Serum urate from 300 to 540 µmol/L | Painful Baker's cyst |
+## When a flare starts
+- The participant calls the site, also in the evening.
+- See the participant within 72 hours of the start.
+- Record the pain, the swelling and the warmth of each joint.
+- Send the file without a name. The committee of Dr {PERSON:Klinkhöver} decides.
+## Safety
+| Event | Deadline | Contact |
+| Serious adverse event | 24 hours | safety-305@quillmere.example, +44 20 7946 0644 |
+| Neutrophils below 1.0 × 10⁹/L | Same day | Declan Moorhurst |
+| Possible case of Hy's law | 24 hours | safety-305@quillmere.example |
+| Emergency unblinding | At any time | Rondelvane system, or +44 20 7946 0718 |
+## The pens
+- Store OLVIPEN between 2 and 8 °C.
+- Read the temperature recorder of Hartsmoor on arrival.
+- Total time out of the refrigerator: 7 days at most, below 25 °C
+- Keep used pens until the monitor has counted them.
+## Numbers, not names
+The first person who signs the consent form here is 305-26-001.
+Names stay in the locked cabinet of Dr Sonnleitner-Voss.
+## Ready to start?
+| Item | Status |
+| Contract | Signed on <19 October 2027> |
+| Opinion of the ethics committee | Received on <27 August 2027> |
+| First delivery from Antwerp | <12 November 2027> |
+| Delegation log | To be signed today by Prof. Autenrieder |
+| Access to the diary system | Rondelvane, by <15 November 2027> |
+## Contacts
+| Role | Name | Telephone |
+| Project manager | Imogen Tarrowby | +44 20 7946 0127 |
+| Contact for the German sites | Dr Benedikt Rosenhagel | 030 23125 736 |
+| Medical monitor | Dr Benoît Castagnoux | 01 99 00 73 46 |

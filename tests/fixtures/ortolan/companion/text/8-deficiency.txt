@@ -1,0 +1,35 @@
+%file: device-deficiency-report.docx
+%title: Rapport de défectuosité – participant 301-15-004
+%author: Lorraine Abiven
+%editor: Lorraine Abiven
+%company: Pellavane Medical SAS
+%header: ORTOLAN – Rapport de défectuosité du dispositif
+%footer: Pellavane Medical – Vigilance – vigilance@pellavane.example
+# Rapport de défectuosité du dispositif
+| Champ | Réponse |
+| Investigation | PLV-TS4-301 (ORTOLAN) |
+| Centre | 15 – Polyclinique de la Croix-Verdière, Limoges |
+| Déclarant | Wassim Djeradi, infirmier de recherche, 05 36 49 81 15 |
+| Investigateur | Dr Lucas Ferrabouc |
+| Participant | 301-15-004, femme de {AGE:63 ans} |
+| Date de l'incident | <mardi 12 octobre 2027>, vers 21 h |
+| Date de déclaration | <13 octobre 2027> |
+| Dispositif | Stimulateur PLV-TS4, numéro de série 0318, micrologiciel 2.4 (LORIOT) |
+## 1. Description
+La participante a posé le stimulateur sur son chargeur après la séance. Vingt minutes plus tard, son mari a trouvé le boîtier très chaud et l'a débranché. Il n'y a eu ni fumée, ni flamme, ni brûlure. Elle a appelé Wassim Djeradi le lendemain matin.
+## 2. Mesures immédiates
+- Séances suspendues le <13 octobre 2027>
+- Stimulateur et chargeur récupérés à la visite du <14 octobre 2027> par Félicien Arbogast, pharmacien
+- Matériel de remplacement remis le même jour ; séances reprises le <15 octobre 2027>
+## 3. Évaluation du promoteur
+Aucun événement indésirable. L'incident aurait pu provoquer une brûlure : il est déclaré à l'autorité compétente le <15 octobre 2027>. Ophélie Danjou-Marceau et le Pr Armelle Quintaval jugent que le rapport entre bénéfices et risques n'est pas modifié.
+## 4. Analyse technique
+Le matériel est arrivé à Lyon le <18 octobre 2027>. L'examen montre un défaut de soudure du chargeur. Le stimulateur est intact et la coupure thermique a fonctionné. Les 41 chargeurs du même lot ont été contrôlés avant le <12 novembre 2027> : aucun autre défaut.
+## 5. Conclusion
+| Point | Décision |
+| Cause | Défaut isolé de fabrication du chargeur |
+| Gravité potentielle | Oui |
+| Action corrective | Contrôle thermique de chaque chargeur avant livraison |
+| Clôture | Lorraine Abiven, le <8 décembre 2027> |
+Rapport transmis au centre le <9 décembre 2027>.
+!comment Ophélie Danjou-Marceau | Prévenir Bérénice Aufrère avant la prochaine réunion du comité.

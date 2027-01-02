@@ -20,7 +20,7 @@ Secretum helps you to find confidential content and personal data. It does not g
 | A range of two months without a space ("01/2027-12/2027") | Add it in the review, above all in a patient document |
 | In a table, a postcode or a year of birth alone in its column, when the header of the column is not in the first row (a title stands above the table) or does not say what the column holds | Look at the whole column; add each value in the review, or take the title out of the table |
 | In a Word table of two columns without a marked header row, some names below "Nom" or "Name" | Mark the first row as a header row in Word (**Repeat as header row**) before the run, or add the names in the review |
-| A year alone in a sentence, and ages | Add them in the review: in a list of participants, they help to recognise a person |
+| A year alone in a sentence ("depuis 2019"), except a year of birth ("née en 1950"), and ages | Add them in the review when they help to recognise a person |
 | A document in a language other than French or English | Names are less well found: read the whole result |
 | Pictures: logo, scanned page, signature, text inside a picture | Pictures are kept as they are and are not read. Look at each one, and take it out of the document if needed |
 

@@ -96,7 +96,7 @@ Claude est un outil de développement, sans pouvoir d'approbation (VMP, section 
 3. Chaque pull request suit `.github/pull_request_template.md` (exigences, classe de modification, risques, requalification, liste de contrôle) et ajoute une ligne sous « Unreleased » dans `CHANGELOG.md` quand elle modifie un comportement, un composant ou le dossier de validation (seule une modification de forme hors du dossier de validation en est dispensée).
 4. **Revue indépendante.** Chaque pull request est relue sans le contexte de l'auteur, avant la revue humaine : soit par une autre session (par exemple avec `/code-review`), qui publie ses constats en commentaire ; soit par un relecteur externe (autre modèle, comme Gemini, ou une personne) dont Fabien transmet la revue, que l'auteur archive en commentaire intitulé « External review (<relecteur>) ». L'auteur répond à chaque constat.
 5. **Tests d'acceptation indépendants.** Les tests de `tests/acceptance/` sont écrits par une session distincte, à partir de la SRS, de la vérité terrain STUDY-99 et de l'interface en ligne de commande seulement, sans lire l'implémentation. La session qui écrit l'implémentation ne les modifie pas ; si l'un d'eux échoue, elle corrige le code ou signale un écart.
-6. **Vérité terrain.** Toute modification de `tests/fixtures/*/expected/` est signalée dans la pull request ; elle demande une nouvelle revue humaine (`docs/validation/reviews/study99-ground-truth-review.md`).
+6. **Vérité terrain.** Toute modification de `tests/fixtures/*/expected/` ou de `tests/fixtures/*/companion/expected/` est signalée dans la pull request ; elle demande une nouvelle revue humaine (`docs/validation/reviews/study99-ground-truth-review.md`).
 
 ## Méthode de travail (pour limiter la consommation de jetons)
 

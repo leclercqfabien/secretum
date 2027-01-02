@@ -1,0 +1,34 @@
+%file: investigator-list.xlsx
+%title: MARJOLAINE list of investigators
+%author: Imogen Tarrowby
+%editor: Nanna Skovgreen
+%header: Dravenholt Biopharma – DVH-417-305
+%footer: Status on <31 March 2028>
+=== Investigators
+| Site | Hospital | Address | Postcode | City | Country | Name | Role | E-mail | Telephone | Site opened | Remarks |
+| 21 | Centre hospitalier Sainte-Aubierge | 24 rue des Drapiers-Blancs | 76000 | Rouen | France | Prof. Apolline Versepuech | Coordinating investigator | a.versepuech@ch-ste-aubierge.example | 02 61 91 64 27 | <13/09/2027> | |
+| 21 | Centre hospitalier Sainte-Aubierge | 24 rue des Drapiers-Blancs | 76000 | Rouen | France | Dr Corentin Malaterne | Sub-investigator | c.malaterne@ch-ste-aubierge.example | 02 61 91 64 35 | <13/09/2027> | Deputy coordinator |
+| 22 | Hôpital de la Combe-aux-Moines | 11 chemin des Grandes-Vignes | 25000 | Besançon | France | Dr Ghislain Torchebeuf | Principal investigator | g.torchebeuf@combe-aux-moines.example | 03 53 01 48 95 | <04/10/2027> | |
+| 23 | Clinique rhumatologique du Vieux-Moulinet | 5 allée du Gave-Vert | 64000 | Pau | France | Dr Maialen Etcheverrigaray | Principal investigator | m.etcheverrigaray@vieux-moulinet.example | 05 36 49 37 52 | <11/10/2027> | |
+| 23 | Clinique rhumatologique du Vieux-Moulinet | 5 allée du Gave-Vert | 64000 | Pau | France | Dr Hermeline Rivière | Sub-investigator | h.riviere@vieux-moulinet.example | 05 36 49 37 52 | <11/10/2027> | Speaks Basque and Spanish |
+| 24 | Institut de rhumatologie Valmorin | 93 boulevard des Hortillons | 80090 | Amiens | France | Dr Rayan Oukhemanou | Principal investigator | r.oukhemanou@irvalmorin.example | 03 53 01 86 13 | <27/09/2027> | |
+| 25 | Clinique universitaire Saint-Ghislebert | 38 rue des Bateliers-du-Nord | 5004 | Namur | Belgium | Dr Wivine Delforterie | Principal investigator | w.delforterie@st-ghislebert.example | | <18/10/2027> | |
+| 26 | Klinikum Wiesenbrück | Lindenkamp 162 | 34117 | Kassel | Germany | Prof. Reinhild Autenrieder | Principal investigator | r.autenrieder@klinikum-wiesenbrueck.example | 030 23125 748 | <08/11/2027> | |
+| 26 | Klinikum Wiesenbrück | Lindenkamp 162 | 34117 | Kassel | Germany | Dr Matthias Sonnleitner-Voss | Sub-investigator | m.sonnleitner@klinikum-wiesenbrueck.example | 030 23125 748 | <08/11/2027> | |
+| 27 | Hospital Virgen de la Almedilla | Calle de los Alfareros 208 | 47003 | Valladolid | Spain | Dr Nuria Barrientos-Olmeda | Principal investigator | n.barrientos@hvalmedilla.example | | <22/11/2027> | |
+| 28 | Marrowfield General Hospital | 71 Larkspur Road | | Norwich | United Kingdom | Dr Thelonia Baker | Principal investigator | t.baker@marrowfield.example | 07700 900 831 | <25/10/2027> | |
+| 28 | Marrowfield General Hospital | 71 Larkspur Road | | Norwich | United Kingdom | Dr Osbert May | Sub-investigator | o.may@marrowfield.example | 01632 960 418 | <25/10/2027> | Visits on Thursdays |
+!note G13 | Rowena Thistlebury | Dr May may sign the drug records from <1 February 2028>.
+!note G9 | Imogen Tarrowby | On sabbatical from <1 July 2028> to <30 September 2028>.
+=== Site staff
+| Site | Hospital | Name | Role | Telephone |
+| 21 | CH Sainte-Aubierge | Blandine Martinvast | Research nurse | 02 61 91 64 35 |
+| 21 | CH Sainte-Aubierge | Quentin Ravalet | Pharmacist | 02 61 91 64 35 |
+| 28 | Marrowfield General Hospital | Keziah Dunstaple | Research nurse | 01632 960 418 |
+| 28 | Marrowfield General Hospital | Alasdair Wrenfield | Pharmacist | 01632 960 437 |
+=== Quillmere | hidden
+| Role | Name | E-mail | Telephone |
+| Project manager | Imogen Tarrowby | i.tarrowby@quillmere.example | +44 20 7946 0127 |
+| Monitor, United Kingdom | Rowena Thistlebury | r.thistlebury@quillmere.example | +44 20 7946 0193 |
+| Monitor, France and Belgium | Aurélien Vauquessac | a.vauquessac@quillmere.example | 06 39 98 75 12 |
+| Safety desk | Ffion Llanwarne | safety-305@quillmere.example | +44 20 7946 0644 |

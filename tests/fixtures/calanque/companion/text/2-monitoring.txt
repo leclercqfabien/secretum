@@ -1,0 +1,47 @@
+%file: monitoring-visit-report_site15.docx
+%title: Monitoring visit report – Thornwick Infirmary
+%author: Ottilie Brankworth
+%editor: Loïc Gwernig
+%company: Brennmoor Clinical Services
+%header: ORV-5120-304 – Monitoring visit 3 – site 15
+%footer: Brennmoor for Orvandel Biosciences – Confidential
+# Monitoring visit report
+| Item | Information |
+| Trial | CALANQUE, ORV-5120-304, EU CT number 2027-509876-14-00 |
+| Site | 15 – Thornwick Infirmary, Leeds, United Kingdom |
+| Date of visit | <Tuesday 18 January 2028> |
+| Monitor | Ottilie Brankworth, o.brankworth@brennmoor.example |
+| Present | Dr Harriet Olverson, Nerys Calderbrook (research nurse), Desmond Achterby (pharmacist) |
+| Previous visit | <30 November 2027> |
+## 1. Overall assessment
+The site is active and well organised. Fourteen people have been screened and nine randomised. All consent forms were checked. One serious adverse event was reported late and one cough recording was lost. Both need follow-up.
+## 2. Participants reviewed
+| Participant | Date of birth | Consent | Day 1 | Status |
+| 304-15-001 | <03/06/1961> | <18/10/2027> | <15/11/2027> | On treatment |
+| 304-15-002 | <22/11/1954> | <19/10/2027> | <16/11/2027> | On treatment |
+| 304-15-004 | <09/02/1970> | <25/10/2027> | <22/11/2027> | Stopped treatment, still followed |
+| 304-15-006 | <17/08/1948> | <02/11/2027> | <30/11/2027> | On treatment |
+| 304-15-009 | <28/12/1966> | <15/11/2027> | <13/12/2027> | On treatment |
+Dates of birth were compared with the hospital record. For 304-15-006, the record of the family doctor, Dr {PERSON:Linus Farthingale}, gives <7 August 1948>. The hospital will check the passport at the next visit.
+## 3. Source data verification
+- 304-15-001: the recorder was worn for 19 hours instead of 24 at Week 4. Protocol deviation, minor.
+- 304-15-002: pregabalin was started on <4 January 2028> by a pain clinic. This medicine is prohibited until Week 24. Dr Olverson will contact the clinic.
+- 304-15-004: taste loss from <6 December 2027>, rated moderate. The participant, a {AGE:57-year-old} chef, stopped the tablets on <20 December 2027>.
+- 304-15-009: Leicester Cough Questionnaire complete at Day 1; the total score was added up correctly.
+Creatinine clearance was calculated with the Cockcroft-Gault formula in every participant.
+## 4. Serious adverse event
+Participant 304-15-006 was admitted to Thornwick Infirmary with pneumonia on <27 December 2027> and went home on <2 January 2028>. The event was reported to safety@orvandel.example on <30 December 2027>, two days after the deadline. Nerys Calderbrook explained that the research office was closed. A duty telephone is now in place. Fergus Allanby confirmed receipt of the full report on <5 January 2028>.
+## 5. Trial treatment
+Desmond Achterby keeps the pharmacy at 15 to 25 °C and records the temperature every day. The count of nerulafant and placebo tablets agrees with the records of Brennmoor, except for one bottle of 304-15-002, returned with six tablets too many.
+## 6. Laboratory samples
+Two shipments to Lumiquay Laboratories arrived after 48 hours because of the holidays. Beatriz Quintanar has agreed to a collection on Fridays before noon.
+## 7. Actions
+| No. | Action | Owner | Due |
+| 1 | Report the prohibited medicine as a deviation | Harriet Olverson | <21/01/2028> |
+| 2 | Train the deputy on safety reporting | Nerys Calderbrook | <31/01/2028> |
+| 3 | Explain the six extra tablets | Desmond Achterby | <28/01/2028> |
+| 4 | Send a spare cough recorder | Ottilie Brankworth | <4 February 2028> |
+The next visit is planned for <14 March 2028>.
+!comment Loïc Gwernig | Ask Rosalind Peverhurst whether 304-15-002 can stay on treatment.
+Report signed by Ottilie Brankworth on
+!tracked Loïc Gwernig | <27 January 2028> | <28 January 2028>
