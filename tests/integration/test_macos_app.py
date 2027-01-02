@@ -187,3 +187,16 @@ def test_the_build_fills_every_placeholder_of_the_application() -> None:
     names = set(re.findall(r"@[A-Z]+@", (ENGINE.parent / "Info.plist").read_text()))
     assert "@COMMIT@" in names
     assert all(f"s/{name}/" in (ENGINE.parent / "build.sh").read_text() for name in names)
+
+
+@pytest.mark.req("TR-02")
+def test_an_application_signed_but_not_notarised_is_not_built(tmp_path: Path) -> None:
+    build = subprocess.run(
+        ["/bin/bash", str(ENGINE.parent / "build.sh"), str(tmp_path)],
+        env={"PATH": "/usr/bin:/bin", "SIGNING_IDENTITY": "Developer ID Application: Nobody"},
+        capture_output=True,
+        text=True,
+    )
+    assert build.returncode == 2
+    assert "NOTARY_PROFILE" in build.stderr
+    assert not list(tmp_path.iterdir())

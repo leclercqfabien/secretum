@@ -14,6 +14,7 @@ Only a version with a signed tag and an approved validation summary report is a 
 
 ### Changed
 
+- `Secretum.app` is distributed in a disk image that asks to drag it into Applications, and has an icon. It is signed with a Developer ID and notarised by Apple: no visit to System Settings any more (TR-02, TR-13, R-36; decisions of Fabien Leclercq, 01 and 02/01/2027).
 - Versions of macOS: v1.0 is to be qualified on macOS 27; macOS 26 was tested during the beta; macOS 15 is not supported (TR-01, SRS 0.11, decision of Fabien Leclercq, 01/01/2027). The installer and the application refuse to run before macOS 26.
 
 ### Fixed

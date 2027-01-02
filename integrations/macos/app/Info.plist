@@ -5,6 +5,7 @@
     <key>CFBundleDevelopmentRegion</key><string>en</string>
     <key>CFBundleLocalizations</key><array><string>en</string><string>fr</string></array>
     <key>CFBundleExecutable</key><string>Secretum</string>
+    <key>CFBundleIconFile</key><string>Secretum</string>
     <key>CFBundleIdentifier</key><string>io.github.leclercqfabien.secretum</string>
     <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
     <key>CFBundleName</key><string>Secretum</string>

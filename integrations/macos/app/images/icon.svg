@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <!-- SPDX-License-Identifier: EUPL-1.2. Copyright (c) Fabien Leclercq. Source of icon.png. -->
+  <rect x="100" y="100" width="824" height="824" rx="186" fill="#ffffff"/>
+  <rect x="101.500" y="101.500" width="821" height="821" rx="184.500" fill="none" stroke="#d5dbe3" stroke-width="3"/>
+  <g transform="translate(176 302) scale(10.500)">
+    <g fill="none" stroke="#1c4f8a" stroke-width="4.500" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M15 3C9 3 9 6 9 11V15C9 18.5 7.500 20 4 20C7.500 20 9 21.500 9 25V29C9 34 9 37 15 37"/>
+      <path d="M49 3C55 3 55 6 55 11V15C55 18.500 56.500 20 60 20C56.500 20 55 21.500 55 25V29C55 34 55 37 49 37"/>
+    </g>
+    <rect x="20" y="14.500" width="24" height="11" rx="1.500" fill="#141414"/>
+  </g>
+</svg>

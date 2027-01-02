@@ -1,6 +1,6 @@
 # Installation
 
-Secretum installs for your user account only, without administrator rights (SRS TR-02). During the beta, macOS asks once for an administrator of the Mac, to allow the application to open (step 3). It needs a Mac with Apple silicon. Version 1.0 is to be qualified on macOS 27; the beta was tested on macOS 26. Earlier versions are refused (SRS TR-01).
+Secretum installs for your user account only, without administrator rights (SRS TR-02). It needs a Mac with Apple silicon. Version 1.0 is to be qualified on macOS 27; the beta was tested on macOS 26. Earlier versions are refused (SRS TR-01).
 
 There are two ways to install it, with the same result: the application `Secretum.app`, without the Terminal, or the script `scripts/install.sh`, for users of the Terminal.
 
@@ -10,16 +10,15 @@ In both cases, turn on FileVault first (System Settings > Privacy & Security > F
 
 ### Install
 
-1. Download `Secretum-<version>.zip` from the [releases page of the project](https://github.com/leclercqfabien/secretum/releases), and from nowhere else. If macOS did not open it, double-click it: you get the application **Secretum**. Drag it into your **Applications** folder before you open it: if it is moved while it is open, it no longer finds its files.
-2. In **Applications**, double-click **Secretum**. macOS refuses to open it, because the beta is not signed with an Apple certificate. Click **Done**, not **Move to Bin**.
-3. Open **System Settings > Privacy & Security** and scroll down to **Security**. Next to the message about Secretum, click **Open Anyway**. Click **Open Anyway** again in the window that opens, then confirm with Touch ID or the password of an administrator of the Mac. The button stays for about an hour after step 2.
-4. In the window of Secretum, choose the working folder, or keep the one proposed (`IA`, in your home folder), then click **Install**. Secretum downloads its components: allow a few minutes, and keep the lid of the Mac open, since sleep cuts the network. The window shows the step in progress and how much is downloaded; on a first installation, a bar fills. If a firewall such as LuLu or Little Snitch asks about `uv`, the tool that downloads the components, allow it: without an answer, the installation fails after about two minutes.
-5. Click **Open my studies**, then **New study…** ([Create a study](new-study.md)).
-6. In the Finder, right click on a document, then **Quick Actions > Secretum – Neutralise** ([Quick Actions](quick-actions.md)).
+1. Download `Secretum-<version>.dmg` from the [releases page of the project](https://github.com/leclercqfabien/secretum/releases), and from nowhere else. Double-click it: a window shows **Secretum** and the **Applications** folder. Drag **Secretum** onto **Applications**, then eject the disk image. If macOS asks for an administrator and you are not one, drag it into a folder named `Applications` in your home folder instead.
+2. Open **Secretum** from **Applications**. macOS says that it was downloaded from the Internet and that Apple checked it: click **Open**. If macOS refuses to open it or says that the developer cannot be verified, do not go round the warning: delete the file, and download it again from the page above.
+3. In the window of Secretum, choose the working folder, or keep the one proposed (`IA`, in your home folder), then click **Install**. Secretum downloads its components: allow a few minutes, and keep the lid of the Mac open, since sleep cuts the network. The window shows the step in progress and how much is downloaded; on a first installation, a bar fills. If a firewall such as LuLu or Little Snitch asks about `uv`, the tool that downloads the components, allow it: without an answer, the installation fails after about two minutes.
+4. Click **Open my studies**, then **New study…** ([Create a study](new-study.md)).
+5. In the Finder, right click on a document, then **Quick Actions > Secretum – Neutralise** ([Quick Actions](quick-actions.md)).
 
-On a Mac managed by your employer, **Open Anyway** may be missing or refused. Do not try to get round it: ask your IT department.
+On a Mac managed by your employer, the opening of downloaded applications may be refused. Do not try to get round it: ask your IT department.
 
-To check the file downloaded, compare its SHA-256 with the one of the releases page: `shasum -a 256 ~/Downloads/Secretum-*.zip`.
+To check the file downloaded, compare its SHA-256 with the one of the releases page: `shasum -a 256 ~/Downloads/Secretum-*.dmg`.
 
 ### The author and IRCAP
 

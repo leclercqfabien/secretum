@@ -38,6 +38,8 @@ dev = [
     "pip-audit==2.10.1",
     "types-openpyxl>=3.1.5.20261216",
 ]
+# Disk image of Secretum.app, on a Mac only (integrations/macos/app/build.sh); never installed.
+dmg = ["dmgbuild==2.0.0; sys_platform == 'darwin'"]
 
 [build-system]
 requires = ["hatchling==1.33.0"]

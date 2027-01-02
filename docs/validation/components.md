@@ -130,6 +130,7 @@ These components are not distributed with Secretum and are not loaded at run tim
 | hypothesis | 6.177.0 | MPL-2.0 | Property-based tests (VMP section 6.2) |
 | mutmut | 3.10.0 | BSD-3-Clause | Mutation testing of the high-priority modules (VMP section 7.2) |
 | pytest-cov | 7.1.0 | MIT | Branch coverage measurement (VMP section 7.2) |
+| dmgbuild | 2.0.0 | MIT | Disk image of `Secretum.app`, on a Mac only (`integrations/macos/app/build.sh`, TR-02). In a group of its own, never installed with Secretum |
 | pip-audit | 2.10.1 | Apache-2.0 | Known-vulnerability audit of the locked packages, run in CI from the locked development environment (SR-09). It evaluates environment markers for Python 3.13 on Linux: the packages locked for other platforms only (`colorama`, `httpx2-jsfetch`, see above) are not audited |
 
 Indirect development dependencies, pinned in `uv.lock`:
@@ -142,11 +143,13 @@ Indirect development dependencies, pinned in `uv.lock`:
 | coverage | 7.18.0 | Apache-2.0 | pytest-cov, mutmut |
 | cyclonedx-python-lib | 11.14.0 | Apache-2.0 | pip-audit |
 | defusedxml | 0.7.1 | PSF-2.0 | pip-audit (py-serializable) |
+| ds-store | 1.3.4 | MIT | dmgbuild |
 | iniconfig | 2.3.1 | MIT | pytest |
 | libcst | 1.9.0 | MIT (some files PSF-2.0) | mutmut |
 | librt | 0.17.0 | MIT | mypy |
 | license-expression | 30.4.4 | Apache-2.0 | pip-audit (cyclonedx-python-lib) |
 | linkify-it-py | 2.2.1 | MIT | textual |
+| mac-alias | 2.2.4 | MIT | dmgbuild, ds-store |
 | mdit-py-plugins | 0.7.0 | MIT | textual |
 | msgpack | 1.2.4 | Apache-2.0 | pip-audit (cachecontrol) |
 | mypy_extensions | 1.2.0 | MIT | mypy |
