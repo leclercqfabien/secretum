@@ -8,11 +8,26 @@ Only a version with a signed tag and an approved validation summary report is a 
 
 ## [Unreleased]
 
+### Added
+
+- User guide pages "Review the lists when a source document changes" (FR-15) and "Known limitations" (FR-64).
+
+### Changed
+
+- Versions of macOS: v1.0 is to be qualified on macOS 27; macOS 26 was tested during the beta; macOS 15 is not supported (TR-01, SRS 0.11, decision of Fabien Leclercq, 01/01/2027). The installer and the application refuse to run before macOS 26.
+
 ### Fixed
 
 - In tables (CSV, Excel, Word), a postcode alone in a column "Code postal" or "Postcode", and a year alone in a column such as "Year of birth", stayed in clear text. The header of the column is now read, as for names and initials (FR-01, FR-02, FR-89).
 - **Done** shows the file produced in the Finder again, after a review or a restore in the window (FR-87, FR-90; request of Fabien Leclercq after the trial of 0.1.0b4).
 - `Secretum.app` moved or replaced while it was open asks to be opened again, instead of blaming the Internet connection. Opened outside the Applications folder, it first asks to be dragged there, and the guide says the same (TR-02; trial of 0.1.0b4).
+
+### Validation
+
+- Drafts of the installation and operation protocols, `IQ-001.md` and `OQ-001.md`, and model of the validation summary report.
+- The full suite on macOS is run on the reference Mac on the commit that is then built and qualified; the CI job on macOS becomes an addition (change control 0.10, VMP 0.12, risk assessment 0.16, R-37, DEV-2026-004). The files are built before IQ and OQ, and the commit tagged differs from the commit tested only by documents.
+- Inspections of FR-15, FR-64, FR-66 and TR-04, and list of what remains before v1.0: `2026-12-31_v1.0-readiness.md`.
+- DEV-2026-003, 005, 006, 007, 009, 010 and 011 closed by Fabien Leclercq. DEV-2026-004 stays open until the run on the release candidate.
 
 ## [0.1.0b4] - 2026-12-31
 

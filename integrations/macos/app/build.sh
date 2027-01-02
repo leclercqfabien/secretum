@@ -32,7 +32,7 @@ trap 'rm -rf "${work}"' EXIT
 rm -rf "${APP}"
 mkdir -p "${APP}/Contents/MacOS" "${RESOURCES}/bin" "${RESOURCES}/secretum"
 
-swiftc -O -swift-version 5 -parse-as-library -target arm64-apple-macos15.0 \
+swiftc -O -swift-version 5 -parse-as-library -target arm64-apple-macos26.0 \
     -o "${APP}/Contents/MacOS/Secretum" "${HERE}"/*.swift
 
 # Only the files that the installation needs.

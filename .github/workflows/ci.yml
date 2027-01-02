@@ -96,6 +96,8 @@ jobs:
     # in each state of a Mac. Nothing is published.
     # On an Intel runner: GitHub had no arm64 one free for the first runs. The type check
     # is still made for arm64, the only target of the application.
+    # The runner has macOS 15 and its SDK, so the sources are compiled here for macOS 15;
+    # build.sh compiles the application for macOS 26 (TR-01).
     timeout-minutes: 15
     runs-on: macos-15-intel
     steps:
