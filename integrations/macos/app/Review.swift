@@ -451,7 +451,8 @@ struct ReviewResultView: View {
             Text(note).foregroundStyle(.secondary)
             ForEach(lines) { $line in
                 Toggle(isOn: $line.ticked) {
-                    Text(line.forms.joined(separator: ", ")) + Text("  " + Family.name(line.category)).foregroundColor(.secondary)
+                    let family = Text("  " + Family.name(line.category)).foregroundColor(.secondary)
+                    Text("\(Text(line.forms.joined(separator: ", ")))\(family)")
                 }
             }
         }
