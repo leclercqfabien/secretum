@@ -1,6 +1,6 @@
 # Installation
 
-Secretum installs for your user account only, without administrator rights (SRS TR-02). During the beta, macOS asks once for an administrator of the Mac, to allow the application to open (step 3). It needs a Mac with Apple silicon and macOS 15 or later.
+Secretum installs for your user account only, without administrator rights (SRS TR-02). During the beta, macOS asks once for an administrator of the Mac, to allow the application to open (step 3). It needs a Mac with Apple silicon. Version 1.0 is to be qualified on macOS 27; the beta was tested on macOS 26. macOS 15 is not supported: Secretum was never tried on it, although the installer does not refuse it yet (SRS TR-01).
 
 There are two ways to install it, with the same result: the application `Secretum.app`, without the Terminal, or the script `scripts/install.sh`, for users of the Terminal.
 

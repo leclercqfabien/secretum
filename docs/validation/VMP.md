@@ -3,7 +3,7 @@
 | Item | Value |
 | --- | --- |
 | Document | `docs/validation/VMP.md` |
-| Version | 0.11, draft for review |
+| Version | 0.12, draft for review |
 | Date | 31 December 2026 |
 | Author | Fabien Leclercq, with Claude (AI development tool, section 6) |
 | Status | Not approved. To be approved together with the SRS |
@@ -102,20 +102,20 @@ Only the fictitious test set is used in the repository (TR-06, TR-10), with one 
 
 ## 5. Deliverables
 
-| Deliverable | File | Status on 16/12/2026 |
+| Deliverable | File | Status on 01/01/2027 |
 | --- | --- | --- |
 | User requirements | Requirements specification v0.4 (French), outside the repository | Draft |
-| Software requirements specification | `SRS.md` | Draft v0.6.15 |
-| Validation master plan | `VMP.md` (this document) | Draft v0.8 |
-| Risk assessment | `risk-assessment.md` | Draft v0.11 |
+| Software requirements specification | `SRS.md` | Draft v0.11 |
+| Validation master plan | `VMP.md` (this document) | Draft v0.12 |
+| Risk assessment | `risk-assessment.md` | Draft v0.16 |
 | Traceability matrix | `traceability.csv`, checked by `tests/unit/test_traceability.py` | In use |
 | Component list | `components.md` | In use |
-| Change control and release procedure | `change-control.md` | Draft v0.6 |
-| Test protocols | `test-protocols/` | Templates |
-| Test reports and test set replays | `test-reports/` | Template; development reports (detection measurements, mutation baseline) |
-| Deviations | `deviations/` | Template; DEV-2026-001 and 002 closed, DEV-2026-003 and 004 open |
-| Review records | `reviews/` (ground truth); merge commit messages on `main` (pull requests) | Ground truth: not yet reviewed; pull requests: from #3 |
-| Validation summary report | `test-reports/VSR-<version>.md` | At release |
+| Change control and release procedure | `change-control.md` | Draft v0.10 |
+| Test protocols | `test-protocols/` | `IQ-001.md` and `OQ-001.md`, drafts v0.1 |
+| Test reports and test set replays | `test-reports/` | Development and beta reports; `2026-12-31_v1.0-readiness.md` lists what remains before v1.0 |
+| Deviations | `deviations/` | DEV-2026-004 open; 001 to 003 and 005 to 011 closed |
+| Review records | `reviews/` (ground truth); merge commit messages on `main` (pull requests) | Ground truth: approvals recorded since 16/12/2026, each change reviewed again; pull requests: every merge, with the gaps of DEV-2026-003 and 009 |
+| Validation summary report | `test-reports/VSR-<version>.md` | At release; model in `VSR-TEMPLATE.md` |
 | User guide | `docs/user-guide/` | In progress |
 
 Design is recorded in the code, its docstrings and the pull requests. A separate design specification is not required for a tool of this size; the SRS, the code review and the tests cover the design (GAMP 5 scaling).
@@ -170,7 +170,7 @@ The 90 % threshold for v1.0 was confirmed by Fabien Leclercq on 16 December 2026
 
 | Criterion | Threshold |
 | --- | --- |
-| Automated tests | All pass, on Python 3.12 and 3.13, on Linux (CI, every pull request and every push to `main`) and on macOS (CI job run on demand on the release commit, `change-control.md` section 6, step 3; and OQ on the reference workstation) |
+| Automated tests | All pass. On Linux: Python 3.12 and 3.13 (CI, every pull request and every push to `main`). On macOS: only the version of Python that `Secretum.app` installs (3.13), on the reference workstation, on the tested commit (OQ, and `change-control.md` section 6, step 3); the CI job on macOS is an addition when GitHub assigns a runner. Failures expected for functions of a later release are named in the report |
 | Static checks | `ruff check`, `ruff format --check` and `mypy --strict` pass |
 | Branch coverage, whole package | ≥ 90 % |
 | Branch coverage, high-priority modules (`risk-assessment.md`, section 4.1) | 100 %, or each uncovered branch justified in the test report |
@@ -189,7 +189,7 @@ Secretum v1.0 may be released when all criteria of 7.1 and 7.2 are met or each e
 
 ### 8.1 Installation qualification (IQ)
 
-On the reference workstation (TR-01), following `test-protocols/IQ-001.md`: macOS version and Apple silicon; FileVault enabled; installation without administrator rights (TR-02); hashes of the lock file and of the spaCy model verified (SR-09); `secretum --version`; data root mode 0700 (SR-02); Quick Actions present; automatic updates off. Repeated after each major macOS update and each Secretum release.
+On the reference workstation (TR-01), following `test-protocols/IQ-001.md`: macOS 27 and Apple silicon; FileVault enabled; installation without administrator rights (TR-02); hashes of the lock file and of the spaCy model verified (SR-09); `secretum --version`; data root mode 0700 (SR-02); Quick Actions present; automatic updates off. v1.0 is qualified on macOS 27 only; the trials of the beta on macOS 26 are not a qualification (TR-01). Repeated after each major macOS update and each Secretum release.
 
 ### 8.2 Operational qualification (OQ)
 
@@ -239,3 +239,4 @@ Summarised here; detailed in `change-control.md`.
 | 0.9 | 28 December 2026 | Section 3.3: one folder per study in the test set; section 8.3: 0.1 beta tried by beta testers before v1.0 |
 | 0.10 | 30 December 2026 | Section 7.1: criterion on a new study, in French and in English, added after the trial of an English protocol (SRS TR-17); proposed by the author, to be confirmed by the review of the pull request; the same day, known formats limited to those of FR-01 (DEV-2026-008); section 9: release of a beta (31 December 2026) |
 | 0.11 | 31 December 2026 | Section 7.1: the formats of FR-89 enter the criterion on a new study; section 9.2: the whole merge commit message is prepared, the `Reviewed:` line included (DEV-2026-009) |
+| 0.12 | 1 January 2027 | Section 7.2: the macOS run of the full suite is made on the reference workstation (decision of Fabien Leclercq, 31 December 2026, DEV-2026-004); section 5 statuses brought up to date; section 8.1: qualification on macOS 27 (TR-01, decision of Fabien Leclercq, 1 January 2027) |
